@@ -37,7 +37,10 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "clean": "expo clean",
+    "watch": "tsc --noEmit --watch",
+    "typecheck": "tsc --noEmit"
   },
   "private": true
 }
