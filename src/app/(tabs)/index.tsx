@@ -1,5 +1,6 @@
 import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
+import { useRouter } from 'expo-router';
+import { Platform, Pressable, StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AnimatedIcon } from '@/components/animated-icon';
@@ -29,9 +30,21 @@ function getDevMenuHint() {
 }
 
 export default function HomeScreen() {
+  const router = useRouter();
+
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea}>
+        {/* TEMP: isolation test, remove after debugging */}
+        <Pressable
+          onPress={() => {
+            console.log('TAPPED');
+            router.push('/login');
+          }}
+          style={{ padding: 20, backgroundColor: 'red' }}>
+          <Text style={{ color: 'white' }}>PLAIN TEST</Text>
+        </Pressable>
+
         <ThemedView style={styles.heroSection}>
           <AnimatedIcon />
           <ThemedText type="title" style={styles.title}>
@@ -54,6 +67,11 @@ export default function HomeScreen() {
             hint={<ThemedText type="code">npm run reset-project</ThemedText>}
           />
         </ThemedView>
+
+        {/* TEMP: for testing LoginScreen, remove once auth flow is wired up */}
+        <Pressable onPress={() => router.push('/login')}>
+          <ThemedText type="linkPrimary">Go to Login (temp)</ThemedText>
+        </Pressable>
 
         {Platform.OS === 'web' && <WebBadge />}
       </SafeAreaView>

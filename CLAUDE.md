@@ -11,6 +11,10 @@ Stack: React Native (Expo), TypeScript, MobX. No Tailwind, no styled-components.
 - `StyleSheet.create` at the bottom of the file. No inline style objects except for
   genuinely dynamic values.
 - Flexbox and gap only. No `position: absolute` unless elements actually overlap.
+- Never import from the Expo template scaffolding. All UI comes from
+  `src/components/ui/`. If something is missing, stop and say so.
+- When building a screen, first state which Figma node you're matching
+  and list the spacing and type values you're targeting.
 
 ## Component rules
 
