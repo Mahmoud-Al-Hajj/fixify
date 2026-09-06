@@ -1,0 +1,164 @@
+/**
+ * Design tokens extracted from Figma node 23:641 ("Login/Signup + Onboarding"),
+ * file Lh6ZmllxF1t4Sxi8aC1Prm. Source: bound color/typography variables plus
+ * observed corner-radius, auto-layout spacing, and shadow values.
+ *
+ * One-off values found in the file that did not fit a real scale are listed
+ * in `theme.inconsistencies` below instead of being promoted to tokens.
+ */
+
+export const theme = {
+  colors: {
+    primary: {
+      default: '#006BAA', // Primary/Primary
+      light: '#0097F0', // Primary/400
+      subtle: '#0D3454', // Transparent_Primary — used as a muted/overlay primary
+      dark: '#021A27', // Primary/900
+      darkest: '#010E15', // Primary/950
+    },
+    secondary: {
+      default: '#6BAA00', // Secondary/Secondary
+      dark: '#578A00', // Secondary/600
+      darkest: '#101801', // Secondary/950
+    },
+    surface: {
+      default: '#FFFFFF', // System Background/Light/Primary
+      subtle: '#EDEFF0', // Neutral/200
+    },
+    text: {
+      primary: '#000000', // Label Color/Light/Primary
+      heading: '#131313', // Neutral/950 ("...Text")
+      secondary: '#2A2F32', // Neutral/900
+      inverse: '#FFFFFF', // Neutral/50 ("...text light")
+    },
+    textMuted: {
+      strong: '#383E43', // Neutral/800
+      default: '#545E64', // Neutral/700
+      subtle: '#707D85', // Neutral/600
+      faint: '#828D94', // Neutral/500
+      disabled: '#C9CED1', // Neutral/400
+      ios: '#AEAEB2', // Default/SystemGray/02/Light
+    },
+    border: {
+      default: '#DBDFE1', // Neutral/300 ("..._Stroke")
+    },
+    status: {
+      error: '#D32F2F', // Status/error/Error main
+      success: '#4CAF50', // Status/success/Success light
+    },
+  },
+
+  spacing: {
+    none: 0,
+    xs: 4,
+    sm: 8,
+    md: 16,
+    lg: 24,
+    xl: 32,
+  },
+
+  radii: {
+    none: 0,
+    xs: 4,
+    sm: 8,
+    md: 12,
+    lg: 16,
+    xl: 24,
+    full: 100,
+  },
+
+  // Named by role, matching the semantic groups above. All are Inter —
+  // the file's SF Pro text only appears on mockup chrome (status bar clock,
+  // on-screen system keyboard), never on real app content, so no SF Pro
+  // variants or fontFamilies token were added.
+  fontSizes: {
+    heading2: 24,
+    heading3: 22,
+    heading5: 19,
+    heading6: 17,
+    heading7Bold: 15,
+    heading7Medium: 15,
+    bodyL: 15,
+    bodyM: 14,
+    captionL: 14,
+    caption: 12,
+    captionS: 11,
+    buttonLMedium: 17,
+  },
+
+  fontWeights: {
+    heading2: 600,
+    heading3: 600,
+    heading5: 500,
+    heading6: 500,
+    heading7Bold: 700,
+    heading7Medium: 500,
+    bodyL: 400,
+    bodyM: 400,
+    captionL: 500,
+    caption: 400,
+    captionS: 400,
+    buttonLMedium: 500,
+  },
+
+  lineHeights: {
+    heading2: 28,
+    heading3: 30,
+    heading5: 28,
+    heading6: 24,
+    heading7Bold: 18,
+    heading7Medium: 18,
+    bodyL: 20,
+    bodyM: 20,
+    captionL: 18,
+    caption: 14,
+    captionS: 16,
+    buttonLMedium: 20,
+  },
+
+  shadows: {
+    sm: { offsetX: 0, offsetY: 1, blur: 2, color: '#000000', opacity: 0.1 },
+    hairline: { offsetX: 0, offsetY: 1, blur: 0, color: '#000000', opacity: 0.3 },
+    lg: { offsetX: 0, offsetY: 4, blur: 64, color: '#000000', opacity: 0.16 },
+  },
+
+  /**
+   * Values observed in the file that look like one-off inconsistencies
+   * rather than real tokens. Kept here for visibility, not for use.
+   */
+  inconsistencies: {
+    radii: [0.5, 1, 2, 2.94, 3.92, 4.6, 35], // fractional/irregular, mostly on vector icon paths
+    spacing: [2, 5, 6, 11, 23, 46], // auto-layout gaps off the 4px scale
+    padding: [2],
+    shadows: [
+      // drop shadow with opacity 0 (offset 0/4, blur 68.4) — effectively invisible, likely unused
+      { offsetX: 0, offsetY: 4, blur: 68.4, color: '#000000', opacity: 0 },
+    ],
+    // Unbound fill colors: illustration/avatar tones, a brand-icon red, and
+    // near-duplicate grays that drift from the Neutral scale.
+    colors: [
+      '#A0616A', '#FFB7B7', '#FFB6B6', '#FFB8B8', // illustration skin tones
+      '#EA4335', // Google icon red
+      '#DADADA', '#E5E5E5', '#E6E6E6', '#F2F2F2', '#CBCBCB', '#CACACA', '#D1D3D9', '#ABB0BC', // near-duplicate grays
+    ],
+    // Text overrides that don't match any named type style
+    typography: [
+      { size: 48, weight: 900, note: 'Inter Black, one-off large numeral' },
+      { size: 25, lineHeight: 'AUTO', note: 'one-off, no matching scale step' },
+      { size: 10, lineHeight: 'AUTO', note: 'one-off, no matching scale step' },
+    ],
+  },
+} as const;
+
+export type Theme = typeof theme;
+
+export type { ColorToken, SpacingToken, FontSizeToken, ColorPath } from './types';
+
+import type { ColorPath } from './types';
+
+/** Resolves a "group.key" color path (e.g. "text.heading") to its hex value. */
+export function resolveColor(path: ColorPath): string {
+  const [group, key] = path.split('.') as [keyof typeof theme.colors, string];
+  const groupTokens: Record<string, string> = theme.colors[group];
+  return groupTokens[key];
+}
