@@ -24,6 +24,8 @@ export const theme = {
     surface: {
       default: '#FFFFFF', // System Background/Light/Primary
       subtle: '#EDEFF0', // Neutral/200
+      inverse: '#080808', // "Continue with Apple" button fill — one-off dark tone,
+      // explicitly added as a token (not text.primary #000000) per product decision
     },
     text: {
       primary: '#000000', // Label Color/Light/Primary

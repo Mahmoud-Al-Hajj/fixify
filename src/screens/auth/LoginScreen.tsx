@@ -1,55 +1,67 @@
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SymbolView } from "expo-symbols";
+import { StyleSheet, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-import { Button } from '@/components/ui/Button';
-import { Link } from '@/components/ui/Link';
-import { TextInput } from '@/components/ui/TextInput';
-import { Typography } from '@/components/ui/Typography';
-import { theme } from '@/theme/theme';
+import { Button } from "@/components/ui/Button";
+import { Typography } from "@/components/ui/Typography";
+import { resolveColor, theme } from "@/theme/theme";
 
+// Matching Figma node 24:8323 ("Sign up" / Welcome screen, file Lh6ZmllxF1t4Sxi8aC1Prm).
+// Target values: heading 24/600/28 `text.secondary`, subtitle 14/400/20 `textMuted.default`,
+// button radius `radii.md`(12) + padding `spacing.lg`x`spacing.sm`, row gaps `spacing.md`(16).
 export function LoginScreen() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.container}>
         <View style={styles.header}>
-          <Typography variant="heading2">Log in</Typography>
-          <Typography variant="bodyM" color="textMuted.subtle">
-            Welcome back! Enter your details to continue.
+          <Typography variant="heading3" align="center">
+            FIXIFY
+          </Typography>
+
+          <Typography variant="heading2" color="text.secondary" align="center">
+            Welcome
+          </Typography>
+          <Typography variant="bodyM" color="textMuted.default" align="center">
+            Create an account or login to your existing account
           </Typography>
         </View>
 
-        <View style={styles.form}>
-          <TextInput
-            label="Email"
-            value={email}
-            onChangeText={setEmail}
-            placeholder="you@example.com"
-            keyboardType="email-address"
-          />
-          <TextInput
-            label="Password"
-            value={password}
-            onChangeText={setPassword}
-            placeholder="Enter your password"
-            secureTextEntry
-          />
+        <View style={styles.actions}>
+          <Button label="Email or Phone number" onPress={() => {}} fullWidth />
 
-          <View style={styles.forgotPassword}>
-            <Link label="Forgot password?" onPress={() => {}} />
+          <View style={styles.divider}>
+            <View style={styles.dividerLine} />
+            <Typography variant="captionS" color="textMuted.subtle">
+              or
+            </Typography>
+            <View style={styles.dividerLine} />
           </View>
 
-          <Button label="Log in" onPress={() => {}} fullWidth />
-        </View>
-
-        <View style={styles.footer}>
-          <Typography variant="bodyM" color="textMuted.subtle">
-            Don&apos;t have an account?
-          </Typography>
-          <Link label="Sign up" onPress={() => {}} />
+          {/* TEMP: placeholder icons — real Google/Apple assets not available yet */}
+          <Button
+            label="Continue with Google"
+            onPress={() => {}}
+            variant="outline"
+            fullWidth
+            leftIcon={
+              <Typography variant="captionL" color="primary.default">
+                G
+              </Typography>
+            }
+          />
+          <Button
+            label="Continue with Apple"
+            onPress={() => {}}
+            variant="inverse"
+            fullWidth
+            leftIcon={
+              <SymbolView
+                name={{ ios: "applelogo" }}
+                size={18}
+                tintColor={resolveColor("text.inverse")}
+              />
+            }
+          />
         </View>
       </View>
     </SafeAreaView>
@@ -63,22 +75,24 @@ const styles = StyleSheet.create({
   },
   container: {
     flex: 1,
-    justifyContent: 'center',
+    justifyContent: "center",
     paddingHorizontal: theme.spacing.lg,
-    gap: theme.spacing.xl,
+    gap: theme.spacing.xl, // approximate — Figma's actual gap (~20px) has no clean token match
   },
   header: {
-    gap: theme.spacing.xs,
-  },
-  form: {
     gap: theme.spacing.md,
   },
-  forgotPassword: {
-    alignSelf: 'flex-end',
+  actions: {
+    gap: theme.spacing.md,
   },
-  footer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: theme.spacing.xs,
+  divider: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.sm,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: theme.colors.textMuted.disabled,
   },
 });

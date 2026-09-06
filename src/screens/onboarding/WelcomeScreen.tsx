@@ -1,0 +1,65 @@
+import { observer } from 'mobx-react-lite';
+import { StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Button } from '@/components/ui/Button';
+import { Logo } from '@/components/ui/Logo';
+import { Typography } from '@/components/ui/Typography';
+import { onboardingStore } from '@/stores/OnboardingStore';
+import { theme } from '@/theme/theme';
+
+// Matching Figma node 23:745 ("Boarding-2", file Lh6ZmllxF1t4Sxi8aC1Prm).
+// Target values: subtitle 19/500/28 `heading5` in `textMuted.default`; buttons use the
+// new `outlinePrimary` variant, radius `radii.md`(12), padding `spacing.lg`x`spacing.sm`,
+// gap between them `spacing.sm`(8). Logo->subtitle gap in Figma is 12px (no matching
+// token) — using `spacing.md`(16) instead, for consistency with LoginScreen's header
+// grouping, per explicit decision (not a silent substitution).
+export const WelcomeScreen = observer(function WelcomeScreen() {
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <View style={styles.container}>
+        <View style={styles.header}>
+          <Logo size="lg" />
+          <Typography variant="heading5" color="textMuted.default" align="center">
+            Your Home, Fixed Fast
+          </Typography>
+        </View>
+
+        <View style={styles.actions}>
+          <Button
+            label="Looking for Tasker"
+            variant="outlinePrimary"
+            fullWidth
+            onPress={() => onboardingStore.selectRole('customer')}
+          />
+          <Button
+            label="I am a Tasker"
+            variant="outlinePrimary"
+            fullWidth
+            onPress={() => onboardingStore.selectRole('provider')}
+          />
+        </View>
+      </View>
+    </SafeAreaView>
+  );
+});
+
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: theme.colors.surface.default,
+  },
+  container: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: theme.spacing.lg,
+  },
+  header: {
+    alignItems: 'center',
+    gap: theme.spacing.md,
+    marginBottom: theme.spacing.xl,
+  },
+  actions: {
+    gap: theme.spacing.sm,
+  },
+});

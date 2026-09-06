@@ -1,10 +1,11 @@
+import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
 
 import { Typography } from './Typography';
 import { resolveColor, theme } from '@/theme/theme';
 import type { ColorPath } from '@/theme/types';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost';
+export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'outlinePrimary' | 'inverse' | 'ghost';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 export interface ButtonProps {
@@ -12,6 +13,7 @@ export interface ButtonProps {
   onPress: () => void;
   variant?: ButtonVariant;
   size?: ButtonSize;
+  leftIcon?: ReactNode;
   disabled?: boolean;
   loading?: boolean;
   fullWidth?: boolean;
@@ -20,6 +22,9 @@ export interface ButtonProps {
 const TEXT_COLOR: Record<ButtonVariant, ColorPath> = {
   primary: 'text.inverse',
   secondary: 'text.primary',
+  outline: 'textMuted.subtle',
+  outlinePrimary: 'primary.default',
+  inverse: 'text.inverse',
   ghost: 'primary.default',
 };
 
@@ -28,6 +33,7 @@ export function Button({
   onPress,
   variant = 'primary',
   size = 'md',
+  leftIcon,
   disabled = false,
   loading = false,
   fullWidth = false,
@@ -49,9 +55,12 @@ export function Button({
       {loading ? (
         <ActivityIndicator color={resolveColor(TEXT_COLOR[variant])} />
       ) : (
-        <Typography variant="buttonLMedium" color={TEXT_COLOR[variant]} align="center">
-          {label}
-        </Typography>
+        <>
+          {leftIcon}
+          <Typography variant="buttonLMedium" color={TEXT_COLOR[variant]} align="center">
+            {label}
+          </Typography>
+        </>
       )}
     </Pressable>
   );
@@ -62,7 +71,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: theme.radii.sm,
+    gap: theme.spacing.xs,
+    borderRadius: theme.radii.md,
     alignSelf: 'flex-start',
   },
   primary: {
@@ -73,6 +83,19 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: theme.colors.border.default,
   },
+  outline: {
+    backgroundColor: theme.colors.surface.default,
+    borderWidth: 1,
+    borderColor: theme.colors.surface.subtle,
+  },
+  outlinePrimary: {
+    backgroundColor: 'transparent',
+    borderWidth: 1,
+    borderColor: theme.colors.primary.default,
+  },
+  inverse: {
+    backgroundColor: theme.colors.surface.inverse,
+  },
   ghost: {
     backgroundColor: 'transparent',
   },
@@ -82,11 +105,11 @@ const styles = StyleSheet.create({
   },
   md: {
     paddingVertical: theme.spacing.sm,
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.lg,
   },
   lg: {
     paddingVertical: theme.spacing.md,
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.xl,
   },
   fullWidth: {
     alignSelf: 'stretch',
