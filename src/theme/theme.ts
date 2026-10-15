@@ -7,6 +7,8 @@
  * in `theme.inconsistencies` below instead of being promoted to tokens.
  */
 
+import type { ColorPath } from './types';
+
 export const theme = {
   colors: {
     primary: {
@@ -124,6 +126,16 @@ export const theme = {
     lg: { offsetX: 0, offsetY: 4, blur: 64, color: '#000000', opacity: 0.16 },
   },
 
+  // Fixify.png (the wordmark asset) is 2161x437 intrinsic — widths below match
+  // the two sizes actually used in the design (LoginScreen entry vs. WelcomeScreen).
+  logo: {
+    aspectRatio: 2161 / 437,
+    widths: {
+      md: 164,
+      lg: 189,
+    },
+  },
+
   /**
    * Values observed in the file that look like one-off inconsistencies
    * rather than real tokens. Kept here for visibility, not for use.
@@ -155,8 +167,6 @@ export const theme = {
 export type Theme = typeof theme;
 
 export type { ColorToken, SpacingToken, FontSizeToken, ColorPath } from './types';
-
-import type { ColorPath } from './types';
 
 /** Resolves a "group.key" color path (e.g. "text.heading") to its hex value. */
 export function resolveColor(path: ColorPath): string {

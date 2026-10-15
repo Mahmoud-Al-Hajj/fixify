@@ -1,14 +1,12 @@
 import { Image, StyleSheet } from 'react-native';
 
-export type LogoSize = 'md' | 'lg';
+import { theme } from '@/theme/theme';
+
+export type LogoSize = keyof typeof theme.logo.widths;
 
 export interface LogoProps {
   size?: LogoSize;
 }
-
-// Fixify.png is 2161x437
-const ASPECT_RATIO = 2161 / 437;
-const WIDTH: Record<LogoSize, number> = { md: 164, lg: 189 };
 
 export function Logo({ size = 'md' }: LogoProps) {
   return (
@@ -22,6 +20,12 @@ export function Logo({ size = 'md' }: LogoProps) {
 }
 
 const styles = StyleSheet.create({
-  md: { width: WIDTH.md, height: WIDTH.md / ASPECT_RATIO },
-  lg: { width: WIDTH.lg, height: WIDTH.lg / ASPECT_RATIO },
+  md: {
+    width: theme.logo.widths.md,
+    height: theme.logo.widths.md / theme.logo.aspectRatio,
+  },
+  lg: {
+    width: theme.logo.widths.lg,
+    height: theme.logo.widths.lg / theme.logo.aspectRatio,
+  },
 });

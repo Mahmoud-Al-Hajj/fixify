@@ -1,0 +1,11 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+// The only module allowed to import AsyncStorage directly — every store
+// that needs to persist something goes through this.
+export function getItem(key: string): Promise<string | null> {
+  return AsyncStorage.getItem(key);
+}
+
+export function setItem(key: string, value: string): Promise<void> {
+  return AsyncStorage.setItem(key, value);
+}

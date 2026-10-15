@@ -1,9 +1,12 @@
 import { Image } from 'expo-image';
 import * as SplashScreen from 'expo-splash-screen';
+import { when } from 'mobx';
 import { useState } from 'react';
 import { Dimensions, StyleSheet, View } from 'react-native';
 import Animated, { Easing, Keyframe } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
+
+import { onboardingStore } from '@/stores/OnboardingStore';
 
 const INITIAL_SCALE_FACTOR = Dimensions.get('screen').height / 90;
 const DURATION = 600;
@@ -49,8 +52,12 @@ export function AnimatedSplashOverlay() {
   ) : (
     <View
       onLayout={() => {
-        SplashScreen.hideAsync().finally(() => {
-          setAnimate(true);
+        // Hold the native splash until onboarding state has loaded from
+        // storage, so the app never flashes the wrong screen before routing.
+        when(() => onboardingStore.isHydrated, () => {
+          SplashScreen.hideAsync().finally(() => {
+            setAnimate(true);
+          });
         });
       }}
       style={styles.splashOverlay}>

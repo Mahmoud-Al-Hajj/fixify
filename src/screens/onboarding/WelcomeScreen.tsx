@@ -1,11 +1,12 @@
+import { useRouter } from 'expo-router';
 import { observer } from 'mobx-react-lite';
 import { StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/Button';
 import { Logo } from '@/components/ui/Logo';
+import { Screen } from '@/components/ui/Screen';
 import { Typography } from '@/components/ui/Typography';
-import { onboardingStore } from '@/stores/OnboardingStore';
+import { onboardingStore, type UserRole } from '@/stores/OnboardingStore';
 import { theme } from '@/theme/theme';
 
 // Matching Figma node 23:745 ("Boarding-2", file Lh6ZmllxF1t4Sxi8aC1Prm).
@@ -15,8 +16,15 @@ import { theme } from '@/theme/theme';
 // token) — using `spacing.md`(16) instead, for consistency with LoginScreen's header
 // grouping, per explicit decision (not a silent substitution).
 export const WelcomeScreen = observer(function WelcomeScreen() {
+  const router = useRouter();
+
+  function handleSelectRole(role: UserRole) {
+    onboardingStore.selectRole(role);
+    router.push('/step-1');
+  }
+
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <Screen>
       <View style={styles.container}>
         <View style={styles.header}>
           <Logo size="lg" />
@@ -30,25 +38,21 @@ export const WelcomeScreen = observer(function WelcomeScreen() {
             label="Looking for Tasker"
             variant="outlinePrimary"
             fullWidth
-            onPress={() => onboardingStore.selectRole('customer')}
+            onPress={() => handleSelectRole('customer')}
           />
           <Button
             label="I am a Tasker"
             variant="outlinePrimary"
             fullWidth
-            onPress={() => onboardingStore.selectRole('provider')}
+            onPress={() => handleSelectRole('provider')}
           />
         </View>
       </View>
-    </SafeAreaView>
+    </Screen>
   );
 });
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: theme.colors.surface.default,
-  },
   container: {
     flex: 1,
     justifyContent: 'center',

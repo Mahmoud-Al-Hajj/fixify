@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet } from 'react-native';
 
 import { Typography } from './Typography';
+import { theme } from '@/theme/theme';
 import type { ColorPath } from '@/theme/types';
 
 export type LinkVariant = 'default' | 'muted' | 'destructive';
@@ -23,6 +24,15 @@ export function Link({ label, onPress, variant = 'default', disabled = false }: 
     <Pressable
       onPress={onPress}
       disabled={disabled}
+      accessibilityRole="link"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      hitSlop={{
+        top: theme.spacing.md,
+        bottom: theme.spacing.md,
+        left: theme.spacing.sm,
+        right: theme.spacing.sm,
+      }}
       style={({ pressed }) => [disabled && styles.disabled, pressed && !disabled && styles.pressed]}>
       <Typography variant="bodyM" color={TEXT_COLOR[variant]}>
         {label}

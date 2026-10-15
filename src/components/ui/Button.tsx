@@ -44,6 +44,9 @@ export function Button({
     <Pressable
       onPress={onPress}
       disabled={isDisabled}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: isDisabled, busy: loading }}
       style={({ pressed }) => [
         styles.base,
         styles[variant],
@@ -74,6 +77,7 @@ const styles = StyleSheet.create({
     gap: theme.spacing.xs,
     borderRadius: theme.radii.md,
     alignSelf: 'flex-start',
+    minHeight: 44, // iOS/Android minimum touch target — a platform constant, not a design token
   },
   primary: {
     backgroundColor: theme.colors.primary.default,

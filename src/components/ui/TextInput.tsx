@@ -61,6 +61,8 @@ export function TextInput({
         editable={editable}
         onFocus={() => setIsFocused(true)}
         onBlur={() => setIsFocused(false)}
+        accessibilityLabel={label ?? placeholder}
+        accessibilityState={{ disabled: !editable }}
         style={[styles.input, { borderColor }, !editable && styles.disabled]}
       />
 
@@ -82,6 +84,7 @@ const styles = StyleSheet.create({
     gap: theme.spacing.xs,
   },
   input: {
+    minHeight: 44, // iOS/Android minimum touch target — a platform constant, not a design token
     borderWidth: 1,
     borderRadius: theme.radii.sm,
     paddingVertical: theme.spacing.sm,
