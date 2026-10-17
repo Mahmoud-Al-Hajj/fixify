@@ -151,9 +151,19 @@ export const theme = {
     // Unbound fill colors: illustration/avatar tones, a brand-icon red, and
     // near-duplicate grays that drift from the Neutral scale.
     colors: [
-      '#A0616A', '#FFB7B7', '#FFB6B6', '#FFB8B8', // illustration skin tones
+      '#A0616A',
+      '#FFB7B7',
+      '#FFB6B6',
+      '#FFB8B8', // illustration skin tones
       '#EA4335', // Google icon red
-      '#DADADA', '#E5E5E5', '#E6E6E6', '#F2F2F2', '#CBCBCB', '#CACACA', '#D1D3D9', '#ABB0BC', // near-duplicate grays
+      '#DADADA',
+      '#E5E5E5',
+      '#E6E6E6',
+      '#F2F2F2',
+      '#CBCBCB',
+      '#CACACA',
+      '#D1D3D9',
+      '#ABB0BC', // near-duplicate grays
     ],
     // Text overrides that don't match any named type style
     typography: [

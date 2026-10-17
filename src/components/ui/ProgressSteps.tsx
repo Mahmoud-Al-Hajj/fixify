@@ -14,7 +14,10 @@ export function ProgressSteps({ total, current }: ProgressStepsProps) {
       accessibilityRole="progressbar"
       accessibilityValue={{ min: 0, max: total - 1, now: current }}>
       {Array.from({ length: total }, (_, index) => (
-        <View key={index} style={[styles.line, index === current ? styles.active : styles.inactive]} />
+        <View
+          key={index}
+          style={[styles.line, index === current ? styles.active : styles.inactive]}
+        />
       ))}
     </View>
   );

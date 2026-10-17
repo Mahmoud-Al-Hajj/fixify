@@ -120,7 +120,10 @@ test('sends FormData as-is without setting a Content-Type', async () => {
 test('calls the unauthorized handler on a 401 from an authenticated call', async () => {
   fetchMock.mockReturnValue(respond(401, errorBody('UNAUTHORIZED', 'Invalid or expired token')));
 
-  await expect(apiRequest('/users/me')).rejects.toMatchObject({ status: 401, code: 'UNAUTHORIZED' });
+  await expect(apiRequest('/users/me')).rejects.toMatchObject({
+    status: 401,
+    code: 'UNAUTHORIZED',
+  });
   expect(onUnauthorized).toHaveBeenCalledTimes(1);
 });
 
@@ -142,7 +145,11 @@ test('rejects an authenticated call with no stored token without sending it', as
 });
 
 test('never shows the raw server text of a VALIDATION_FAILED error', () => {
-  const err = new ApiError(400, 'VALIDATION_FAILED', 'email: Invalid email; phone: Invalid phone number');
+  const err = new ApiError(
+    400,
+    'VALIDATION_FAILED',
+    'email: Invalid email; phone: Invalid phone number',
+  );
 
   expect(toUserMessage(err)).toBe(
     "Some of the details you entered aren't valid. Check them and try again.",

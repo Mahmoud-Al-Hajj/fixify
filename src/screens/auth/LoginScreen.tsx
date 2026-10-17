@@ -1,15 +1,15 @@
-import { useFocusEffect, useRouter } from "expo-router";
-import { observer } from "mobx-react-lite";
-import { useCallback } from "react";
-import { StyleSheet, View } from "react-native";
+import { useFocusEffect, useRouter } from 'expo-router';
+import { observer } from 'mobx-react-lite';
+import { useCallback } from 'react';
+import { StyleSheet, View } from 'react-native';
 
-import { Button } from "@/components/ui/Button";
-import { Link } from "@/components/ui/Link";
-import { Logo } from "@/components/ui/Logo";
-import { Screen } from "@/components/ui/Screen";
-import { Typography } from "@/components/ui/Typography";
-import { authStore } from "@/stores/AuthStore";
-import { theme } from "@/theme/theme";
+import { Button } from '@/components/ui/Button';
+import { Link } from '@/components/ui/Link';
+import { Logo } from '@/components/ui/Logo';
+import { Screen } from '@/components/ui/Screen';
+import { Typography } from '@/components/ui/Typography';
+import { authStore } from '@/stores/AuthStore';
+import { theme } from '@/theme/theme';
 
 // Matching Figma node 24:8323 ("Sign up" / Welcome screen, file Lh6ZmllxF1t4Sxi8aC1Prm).
 // Target values: heading 24/600/28 `text.secondary`, subtitle 14/400/20 `textMuted.default`,
@@ -59,21 +59,21 @@ export const LoginScreen = observer(function LoginScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: "center",
+    justifyContent: 'center',
     paddingHorizontal: theme.spacing.lg,
     gap: theme.spacing.xl, // approximate — Figma's actual gap (~20px) has no clean token match
   },
   header: {
-    alignItems: "center",
+    alignItems: 'center',
     gap: theme.spacing.md,
   },
   actions: {
     gap: theme.spacing.md,
   },
   loginRow: {
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
     gap: theme.spacing.xs,
   },
 });

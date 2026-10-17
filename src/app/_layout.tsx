@@ -1,10 +1,10 @@
-import { Stack } from "expo-router";
-import * as SplashScreen from "expo-splash-screen";
-import { when } from "mobx";
-import { observer } from "mobx-react-lite";
+import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { when } from 'mobx';
+import { observer } from 'mobx-react-lite';
 
-import { authStore } from "@/stores/AuthStore";
-import { onboardingStore } from "@/stores/OnboardingStore";
+import { authStore } from '@/stores/AuthStore';
+import { onboardingStore } from '@/stores/OnboardingStore';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -15,7 +15,7 @@ when(
   () => onboardingStore.isHydrated && !authStore.isRestoring,
   () => {
     SplashScreen.hideAsync();
-  }
+  },
 );
 
 // Each group is reachable only while its guard holds. When a guard flips

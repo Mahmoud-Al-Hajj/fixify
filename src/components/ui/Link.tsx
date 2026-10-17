@@ -33,7 +33,10 @@ export function Link({ label, onPress, variant = 'default', disabled = false }: 
         left: theme.spacing.sm,
         right: theme.spacing.sm,
       }}
-      style={({ pressed }) => [disabled && styles.disabled, pressed && !disabled && styles.pressed]}>
+      style={({ pressed }) => [
+        disabled && styles.disabled,
+        pressed && !disabled && styles.pressed,
+      ]}>
       <Typography variant="bodyM" color={TEXT_COLOR[variant]}>
         {label}
       </Typography>

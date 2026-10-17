@@ -5,7 +5,8 @@ import { Typography } from './Typography';
 import { resolveColor, theme } from '@/theme/theme';
 import type { ColorPath } from '@/theme/types';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'outlinePrimary' | 'inverse' | 'ghost';
+export type ButtonVariant =
+  'primary' | 'secondary' | 'outline' | 'outlinePrimary' | 'inverse' | 'ghost';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 export interface ButtonProps {

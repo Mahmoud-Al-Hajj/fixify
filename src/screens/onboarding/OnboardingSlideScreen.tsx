@@ -31,7 +31,9 @@ export function OnboardingSlideScreen({
   return (
     <Screen>
       <View style={styles.container}>
-        <View style={styles.skipRow}>{onSkip ? <Link label="Skip" onPress={onSkip} variant="muted" /> : null}</View>
+        <View style={styles.skipRow}>
+          {onSkip ? <Link label="Skip" onPress={onSkip} variant="muted" /> : null}
+        </View>
 
         <View style={styles.content}>
           <Image source={image} />

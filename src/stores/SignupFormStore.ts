@@ -1,10 +1,10 @@
-import { makeAutoObservable } from "mobx";
+import { makeAutoObservable } from 'mobx';
 
-import type { RegisterBody } from "@/api/auth";
-import { emailProblem } from "@/lib/validation";
+import type { RegisterBody } from '@/api/auth';
+import { emailProblem } from '@/lib/validation';
 
-import { authStore } from "./AuthStore";
-import { onboardingStore, type UserRole } from "./OnboardingStore";
+import { authStore } from './AuthStore';
+import { onboardingStore, type UserRole } from './OnboardingStore';
 
 // Limits mirror the server's register schema, so a request that passes here
 // isn't rejected there.
@@ -13,7 +13,7 @@ const MAX_FULL_NAME_LENGTH = 120;
 const MIN_PASSWORD_LENGTH = 8;
 const MAX_PASSWORD_LENGTH = 72;
 
-type Field = "fullName" | "email" | "phone" | "password" | "confirmPassword";
+type Field = 'fullName' | 'email' | 'phone' | 'password' | 'confirmPassword';
 
 function untouched(): Record<Field, boolean> {
   return {
@@ -26,11 +26,11 @@ function untouched(): Record<Field, boolean> {
 }
 
 export class SignupFormStore {
-  fullName = "";
-  email = "";
-  phone = "";
-  password = "";
-  confirmPassword = "";
+  fullName = '';
+  email = '';
+  phone = '';
+  password = '';
+  confirmPassword = '';
   touched = untouched();
   selectedCategoryIds: number[] = [];
   tradesTouched = false;
@@ -65,17 +65,15 @@ export class SignupFormStore {
   // The signup intent from onboarding; a missing one reads as customer, and
   // the screen always shows it with a way to switch.
   get accountType(): UserRole {
-    return onboardingStore.role ?? "customer";
+    return onboardingStore.role ?? 'customer';
   }
 
   get needsTradesStep(): boolean {
-    return this.accountType === "provider";
+    return this.accountType === 'provider';
   }
 
   switchAccountType(): void {
-    onboardingStore.selectRole(
-      this.accountType === "customer" ? "provider" : "customer",
-    );
+    onboardingStore.selectRole(this.accountType === 'customer' ? 'provider' : 'customer');
   }
 
   isCategorySelected(id: number): boolean {
@@ -99,11 +97,11 @@ export class SignupFormStore {
   }
 
   reset(): void {
-    this.fullName = "";
-    this.email = "";
-    this.phone = "";
-    this.password = "";
-    this.confirmPassword = "";
+    this.fullName = '';
+    this.email = '';
+    this.phone = '';
+    this.password = '';
+    this.confirmPassword = '';
     this.touched = untouched();
     this.selectedCategoryIds = [];
     this.tradesTouched = false;
@@ -118,8 +116,8 @@ export class SignupFormStore {
       this.returningFromTrades = false;
       return;
     }
-    this.password = "";
-    this.confirmPassword = "";
+    this.password = '';
+    this.confirmPassword = '';
     this.touched.password = false;
     this.touched.confirmPassword = false;
   }
@@ -131,27 +129,27 @@ export class SignupFormStore {
     const phone = this.phone.trim();
     return {
       fullName: !fullName
-        ? "Full name is required"
+        ? 'Full name is required'
         : fullName.length > MAX_FULL_NAME_LENGTH
           ? `Full name must be ${MAX_FULL_NAME_LENGTH} characters or fewer`
           : undefined,
       email: emailProblem(this.email),
       phone: !phone
-        ? "Phone number is required"
+        ? 'Phone number is required'
         : !PHONE_PATTERN.test(phone)
-          ? "Enter a valid phone number"
+          ? 'Enter a valid phone number'
           : undefined,
       password: !this.password
-        ? "Password is required"
+        ? 'Password is required'
         : this.password.length < MIN_PASSWORD_LENGTH
           ? `Password must be at least ${MIN_PASSWORD_LENGTH} characters`
           : this.password.length > MAX_PASSWORD_LENGTH
             ? `Password must be ${MAX_PASSWORD_LENGTH} characters or fewer`
             : undefined,
       confirmPassword: !this.confirmPassword
-        ? "Please confirm your password"
+        ? 'Please confirm your password'
         : this.confirmPassword !== this.password
-          ? "Passwords do not match"
+          ? 'Passwords do not match'
           : undefined,
     };
   }
@@ -173,20 +171,16 @@ export class SignupFormStore {
   }
 
   get confirmPasswordError(): string | undefined {
-    return this.touched.confirmPassword
-      ? this.problems.confirmPassword
-      : undefined;
+    return this.touched.confirmPassword ? this.problems.confirmPassword : undefined;
   }
 
   get isValid(): boolean {
-    return Object.values(this.problems).every(
-      (problem) => problem === undefined,
-    );
+    return Object.values(this.problems).every((problem) => problem === undefined);
   }
 
   get categoryError(): string | undefined {
     return this.tradesTouched && this.selectedCategoryIds.length === 0
-      ? "Choose at least one trade"
+      ? 'Choose at least one trade'
       : undefined;
   }
 
