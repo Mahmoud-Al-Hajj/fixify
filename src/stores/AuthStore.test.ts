@@ -147,6 +147,29 @@ test('a 401 while signed in signs out with the session-expired notice', async ()
   expect(store.signedOutNotice).toBe(SESSION_EXPIRED_MESSAGE);
 });
 
+test('logout runs every sign-out listener', async () => {
+  const store = await signedInStore();
+  const first = jest.fn();
+  const second = jest.fn();
+  store.onSignOut(first);
+  store.onSignOut(second);
+
+  await store.logout();
+
+  expect(first).toHaveBeenCalledTimes(1);
+  expect(second).toHaveBeenCalledTimes(1);
+});
+
+test('a 401 while signed in runs the sign-out listeners', async () => {
+  const store = await signedInStore();
+  const listener = jest.fn();
+  store.onSignOut(listener);
+
+  fireUnauthorized();
+
+  expect(listener).toHaveBeenCalledTimes(1);
+});
+
 test('a 401 after a deliberate logout leaves the clean sign-out alone', async () => {
   const store = await signedInStore();
   await store.logout();

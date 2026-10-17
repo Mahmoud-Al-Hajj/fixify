@@ -27,9 +27,11 @@ export class AuthStore {
   error: string | null = null;
   // Why the user was signed out, shown on the auth entry screen.
   signedOutNotice: string | null = null;
+  // Resets of the user-scoped stores, run on every sign-out (logout or 401).
+  private signOutListeners: (() => void)[] = [];
 
   constructor() {
-    makeAutoObservable(this);
+    makeAutoObservable<this, 'signOutListeners'>(this, { signOutListeners: false });
     setUnauthorizedHandler(() => this.handleUnauthorized());
     this.restore();
   }
@@ -142,6 +144,12 @@ export class AuthStore {
     }
   }
 
+  // Each store holding user data registers its reset here, so nothing from
+  // one account is shown to the next one signed in on this device.
+  onSignOut(listener: () => void): void {
+    this.signOutListeners.push(listener);
+  }
+
   // Auth screens share `error`; each clears it on focus so one screen's
   // failure isn't shown on the next.
   clearError(): void {
@@ -152,6 +160,7 @@ export class AuthStore {
     this.user = null;
     this.error = null;
     this.signedOutNotice = notice;
+    this.signOutListeners.forEach((listener) => listener());
     try {
       await clearToken();
     } catch {

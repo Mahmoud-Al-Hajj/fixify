@@ -120,6 +120,13 @@ export const theme = {
     buttonLMedium: 20,
   },
 
+  // Estimated from the 1x PNG exports (C1-1), not measured in Figma.
+  iconSizes: {
+    sm: 16,
+    md: 20,
+    lg: 24,
+  },
+
   shadows: {
     sm: { offsetX: 0, offsetY: 1, blur: 2, color: '#000000', opacity: 0.1 },
     hairline: { offsetX: 0, offsetY: 1, blur: 0, color: '#000000', opacity: 0.3 },
@@ -176,7 +183,7 @@ export const theme = {
 
 export type Theme = typeof theme;
 
-export type { ColorToken, SpacingToken, FontSizeToken, ColorPath } from './types';
+export type { ColorToken, SpacingToken, FontSizeToken, IconSizeToken, ColorPath } from './types';
 
 /** Resolves a "group.key" color path (e.g. "text.heading") to its hex value. */
 export function resolveColor(path: ColorPath): string {

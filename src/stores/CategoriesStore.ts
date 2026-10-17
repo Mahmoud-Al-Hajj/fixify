@@ -8,9 +8,11 @@ export class CategoriesStore {
   isLoading = false;
   hasLoaded = false;
   error: string | null = null;
+  // Only the newest load may write its result.
+  private loadSeq = 0;
 
   constructor() {
-    makeAutoObservable(this);
+    makeAutoObservable<this, 'loadSeq'>(this, { loadSeq: false });
   }
 
   // Loaded and still nothing to choose from.
@@ -19,22 +21,27 @@ export class CategoriesStore {
   }
 
   async load(): Promise<void> {
+    const seq = ++this.loadSeq;
     this.isLoading = true;
     this.error = null;
     try {
       const { categories } = await listCategories();
+      if (seq !== this.loadSeq) return;
       runInAction(() => {
         this.categories = categories;
         this.hasLoaded = true;
       });
     } catch (err) {
+      if (seq !== this.loadSeq) return;
       runInAction(() => {
         this.error = toUserMessage(err);
       });
     } finally {
-      runInAction(() => {
-        this.isLoading = false;
-      });
+      if (seq === this.loadSeq) {
+        runInAction(() => {
+          this.isLoading = false;
+        });
+      }
     }
   }
 }

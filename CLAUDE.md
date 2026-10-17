@@ -13,11 +13,11 @@ feature count.
 **Two roles, two interfaces:**
 
 - **Customer** — describe a problem with photos, see the AI's read on it, browse providers
-  by trade, pick a time slot, accept or decline a quote, track the job through its visits,
-  review the provider once it is done.
+  by trade, pick a time slot, accept or decline a quote, track the job through its visits
+  and see when it is marked paid, review the provider once it is done.
 - **Provider** — manage trades offered and callout rates, set weekly working hours, toggle
-  availability, read job briefs, send quotes, mark en route, start and complete jobs, view
-  received reviews and earnings.
+  availability, read job briefs, send quotes, start and complete jobs, mark a job paid
+  (cash), view received reviews.
 
 **The central domain rule:** every review is structurally tied to a completed job. A
 review cannot exist without a request that reached `completed`, and each request is
@@ -45,8 +45,10 @@ succeeded, and never renders a state change before the server confirms it.
 **Explicitly out of scope.** These were considered and rejected. Do not build, suggest, or
 scaffold them, and do not reintroduce them as improvements:
 
-- Location or geospatial search, maps, distance, or GPS (a provider's area is a plain
-  text field and that is the whole feature)
+- Location or geospatial search, maps, distance, or GPS (a provider's area is one of the
+  fixed districts from `GET /districts`, the customer picks a district to search in, and
+  that is the whole feature; a booking address is free text)
+- Marking a visit "en route", and an earnings view
 - Phone number verification / OTP / SMS codes
 - Provider verification / document upload
 - Payments, card entry, wallets — price is displayed and agreed in-app, settled in cash
@@ -64,7 +66,9 @@ If a task seems to require one of these, stop and say so.
 
 Five concepts. The UI misrepresents the product if these are conflated.
 
-**Request — the job.** Carries the description, photos, AI analysis, price, and status.
+**Request — the job.** Carries the description, address, price, and status. A request
+booked from an intake session links to it; the session holds the customer's photos and the
+AI diagnosis.
 
 **Visit — one time the provider shows up.** A request has zero or more. This is what makes
 rescheduling, follow-ups and multi-day work possible. A booking screen showing a single
@@ -73,8 +77,10 @@ date is wrong; it shows a list of visits.
 **Job event — an append-only record of every action.** Renders as the vertical progress
 timeline, and doubles as the notification feed.
 
-**Request photo — `before`, `after`, or `extra`.** Before/after render side by side on a
-completed job and feed the provider's work gallery.
+**Intake session — the problem the customer described, before any job exists.** Its
+messages carry the customer's text and photos, and it holds the AI diagnosis. Customer
+photos exist only here. The provider's before/after job photos are Later: the server has no
+endpoint for them.
 
 **Review — one per completed request.**
 
@@ -270,15 +276,17 @@ What the client needs to know about the API. Server-side rules live in the serve
 - **Status transitions can legitimately fail.** The server validates against persisted
   state, so a stale screen can send an invalid transition. Surface the error and refetch;
   do not retry.
-- **Booking a slot can return a conflict.** Someone else may take a slot between the
-  calendar loading and the customer tapping it. On conflict, show a clear message and
-  refresh the slot list. This is an expected path, not an edge case.
+- **Accepting a quote can return a conflict.** Booking doesn't reserve the slot; accepting
+  the quote does, and someone else may have taken it since. On a 409, show a clear message
+  and refetch the request. This is an expected path, not an edge case.
 - **Prices are exact decimals, delivered as strings.** Never parse a price into a float,
   never do arithmetic on it in the client. Format for display only.
 - **Enum values come from the server's vocabulary.** Mirror them in one typed module. An
   unrecognised status is a bug to surface, not a value to render raw.
-- **Every `api/` type cites the server schema `file:line` it mirrors**, and is re-checked
-  whenever that schema changes.
+- **Every `api/` type cites the server `file:line` it mirrors.** Request bodies and query
+  types cite `src/routes/*.schema.ts`; response types cite the controller or model that
+  shapes them. Re-check a type whenever its source changes, and fix an `api/` file's older
+  citations when that file is touched.
 
 ### Times and dates
 
@@ -324,8 +332,10 @@ genuine pending state. Treat it as a first-class state, not a spinner over nothi
 
 - **Analyzing** — show progress and "usually takes 10–20 seconds". This pause is part of
   the experience.
-- **Done** — render the suspected problem, confidence, suggested category, service type,
-  and tags. Every one of these is **editable**. The AI proposes, the customer confirms.
+- **Done** — render the suspected problem, confidence, explanation and suggested trade.
+  There are no tags. The customer may change the trade, and confirms urgency at booking;
+  nothing else is editable. Booking from the session sends only the trade, urgency,
+  address, provider and slot. The AI proposes, the customer confirms.
 - **Failed** — the request is still valid. Show the customer's own description, let them
   pick a category manually. Never block submission or show an error screen.
 
@@ -339,7 +349,6 @@ Never present an AI suggestion as a settled fact. Confidence is displayed, not h
   edge about 1280 px, JPEG quality about 80%.
 - Show per-photo upload progress and allow removal before submit.
 - A failed photo upload must not lose the request being composed.
-- Before/after render side by side on a completed job.
 
 ---
 
@@ -405,8 +414,8 @@ timestamp, never as a crash or a blank row.
 - Presentational components in `src/components/ui/` never touch stores.
 - Loading and error state for a request live in the store that owns the data, not in the
   screen.
-- Every user-scoped store resets on sign-out. The `onSignOut` hook on `AuthStore` is built
-  in the first C1 step that adds such a store; until then no store holds user data.
+- Every user-scoped store resets on sign-out: its module registers its reset with
+  `authStore.onSignOut(...)`, which runs on logout and on every 401.
 - Every list or parameterised load uses a sequence guard
   (`const seq = ++this.loadSeq; … if (seq !== this.loadSeq) return;`) so an older response
   can't overwrite a newer one.
@@ -545,8 +554,11 @@ Fixify is built as a real application. Every change ships as written.
   Exception: `OnboardingStore`'s storage catches (`OnboardingStore.ts:31-39,44-48,53-55`)
   are deliberate. The in-memory state is already correct for the session; a failed write
   only means onboarding may show again on the next launch, and a failed read falls back to
-  showing onboarding. No user data is lost and the server isn't involved. This exception
-  covers these catches only.
+  showing onboarding. No user data is lost and the server isn't involved. The same holds
+  for `DistrictStore`'s storage catches (`DistrictStore.ts:47-53,84-87,93-96`): a failed
+  read or write means the customer picks a district again; a failed removal on sign-out
+  can leave that district pre-selected on the next launch. This exception covers these
+  catches only.
 - Touchables have `accessibilityLabel` and `accessibilityRole`. Touch
   targets ≥ 44pt.
 
