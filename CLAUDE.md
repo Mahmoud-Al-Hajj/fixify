@@ -89,9 +89,33 @@ completed job and feed the provider's work gallery.
 | Server   | Express.js + TypeScript, REST              |
 | Database | MySQL 8 (InnoDB)                           |
 | Auth     | Self-built — bcrypt hashing, JWT sessions  |
+| HTTP     | `fetch` in `src/lib/apiClient.ts`; no axios |
 
 No Tailwind. No styled-components. No UI component libraries. Styling is
 `StyleSheet.create` driven by tokens from `src/theme/theme.ts`.
+
+React Native Paper was evaluated in C0-3 (2026-10-17) and not adopted: its theme is the
+fixed Material 3 role and type scale, so our tokens map onto it only partially; every
+component takes an open `style` prop, which our primitives forbid; 5.x is unverified on
+RN 0.86 and 6.x is an alpha with breaking changes. Primitives stay custom. A targeted
+library for one hard component (date picker, bottom sheet) needs its own decision.
+
+Android only, light theme only.
+
+## Structure
+
+- `src/api/`: one file per server resource (`auth`, `users`, `categories`, `providers`,
+  `requests`, …). Each exports typed functions whose request and response types match the
+  server's `src/routes/*.schema.ts` and controllers exactly. Only these files call
+  `apiClient` (`src/lib/apiClient.ts`); stores call `api/`, and screens and components
+  never call either.
+- `src/stores/`: one MobX store per domain. A store owns its data, loading and error, and
+  calls `api/`.
+- `src/components/ui/`: screens import UI only from here. A screen never uses a raw styled RN
+  piece for something `ui/` already covers.
+- Make a component reusable when a second screen needs it, not before. No speculative
+  abstractions and no base-screen frameworks.
+- No new library without asking first.
 
 ---
 
@@ -177,6 +201,16 @@ Ask focused questions with the options laid out, not open-ended ones.
 What the client needs to know about the API. Server-side rules live in the server repo's
 `CLAUDE.md` — do not restate or reason about them here.
 
+- **The server repo is read-only from here.** Before typing any endpoint, read
+  `../fixify-server/CLAUDE.md` and its `src/routes/*.schema.ts`. Never edit the server
+  repo; if the client needs a server change, stop and say so.
+- **Client development runs the server against `fixify_verify`, never live `fixify`.**
+  In `../fixify-server`: `DB_NAME=fixify_verify npm run dev` (dotenv never overrides a
+  variable already set in the shell, so `.env` is not edited).
+- **No `/api` prefix.** Routes are mounted at the root (`/auth`, `/users`, …).
+- **Errors are `{ error: { code, message } }`.** Every 401 on an authenticated call goes
+  to `AuthStore.handleUnauthorized` and signs the user out.
+
 - **The server is the source of truth for state.** Never optimistically render a status
   change. Send the action, wait, render what comes back. A booking that appears accepted
   and then reverts is worse than a spinner.
@@ -196,7 +230,8 @@ What the client needs to know about the API. Server-side rules live in the serve
 Timestamps arrive as "YYYY-MM-DDTHH:mm:ss.SSS" — no Z, no offset.
 They are Beirut wall-clock times and genuinely carry no offset.
 Parse and format as local wall-clock. Never pass one through a
-UTC conversion, and never call toISOString() on one.
+UTC conversion, and never call toISOString() on one. Never parse one with
+`new Date(string)`, which applies the device's zone.
 
 Every timestamp in this app is a wall-clock time in Lebanon. The server stores
 `DATETIME(3)` with no timezone attached.
@@ -212,10 +247,18 @@ There is no websocket layer and there will not be one. A screen learns about cha
 
 1. Refetching on focus.
 2. Pull-to-refresh where the user expects it.
-3. Refetching after a push notification arrives.
+
+There is no push. The notification feed refetches on focus and pull-to-refresh like every
+other screen.
 
 Do not write a polling interval. Do not add a retry layer. If a screen genuinely needs
 faster updates than this, stop and ask.
+
+**The one sanctioned exception is AI intake analysis.** While an analysis is pending, the
+store that owns it polls its status every 2 s, only while that screen is focused, and stops
+at the first result that isn't pending. If 60 s pass without a result, polling stops and
+the screen shows the failed state, the same as `aiStatus = failed` (AI plan §2.6). No other
+screen polls; a new case needs its own decision recorded here first.
 
 ---
 
@@ -224,7 +267,8 @@ faster updates than this, stop and ask.
 Analysis runs server-side after the request is created, so the customer's flow has a
 genuine pending state. Treat it as a first-class state, not a spinner over nothing.
 
-- **Analyzing** — show progress. This pause is part of the experience.
+- **Analyzing** — show progress and "usually takes 10–20 seconds". This pause is part of
+  the experience.
 - **Done** — render the suspected problem, confidence, suggested category, service type,
   and tags. Every one of these is **editable**. The AI proposes, the customer confirms.
 - **Failed** — the request is still valid. Show the customer's own description, let them
@@ -236,10 +280,19 @@ Never present an AI suggestion as a settled fact. Confidence is displayed, not h
 
 ## Photos
 
-- Use the Expo image picker. Cap the count and compress before upload.
+- Use the Expo image picker. Cap the count and compress on the phone before upload: long
+  edge about 1280 px, JPEG quality about 80%.
 - Show per-photo upload progress and allow removal before submit.
 - A failed photo upload must not lose the request being composed.
 - Before/after render side by side on a completed job.
+
+---
+
+## Contact, calendar and notifications
+
+- Contact with the provider is a Call button that opens the phone dialer. There is no chat.
+- "Add to calendar" appears only once the job is `scheduled`.
+- Marking notifications read sends the `at` of the newest notification shown, unchanged.
 
 ---
 
@@ -292,11 +345,21 @@ timestamp, never as a crash or a blank row.
 - No `useState` in screens. If a screen has local state, it belongs in a store or it is a
   sign the component boundary is wrong.
 - Screens consume stores via `observer`. Stores live in `src/stores/`.
-- Computed values belong in the store, not in JSX.
+- Derived data is a MobX `computed` in the store. Don't recompute it in components or JSX.
 - `runInAction` only after an `await` boundary. Not for synchronous mutations.
 - Presentational components in `src/components/ui/` never touch stores.
 - Loading and error state for a request live in the store that owns the data, not in the
   screen.
+
+### Memoization
+
+The React Compiler is on (`app.json` `experiments.reactCompiler`), so components and
+hooks are already memoized. Manual memoization is only for these cases, and only where it
+is measurably needed:
+
+- `React.memo` only for `FlatList` item components.
+- `useCallback` / `useMemo` only for values passed to a memoized child or used as effect
+  dependencies (e.g. the callback given to `useFocusEffect`). Never by default.
 
 ---
 
@@ -330,7 +393,9 @@ src/app/
     step-2.tsx
     step-3.tsx
   login.tsx            guard: onboarded && AuthStore.isSignedOut — auth entry
+  login-email.tsx      same guard — email/password form
   signup.tsx           same guard
+  signup-trades.tsx    same guard — provider signup, step 2
   (customer)/          guard: AuthStore.isCustomer
     _layout.tsx        Stack
     index.tsx          "/" — customer home
@@ -350,6 +415,13 @@ unreachable on its own. Screens never `router.replace` after an auth or onboardi
 `(provider)`. `OnboardingStore.role` is only the signup intent. Two groups cannot resolve
 to the same path (Expo Router throws on conflicting patterns), so each role's screens need
 distinct paths — the customer side owns `/`.
+
+### Watch items
+
+- Unexplained wrong landings, each seen once and not reproduced (2026-10-17): a fresh
+  launch after `pm clear` opened `/login` instead of Welcome (C0-2, before `(onboarding)`
+  had `initialRouteName`); and on the first launch after install, tapping "Looking for
+  Tasker" opened signup instead of step-1 (C0-1).
 
 ---
 

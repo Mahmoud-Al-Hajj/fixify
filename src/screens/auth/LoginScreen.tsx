@@ -1,8 +1,10 @@
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { observer } from "mobx-react-lite";
+import { useCallback } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { Button } from "@/components/ui/Button";
+import { Link } from "@/components/ui/Link";
 import { Logo } from "@/components/ui/Logo";
 import { Screen } from "@/components/ui/Screen";
 import { Typography } from "@/components/ui/Typography";
@@ -13,6 +15,11 @@ import { theme } from "@/theme/theme";
 // Target values: heading 24/600/28 `text.secondary`, subtitle 14/400/20 `textMuted.default`,
 // button radius `radii.md`(12) + padding `spacing.lg`x`spacing.sm`, row gaps `spacing.md`(16).
 export const LoginScreen = observer(function LoginScreen() {
+  useFocusEffect(
+    useCallback(() => {
+      authStore.clearError();
+    }, []),
+  );
   const router = useRouter();
 
   return (
@@ -37,15 +44,12 @@ export const LoginScreen = observer(function LoginScreen() {
         <View style={styles.actions}>
           <Button label="Continue with Email" onPress={() => router.push('/signup')} fullWidth />
 
-          <View style={styles.divider}>
-            <View style={styles.dividerLine} />
-            <Typography variant="captionS" color="textMuted.subtle">
-              or
+          <View style={styles.loginRow}>
+            <Typography variant="bodyM" color="textMuted.default">
+              Already have an account?
             </Typography>
-            <View style={styles.dividerLine} />
+            <Link label="Log in" onPress={() => router.push('/login-email')} />
           </View>
-
-          <Button label="Continue with Google" onPress={() => {}} variant="outline" fullWidth />
         </View>
       </View>
     </Screen>
@@ -66,14 +70,10 @@ const styles = StyleSheet.create({
   actions: {
     gap: theme.spacing.md,
   },
-  divider: {
+  loginRow: {
     flexDirection: "row",
+    justifyContent: "center",
     alignItems: "center",
-    gap: theme.spacing.sm,
-  },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: theme.colors.textMuted.disabled,
+    gap: theme.spacing.xs,
   },
 });

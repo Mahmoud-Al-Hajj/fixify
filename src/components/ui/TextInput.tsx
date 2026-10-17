@@ -4,6 +4,7 @@ import {
   TextInput as RNTextInput,
   View,
   type KeyboardTypeOptions,
+  type TextInputProps as RNTextInputProps,
   type TextStyle,
 } from 'react-native';
 
@@ -19,6 +20,8 @@ export interface TextInputProps {
   helperText?: string;
   secureTextEntry?: boolean;
   keyboardType?: KeyboardTypeOptions;
+  autoCapitalize?: RNTextInputProps['autoCapitalize'];
+  autoComplete?: RNTextInputProps['autoComplete'];
   editable?: boolean;
 }
 
@@ -31,6 +34,8 @@ export function TextInput({
   helperText,
   secureTextEntry = false,
   keyboardType = 'default',
+  autoCapitalize,
+  autoComplete,
   editable = true,
 }: TextInputProps) {
   const [isFocused, setIsFocused] = useState(false);
@@ -58,6 +63,8 @@ export function TextInput({
         placeholderTextColor={resolveColor('textMuted.subtle')}
         secureTextEntry={secureTextEntry}
         keyboardType={keyboardType}
+        autoCapitalize={autoCapitalize}
+        autoComplete={autoComplete}
         editable={editable}
         onFocus={() => setIsFocused(true)}
         onBlur={() => setIsFocused(false)}

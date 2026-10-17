@@ -1,7 +1,10 @@
+import { useFocusEffect, useRouter } from 'expo-router';
 import { observer } from 'mobx-react-lite';
+import { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
+import { Link } from '@/components/ui/Link';
 import { Screen } from '@/components/ui/Screen';
 import { TextInput } from '@/components/ui/TextInput';
 import { Typography } from '@/components/ui/Typography';
@@ -10,6 +13,19 @@ import { signupFormStore } from '@/stores/SignupFormStore';
 import { theme } from '@/theme/theme';
 
 export const SignupScreen = observer(function SignupScreen() {
+  useFocusEffect(
+    useCallback(() => {
+      authStore.clearError();
+    }, []),
+  );
+  const router = useRouter();
+
+  async function handleSubmit() {
+    if (await signupFormStore.submitDetails()) {
+      router.push('/signup-trades');
+    }
+  }
+
   return (
     <Screen>
       <View style={styles.container}>
@@ -18,8 +34,16 @@ export const SignupScreen = observer(function SignupScreen() {
             Create your account
           </Typography>
           <Typography variant="bodyM" color="textMuted.default">
-            Enter your email and choose a password to get started.
+            Enter your details to get started.
           </Typography>
+          <View style={styles.accountTypeRow}>
+            <Typography variant="bodyM" color="textMuted.default">
+              {signupFormStore.needsTradesStep
+                ? 'Signing up as a tasker ·'
+                : 'Signing up as a customer ·'}
+            </Typography>
+            <Link label="Switch" onPress={() => signupFormStore.switchAccountType()} />
+          </View>
         </View>
 
         <View style={styles.form}>
@@ -36,6 +60,8 @@ export const SignupScreen = observer(function SignupScreen() {
             onChangeText={(value) => signupFormStore.setEmail(value)}
             placeholder="you@example.com"
             keyboardType="email-address"
+            autoCapitalize="none"
+            autoComplete="email"
             error={signupFormStore.emailError}
           />
           <TextInput
@@ -52,6 +78,8 @@ export const SignupScreen = observer(function SignupScreen() {
             onChangeText={(value) => signupFormStore.setPassword(value)}
             placeholder="At least 8 characters"
             secureTextEntry
+            autoCapitalize="none"
+            autoComplete="new-password"
             error={signupFormStore.passwordError}
           />
           <TextInput
@@ -60,6 +88,8 @@ export const SignupScreen = observer(function SignupScreen() {
             onChangeText={(value) => signupFormStore.setConfirmPassword(value)}
             placeholder="Re-enter your password"
             secureTextEntry
+            autoCapitalize="none"
+            autoComplete="new-password"
             error={signupFormStore.confirmPasswordError}
           />
 
@@ -70,10 +100,9 @@ export const SignupScreen = observer(function SignupScreen() {
           ) : null}
 
           <Button
-            label="Create account"
-            onPress={() => signupFormStore.submit()}
+            label={signupFormStore.needsTradesStep ? 'Continue' : 'Create account'}
+            onPress={handleSubmit}
             loading={authStore.isLoading}
-            disabled={authStore.isLoading}
             fullWidth
           />
         </View>
@@ -90,6 +119,11 @@ const styles = StyleSheet.create({
     gap: theme.spacing.xl,
   },
   header: {
+    gap: theme.spacing.xs,
+  },
+  accountTypeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: theme.spacing.xs,
   },
   form: {

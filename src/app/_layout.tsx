@@ -32,7 +32,9 @@ export default observer(function RootLayout() {
       </Stack.Protected>
       <Stack.Protected guard={onboardingStore.hasCompletedOnboarding && authStore.isSignedOut}>
         <Stack.Screen name="login" />
+        <Stack.Screen name="login-email" />
         <Stack.Screen name="signup" />
+        <Stack.Screen name="signup-trades" />
       </Stack.Protected>
       <Stack.Protected guard={authStore.isCustomer}>
         <Stack.Screen name="(customer)" />

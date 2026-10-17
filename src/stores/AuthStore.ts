@@ -1,41 +1,15 @@
 import { makeAutoObservable, runInAction } from 'mobx';
 
+import * as authApi from '@/api/auth';
+import type { AuthResponse, LoginBody, RegisterBody } from '@/api/auth';
+import { getCurrentUser, type User } from '@/api/users';
 import {
   ApiError,
-  apiRequest,
   setUnauthorizedHandler,
   SESSION_EXPIRED_MESSAGE,
   toUserMessage,
 } from '@/lib/apiClient';
 import { clearToken, getToken, setToken } from '@/lib/secureStorage';
-
-// Mirrors the server's PublicUser. A provider is a user with a provider
-// profile, so the role is the isProvider flag, not a separate field.
-export interface User {
-  id: string;
-  fullName: string;
-  email: string;
-  phone: string;
-  avatarUrl: string | null;
-  isProvider: boolean;
-}
-
-export interface RegisterInput {
-  fullName: string;
-  email: string;
-  phone: string;
-  password: string;
-  becomeProvider?: { categoryIds: number[] };
-}
-
-interface AuthResponse {
-  token: string;
-  user: User;
-}
-
-interface CurrentUserResponse {
-  user: User;
-}
 
 function isUnauthorized(err: unknown): boolean {
   return err instanceof ApiError && err.status === 401;
@@ -80,7 +54,7 @@ export class AuthStore {
   async restore(): Promise<void> {
     try {
       const token = await getToken();
-      const user = token ? (await apiRequest<CurrentUserResponse>('/users/me')).user : null;
+      const user = token ? (await getCurrentUser()).user : null;
       runInAction(() => {
         this.user = user;
         this.restoreError = null;
@@ -109,7 +83,7 @@ export class AuthStore {
     this.isRefreshing = true;
     this.error = null;
     try {
-      const { user } = await apiRequest<CurrentUserResponse>('/users/me');
+      const { user } = await getCurrentUser();
       runInAction(() => {
         this.user = user;
       });
@@ -127,12 +101,12 @@ export class AuthStore {
     }
   }
 
-  async register(input: RegisterInput): Promise<void> {
-    await this.authenticate('/auth/register', input);
+  async register(body: RegisterBody): Promise<void> {
+    await this.authenticate(() => authApi.register(body));
   }
 
-  async login(email: string, password: string): Promise<void> {
-    await this.authenticate('/auth/login', { email, password });
+  async login(body: LoginBody): Promise<void> {
+    await this.authenticate(() => authApi.login(body));
   }
 
   async logout(): Promise<void> {
@@ -143,16 +117,12 @@ export class AuthStore {
     this.clearSession(SESSION_EXPIRED_MESSAGE);
   }
 
-  private async authenticate(path: string, body: object): Promise<void> {
+  private async authenticate(call: () => Promise<AuthResponse>): Promise<void> {
     this.isLoading = true;
     this.error = null;
     this.signedOutNotice = null;
     try {
-      const { token, user } = await apiRequest<AuthResponse>(path, {
-        method: 'POST',
-        body,
-        authenticated: false,
-      });
+      const { token, user } = await call();
       await setToken(token);
       runInAction(() => {
         this.user = user;
@@ -166,6 +136,12 @@ export class AuthStore {
         this.isLoading = false;
       });
     }
+  }
+
+  // Auth screens share `error`; each clears it on focus so one screen's
+  // failure isn't shown on the next.
+  clearError(): void {
+    this.error = null;
   }
 
   private async clearSession(notice: string | null): Promise<void> {
