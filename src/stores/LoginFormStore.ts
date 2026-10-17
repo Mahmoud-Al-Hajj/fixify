@@ -33,6 +33,13 @@ export class LoginFormStore {
     this.touched = untouched();
   }
 
+  // Called when the screen comes into focus, so a password from a failed
+  // attempt isn't left filled in for whoever opens the screen next.
+  clearPassword(): void {
+    this.password = '';
+    this.touched.password = false;
+  }
+
   // Login only checks presence and shape; the password rules belong to signup.
   get problems(): Record<Field, string | undefined> {
     return {

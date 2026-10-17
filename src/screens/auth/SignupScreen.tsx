@@ -4,6 +4,7 @@ import { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
+import { FormScrollView } from '@/components/ui/FormScrollView';
 import { Link } from '@/components/ui/Link';
 import { Screen } from '@/components/ui/Screen';
 import { TextInput } from '@/components/ui/TextInput';
@@ -16,6 +17,7 @@ export const SignupScreen = observer(function SignupScreen() {
   useFocusEffect(
     useCallback(() => {
       authStore.clearError();
+      signupFormStore.clearPasswords();
     }, []),
   );
   const router = useRouter();
@@ -28,7 +30,7 @@ export const SignupScreen = observer(function SignupScreen() {
 
   return (
     <Screen>
-      <View style={styles.container}>
+      <FormScrollView>
         <View style={styles.header}>
           <Typography variant="heading2" color="text.secondary">
             Create your account
@@ -106,18 +108,12 @@ export const SignupScreen = observer(function SignupScreen() {
             fullWidth
           />
         </View>
-      </View>
+      </FormScrollView>
     </Screen>
   );
 });
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    paddingHorizontal: theme.spacing.lg,
-    gap: theme.spacing.xl,
-  },
   header: {
     gap: theme.spacing.xs,
   },

@@ -140,7 +140,13 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   return data as T;
 }
 
+// fixify-server src/constants/errors.ts:34. Its message names fields and
+// schema rules, so it is for developers and never reaches the screen.
+const VALIDATION_FAILED_CODE = 'VALIDATION_FAILED';
+const VALIDATION_MESSAGE = "Some of the details you entered aren't valid. Check them and try again.";
+
 // The one place an error becomes user-facing text.
 export function toUserMessage(err: unknown): string {
-  return err instanceof ApiError ? err.message : GENERIC_MESSAGE;
+  if (!(err instanceof ApiError)) return GENERIC_MESSAGE;
+  return err.code === VALIDATION_FAILED_CODE ? VALIDATION_MESSAGE : err.message;
 }

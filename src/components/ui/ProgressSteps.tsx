@@ -27,7 +27,7 @@ const styles = StyleSheet.create({
   },
   line: {
     flex: 1,
-    height: 4, // unverified against Figma — MCP rate-limited when this was built
+    height: 4,
     borderRadius: theme.radii.full,
   },
   active: {

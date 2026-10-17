@@ -34,6 +34,9 @@ export class SignupFormStore {
   touched = untouched();
   selectedCategoryIds: number[] = [];
   tradesTouched = false;
+  // Set when the details hand over to the trades step, so coming back from
+  // it keeps the passwords the trades step still needs.
+  private returningFromTrades = false;
 
   constructor() {
     makeAutoObservable(this);
@@ -104,6 +107,21 @@ export class SignupFormStore {
     this.touched = untouched();
     this.selectedCategoryIds = [];
     this.tradesTouched = false;
+    this.returningFromTrades = false;
+  }
+
+  // Called when the screen comes into focus, so a password from a failed
+  // attempt isn't left filled in for whoever opens the screen next. Coming
+  // back from the trades step is the one return that keeps them.
+  clearPasswords(): void {
+    if (this.returningFromTrades) {
+      this.returningFromTrades = false;
+      return;
+    }
+    this.password = "";
+    this.confirmPassword = "";
+    this.touched.password = false;
+    this.touched.confirmPassword = false;
   }
 
   // Every field's problem regardless of whether it has been touched; the
@@ -186,7 +204,10 @@ export class SignupFormStore {
   async submitDetails(): Promise<boolean> {
     this.touchAll();
     if (!this.isValid) return false;
-    if (this.needsTradesStep) return true;
+    if (this.needsTradesStep) {
+      this.returningFromTrades = true;
+      return true;
+    }
 
     await this.register(this.details);
     return false;

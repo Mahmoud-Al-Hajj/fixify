@@ -78,6 +78,12 @@ completed job and feed the provider's work gallery.
 
 **Review — one per completed request.**
 
+### Glossary
+
+- **Trade** (UI copy) = **category** (code, API, database). A provider offers trades and the
+  customer browses by trade; in code it is `Category`, `categoryIds`, `CategoriesStore` and
+  `GET /categories`.
+
 ---
 
 ## Stack
@@ -271,6 +277,8 @@ What the client needs to know about the API. Server-side rules live in the serve
   never do arithmetic on it in the client. Format for display only.
 - **Enum values come from the server's vocabulary.** Mirror them in one typed module. An
   unrecognised status is a bug to surface, not a value to render raw.
+- **Every `api/` type cites the server schema `file:line` it mirrors**, and is re-checked
+  whenever that schema changes.
 
 ### Times and dates
 
@@ -397,6 +405,11 @@ timestamp, never as a crash or a blank row.
 - Presentational components in `src/components/ui/` never touch stores.
 - Loading and error state for a request live in the store that owns the data, not in the
   screen.
+- Every user-scoped store resets on sign-out. The `onSignOut` hook on `AuthStore` is built
+  in the first C1 step that adds such a store; until then no store holds user data.
+- Every list or parameterised load uses a sequence guard
+  (`const seq = ++this.loadSeq; … if (seq !== this.loadSeq) return;`) so an older response
+  can't overwrite a newer one.
 
 ### Memoization
 
@@ -529,6 +542,11 @@ Fixify is built as a real application. Every change ships as written.
 - Every data-loading screen handles loading, empty, and error states.
 - Every input has validation and a visible error state.
 - No empty catch blocks or swallowed promises. Failures reach the user.
+  Exception: `OnboardingStore`'s storage catches (`OnboardingStore.ts:31-39,44-48,53-55`)
+  are deliberate. The in-memory state is already correct for the session; a failed write
+  only means onboarding may show again on the next launch, and a failed read falls back to
+  showing onboarding. No user data is lost and the server isn't involved. This exception
+  covers these catches only.
 - Touchables have `accessibilityLabel` and `accessibilityRole`. Touch
   targets ≥ 44pt.
 

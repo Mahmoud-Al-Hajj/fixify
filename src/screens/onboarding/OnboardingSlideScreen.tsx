@@ -34,7 +34,7 @@ export function OnboardingSlideScreen({
         <View style={styles.skipRow}>{onSkip ? <Link label="Skip" onPress={onSkip} variant="muted" /> : null}</View>
 
         <View style={styles.content}>
-          <Image source={image} style={styles.illustration} resizeMode="contain" />
+          <Image source={image} />
 
           <ProgressSteps total={totalSteps} current={step} />
 
@@ -71,10 +71,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     gap: theme.spacing.xl,
-  },
-  illustration: {
-    width: '100%',
-    height: 240, // unverified against Figma — MCP rate-limited when this was built
   },
   text: {
     gap: theme.spacing.sm,

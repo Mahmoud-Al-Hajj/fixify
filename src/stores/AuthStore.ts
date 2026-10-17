@@ -114,6 +114,10 @@ export class AuthStore {
   }
 
   private handleUnauthorized(): void {
+    // Nobody is signed in, so there's no session to expire. The startup check
+    // still goes through: user is null while it runs, and a rejected stored
+    // token must be cleared with the notice.
+    if (this.user === null && !this.isRestoring) return;
     this.clearSession(SESSION_EXPIRED_MESSAGE);
   }
 

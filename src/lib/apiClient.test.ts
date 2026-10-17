@@ -1,6 +1,6 @@
 import { beforeEach, expect, jest, test } from '@jest/globals';
 
-import { apiRequest, ApiError, setUnauthorizedHandler } from './apiClient';
+import { apiRequest, ApiError, setUnauthorizedHandler, toUserMessage } from './apiClient';
 import { getToken } from './secureStorage';
 
 jest.mock('./secureStorage', () => ({ getToken: jest.fn() }));
@@ -139,4 +139,18 @@ test('rejects an authenticated call with no stored token without sending it', as
   await expect(apiRequest('/users/me')).rejects.toBeInstanceOf(ApiError);
   expect(fetchMock).not.toHaveBeenCalled();
   expect(onUnauthorized).toHaveBeenCalledTimes(1);
+});
+
+test('never shows the raw server text of a VALIDATION_FAILED error', () => {
+  const err = new ApiError(400, 'VALIDATION_FAILED', 'email: Invalid email; phone: Invalid phone number');
+
+  expect(toUserMessage(err)).toBe(
+    "Some of the details you entered aren't valid. Check them and try again.",
+  );
+});
+
+test("shows the server's message for any other error code", () => {
+  const err = new ApiError(409, 'CONFLICT', 'Email is already registered');
+
+  expect(toUserMessage(err)).toBe('Email is already registered');
 });

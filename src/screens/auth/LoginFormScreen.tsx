@@ -4,6 +4,7 @@ import { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
+import { FormScrollView } from '@/components/ui/FormScrollView';
 import { Link } from '@/components/ui/Link';
 import { Logo } from '@/components/ui/Logo';
 import { Screen } from '@/components/ui/Screen';
@@ -20,13 +21,14 @@ export const LoginFormScreen = observer(function LoginFormScreen() {
   useFocusEffect(
     useCallback(() => {
       authStore.clearError();
+      loginFormStore.clearPassword();
     }, []),
   );
   const router = useRouter();
 
   return (
     <Screen>
-      <View style={styles.container}>
+      <FormScrollView>
         <View style={styles.header}>
           <Logo size="md" />
           <Typography variant="heading2" color="text.secondary" align="center">
@@ -79,18 +81,12 @@ export const LoginFormScreen = observer(function LoginFormScreen() {
             <Link label="Sign up" onPress={() => router.push('/signup')} />
           </View>
         </View>
-      </View>
+      </FormScrollView>
     </Screen>
   );
 });
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    paddingHorizontal: theme.spacing.lg,
-    gap: theme.spacing.xl,
-  },
   header: {
     alignItems: 'center',
     gap: theme.spacing.md,
