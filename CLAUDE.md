@@ -176,6 +176,53 @@ renders correctly" are different claims — only make the one you actually check
 
 ---
 
+## How we work
+
+The per-step routine on top of the four phases. Where a rule already lives elsewhere in
+this file it is referenced, not repeated.
+
+**Plan.** Every step starts with a written plan, which produces no file edits (Phase 1–2
+above). It covers:
+
+- Read-only facts, each with `file:line`.
+- The screens touched, and the store and `api/` changes.
+- Error and empty states (Phase 2: "the loading, empty, and error states, named").
+- Tests.
+- An estimate in prettier lines, code and tests counted separately.
+- What is out of scope for the step.
+
+**Approval.** The plan waits for approval ("Then stop. Wait for confirmation", Phase 2).
+Build only what was approved ("Build exactly what was confirmed in Phase 2", Phase 3).
+
+**Estimate and deviations.**
+
+- Stop if the code comes out more than 30% **and** more than 15 lines over the estimate.
+- Any deviation from the approved plan gets a heads-up before it is built, not after.
+
+**Report.**
+
+- Show `tsc`, lint, jest, the manual checks and the diff.
+- Manual checks run on the phone. Fresh-launch checks start from `pm clear`.
+- Stop before committing. Docs are updated in the same commit as the code they describe.
+
+**Scope.**
+
+- No polish that wasn't asked for (Phase 3: "No opportunistic refactors", "No 'while I
+  was in there' fixes").
+- No branch changes unless asked.
+- No new library without asking (Structure: "No new library without asking first").
+
+**Server.** Read-only from here, and client development runs it against `fixify_verify`,
+never live `fixify`. The database name is overridden with a shell env var, and the server's
+`.env` is never edited (Server contract: "The server repo is read-only from here" and "Client
+development runs the server against `fixify_verify`").
+
+**Editing.** Edit code with the Edit tool. New files use Write. Never edit source with
+sed, cat, heredoc or Python scripts: a scripted replace corrupted `LoginScreen.tsx` in
+C0-3.
+
+---
+
 ## When to stop and ask
 
 Stopping is the correct behaviour, not a failure. Stop and ask when:
