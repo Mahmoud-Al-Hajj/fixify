@@ -1,34 +1,76 @@
+import { router, useFocusEffect } from 'expo-router';
 import { observer } from 'mobx-react-lite';
-import { RefreshControl, ScrollView, StyleSheet } from 'react-native';
+import { useCallback } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorState } from '@/components/ui/ErrorState';
+import { Icon } from '@/components/ui/Icon';
 import { Screen } from '@/components/ui/Screen';
+import { Spinner } from '@/components/ui/Spinner';
 import { Typography } from '@/components/ui/Typography';
-import { authStore } from '@/stores/AuthStore';
+import { categoriesStore } from '@/stores/CategoriesStore';
+import { districtStore } from '@/stores/DistrictStore';
 import { theme } from '@/theme/theme';
 
-export const CustomerHomeScreen = observer(function CustomerHomeScreen() {
-  return (
-    <Screen>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        refreshControl={
-          <RefreshControl
-            refreshing={authStore.isRefreshing}
-            onRefresh={() => authStore.refreshUser()}
-          />
-        }>
-        <Typography variant="heading2" color="text.secondary">
-          {authStore.user?.fullName}
-        </Typography>
+const COLUMNS = 2;
 
-        {authStore.error ? (
-          <Typography variant="captionS" color="status.error">
-            {authStore.error}
-          </Typography>
+// Layout and copy from Figma "Home (1)" (PNG export): the district, then the
+// trades grid. Tiles open the provider list from C1-2.
+export const CustomerHomeScreen = observer(function CustomerHomeScreen() {
+  useFocusEffect(
+    useCallback(() => {
+      categoriesStore.load();
+    }, []),
+  );
+
+  return (
+    <Screen edges={['top', 'right', 'left']}>
+      <ScrollView contentContainerStyle={styles.content}>
+        {districtStore.isHydrated ? (
+          <Button
+            label={districtStore.selected ?? 'Choose your district'}
+            accessibilityLabel={
+              districtStore.selected
+                ? `District: ${districtStore.selected}. Change district`
+                : 'Choose your district'
+            }
+            variant="ghost"
+            size="sm"
+            leftIcon={<Icon name="location-outline" color="primary.default" />}
+            onPress={() => router.push('/district')}
+          />
         ) : null}
 
-        <Button label="Log out" variant="outline" onPress={() => authStore.logout()} fullWidth />
+        <Typography variant="heading6" color="text.heading">
+          Trades
+        </Typography>
+
+        {categoriesStore.error ? (
+          <ErrorState
+            message={categoriesStore.error}
+            onRetry={() => categoriesStore.load()}
+            retrying={categoriesStore.isLoading}
+          />
+        ) : !categoriesStore.hasLoaded ? (
+          <Spinner accessibilityLabel="Loading trades" />
+        ) : categoriesStore.isEmpty ? (
+          <EmptyState message="No trades are available right now." />
+        ) : (
+          <View style={styles.grid}>
+            {categoriesStore.categories.map((category) => (
+              <View key={category.id} style={styles.cell}>
+                <Card variant="tile">
+                  <Typography variant="captionS" color="text.secondary" align="center">
+                    {category.name}
+                  </Typography>
+                </Card>
+              </View>
+            ))}
+          </View>
+        )}
       </ScrollView>
     </Screen>
   );
@@ -39,5 +81,17 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     padding: theme.spacing.lg,
     gap: theme.spacing.md,
+  },
+  // Each cell pads half the gap on both sides; the grid's negative margin
+  // cancels it at the outer edges.
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginHorizontal: -theme.spacing.xs,
+    rowGap: theme.spacing.sm,
+  },
+  cell: {
+    width: `${100 / COLUMNS}%`,
+    paddingHorizontal: theme.spacing.xs,
   },
 });

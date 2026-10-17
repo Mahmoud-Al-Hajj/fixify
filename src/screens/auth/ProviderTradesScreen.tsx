@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Screen } from '@/components/ui/Screen';
 import { Spinner } from '@/components/ui/Spinner';
@@ -47,11 +48,7 @@ export const ProviderTradesScreen = observer(function ProviderTradesScreen() {
         ) : !categoriesStore.hasLoaded ? (
           <Spinner accessibilityLabel="Loading trades" />
         ) : categoriesStore.isEmpty ? (
-          <ErrorState
-            message="No trades are available right now."
-            onRetry={() => categoriesStore.load()}
-            retrying={categoriesStore.isLoading}
-          />
+          <EmptyState message="No trades are available right now." />
         ) : (
           <View style={styles.form}>
             <View style={styles.chips}>

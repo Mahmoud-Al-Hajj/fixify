@@ -44,7 +44,15 @@ export const SignupScreen = observer(function SignupScreen() {
                 ? 'Signing up as a tasker ·'
                 : 'Signing up as a customer ·'}
             </Typography>
-            <Link label="Switch" onPress={() => signupFormStore.switchAccountType()} />
+            <Link
+              label="Switch"
+              accessibilityLabel={
+                signupFormStore.needsTradesStep
+                  ? 'Switch to signing up as a customer'
+                  : 'Switch to signing up as a tasker'
+              }
+              onPress={() => signupFormStore.switchAccountType()}
+            />
           </View>
         </View>
 

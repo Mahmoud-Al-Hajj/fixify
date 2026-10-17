@@ -127,6 +127,10 @@ export const theme = {
     lg: 24,
   },
 
+  // The bottom tab bar's height at font scale 1, before the system inset:
+  // the navigator's default. Scaled by the font scale so labels never clip.
+  tabBarHeight: 49,
+
   shadows: {
     sm: { offsetX: 0, offsetY: 1, blur: 2, color: '#000000', opacity: 0.1 },
     hairline: { offsetX: 0, offsetY: 1, blur: 0, color: '#000000', opacity: 0.3 },

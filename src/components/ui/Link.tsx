@@ -11,6 +11,8 @@ export interface LinkProps {
   onPress: () => void;
   variant?: LinkVariant;
   disabled?: boolean;
+  // For when the visible label alone doesn't say what the link does.
+  accessibilityLabel?: string;
 }
 
 const TEXT_COLOR: Record<LinkVariant, ColorPath> = {
@@ -19,13 +21,19 @@ const TEXT_COLOR: Record<LinkVariant, ColorPath> = {
   destructive: 'status.error',
 };
 
-export function Link({ label, onPress, variant = 'default', disabled = false }: LinkProps) {
+export function Link({
+  label,
+  onPress,
+  variant = 'default',
+  disabled = false,
+  accessibilityLabel,
+}: LinkProps) {
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="link"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled }}
       hitSlop={{
         top: theme.spacing.md,
