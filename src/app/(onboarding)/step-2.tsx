@@ -15,10 +15,7 @@ export default function Step2() {
       totalSteps={3}
       nextLabel="Next"
       onNext={() => router.push('/step-3')}
-      onSkip={() => {
-        onboardingStore.completeOnboarding();
-        router.replace('/login');
-      }}
+      onSkip={() => onboardingStore.completeOnboarding()}
     />
   );
 }

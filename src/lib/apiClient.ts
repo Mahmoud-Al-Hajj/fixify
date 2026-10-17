@@ -1,55 +1,146 @@
 import { getToken } from './secureStorage';
 
-// Placeholder — fixify-server has no deployed address yet (nothing is running
-// there either). Update this once the server exists. The only module allowed
-// to call fetch directly; every store goes through this.
-const BASE_URL = 'http://localhost:3000/api';
+// The only module allowed to call fetch directly; every store goes through
+// this. Read as a literal property access: Expo only inlines EXPO_PUBLIC_*
+// variables written exactly this way.
+const configuredBaseUrl = process.env.EXPO_PUBLIC_API_URL;
+if (!configuredBaseUrl) {
+  throw new Error('EXPO_PUBLIC_API_URL is not set. Copy .env.example to .env and set it.');
+}
+const BASE_URL = configuredBaseUrl.replace(/\/+$/, '');
+
+const REQUEST_TIMEOUT_MS = 15_000;
+const NETWORK_MESSAGE = 'Could not reach the server. Check your connection and try again.';
+const GENERIC_MESSAGE = 'Something went wrong. Please try again.';
+export const SESSION_EXPIRED_MESSAGE = 'Your session has expired. Please log in again.';
+
+// Codes created on the client. Every other code comes from the server's
+// { error: { code, message } } body.
+export const CLIENT_ERROR_CODE = {
+  NETWORK_ERROR: 'NETWORK_ERROR',
+  INVALID_RESPONSE: 'INVALID_RESPONSE',
+} as const;
 
 export class ApiError extends Error {
   status: number;
+  code: string;
 
-  constructor(status: number, message: string) {
+  constructor(status: number, code: string, message: string) {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 
 interface RequestOptions {
-  method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
+  // Defaults to true so a protected call can't silently go out without a
+  // token; public endpoints opt out explicitly.
   authenticated?: boolean;
 }
 
-export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+let onUnauthorized: (() => void) | null = null;
 
-  if (options.authenticated) {
-    const token = await getToken();
-    if (token) {
-      headers.Authorization = `Bearer ${token}`;
-    }
+// Registered by the auth store. Kept as a callback so this module never
+// imports a store.
+export function setUnauthorizedHandler(handler: () => void): void {
+  onUnauthorized = handler;
+}
+
+// Every 401 on an authenticated call means the session is gone — expired,
+// invalid, or the account was deleted — so the client logs out.
+function rejectUnauthorized(message: string): never {
+  onUnauthorized?.();
+  throw new ApiError(401, 'UNAUTHORIZED', message);
+}
+
+function isServerErrorBody(data: unknown): data is { error: { code: string; message: string } } {
+  if (typeof data !== 'object' || data === null || !('error' in data)) return false;
+  const { error } = data;
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    typeof error.code === 'string' &&
+    'message' in error &&
+    typeof error.message === 'string'
+  );
+}
+
+export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const authenticated = options.authenticated ?? true;
+  const isFormData = options.body instanceof FormData;
+  const headers: Record<string, string> = { Accept: 'application/json' };
+
+  // FormData sets its own multipart Content-Type, boundary included.
+  if (options.body !== undefined && !isFormData) {
+    headers['Content-Type'] = 'application/json';
   }
 
+  if (authenticated) {
+    const token = await getToken();
+    if (!token) {
+      rejectUnauthorized(SESSION_EXPIRED_MESSAGE);
+    }
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  let body: BodyInit | undefined;
+  if (isFormData) {
+    body = options.body as FormData;
+  } else if (options.body !== undefined) {
+    body = JSON.stringify(options.body);
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
   let response: Response;
+  let text: string;
   try {
     response = await fetch(`${BASE_URL}${path}`, {
       method: options.method ?? 'GET',
       headers,
-      body: options.body ? JSON.stringify(options.body) : undefined,
+      body,
+      signal: controller.signal,
     });
+    text = await response.text();
   } catch {
-    throw new ApiError(0, 'Could not reach the server. Check your connection and try again.');
+    throw new ApiError(0, CLIENT_ERROR_CODE.NETWORK_ERROR, NETWORK_MESSAGE);
+  } finally {
+    clearTimeout(timeout);
   }
 
-  const data: unknown = await response.json().catch(() => null);
+  let data: unknown;
+  let parsed = true;
+  if (text !== '') {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      parsed = false;
+    }
+  }
 
   if (!response.ok) {
-    const message =
-      data && typeof data === 'object' && 'message' in data && typeof data.message === 'string'
-        ? data.message
-        : 'Something went wrong. Please try again.';
-    throw new ApiError(response.status, message);
+    const serverError = isServerErrorBody(data) ? data.error : null;
+    if (response.status === 401 && authenticated) {
+      rejectUnauthorized(SESSION_EXPIRED_MESSAGE);
+    }
+    if (!serverError) {
+      throw new ApiError(response.status, CLIENT_ERROR_CODE.INVALID_RESPONSE, GENERIC_MESSAGE);
+    }
+    throw new ApiError(response.status, serverError.code, serverError.message);
+  }
+
+  if (!parsed) {
+    throw new ApiError(response.status, CLIENT_ERROR_CODE.INVALID_RESPONSE, GENERIC_MESSAGE);
   }
 
   return data as T;
+}
+
+// The one place an error becomes user-facing text.
+export function toUserMessage(err: unknown): string {
+  return err instanceof ApiError ? err.message : GENERIC_MESSAGE;
 }

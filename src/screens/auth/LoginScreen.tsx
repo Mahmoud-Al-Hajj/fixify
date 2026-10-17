@@ -1,16 +1,18 @@
 import { useRouter } from "expo-router";
+import { observer } from "mobx-react-lite";
 import { StyleSheet, View } from "react-native";
 
 import { Button } from "@/components/ui/Button";
 import { Logo } from "@/components/ui/Logo";
 import { Screen } from "@/components/ui/Screen";
 import { Typography } from "@/components/ui/Typography";
+import { authStore } from "@/stores/AuthStore";
 import { theme } from "@/theme/theme";
 
 // Matching Figma node 24:8323 ("Sign up" / Welcome screen, file Lh6ZmllxF1t4Sxi8aC1Prm).
 // Target values: heading 24/600/28 `text.secondary`, subtitle 14/400/20 `textMuted.default`,
 // button radius `radii.md`(12) + padding `spacing.lg`x`spacing.sm`, row gaps `spacing.md`(16).
-export function LoginScreen() {
+export const LoginScreen = observer(function LoginScreen() {
   const router = useRouter();
 
   return (
@@ -25,6 +27,11 @@ export function LoginScreen() {
           <Typography variant="bodyM" color="textMuted.default" align="center">
             Create an account or login to your existing account
           </Typography>
+          {authStore.signedOutNotice ? (
+            <Typography variant="captionS" color="status.error" align="center">
+              {authStore.signedOutNotice}
+            </Typography>
+          ) : null}
         </View>
 
         <View style={styles.actions}>
@@ -43,7 +50,7 @@ export function LoginScreen() {
       </View>
     </Screen>
   );
-}
+});
 
 const styles = StyleSheet.create({
   container: {

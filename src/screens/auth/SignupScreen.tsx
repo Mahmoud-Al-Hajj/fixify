@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import { observer } from 'mobx-react-lite';
 import { StyleSheet, View } from 'react-native';
 
@@ -7,25 +6,10 @@ import { Screen } from '@/components/ui/Screen';
 import { TextInput } from '@/components/ui/TextInput';
 import { Typography } from '@/components/ui/Typography';
 import { authStore } from '@/stores/AuthStore';
-import { onboardingStore } from '@/stores/OnboardingStore';
 import { signupFormStore } from '@/stores/SignupFormStore';
 import { theme } from '@/theme/theme';
 
 export const SignupScreen = observer(function SignupScreen() {
-  const router = useRouter();
-
-  async function handleSubmit() {
-    signupFormStore.touchAll();
-    if (!signupFormStore.isValid || !onboardingStore.role) return;
-
-    await authStore.signup(signupFormStore.email, signupFormStore.password, onboardingStore.role);
-
-    if (authStore.isAuthenticated) {
-      signupFormStore.reset();
-      router.replace('/(tabs)');
-    }
-  }
-
   return (
     <Screen>
       <View style={styles.container}>
@@ -40,12 +24,27 @@ export const SignupScreen = observer(function SignupScreen() {
 
         <View style={styles.form}>
           <TextInput
+            label="Full name"
+            value={signupFormStore.fullName}
+            onChangeText={(value) => signupFormStore.setFullName(value)}
+            placeholder="Your full name"
+            error={signupFormStore.fullNameError}
+          />
+          <TextInput
             label="Email"
             value={signupFormStore.email}
             onChangeText={(value) => signupFormStore.setEmail(value)}
             placeholder="you@example.com"
             keyboardType="email-address"
             error={signupFormStore.emailError}
+          />
+          <TextInput
+            label="Phone"
+            value={signupFormStore.phone}
+            onChangeText={(value) => signupFormStore.setPhone(value)}
+            placeholder="+961 70 123 456"
+            keyboardType="phone-pad"
+            error={signupFormStore.phoneError}
           />
           <TextInput
             label="Password"
@@ -72,7 +71,7 @@ export const SignupScreen = observer(function SignupScreen() {
 
           <Button
             label="Create account"
-            onPress={handleSubmit}
+            onPress={() => signupFormStore.submit()}
             loading={authStore.isLoading}
             disabled={authStore.isLoading}
             fullWidth

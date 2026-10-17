@@ -321,30 +321,35 @@ render, silently.
 
 ```
 src/app/
-  _layout.tsx          Stack (root)
-  login.tsx
-  (onboarding)/
+  _layout.tsx          Stack (root) — every group behind a Stack.Protected guard
+  session-error.tsx    guard: AuthStore.restoreError (stored session, server unreachable)
+  (onboarding)/        guard: !OnboardingStore.hasCompletedOnboarding
     _layout.tsx        Stack
     welcome.tsx
     step-1.tsx
     step-2.tsx
     step-3.tsx
-  (tabs)/
-    _layout.tsx        renders AppTabs (NativeTabs on native, Tabs on web) —
-                        gated on OnboardingStore.hasCompletedOnboarding
-    index.tsx
-    explore.tsx
+  login.tsx            guard: onboarded && AuthStore.isSignedOut — auth entry
+  signup.tsx           same guard
+  (customer)/          guard: AuthStore.isCustomer
+    _layout.tsx        Stack
+    index.tsx          "/" — customer home
+  (provider)/          guard: AuthStore.isProvider
+    _layout.tsx        Stack
+    dashboard.tsx      "/dashboard" — provider home
 ```
 
-Parenthesised groups do not appear in the URL. `login.tsx` and the `(onboarding)` group
-sit outside `(tabs)` so they render full-screen, without the tab bar. There is no
-`(auth)` group yet — `login.tsx` is flat at the root; a `signup` screen doesn't exist
-yet either. Update this tree when either changes rather than letting it drift again.
+Parenthesised groups do not appear in the URL. Update this tree when routes change rather
+than letting it drift again.
 
-**Known gap — role-based routing is undecided.** Customers and providers see entirely
-different tab sets and screens, and the tree above has no role split. Do not invent one.
-When a task requires routing a provider somewhere, stop and ask how the split should
-work.
+**Navigation between groups is owned by the guards.** When a guard flips (onboarding
+completed, signed in, signed out, 401), the router leaves the screen that just became
+unreachable on its own. Screens never `router.replace` after an auth or onboarding action.
+
+**Role split.** The server's `user.isProvider` decides the group: `(customer)` or
+`(provider)`. `OnboardingStore.role` is only the signup intent. Two groups cannot resolve
+to the same path (Expo Router throws on conflicting patterns), so each role's screens need
+distinct paths — the customer side owns `/`.
 
 ---
 
