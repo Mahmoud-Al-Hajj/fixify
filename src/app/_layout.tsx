@@ -1,22 +1,27 @@
-import { AnimatedSplashOverlay } from "@/components/animated-icon";
-
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
+import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
-import { useColorScheme } from "react-native";
+import { when } from "mobx";
+
+import { onboardingStore } from "@/stores/OnboardingStore";
 
 SplashScreen.preventAutoHideAsync();
 
+// Hold the native splash until onboarding state has loaded from storage, so
+// the app never flashes the wrong screen before routing.
+when(
+  () => onboardingStore.isHydrated,
+  () => {
+    SplashScreen.hideAsync();
+  }
+);
+
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
   return (
-    <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <Stack>
-        <Stack.Screen name="(onboarding)" options={{ headerShown: false }} />
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="login" options={{ headerShown: false }} />
-        <Stack.Screen name="signup" options={{ headerShown: false }} />
-      </Stack>
-    </ThemeProvider>
+    <Stack>
+      <Stack.Screen name="(onboarding)" options={{ headerShown: false }} />
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="login" options={{ headerShown: false }} />
+      <Stack.Screen name="signup" options={{ headerShown: false }} />
+    </Stack>
   );
 }

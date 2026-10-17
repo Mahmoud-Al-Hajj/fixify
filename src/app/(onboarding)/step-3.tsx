@@ -10,7 +10,7 @@ export default function Step3() {
     <OnboardingSlideScreen
       image={require('@/assets/images/Onboarding_image_3.png')}
       title="Stay Connected"
-      subtitle="Chat or call your tasker to fine-tune every detail"
+      subtitle="Call your tasker to fine-tune every detail"
       step={2}
       totalSteps={3}
       nextLabel="Get Started"
