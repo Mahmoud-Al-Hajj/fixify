@@ -172,7 +172,7 @@ Build exactly what was confirmed in Phase 2. Nothing more.
 - No opportunistic refactors of adjacent code.
 - No "while I was in there" fixes.
 - If implementation reveals the plan was wrong, stop and return to Phase 2.
-- One component or one screen per pass. Do not batch four components into one turn.
+- One step per commit by default (a/b only over ~400 estimated code lines).
 
 ### Phase 4 — Verify
 
@@ -180,7 +180,9 @@ State how the change was checked.
 
 - Type-check passes (`npx tsc --noEmit`).
 - Lint passes.
-- For UI: what to look at on screen, and which Figma node to compare against.
+- For UI: what to look at on screen, given as a phone checklist of at most 5 flows for
+  Mahmoud to tap through, and which Figma node to compare against. Jest (store and lib
+  logic) and curl (server behaviour) cover the logic.
 - What was _not_ verified and why.
 
 Never claim something works if it has not been run. "Type-check is clean" and "this
@@ -550,7 +552,8 @@ A task is not done until all of these hold:
 - [ ] No `any`, no unused imports, no commented-out code left behind
 - [ ] No `console.log` left in
 - [ ] No temporary or debug code left in
-- [ ] It runs and was actually looked at, not just type-checked
+- [ ] It was actually looked at, not just type-checked: Mahmoud's phone checklist (at most 5
+      flows) for the UI, jest and curl for the logic
 - [ ] What was not verified is stated explicitly
 
 ---
@@ -558,7 +561,8 @@ A task is not done until all of these hold:
 ## Communication
 
 - Short and direct. No preamble, no summarising what was just asked.
-- Show diffs for small changes. Full file contents for large rewrites.
+- Show the diff stat (files and line counts). Full file contents only when asked, including
+  for large rewrites.
 - When something is uncertain, say so. Do not present a guess as a fact.
 - When a rule in this file conflicts with the request, name the conflict rather than
   silently choosing one.
