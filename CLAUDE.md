@@ -194,27 +194,35 @@ The per-step routine on top of the four phases. Where a rule already lives elsew
 this file it is referenced, not repeated.
 
 **Plan.** Every step starts with a written plan, which produces no file edits (Phase 1–2
-above). It covers:
+above). Plans are short: only facts not already in CLAUDE.md or the handoff's verified
+contract, the open questions, the files touched, and an estimate. Don't re-curl or re-read
+server code that is already documented, unless the step depends on something undocumented.
 
-- Read-only facts, each with `file:line`.
-- The screens touched, and the store and `api/` changes.
-- Error and empty states (Phase 2: "the loading, empty, and error states, named").
-- Tests.
-- An estimate in prettier lines, code and tests counted separately.
-- What is out of scope for the step.
+**Commits.** One commit per step by default. Split a step into a/b only when the plan
+estimate is over ~400 code lines.
 
 **Approval.** The plan waits for approval ("Then stop. Wait for confirmation", Phase 2).
 Build only what was approved ("Build exactly what was confirmed in Phase 2", Phase 3).
 
 **Estimate and deviations.**
 
-- Stop if the code comes out more than 30% **and** more than 15 lines over the estimate.
+- The estimate is the sum of the itemised file figures, in prettier lines.
+- Stop only if the code goes more than 50% over the estimate.
 - Any deviation from the approved plan gets a heads-up before it is built, not after.
+
+**Stop points.** Don't stop between routine steps. The only stop points are a deviation
+(heads-up before building it), the stop rule, a blocker, and before committing.
+
+**Verification.**
+
+- Jest for store and lib logic; curl for server behaviour.
+- No adb UI automation, screenshots or uiautomator. Instead, the report ends with a phone
+  checklist of at most 5 flows for Mahmoud to tap through himself.
 
 **Report.**
 
-- Show `tsc`, lint, jest, the manual checks and the diff.
-- Manual checks run on the phone. Fresh-launch checks start from `pm clear`.
+- The checks, failures, deviations, and the diff stat (files and line counts). Full file
+  contents only when asked.
 - Stop before committing. Docs are updated in the same commit as the code they describe.
 
 **Scope.**
