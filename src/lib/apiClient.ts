@@ -142,7 +142,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 
 // fixify-server src/constants/errors.ts:34. Its message names fields and
 // schema rules, so it is for developers and never reaches the screen.
-const VALIDATION_FAILED_CODE = 'VALIDATION_FAILED';
+export const VALIDATION_FAILED_CODE = 'VALIDATION_FAILED';
 const VALIDATION_MESSAGE =
   "Some of the details you entered aren't valid. Check them and try again.";
 
