@@ -1,4 +1,4 @@
-import { apiRequest } from '@/lib/apiClient';
+import { apiRequest, authorizedImageSource } from '@/lib/apiClient';
 import type { AiStatus, MessageSender } from '@/lib/enums';
 
 // Up to five photos on a slow connection take longer than the default
@@ -21,6 +21,13 @@ export interface CustomerTurn {
 export interface IntakePhoto {
   id: number;
   url: string;
+}
+
+// GET /intake-sessions/:id/photos/:photoId — authenticated, readable by the
+// session's customer (src/controllers/intake.ts:86-99). An image source for
+// a photo's url, carrying the token.
+export function intakePhotoSource(url: string): { uri: string; headers: Record<string, string> } {
+  return authorizedImageSource(url);
 }
 
 // fixify-server src/models-db/intake.ts:43-49, through toMessageView

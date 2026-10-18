@@ -44,6 +44,8 @@ export const CustomerHomeScreen = observer(function CustomerHomeScreen() {
           />
         ) : null}
 
+        <Button label="Describe a problem" fullWidth onPress={() => router.push('/intake')} />
+
         <Typography variant="heading6" color="text.heading">
           Trades
         </Typography>

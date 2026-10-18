@@ -10,7 +10,11 @@ export type IconName =
   | 'location-outline'
   | 'star'
   | 'time-outline'
-  | 'call-outline';
+  | 'call-outline'
+  | 'images-outline'
+  | 'camera-outline'
+  | 'send'
+  | 'close';
 
 export interface IconProps {
   name: IconName;

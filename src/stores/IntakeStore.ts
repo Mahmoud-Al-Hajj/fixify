@@ -4,6 +4,7 @@ import {
   addIntakeMessage,
   createIntakeSession,
   getIntakeSession,
+  intakePhotoSource,
   type IntakeMessage,
 } from '@/api/intake';
 import { toUserMessage } from '@/lib/apiClient';
@@ -55,7 +56,14 @@ export class IntakeStore {
       sendSeq: false,
       pickSeq: false,
       photoKeySeq: false,
+      photoSource: false,
     });
+  }
+
+  // A sent photo's image source, built on each render so the token is never
+  // kept here.
+  photoSource(url: string): { uri: string; headers: Record<string, string> } {
+    return intakePhotoSource(url);
   }
 
   // Before the first send, or once the conversation has loaded. Until then

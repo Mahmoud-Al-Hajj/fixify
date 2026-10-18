@@ -131,6 +131,10 @@ export const theme = {
   // the navigator's default. Scaled by the font scale so labels never clip.
   tabBarHeight: 49,
 
+  // The square a photo thumbnail fills, in the chat composer and bubbles.
+  // A product decision (C1-5); no design exists for the chat.
+  photoThumbnail: 72,
+
   shadows: {
     sm: { offsetX: 0, offsetY: 1, blur: 2, color: '#000000', opacity: 0.1 },
     hairline: { offsetX: 0, offsetY: 1, blur: 0, color: '#000000', opacity: 0.3 },
