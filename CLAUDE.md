@@ -472,6 +472,8 @@ src/app/
       index.tsx        "/" — customer home: district, trades
       account.tsx      "/account" — name, email, phone, log out
     district.tsx       "/district" — district picker
+    providers/
+      index.tsx        "/providers?categoryId=" — provider list for one trade
   (provider)/          guard: AuthStore.isProvider
     _layout.tsx        Stack
     dashboard.tsx      "/dashboard" — provider home
@@ -487,7 +489,7 @@ unreachable on its own. Screens never `router.replace` after an auth or onboardi
 **Role split.** The server's `user.isProvider` decides the group: `(customer)` or
 `(provider)`. `OnboardingStore.role` is only the signup intent. Two groups cannot resolve
 to the same path (Expo Router throws on conflicting patterns), so each role's screens need
-distinct paths — the customer side owns `/`, `/account` and `/district`.
+distinct paths — the customer side owns `/`, `/account`, `/district` and `/providers`.
 
 ### Watch items
 

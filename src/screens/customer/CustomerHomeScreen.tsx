@@ -18,7 +18,7 @@ import { theme } from '@/theme/theme';
 const COLUMNS = 2;
 
 // Layout and copy from Figma "Home (1)" (PNG export): the district, then the
-// trades grid. Tiles open the provider list from C1-2.
+// trades grid. A tile opens that trade's provider list.
 export const CustomerHomeScreen = observer(function CustomerHomeScreen() {
   useFocusEffect(
     useCallback(() => {
@@ -62,7 +62,15 @@ export const CustomerHomeScreen = observer(function CustomerHomeScreen() {
           <View style={styles.grid}>
             {categoriesStore.categories.map((category) => (
               <View key={category.id} style={styles.cell}>
-                <Card variant="tile">
+                <Card
+                  variant="tile"
+                  accessibilityLabel={`${category.name} providers`}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/providers',
+                      params: { categoryId: String(category.id) },
+                    })
+                  }>
                   <Typography variant="captionS" color="text.secondary" align="center">
                     {category.name}
                   </Typography>

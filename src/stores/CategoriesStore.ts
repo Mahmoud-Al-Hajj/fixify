@@ -20,6 +20,10 @@ export class CategoriesStore {
     return this.hasLoaded && this.categories.length === 0;
   }
 
+  find(id: number): Category | undefined {
+    return this.categories.find((category) => category.id === id);
+  }
+
   async load(): Promise<void> {
     const seq = ++this.loadSeq;
     this.isLoading = true;

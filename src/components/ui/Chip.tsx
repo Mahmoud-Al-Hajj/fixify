@@ -8,15 +8,24 @@ export interface ChipProps {
   selected: boolean;
   onPress: () => void;
   disabled?: boolean;
+  // Whether this chip's set allows several choices or exactly one.
+  selection?: 'multiple' | 'single';
 }
 
-// A toggleable option in a multi-select set, so it reads as a checkbox.
-export function Chip({ label, selected, onPress, disabled = false }: ChipProps) {
+// A toggleable option in a set: it reads as a checkbox when several can be
+// chosen, and as a radio button when only one can.
+export function Chip({
+  label,
+  selected,
+  onPress,
+  disabled = false,
+  selection = 'multiple',
+}: ChipProps) {
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
-      accessibilityRole="checkbox"
+      accessibilityRole={selection === 'single' ? 'radio' : 'checkbox'}
       accessibilityLabel={label}
       accessibilityState={{ checked: selected, disabled }}
       style={({ pressed }) => [

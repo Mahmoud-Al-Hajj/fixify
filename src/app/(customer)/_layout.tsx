@@ -23,6 +23,7 @@ export default function CustomerLayout() {
         name="district"
         options={{ headerShown: true, title: 'Choose your district' }}
       />
+      <Stack.Screen name="providers/index" options={{ headerShown: true }} />
     </Stack>
   );
 }

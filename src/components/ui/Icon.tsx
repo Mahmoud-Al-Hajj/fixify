@@ -3,7 +3,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { resolveColor, theme, type ColorPath, type IconSizeToken } from '@/theme/theme';
 
 // The only Ionicons glyphs the app uses; add a name here when a screen needs it.
-export type IconName = 'home-outline' | 'person-outline' | 'checkmark' | 'location-outline';
+export type IconName =
+  'home-outline' | 'person-outline' | 'checkmark' | 'location-outline' | 'star' | 'time-outline';
 
 export interface IconProps {
   name: IconName;

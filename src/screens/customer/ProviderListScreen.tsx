@@ -1,0 +1,134 @@
+import { Stack, useFocusEffect } from 'expo-router';
+import { observer } from 'mobx-react-lite';
+import { useCallback } from 'react';
+import { FlatList, StyleSheet, View } from 'react-native';
+
+import { Chip } from '@/components/ui/Chip';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorState } from '@/components/ui/ErrorState';
+import { Screen } from '@/components/ui/Screen';
+import { Spinner } from '@/components/ui/Spinner';
+import { Typography } from '@/components/ui/Typography';
+import { PROVIDER_SORT, type ProviderSort } from '@/lib/enums';
+import { categoriesStore } from '@/stores/CategoriesStore';
+import { districtStore } from '@/stores/DistrictStore';
+import { providerSearchStore } from '@/stores/ProviderSearchStore';
+import { theme } from '@/theme/theme';
+
+import { ProviderCard } from './ProviderCard';
+
+const SORT_LABELS: Record<ProviderSort, string> = {
+  [PROVIDER_SORT.RATING]: 'Top rated',
+  [PROVIDER_SORT.PRICE]: 'Lowest price',
+  [PROVIDER_SORT.AVAILABILITY]: 'Soonest available',
+};
+
+const SORTS = Object.values(PROVIDER_SORT);
+
+export interface ProviderListScreenProps {
+  // Null when the route's parameter isn't a trade id.
+  categoryId: number | null;
+}
+
+// Layout from "Tasker list.png", with the server's three orders as chips in
+// place of the sort and filter sheet. Searches the customer's district, or
+// every district when none is chosen, again on every visit.
+export const ProviderListScreen = observer(function ProviderListScreen({
+  categoryId,
+}: ProviderListScreenProps) {
+  useFocusEffect(
+    useCallback(() => {
+      if (categoryId !== null) {
+        providerSearchStore.search(categoryId, districtStore.selected);
+      }
+    }, [categoryId]),
+  );
+
+  const title = categoryId === null ? '' : (categoriesStore.find(categoryId)?.name ?? '');
+  const store = providerSearchStore;
+
+  if (categoryId === null) {
+    return (
+      <Screen edges={['right', 'bottom', 'left']}>
+        <Stack.Screen options={{ title }} />
+        <View style={styles.state}>
+          <EmptyState message="This trade couldn't be found." />
+        </View>
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen edges={['right', 'bottom', 'left']}>
+      <Stack.Screen options={{ title }} />
+      <View style={styles.sorts}>
+        {SORTS.map((sort) => (
+          <Chip
+            key={sort}
+            label={SORT_LABELS[sort]}
+            selected={store.sort === sort}
+            selection="single"
+            onPress={() => store.setSort(sort)}
+          />
+        ))}
+      </View>
+
+      {store.error ? (
+        <View style={styles.state}>
+          <ErrorState
+            message={store.error}
+            onRetry={() => store.refresh()}
+            retrying={store.isLoading}
+          />
+        </View>
+      ) : !store.hasLoaded ? (
+        <View style={styles.state}>
+          <Spinner accessibilityLabel="Loading providers" />
+        </View>
+      ) : store.isEmpty ? (
+        <View style={styles.state}>
+          <EmptyState
+            message={
+              store.area
+                ? `No one offers this trade in ${store.area} right now.`
+                : 'No one offers this trade right now.'
+            }
+          />
+        </View>
+      ) : (
+        <FlatList
+          data={store.providers}
+          keyExtractor={(provider) => provider.id}
+          renderItem={({ item }) => <ProviderCard provider={item} />}
+          contentContainerStyle={styles.list}
+          refreshing={store.isLoading}
+          onRefresh={() => store.refresh()}
+          ListHeaderComponent={
+            <Typography variant="caption" color="textMuted.default">
+              Results ({store.resultCount}) · {store.area ?? 'All districts'}
+            </Typography>
+          }
+        />
+      )}
+    </Screen>
+  );
+});
+
+const styles = StyleSheet.create({
+  sorts: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.lg,
+    paddingTop: theme.spacing.md,
+  },
+  state: {
+    flex: 1,
+    justifyContent: 'center',
+    padding: theme.spacing.lg,
+  },
+  list: {
+    padding: theme.spacing.lg,
+    gap: theme.spacing.sm,
+  },
+});
