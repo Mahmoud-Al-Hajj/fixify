@@ -1,0 +1,160 @@
+import { makeAutoObservable, runInAction } from 'mobx';
+
+import { createRequest, type ServiceRequest } from '@/api/requests';
+import { ApiError, toUserMessage, VALIDATION_FAILED_CODE } from '@/lib/apiClient';
+import { authStore } from '@/stores/AuthStore';
+import { PROVIDER_NOT_FOUND_MESSAGE, type BookingDraft } from '@/stores/ProviderProfileStore';
+
+// Limits mirror fixify-server src/routes/requests.schema.ts:52,63 (both
+// trimmed), so a booking that passes here isn't refused for its fields there.
+const MAX_DESCRIPTION_LENGTH = 2000;
+const MAX_ADDRESS_LENGTH = 300;
+
+const NOT_ACCEPTING_MESSAGE = "This provider isn't taking new jobs right now.";
+// The fields are checked here first, and the profile hides booking yourself
+// and trades the provider doesn't offer, so a 400 left over means the time
+// has passed (src/libraries/requests.ts:113-115).
+const STALE_MESSAGE = "We couldn't book this time. Go back and choose a time again.";
+
+function errorMessage(err: unknown): string {
+  if (err instanceof ApiError) {
+    if (err.status === 409) return NOT_ACCEPTING_MESSAGE;
+    if (err.status === 404) return PROVIDER_NOT_FOUND_MESSAGE;
+    if (err.code === VALIDATION_FAILED_CODE) return STALE_MESSAGE;
+  }
+  return toUserMessage(err);
+}
+
+// Booking a time chosen on a provider's profile: the draft, the customer's
+// description, address and urgency, and the request the server created.
+// User-scoped (it holds the customer's address), so it is cleared on sign-out.
+export class BookingFormStore {
+  draft: BookingDraft | null = null;
+  description = '';
+  address = '';
+  isUrgent = false;
+  // Field errors show from the first attempt to book.
+  showErrors = false;
+  isSubmitting = false;
+  error: string | null = null;
+  // Set only from the server's 201; the screen shows success from this.
+  created: ServiceRequest | null = null;
+  // Bumped by reset, so a booking still in flight never lands afterwards.
+  private submitSeq = 0;
+
+  constructor() {
+    makeAutoObservable<this, 'submitSeq'>(this, { submitSeq: false });
+  }
+
+  get hasDraft(): boolean {
+    return this.draft !== null;
+  }
+
+  get problems(): { description?: string; address?: string } {
+    const description = this.description.trim();
+    const address = this.address.trim();
+    return {
+      description: !description
+        ? 'Describe the problem'
+        : description.length > MAX_DESCRIPTION_LENGTH
+          ? `Description must be ${MAX_DESCRIPTION_LENGTH} characters or fewer`
+          : undefined,
+      address: !address
+        ? 'Address is required'
+        : address.length > MAX_ADDRESS_LENGTH
+          ? `Address must be ${MAX_ADDRESS_LENGTH} characters or fewer`
+          : undefined,
+    };
+  }
+
+  get descriptionError(): string | undefined {
+    return this.showErrors ? this.problems.description : undefined;
+  }
+
+  get addressError(): string | undefined {
+    return this.showErrors ? this.problems.address : undefined;
+  }
+
+  get isValid(): boolean {
+    return this.problems.description === undefined && this.problems.address === undefined;
+  }
+
+  // Starts booking a time from the profile. Choosing another time keeps what
+  // the customer typed; after a booking went through, the next starts empty.
+  begin(draft: BookingDraft): void {
+    if (this.created !== null) this.clearForm();
+    this.draft = draft;
+    this.error = null;
+    this.showErrors = false;
+  }
+
+  setDescription(value: string): void {
+    this.description = value;
+  }
+
+  setAddress(value: string): void {
+    this.address = value;
+  }
+
+  toggleUrgent(): void {
+    this.isUrgent = !this.isUrgent;
+  }
+
+  // One booking at a time: a second tap while one is in flight does nothing,
+  // since the server accepts identical requests. A failure keeps the form.
+  async submit(): Promise<void> {
+    const { draft } = this;
+    if (draft === null || this.isSubmitting || this.created !== null) return;
+    this.showErrors = true;
+    if (!this.isValid) return;
+    const seq = ++this.submitSeq;
+    this.isSubmitting = true;
+    this.error = null;
+    try {
+      const { request } = await createRequest({
+        providerId: draft.providerId,
+        categoryId: draft.categoryId,
+        description: this.description.trim(),
+        addressText: this.address.trim(),
+        requestedStart: draft.start,
+        estimatedDurationMinutes: draft.durationMinutes,
+        isUrgent: this.isUrgent,
+      });
+      if (seq !== this.submitSeq) return;
+      runInAction(() => {
+        this.created = request;
+      });
+    } catch (err) {
+      if (seq !== this.submitSeq) return;
+      runInAction(() => {
+        this.error = errorMessage(err);
+      });
+    } finally {
+      if (seq === this.submitSeq) {
+        runInAction(() => {
+          this.isSubmitting = false;
+        });
+      }
+    }
+  }
+
+  // On sign-out, and when the customer leaves the success state.
+  reset(): void {
+    this.submitSeq++;
+    this.draft = null;
+    this.clearForm();
+  }
+
+  private clearForm(): void {
+    this.description = '';
+    this.address = '';
+    this.isUrgent = false;
+    this.showErrors = false;
+    this.isSubmitting = false;
+    this.error = null;
+    this.created = null;
+  }
+}
+
+export const bookingFormStore = new BookingFormStore();
+authStore.onSignOut(() => bookingFormStore.reset());

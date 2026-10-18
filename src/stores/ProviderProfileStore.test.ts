@@ -16,7 +16,7 @@ import { ProviderProfileStore, providerProfileStore } from './ProviderProfileSto
 jest.mock('@/api/providers', () => ({ getProvider: jest.fn(), listProviderSlots: jest.fn() }));
 jest.mock('@/lib/phone', () => ({ openDialer: jest.fn() }));
 // Only the sign-out hook is used; the real store would restore a session.
-jest.mock('@/stores/AuthStore', () => ({ authStore: { onSignOut: jest.fn() } }));
+jest.mock('@/stores/AuthStore', () => ({ authStore: { onSignOut: jest.fn(), user: null } }));
 
 const getProviderMock = jest.mocked(getProvider);
 const listProviderSlotsMock = jest.mocked(listProviderSlots);
@@ -330,6 +330,119 @@ test('a dialer that will not open is reported with the number', async () => {
   openDialerMock.mockResolvedValue();
   await store.call();
   expect(store.callError).toBeNull();
+});
+
+test('only an offered slot can be chosen', async () => {
+  const store = new ProviderProfileStore();
+  await store.open(NOUR);
+
+  store.selectSlot('2026-10-30T09:00:00.000');
+  expect(store.selectedSlot).toBeNull();
+
+  store.selectSlot(sun15.start);
+  expect(store.selectedSlot).toEqual(sun15);
+});
+
+test('a new length clears the chosen slot', async () => {
+  const store = new ProviderProfileStore();
+  await store.open(NOUR);
+  store.selectSlot(sun14.start);
+
+  await store.setDuration(120);
+
+  expect(store.selectedSlotStart).toBeNull();
+});
+
+test('a refetch keeps the chosen slot only while it is still offered', async () => {
+  const store = new ProviderProfileStore();
+  await store.open(NOUR);
+  store.selectSlot(sun15.start);
+
+  listProviderSlotsMock.mockResolvedValue({ slots: [sun15, mon14] });
+  await store.refresh();
+  expect(store.selectedSlot).toEqual(sun15);
+
+  listProviderSlotsMock.mockResolvedValue({ slots: [mon14] });
+  await store.refresh();
+  expect(store.selectedSlotStart).toBeNull();
+});
+
+test.each([
+  ['the provider stops taking jobs', new ApiError(409, 'CONFLICT', 'Not accepting')],
+  ['the slots fail to load', new ApiError(0, 'NETWORK_ERROR', 'Could not reach')],
+])('the chosen slot is cleared when %s', async (_, failure) => {
+  const store = new ProviderProfileStore();
+  await store.open(NOUR);
+  store.selectSlot(sun14.start);
+  listProviderSlotsMock.mockRejectedValue(failure);
+
+  await store.refresh();
+
+  expect(store.selectedSlotStart).toBeNull();
+});
+
+test('another provider clears the chosen slot', async () => {
+  const store = new ProviderProfileStore();
+  await store.open(NOUR);
+  store.selectSlot(sun14.start);
+  getProviderMock.mockReturnValueOnce(deferred<ProviderDetailsResponse>().promise);
+
+  store.open(ELIE);
+
+  expect(store.selectedSlotStart).toBeNull();
+});
+
+test('canBook needs a trade the provider offers', async () => {
+  const store = new ProviderProfileStore();
+  expect(store.canBook(1)).toBe(false);
+  await store.open(NOUR);
+
+  expect(store.canBook(1)).toBe(true);
+  expect(store.canBook(2)).toBe(false);
+  expect(store.canBook(null)).toBe(false);
+});
+
+test('a provider cannot book their own profile', async () => {
+  const store = new ProviderProfileStore();
+  await store.open(NOUR);
+  authStore.user = {
+    id: NOUR,
+    fullName: 'Nour Khalil',
+    email: 'nour@example.com',
+    phone: '+961 3 555 012',
+    avatarUrl: null,
+    isProvider: true,
+  };
+
+  try {
+    expect(store.isOwnProfile).toBe(true);
+    expect(store.canBook(1)).toBe(false);
+    store.selectSlot(sun14.start);
+    expect(store.bookingDraft(1)).toBeNull();
+  } finally {
+    authStore.user = null;
+  }
+});
+
+test('bookingDraft is the chosen slot at the chosen length', async () => {
+  const store = new ProviderProfileStore();
+  await store.open(NOUR);
+  await store.setDuration(120);
+  expect(store.bookingDraft(1)).toBeNull();
+
+  store.selectSlot(sun14.start);
+
+  expect(store.bookingDraft(1)).toEqual({
+    providerId: NOUR,
+    providerName: 'Nour Khalil',
+    categoryId: 1,
+    categoryName: 'Electrician',
+    start: sun14.start,
+    end: sun14.end,
+    durationMinutes: 120,
+  });
+  expect(store.bookingDraft(2)).toBeNull();
+  expect(store.bookingDraft(null)).toBeNull();
 });
 
 test('call before the profile has loaded does nothing', async () => {

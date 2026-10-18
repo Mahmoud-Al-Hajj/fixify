@@ -498,6 +498,10 @@ distinct paths — the customer side owns `/`, `/account`, `/district` and `/pro
   launch after `pm clear` opened `/login` instead of Welcome (C0-2, before `(onboarding)`
   had `initialRouteName`); and on the first launch after install, tapping "Looking for
   Tasker" opened signup instead of step-1 (C0-1).
+- Duplicate requests after a timeout, accepted for the MVP (2026-10-18): `POST /requests`
+  has no idempotency key and the server accepts identical requests. If a booking times out
+  after the server created it, booking again creates a second request. The Book guard in
+  `BookingFormStore.submit` only stops taps while a submit is in flight.
 
 ---
 

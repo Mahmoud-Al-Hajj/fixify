@@ -1,0 +1,243 @@
+import { beforeEach, expect, jest, test } from '@jest/globals';
+
+import { createRequest, type CreateRequestResponse, type ServiceRequest } from '@/api/requests';
+import { ApiError } from '@/lib/apiClient';
+import { authStore } from '@/stores/AuthStore';
+import type { BookingDraft } from '@/stores/ProviderProfileStore';
+
+import { BookingFormStore, bookingFormStore } from './BookingFormStore';
+
+jest.mock('@/api/requests', () => ({ createRequest: jest.fn() }));
+// Only the shared copy is used; the real module would build a profile store.
+jest.mock('@/stores/ProviderProfileStore', () => ({
+  PROVIDER_NOT_FOUND_MESSAGE: "This provider couldn't be found.",
+}));
+// Only the sign-out hook is used; the real store would restore a session.
+jest.mock('@/stores/AuthStore', () => ({ authStore: { onSignOut: jest.fn() } }));
+
+const createRequestMock = jest.mocked(createRequest);
+
+// Captured before beforeEach resets the mocks: the module registers its
+// reset once, when it is first imported.
+const signOut = jest.mocked(authStore.onSignOut).mock.calls[0][0];
+
+const draft: BookingDraft = {
+  providerId: 'p-nour',
+  providerName: 'Nour Khalil',
+  categoryId: 1,
+  categoryName: 'Electrician',
+  start: '2026-10-19T14:00:00.000',
+  end: '2026-10-19T16:00:00.000',
+  durationMinutes: 120,
+};
+
+const created: ServiceRequest = {
+  id: 'r-1',
+  customerId: 'c-1',
+  providerId: 'p-nour',
+  providerPhone: '+961 3 555 012',
+  categoryId: 1,
+  intakeSessionId: null,
+  serviceType: null,
+  description: 'Kitchen socket sparks',
+  addressText: 'Hamra, Bliss St',
+  requestedStart: '2026-10-19T14:00:00.000',
+  estimatedDurationMinutes: 120,
+  isUrgent: true,
+  status: 'pending',
+  price: null,
+  revisedPrice: null,
+  priceStatus: 'none',
+  paidAt: null,
+  createdAt: '2026-10-18T11:28:09.207',
+  respondedAt: null,
+  completedAt: null,
+};
+
+function deferred<T>() {
+  let resolve: (value: T) => void = () => {};
+  const promise = new Promise<T>((res) => {
+    resolve = res;
+  });
+  return { promise, resolve };
+}
+
+function filledStore(): BookingFormStore {
+  const store = new BookingFormStore();
+  store.begin(draft);
+  store.setDescription('  Kitchen socket sparks  ');
+  store.setAddress(' Hamra, Bliss St ');
+  return store;
+}
+
+beforeEach(() => {
+  jest.resetAllMocks();
+  createRequestMock.mockResolvedValue({ request: created });
+});
+
+test('with no draft there is nothing to book', async () => {
+  const store = new BookingFormStore();
+
+  await store.submit();
+
+  expect(store.hasDraft).toBe(false);
+  expect(createRequestMock).not.toHaveBeenCalled();
+  expect(store.showErrors).toBe(false);
+});
+
+test('empty fields are shown as errors and nothing is sent', async () => {
+  const store = new BookingFormStore();
+  store.begin(draft);
+  store.setDescription('   ');
+  expect(store.descriptionError).toBeUndefined();
+
+  await store.submit();
+
+  expect(store.descriptionError).toBe('Describe the problem');
+  expect(store.addressError).toBe('Address is required');
+  expect(createRequestMock).not.toHaveBeenCalled();
+});
+
+test('fields over the server limits are errors', async () => {
+  const store = new BookingFormStore();
+  store.begin(draft);
+  store.setDescription('a'.repeat(2001));
+  store.setAddress('a'.repeat(301));
+
+  await store.submit();
+
+  expect(store.descriptionError).toBe('Description must be 2000 characters or fewer');
+  expect(store.addressError).toBe('Address must be 300 characters or fewer');
+  expect(createRequestMock).not.toHaveBeenCalled();
+
+  store.setDescription(` ${'a'.repeat(2000)} `);
+  store.setAddress(` ${'a'.repeat(300)} `);
+  expect(store.isValid).toBe(true);
+});
+
+test('submit sends the draft and the trimmed fields, and keeps the 201', async () => {
+  const store = filledStore();
+  store.toggleUrgent();
+
+  await store.submit();
+
+  expect(createRequestMock).toHaveBeenCalledWith({
+    providerId: 'p-nour',
+    categoryId: 1,
+    description: 'Kitchen socket sparks',
+    addressText: 'Hamra, Bliss St',
+    requestedStart: '2026-10-19T14:00:00.000',
+    estimatedDurationMinutes: 120,
+    isUrgent: true,
+  });
+  expect(store.created).toEqual(created);
+  expect(store.isSubmitting).toBe(false);
+  expect(store.error).toBeNull();
+});
+
+test('a second tap while booking sends nothing more', async () => {
+  const pending = deferred<CreateRequestResponse>();
+  createRequestMock.mockReturnValueOnce(pending.promise);
+  const store = filledStore();
+
+  const first = store.submit();
+  const second = store.submit();
+  expect(store.isSubmitting).toBe(true);
+  pending.resolve({ request: created });
+  await Promise.all([first, second]);
+
+  expect(createRequestMock).toHaveBeenCalledTimes(1);
+});
+
+test('once booked, booking again sends nothing', async () => {
+  const store = filledStore();
+  await store.submit();
+
+  await store.submit();
+
+  expect(createRequestMock).toHaveBeenCalledTimes(1);
+});
+
+test.each([
+  [
+    'a provider not taking jobs',
+    new ApiError(409, 'CONFLICT', 'This provider is not currently accepting requests'),
+    "This provider isn't taking new jobs right now.",
+  ],
+  [
+    'a missing provider',
+    new ApiError(404, 'NOT_FOUND', 'Provider not found'),
+    "This provider couldn't be found.",
+  ],
+  [
+    'a refused booking',
+    new ApiError(400, 'VALIDATION_FAILED', 'requestedStart must be in the future'),
+    "We couldn't book this time. Go back and choose a time again.",
+  ],
+  [
+    'a network failure',
+    new ApiError(0, 'NETWORK_ERROR', 'Could not reach the server.'),
+    'Could not reach the server.',
+  ],
+])('%s is reported and the form is kept', async (_, failure, message) => {
+  createRequestMock.mockRejectedValue(failure);
+  const store = filledStore();
+  store.toggleUrgent();
+
+  await store.submit();
+
+  expect(store.error).toBe(message);
+  expect(store.created).toBeNull();
+  expect(store.isSubmitting).toBe(false);
+  expect(store.draft).toEqual(draft);
+  expect(store.description).toBe('  Kitchen socket sparks  ');
+  expect(store.address).toBe(' Hamra, Bliss St ');
+  expect(store.isUrgent).toBe(true);
+
+  createRequestMock.mockResolvedValue({ request: created });
+  await store.submit();
+  expect(store.created).toEqual(created);
+  expect(store.error).toBeNull();
+});
+
+test('choosing another time keeps what was typed', () => {
+  const store = filledStore();
+
+  store.begin({ ...draft, start: '2026-10-20T14:00:00.000', end: '2026-10-20T16:00:00.000' });
+
+  expect(store.draft?.start).toBe('2026-10-20T14:00:00.000');
+  expect(store.description).toBe('  Kitchen socket sparks  ');
+  expect(store.address).toBe(' Hamra, Bliss St ');
+});
+
+test('after a booking, the next one starts empty', async () => {
+  const store = filledStore();
+  store.toggleUrgent();
+  await store.submit();
+
+  store.begin(draft);
+
+  expect(store.created).toBeNull();
+  expect(store.description).toBe('');
+  expect(store.address).toBe('');
+  expect(store.isUrgent).toBe(false);
+});
+
+test('sign-out clears the booking and drops one still in flight', async () => {
+  const pending = deferred<CreateRequestResponse>();
+  createRequestMock.mockReturnValueOnce(pending.promise);
+  bookingFormStore.begin(draft);
+  bookingFormStore.setDescription('Kitchen socket sparks');
+  bookingFormStore.setAddress('Hamra, Bliss St');
+  const booking = bookingFormStore.submit();
+
+  signOut();
+  pending.resolve({ request: created });
+  await booking;
+
+  expect(bookingFormStore.hasDraft).toBe(false);
+  expect(bookingFormStore.created).toBeNull();
+  expect(bookingFormStore.description).toBe('');
+  expect(bookingFormStore.address).toBe('');
+  expect(bookingFormStore.isSubmitting).toBe(false);
+});

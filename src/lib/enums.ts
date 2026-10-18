@@ -10,3 +10,37 @@ export const PROVIDER_SORT = {
 } as const;
 
 export type ProviderSort = (typeof PROVIDER_SORT)[keyof typeof PROVIDER_SORT];
+
+// fixify-server src/constants/request-status.ts:1-11. A request's status.
+export const REQUEST_STATUS = {
+  PENDING: 'pending',
+  SCHEDULED: 'scheduled',
+  IN_PROGRESS: 'in_progress',
+  COMPLETED: 'completed',
+  REJECTED: 'rejected',
+  CANCELLED: 'cancelled',
+} as const;
+
+export type RequestStatus = (typeof REQUEST_STATUS)[keyof typeof REQUEST_STATUS];
+
+// fixify-server src/constants/price-status.ts:1-8. Quote state, separate from
+// the status.
+export const PRICE_STATUS = {
+  NONE: 'none',
+  PROPOSED: 'proposed',
+  ACCEPTED: 'accepted',
+  DECLINED: 'declined',
+} as const;
+
+export type PriceStatus = (typeof PRICE_STATUS)[keyof typeof PRICE_STATUS];
+
+// fixify-server src/constants/service-type.ts:1-9.
+export const SERVICE_TYPE = {
+  REPAIR: 'repair',
+  INSTALLATION: 'installation',
+  MAINTENANCE: 'maintenance',
+  INSPECTION: 'inspection',
+  OTHER: 'other',
+} as const;
+
+export type ServiceType = (typeof SERVICE_TYPE)[keyof typeof SERVICE_TYPE];

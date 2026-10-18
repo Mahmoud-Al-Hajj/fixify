@@ -35,6 +35,18 @@ function errorMessage(err: unknown): string {
     : toUserMessage(err);
 }
 
+// What the customer chose on the profile: who, which trade, when and for how
+// long. BookingFormStore books it.
+export interface BookingDraft {
+  providerId: string;
+  providerName: string;
+  categoryId: number;
+  categoryName: string;
+  start: string;
+  end: string;
+  durationMinutes: number;
+}
+
 export interface SlotDay {
   // The date part of the slots' start, "YYYY-MM-DD".
   date: string;
@@ -57,6 +69,8 @@ export class ProviderProfileStore {
   slotsError: string | null = null;
   // The server refused slots because the provider isn't taking jobs.
   notAccepting = false;
+  // The start of the slot the customer chose to book; one of `slots`.
+  selectedSlotStart: string | null = null;
   callError: string | null = null;
   // Only the newest load of each kind may write its result.
   private profileSeq = 0;
@@ -94,6 +108,51 @@ export class ProviderProfileStore {
   // none or don't offer it.
   rateFor(categoryId: number): string | null {
     return this.profile?.categories.find(({ id }) => id === categoryId)?.baseRate ?? null;
+  }
+
+  get selectedSlot(): Slot | null {
+    return this.slots.find(({ start }) => start === this.selectedSlotStart) ?? null;
+  }
+
+  // A provider looking at their own profile.
+  get isOwnProfile(): boolean {
+    return this.profile !== null && this.profile.id === authStore.user?.id;
+  }
+
+  // Whether this profile can be booked for the searched trade: one the
+  // provider offers, and not by the provider themselves (the server refuses
+  // both with a 400).
+  canBook(categoryId: number | null): boolean {
+    return (
+      categoryId !== null &&
+      !this.isOwnProfile &&
+      this.profile?.categories.some(({ id }) => id === categoryId) === true
+    );
+  }
+
+  // The chosen slot as a booking, at the chosen length; null until a slot is
+  // chosen on a profile that canBook.
+  bookingDraft(categoryId: number | null): BookingDraft | null {
+    const { profile, selectedSlot } = this;
+    const category = profile?.categories.find(({ id }) => id === categoryId);
+    if (profile === null || selectedSlot === null || !category || !this.canBook(categoryId)) {
+      return null;
+    }
+    return {
+      providerId: profile.id,
+      providerName: profile.fullName,
+      categoryId: category.id,
+      categoryName: category.name,
+      start: selectedSlot.start,
+      end: selectedSlot.end,
+      durationMinutes: this.durationMinutes,
+    };
+  }
+
+  selectSlot(start: string): void {
+    if (this.slots.some((slot) => slot.start === start)) {
+      this.selectedSlotStart = start;
+    }
   }
 
   // Runs on every focus. Another provider starts from nothing, at the
@@ -149,9 +208,11 @@ export class ProviderProfileStore {
     this.callError = null;
   }
 
+  // A new length (or provider) is a new list, so no slot stays chosen.
   private clearSlots(): void {
     this.slots = [];
     this.slotsLoaded = false;
+    this.selectedSlotStart = null;
   }
 
   private async loadProfile(): Promise<void> {
@@ -199,10 +260,16 @@ export class ProviderProfileStore {
         this.slots = slots;
         this.slotsLoaded = true;
         this.notAccepting = false;
+        // A refetch keeps the choice only while that time is still offered.
+        if (!slots.some(({ start }) => start === this.selectedSlotStart)) {
+          this.selectedSlotStart = null;
+        }
       });
     } catch (err) {
       if (seq !== this.slotsSeq) return;
       runInAction(() => {
+        // Nothing shown can be booked while the slots failed.
+        this.selectedSlotStart = null;
         if (err instanceof ApiError && err.status === 409) {
           this.notAccepting = true;
         } else {
