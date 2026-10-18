@@ -42,3 +42,5 @@ example
 /ios
 /android
 assets/screens
+.claude
+skills-lock.json

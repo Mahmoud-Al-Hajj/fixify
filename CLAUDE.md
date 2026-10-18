@@ -393,6 +393,9 @@ Never present an AI suggestion as a settled fact. Confidence is displayed, not h
   `Colors`, `collapsible`). All UI comes from `src/components/ui/`. If something is
   missing, stop and say so.
 - Build order is bottom-up. A component may only depend on primitives that already exist.
+- Keyboard handling lives only in `ui/FormScrollView` and the C1-5 chat composer. Screens never
+  handle the keyboard themselves: no `KeyboardAvoidingView`, `keyboardVerticalOffset`, `Keyboard`
+  listeners or manual insets in a screen.
 
 **The quote card is one component, used twice** — for the initial quote and for a revised
 mid-job quote. Do not build a second one. The difference is a reason string and a photo.
