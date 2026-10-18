@@ -1,0 +1,41 @@
+import { StyleSheet, View } from 'react-native';
+
+import { Icon } from './Icon';
+import { Typography } from './Typography';
+import { theme } from '@/theme/theme';
+
+export interface RatingProps {
+  // Null when there are no reviews.
+  average: number | null;
+  count: number;
+}
+
+// "★ 4.8 (12 reviews)". With no reviews there is no star, so it never reads
+// as a rating.
+export function Rating({ average, count }: RatingProps) {
+  return (
+    <View style={styles.row}>
+      {count > 0 && average !== null ? (
+        <>
+          <Icon name="star" size="sm" color="secondary.default" />
+          <Typography variant="captionL">{average.toFixed(1)}</Typography>
+          <Typography variant="caption" color="textMuted.subtle">
+            ({count} {count === 1 ? 'review' : 'reviews'})
+          </Typography>
+        </>
+      ) : (
+        <Typography variant="caption" color="textMuted.subtle">
+          No reviews yet
+        </Typography>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.xs,
+  },
+});

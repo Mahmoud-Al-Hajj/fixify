@@ -474,6 +474,7 @@ src/app/
     district.tsx       "/district" — district picker
     providers/
       index.tsx        "/providers?categoryId=" — provider list for one trade
+      [id].tsx         "/providers/<id>?categoryId=" — provider profile, slots, call
   (provider)/          guard: AuthStore.isProvider
     _layout.tsx        Stack
     dashboard.tsx      "/dashboard" — provider home

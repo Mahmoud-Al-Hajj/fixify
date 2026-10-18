@@ -13,7 +13,8 @@ export const SLOT_DURATIONS = [60, 120, 180, 240] as const;
 export type SlotDuration = (typeof SLOT_DURATIONS)[number];
 const DEFAULT_DURATION: SlotDuration = 60;
 
-const NOT_FOUND_MESSAGE = "This provider couldn't be found.";
+// Also the profile screen's copy for a route id that isn't a provider id.
+export const PROVIDER_NOT_FOUND_MESSAGE = "This provider couldn't be found.";
 
 // Checked when a response arrives, so a price or time the formatters would
 // refuse becomes this store's error instead of a throw while rendering.
@@ -29,7 +30,9 @@ function isWellFormedSlot({ start, end }: Slot): boolean {
 }
 
 function errorMessage(err: unknown): string {
-  return err instanceof ApiError && err.status === 404 ? NOT_FOUND_MESSAGE : toUserMessage(err);
+  return err instanceof ApiError && err.status === 404
+    ? PROVIDER_NOT_FOUND_MESSAGE
+    : toUserMessage(err);
 }
 
 export interface SlotDay {
@@ -85,6 +88,12 @@ export class ProviderProfileStore {
       }
     }
     return days;
+  }
+
+  // The provider's "from" price for one of their trades; null when they set
+  // none or don't offer it.
+  rateFor(categoryId: number): string | null {
+    return this.profile?.categories.find(({ id }) => id === categoryId)?.baseRate ?? null;
   }
 
   // Runs on every focus. Another provider starts from nothing, at the

@@ -101,6 +101,25 @@ test('slots are grouped by the day they start', async () => {
   ]);
 });
 
+test('rateFor gives the rate for one of the trades', async () => {
+  getProviderMock.mockResolvedValue({
+    provider: details({
+      categories: [
+        { id: 1, name: 'Electrician', baseRate: '60.00' },
+        { id: 7, name: 'Generator & Solar', baseRate: null },
+      ],
+    }),
+  });
+  const store = new ProviderProfileStore();
+  expect(store.rateFor(1)).toBeNull();
+
+  await store.open(NOUR);
+
+  expect(store.rateFor(1)).toBe('60.00');
+  expect(store.rateFor(7)).toBeNull();
+  expect(store.rateFor(2)).toBeNull();
+});
+
 test('no free time is empty', async () => {
   listProviderSlotsMock.mockResolvedValue({ slots: [] });
   const store = new ProviderProfileStore();

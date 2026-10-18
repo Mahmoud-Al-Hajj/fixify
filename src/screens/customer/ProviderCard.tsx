@@ -1,9 +1,10 @@
 import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import type { ProviderSearchResult } from '@/api/providers';
+import type { ProviderSearchResult, ProviderSummary } from '@/api/providers';
 import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
+import { Rating } from '@/components/ui/Rating';
 import { Typography } from '@/components/ui/Typography';
 import { formatSlotStart } from '@/lib/dateTime';
 import { formatPrice } from '@/lib/price';
@@ -11,6 +12,7 @@ import { theme } from '@/theme/theme';
 
 export interface ProviderCardProps {
   provider: ProviderSearchResult;
+  onPress: (providerId: string) => void;
 }
 
 function experience(years: number): string {
@@ -19,20 +21,22 @@ function experience(years: number): string {
 }
 
 // "Metn · 8 years experience", leaving out what the provider hasn't set.
-function details({ area, yearsExperience }: ProviderSearchResult): string | null {
+// Also the profile header's subtitle.
+export function details({ area, yearsExperience }: ProviderSummary): string | null {
   const parts = [area, yearsExperience === null ? null : experience(yearsExperience)];
   const set = parts.filter((part): part is string => part !== null);
   return set.length > 0 ? set.join(' · ') : null;
 }
 
-// One search result. Layout from "Tasker list.png", reduced to what the server
-// sends: no avatar (never set), languages or badges.
-export const ProviderCard = memo(function ProviderCard({ provider }: ProviderCardProps) {
-  const { fullName, baseRate, rating, earliestSlot } = provider;
+// One search result; pressing it opens the profile. Layout from
+// "Tasker list.png", reduced to what the server sends: no avatar (never set),
+// languages or badges.
+export const ProviderCard = memo(function ProviderCard({ provider, onPress }: ProviderCardProps) {
+  const { id, fullName, baseRate, rating, earliestSlot } = provider;
   const subtitle = details(provider);
 
   return (
-    <Card>
+    <Card onPress={() => onPress(id)} accessibilityLabel={`${fullName}, view profile`}>
       <View style={styles.body}>
         <View style={styles.top}>
           <View style={styles.identity}>
@@ -57,22 +61,7 @@ export const ProviderCard = memo(function ProviderCard({ provider }: ProviderCar
           ) : null}
         </View>
 
-        <View style={styles.row}>
-          {/* No star without reviews, so it never reads as a rating. */}
-          {rating.count > 0 && rating.average !== null ? (
-            <>
-              <Icon name="star" size="sm" color="secondary.default" />
-              <Typography variant="captionL">{rating.average.toFixed(1)}</Typography>
-              <Typography variant="caption" color="textMuted.subtle">
-                ({rating.count} {rating.count === 1 ? 'review' : 'reviews'})
-              </Typography>
-            </>
-          ) : (
-            <Typography variant="caption" color="textMuted.subtle">
-              No reviews yet
-            </Typography>
-          )}
-        </View>
+        <Rating average={rating.average} count={rating.count} />
 
         <View style={styles.row}>
           <Icon name="time-outline" size="sm" color="textMuted.subtle" />

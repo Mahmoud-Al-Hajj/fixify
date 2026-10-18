@@ -1,4 +1,4 @@
-import { Stack, useFocusEffect } from 'expo-router';
+import { router, Stack, useFocusEffect } from 'expo-router';
 import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
@@ -44,8 +44,22 @@ export const ProviderListScreen = observer(function ProviderListScreen({
     }, [categoryId]),
   );
 
+  // Stable for the memoised cards. The trade goes along for the booking.
+  const openProfile = useCallback(
+    (providerId: string) => {
+      if (categoryId === null) return;
+      router.push({
+        pathname: '/providers/[id]',
+        params: { id: providerId, categoryId: String(categoryId) },
+      });
+    },
+    [categoryId],
+  );
+
   const title = categoryId === null ? '' : (categoriesStore.find(categoryId)?.name ?? '');
   const store = providerSearchStore;
+  // Until search() runs on focus, the store may still hold another trade.
+  const isCurrent = categoryId !== null && store.categoryId === categoryId;
 
   if (categoryId === null) {
     return (
@@ -73,7 +87,7 @@ export const ProviderListScreen = observer(function ProviderListScreen({
         ))}
       </View>
 
-      {store.error ? (
+      {isCurrent && store.error ? (
         <View style={styles.state}>
           <ErrorState
             message={store.error}
@@ -81,7 +95,7 @@ export const ProviderListScreen = observer(function ProviderListScreen({
             retrying={store.isLoading}
           />
         </View>
-      ) : !store.hasLoaded ? (
+      ) : !isCurrent || !store.hasLoaded ? (
         <View style={styles.state}>
           <Spinner accessibilityLabel="Loading providers" />
         </View>
@@ -99,7 +113,7 @@ export const ProviderListScreen = observer(function ProviderListScreen({
         <FlatList
           data={store.providers}
           keyExtractor={(provider) => provider.id}
-          renderItem={({ item }) => <ProviderCard provider={item} />}
+          renderItem={({ item }) => <ProviderCard provider={item} onPress={openProfile} />}
           contentContainerStyle={styles.list}
           refreshing={store.isLoading}
           onRefresh={() => store.refresh()}
