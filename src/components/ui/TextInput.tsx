@@ -23,7 +23,12 @@ export interface TextInputProps {
   autoCapitalize?: RNTextInputProps['autoCapitalize'];
   autoComplete?: RNTextInputProps['autoComplete'];
   editable?: boolean;
+  // A box for a few lines of free text, which grows as it fills.
+  multiline?: boolean;
 }
+
+// Visible lines of an empty multiline box.
+const MULTILINE_ROWS = 4;
 
 export function TextInput({
   value,
@@ -37,6 +42,7 @@ export function TextInput({
   autoCapitalize,
   autoComplete,
   editable = true,
+  multiline = false,
 }: TextInputProps) {
   const [isFocused, setIsFocused] = useState(false);
 
@@ -66,11 +72,17 @@ export function TextInput({
         autoCapitalize={autoCapitalize}
         autoComplete={autoComplete}
         editable={editable}
+        multiline={multiline}
         onFocus={() => setIsFocused(true)}
         onBlur={() => setIsFocused(false)}
         accessibilityLabel={label ?? placeholder}
         accessibilityState={{ disabled: !editable }}
-        style={[styles.input, { borderColor }, !editable && styles.disabled]}
+        style={[
+          styles.input,
+          { borderColor },
+          multiline && styles.multiline,
+          !editable && styles.disabled,
+        ]}
       />
 
       {error ? (
@@ -100,6 +112,12 @@ const styles = StyleSheet.create({
     lineHeight: theme.lineHeights.bodyM,
     fontWeight: `${theme.fontWeights.bodyM}` as TextStyle['fontWeight'],
     color: theme.colors.text.primary,
+  },
+  // A height, not numberOfLines: Android lays the box out at one line and
+  // ignores numberOfLines for its height.
+  multiline: {
+    minHeight: MULTILINE_ROWS * theme.lineHeights.bodyM + 2 * theme.spacing.sm,
+    textAlignVertical: 'top',
   },
   disabled: {
     opacity: 0.5,

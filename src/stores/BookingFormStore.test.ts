@@ -223,6 +223,21 @@ test('after a booking, the next one starts empty', async () => {
   expect(store.isUrgent).toBe(false);
 });
 
+test('leaving keeps the form until a booking went through, then clears it', async () => {
+  const store = filledStore();
+
+  store.leave();
+  expect(store.draft).toEqual(draft);
+  expect(store.description).toBe('  Kitchen socket sparks  ');
+
+  await store.submit();
+  store.leave();
+  expect(store.hasDraft).toBe(false);
+  expect(store.created).toBeNull();
+  expect(store.description).toBe('');
+  expect(store.address).toBe('');
+});
+
 test('sign-out clears the booking and drops one still in flight', async () => {
   const pending = deferred<CreateRequestResponse>();
   createRequestMock.mockReturnValueOnce(pending.promise);

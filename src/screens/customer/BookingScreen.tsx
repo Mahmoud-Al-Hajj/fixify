@@ -1,0 +1,135 @@
+import { router } from 'expo-router';
+import { observer } from 'mobx-react-lite';
+import { useEffect } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { Chip } from '@/components/ui/Chip';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { FormScrollView } from '@/components/ui/FormScrollView';
+import { Screen } from '@/components/ui/Screen';
+import { TextInput } from '@/components/ui/TextInput';
+import { Typography } from '@/components/ui/Typography';
+import { formatDay, formatTime } from '@/lib/dateTime';
+import { bookingFormStore } from '@/stores/BookingFormStore';
+import { theme } from '@/theme/theme';
+
+import { durationLabel } from './ProviderProfileScreen';
+
+// Booking the time chosen on a profile. No Figma frame; built from tokens.
+// Success is shown only from the server's 201.
+export const BookingScreen = observer(function BookingScreen() {
+  const store = bookingFormStore;
+  const { draft } = store;
+
+  // Reset on unmount, not on Done: dismissAll() navigates only after the next
+  // commit, so resetting on press re-rendered this screen as the no-draft
+  // state while it was still showing.
+  useEffect(() => () => bookingFormStore.leave(), []);
+
+  if (draft === null) {
+    return (
+      <Screen edges={['right', 'bottom', 'left']}>
+        <View style={styles.state}>
+          <EmptyState message="Choose a time on the provider's profile first." />
+          <Button
+            label="Go back"
+            fullWidth
+            onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+          />
+        </View>
+      </Screen>
+    );
+  }
+
+  if (store.created !== null) {
+    return (
+      <Screen edges={['right', 'bottom', 'left']}>
+        <View style={styles.state}>
+          <Typography variant="heading5" color="text.heading" align="center">
+            Request sent
+          </Typography>
+          <Typography variant="bodyM" color="textMuted.default" align="center">
+            Request sent to {draft.providerName}. They&apos;ll reply with a quote.
+          </Typography>
+          <Button label="Done" fullWidth onPress={() => router.dismissAll()} />
+        </View>
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen edges={['right', 'bottom', 'left']}>
+      <FormScrollView>
+        <Card>
+          <View style={styles.summary}>
+            <Typography variant="heading6" color="text.heading">
+              {draft.providerName}
+            </Typography>
+            <Typography variant="caption" color="textMuted.subtle">
+              {draft.categoryName}
+            </Typography>
+            <Typography variant="bodyM">
+              {formatDay(draft.start)}, {formatTime(draft.start)} – {formatTime(draft.end)}
+            </Typography>
+            <Typography variant="caption" color="textMuted.default">
+              {durationLabel(draft.durationMinutes)}
+            </Typography>
+          </View>
+        </Card>
+
+        <TextInput
+          label="Describe the problem"
+          placeholder="What's wrong, and where in your home?"
+          value={store.description}
+          onChangeText={(value) => store.setDescription(value)}
+          error={store.descriptionError}
+          multiline
+        />
+        <TextInput
+          label="Address"
+          placeholder="Area, street, building, floor"
+          value={store.address}
+          onChangeText={(value) => store.setAddress(value)}
+          error={store.addressError}
+        />
+        <View style={styles.urgent}>
+          <Chip
+            label="Urgent"
+            selected={store.isUrgent}
+            selection="multiple"
+            onPress={() => store.toggleUrgent()}
+          />
+        </View>
+
+        {store.error ? (
+          <Typography variant="bodyM" color="status.error">
+            {store.error}
+          </Typography>
+        ) : null}
+        <Button
+          label="Book"
+          fullWidth
+          loading={store.isSubmitting}
+          onPress={() => store.submit()}
+        />
+      </FormScrollView>
+    </Screen>
+  );
+});
+
+const styles = StyleSheet.create({
+  state: {
+    flex: 1,
+    justifyContent: 'center',
+    gap: theme.spacing.md,
+    padding: theme.spacing.lg,
+  },
+  summary: {
+    gap: theme.spacing.xs,
+  },
+  urgent: {
+    flexDirection: 'row',
+  },
+});

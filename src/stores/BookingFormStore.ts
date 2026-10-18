@@ -138,7 +138,13 @@ export class BookingFormStore {
     }
   }
 
-  // On sign-out, and when the customer leaves the success state.
+  // When the booking screen is gone. After a booking went through, the next
+  // one starts over; before that, the form is kept for choosing another time.
+  leave(): void {
+    if (this.created !== null) this.reset();
+  }
+
+  // On sign-out, and on leaving after a booking.
   reset(): void {
     this.submitSeq++;
     this.draft = null;

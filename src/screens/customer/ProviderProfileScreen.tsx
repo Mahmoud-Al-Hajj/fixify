@@ -1,4 +1,4 @@
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
@@ -15,17 +15,18 @@ import { Spinner } from '@/components/ui/Spinner';
 import { Typography } from '@/components/ui/Typography';
 import { formatDate, formatDay, formatTime } from '@/lib/dateTime';
 import { formatPrice } from '@/lib/price';
+import { bookingFormStore } from '@/stores/BookingFormStore';
 import {
   PROVIDER_NOT_FOUND_MESSAGE,
   providerProfileStore,
   SLOT_DURATIONS,
-  type SlotDuration,
 } from '@/stores/ProviderProfileStore';
 import { theme } from '@/theme/theme';
 
 import { details } from './ProviderCard';
 
-function durationLabel(minutes: SlotDuration): string {
+// "1 hour", "2 hours". Also the booking summary's duration.
+export function durationLabel(minutes: number): string {
   const hours = minutes / 60;
   return `${hours} ${hours === 1 ? 'hour' : 'hours'}`;
 }
@@ -38,8 +39,8 @@ export interface ProviderProfileScreenProps {
 }
 
 // Layout from "Tasker's Profile.png", reduced to what the server sends: no
-// avatar, sub-ratings, reviewer names or calendar. Times are shown, not
-// chosen; choosing one is the booking step.
+// avatar, sub-ratings, reviewer names or calendar. A time can be chosen and
+// booked only for the searched trade, and never on your own profile.
 export const ProviderProfileScreen = observer(function ProviderProfileScreen({
   providerId,
   categoryId,
@@ -79,6 +80,7 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
 
   const subtitle = details(profile);
   const rate = categoryId === null ? null : store.rateFor(categoryId);
+  const canBook = store.canBook(categoryId);
 
   return (
     <Screen edges={['right', 'bottom', 'left']}>
@@ -184,16 +186,41 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
                 <Typography variant="captionL" color="text.heading">
                   {formatDay(day.slots[0].start)}
                 </Typography>
-                <View style={styles.wrap}>
-                  {day.slots.map((slot) => (
-                    <Typography key={slot.start} variant="bodyM" color="text.secondary">
-                      {formatTime(slot.start)} – {formatTime(slot.end)}
-                    </Typography>
-                  ))}
+                {/* Times can be chosen only where they can be booked. */}
+                <View style={canBook ? styles.section : styles.wrap}>
+                  {day.slots.map((slot) => {
+                    const label = `${formatTime(slot.start)} – ${formatTime(slot.end)}`;
+                    return canBook ? (
+                      <Chip
+                        key={slot.start}
+                        label={label}
+                        selected={store.selectedSlotStart === slot.start}
+                        selection="single"
+                        onPress={() => store.selectSlot(slot.start)}
+                      />
+                    ) : (
+                      <Typography key={slot.start} variant="bodyM" color="text.secondary">
+                        {label}
+                      </Typography>
+                    );
+                  })}
                 </View>
               </View>
             ))
           )}
+          {canBook && store.slotsByDay.length > 0 ? (
+            <Button
+              label="Book this time"
+              fullWidth
+              disabled={store.selectedSlot === null}
+              onPress={() => {
+                const draft = store.bookingDraft(categoryId);
+                if (draft === null) return;
+                bookingFormStore.begin(draft);
+                router.push('/book');
+              }}
+            />
+          ) : null}
         </View>
 
         <View style={styles.section}>
