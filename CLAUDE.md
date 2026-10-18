@@ -327,8 +327,9 @@ screen polls; a new case needs its own decision recorded here first.
 
 ## AI intake in the UI
 
-Analysis runs server-side after the request is created, so the customer's flow has a
-genuine pending state. Treat it as a first-class state, not a spinner over nothing.
+Analysis runs server-side on the intake session when the customer asks for a diagnosis,
+before any request exists, so the customer's flow has a genuine pending state. Treat it as
+a first-class state, not a spinner over nothing.
 
 - **Analyzing** — show progress and "usually takes 10–20 seconds". This pause is part of
   the experience.
@@ -347,7 +348,9 @@ Never present an AI suggestion as a settled fact. Confidence is displayed, not h
 
 - Use the Expo image picker. Cap the count and compress on the phone before upload: long
   edge about 1280 px, JPEG quality about 80%.
-- Show per-photo upload progress and allow removal before submit.
+- A message's photos upload in one multipart request with its text, and `fetch` reports no
+  upload progress, so a sending message shows one sending state, not per-photo progress.
+  Photos can be removed until it is sent.
 - A failed photo upload must not lose the request being composed.
 
 ---
@@ -393,7 +396,7 @@ Never present an AI suggestion as a settled fact. Confidence is displayed, not h
   `Colors`, `collapsible`). All UI comes from `src/components/ui/`. If something is
   missing, stop and say so.
 - Build order is bottom-up. A component may only depend on primitives that already exist.
-- Keyboard handling lives only in `ui/FormScrollView` and the C1-5 chat composer. Screens never
+- Keyboard handling lives only in `ui/FormScrollView` and the intake chat composer. Screens never
   handle the keyboard themselves: no `KeyboardAvoidingView`, `keyboardVerticalOffset`, `Keyboard`
   listeners or manual insets in a screen.
 

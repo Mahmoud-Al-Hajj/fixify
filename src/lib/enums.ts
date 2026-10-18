@@ -44,3 +44,23 @@ export const SERVICE_TYPE = {
 } as const;
 
 export type ServiceType = (typeof SERVICE_TYPE)[keyof typeof SERVICE_TYPE];
+
+// fixify-server src/constants/ai-status.ts:1-8. An intake session's analysis
+// state.
+export const AI_STATUS = {
+  NONE: 'none',
+  PENDING: 'pending',
+  DONE: 'done',
+  FAILED: 'failed',
+} as const;
+
+export type AiStatus = (typeof AI_STATUS)[keyof typeof AI_STATUS];
+
+// fixify-server src/constants/message-sender.ts:1-7. Who wrote an intake
+// message.
+export const MESSAGE_SENDER = {
+  CUSTOMER: 'customer',
+  AI: 'ai',
+} as const;
+
+export type MessageSender = (typeof MESSAGE_SENDER)[keyof typeof MESSAGE_SENDER];

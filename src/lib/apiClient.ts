@@ -1,4 +1,4 @@
-import { getToken } from './secureStorage';
+import { getToken, peekToken } from './secureStorage';
 
 // The only module allowed to call fetch directly; every store goes through
 // this. Read as a literal property access: Expo only inlines EXPO_PUBLIC_*
@@ -38,6 +38,8 @@ interface RequestOptions {
   // Defaults to true so a protected call can't silently go out without a
   // token; public endpoints opt out explicitly.
   authenticated?: boolean;
+  // For calls that legitimately take longer, such as photo uploads.
+  timeoutMs?: number;
 }
 
 let onUnauthorized: (() => void) | null = null;
@@ -94,7 +96,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   }
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const timeout = setTimeout(() => controller.abort(), options.timeoutMs ?? REQUEST_TIMEOUT_MS);
 
   let response: Response;
   let text: string;
@@ -138,6 +140,21 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   }
 
   return data as T;
+}
+
+// An image on an authenticated route (e.g. an intake photo), as an image
+// source with the bearer token. Built during render, so the token comes from
+// secureStorage's in-memory copy; without one the image loads as a 401 and
+// stays blank.
+export function authorizedImageSource(path: string): {
+  uri: string;
+  headers: Record<string, string>;
+} {
+  const token = peekToken();
+  return {
+    uri: `${BASE_URL}${path}`,
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  };
 }
 
 // fixify-server src/constants/errors.ts:34. Its message names fields and

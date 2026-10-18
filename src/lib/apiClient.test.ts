@@ -1,12 +1,19 @@
 import { beforeEach, expect, jest, test } from '@jest/globals';
 
-import { apiRequest, ApiError, setUnauthorizedHandler, toUserMessage } from './apiClient';
-import { getToken } from './secureStorage';
+import {
+  apiRequest,
+  ApiError,
+  authorizedImageSource,
+  setUnauthorizedHandler,
+  toUserMessage,
+} from './apiClient';
+import { getToken, peekToken } from './secureStorage';
 
-jest.mock('./secureStorage', () => ({ getToken: jest.fn() }));
+jest.mock('./secureStorage', () => ({ getToken: jest.fn(), peekToken: jest.fn() }));
 
 const fetchMock = jest.fn<typeof fetch>();
 const getTokenMock = jest.mocked(getToken);
+const peekTokenMock = jest.mocked(peekToken);
 const onUnauthorized = jest.fn();
 
 function respond(status: number, text: string): Promise<Response> {
@@ -106,6 +113,23 @@ test('aborts after 15 seconds and maps the timeout to NETWORK_ERROR', async () =
   await assertion;
 });
 
+test('a per-call timeout replaces the 15-second default', async () => {
+  jest.useFakeTimers();
+  fetchMock.mockImplementation(
+    (_url, init) =>
+      new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+      }),
+  );
+
+  const request = apiRequest('/intake-sessions', { method: 'POST', timeoutMs: 60_000 });
+  const assertion = expect(request).rejects.toMatchObject({ status: 0, code: 'NETWORK_ERROR' });
+  await jest.advanceTimersByTimeAsync(59_999);
+  expect(fetchMock.mock.calls[0][1]?.signal?.aborted).toBe(false);
+  await jest.advanceTimersByTimeAsync(1);
+  await assertion;
+});
+
 test('sends FormData as-is without setting a Content-Type', async () => {
   fetchMock.mockReturnValue(respond(201, '{}'));
   const form = new FormData();
@@ -160,4 +184,13 @@ test("shows the server's message for any other error code", () => {
   const err = new ApiError(409, 'CONFLICT', 'Email is already registered');
 
   expect(toUserMessage(err)).toBe('Email is already registered');
+});
+
+test('builds an image source for an authenticated route with the token held in memory', () => {
+  peekTokenMock.mockReturnValue('token-123');
+
+  expect(authorizedImageSource('/intake-sessions/s-1/photos/7')).toEqual({
+    uri: 'http://api.test/intake-sessions/s-1/photos/7',
+    headers: { Authorization: 'Bearer token-123' },
+  });
 });
