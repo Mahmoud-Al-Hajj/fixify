@@ -1,6 +1,13 @@
 import { expect, test } from '@jest/globals';
 
-import { formatSlotStart, isWallClock, parseWallClock } from './dateTime';
+import {
+  formatDate,
+  formatDay,
+  formatSlotStart,
+  formatTime,
+  isWallClock,
+  parseWallClock,
+} from './dateTime';
 
 test('parses the digits as they are', () => {
   expect(parseWallClock('2026-10-20T09:05:00.000')).toEqual({
@@ -28,6 +35,23 @@ test('the device zone does not shift the time', () => {
 });
 
 test.each([
+  ['en-GB', 'Sun 18 Oct', '14:00', '18 Oct 2026'],
+  ['en-US', 'Sun, Oct 18', '2:00 PM', 'Oct 18, 2026'],
+])('formats the day, time and date in %s', (locale, day, time, date) => {
+  const value = '2026-10-18T14:00:00.000';
+  expect(formatDay(value, locale)).toBe(day);
+  expect(formatTime(value, locale)).toBe(time);
+  expect(formatDate(value, locale)).toBe(date);
+});
+
+// Late evening in Beirut is already the next day at UTC+14; the digits win.
+test('a late time keeps its own day', () => {
+  expect(formatDay('2026-10-18T23:30:00.000', 'en-GB')).toBe('Sun 18 Oct');
+  expect(formatTime('2026-10-18T23:30:00.000', 'en-GB')).toBe('23:30');
+  expect(formatDate('2026-10-18T23:30:00.000', 'en-GB')).toBe('18 Oct 2026');
+});
+
+test.each([
   '2026-10-20T09:00:00.000Z',
   '2026-10-20T09:00:00.000+03:00',
   '2026-10-20 09:00:00.000',
@@ -39,4 +63,7 @@ test.each([
   expect(isWallClock(value)).toBe(false);
   expect(() => parseWallClock(value)).toThrow('Not a wall-clock time');
   expect(() => formatSlotStart(value, 'en-GB')).toThrow('Not a wall-clock time');
+  expect(() => formatDay(value, 'en-GB')).toThrow('Not a wall-clock time');
+  expect(() => formatTime(value, 'en-GB')).toThrow('Not a wall-clock time');
+  expect(() => formatDate(value, 'en-GB')).toThrow('Not a wall-clock time');
 });

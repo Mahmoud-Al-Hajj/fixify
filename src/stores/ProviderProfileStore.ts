@@ -1,0 +1,215 @@
+import { makeAutoObservable, runInAction } from 'mobx';
+
+import { getProvider, listProviderSlots, type ProviderDetails, type Slot } from '@/api/providers';
+import { ApiError, toUserMessage } from '@/lib/apiClient';
+import { isWallClock } from '@/lib/dateTime';
+import { openDialer } from '@/lib/phone';
+import { isPrice } from '@/lib/price';
+import { authStore } from '@/stores/AuthStore';
+
+// Job lengths the customer can ask for times for; 60 is the server's default
+// (fixify-server src/constants/booking.ts:3).
+export const SLOT_DURATIONS = [60, 120, 180, 240] as const;
+export type SlotDuration = (typeof SLOT_DURATIONS)[number];
+const DEFAULT_DURATION: SlotDuration = 60;
+
+const NOT_FOUND_MESSAGE = "This provider couldn't be found.";
+
+// Checked when a response arrives, so a price or time the formatters would
+// refuse becomes this store's error instead of a throw while rendering.
+function isWellFormedProfile({ categories, reviews }: ProviderDetails): boolean {
+  return (
+    categories.every(({ baseRate }) => baseRate === null || isPrice(baseRate)) &&
+    reviews.every(({ createdAt }) => isWallClock(createdAt))
+  );
+}
+
+function isWellFormedSlot({ start, end }: Slot): boolean {
+  return isWallClock(start) && isWallClock(end);
+}
+
+function errorMessage(err: unknown): string {
+  return err instanceof ApiError && err.status === 404 ? NOT_FOUND_MESSAGE : toUserMessage(err);
+}
+
+export interface SlotDay {
+  // The date part of the slots' start, "YYYY-MM-DD".
+  date: string;
+  slots: Slot[];
+}
+
+// One provider's public profile and the times they are free for a job of
+// the chosen length. User-scoped (it holds the provider's phone number), so
+// it is cleared on sign-out. The profile and the slots load separately, each
+// with its own sequence guard.
+export class ProviderProfileStore {
+  providerId: string | null = null;
+  profile: ProviderDetails | null = null;
+  isLoading = false;
+  error: string | null = null;
+  durationMinutes: SlotDuration = DEFAULT_DURATION;
+  slots: Slot[] = [];
+  slotsLoading = false;
+  slotsLoaded = false;
+  slotsError: string | null = null;
+  // The server refused slots because the provider isn't taking jobs.
+  notAccepting = false;
+  callError: string | null = null;
+  // Only the newest load of each kind may write its result.
+  private profileSeq = 0;
+  private slotsSeq = 0;
+
+  constructor() {
+    makeAutoObservable<this, 'profileSeq' | 'slotsSeq'>(this, {
+      profileSeq: false,
+      slotsSeq: false,
+    });
+  }
+
+  // Loaded and no free time in the horizon.
+  get isSlotsEmpty(): boolean {
+    return this.slotsLoaded && this.slots.length === 0;
+  }
+
+  // The slots grouped by day, in the server's (chronological) order. The
+  // date is read from the wall-clock string; nothing is converted.
+  get slotsByDay(): SlotDay[] {
+    const days: SlotDay[] = [];
+    for (const slot of this.slots) {
+      const date = slot.start.slice(0, 10);
+      const last = days[days.length - 1];
+      if (last?.date === date) {
+        last.slots.push(slot);
+      } else {
+        days.push({ date, slots: [slot] });
+      }
+    }
+    return days;
+  }
+
+  // Runs on every focus. Another provider starts from nothing, at the
+  // default length.
+  open(providerId: string): Promise<void> {
+    if (providerId !== this.providerId) {
+      this.clear();
+      this.providerId = providerId;
+    }
+    return this.refresh();
+  }
+
+  async refresh(): Promise<void> {
+    await Promise.all([this.loadProfile(), this.loadSlots()]);
+  }
+
+  setDuration(durationMinutes: SlotDuration): Promise<void> {
+    if (durationMinutes === this.durationMinutes) return Promise.resolve();
+    this.durationMinutes = durationMinutes;
+    this.clearSlots();
+    return this.loadSlots();
+  }
+
+  async call(): Promise<void> {
+    if (this.profile === null) return;
+    const { phone } = this.profile;
+    this.callError = null;
+    try {
+      await openDialer(phone);
+    } catch {
+      runInAction(() => {
+        this.callError = `Couldn't open your phone app. The number is ${phone}.`;
+      });
+    }
+  }
+
+  reset(): void {
+    this.profileSeq++;
+    this.slotsSeq++;
+    this.providerId = null;
+    this.clear();
+  }
+
+  private clear(): void {
+    this.profile = null;
+    this.isLoading = false;
+    this.error = null;
+    this.durationMinutes = DEFAULT_DURATION;
+    this.clearSlots();
+    this.slotsLoading = false;
+    this.slotsError = null;
+    this.notAccepting = false;
+    this.callError = null;
+  }
+
+  private clearSlots(): void {
+    this.slots = [];
+    this.slotsLoaded = false;
+  }
+
+  private async loadProfile(): Promise<void> {
+    const id = this.providerId;
+    if (id === null) return;
+    const seq = ++this.profileSeq;
+    this.isLoading = true;
+    this.error = null;
+    try {
+      const { provider } = await getProvider(id);
+      if (seq !== this.profileSeq) return;
+      if (!isWellFormedProfile(provider)) {
+        throw new Error('GET /providers/:id returned a malformed price or time');
+      }
+      runInAction(() => {
+        this.profile = provider;
+      });
+    } catch (err) {
+      if (seq !== this.profileSeq) return;
+      runInAction(() => {
+        this.error = errorMessage(err);
+      });
+    } finally {
+      if (seq === this.profileSeq) {
+        runInAction(() => {
+          this.isLoading = false;
+        });
+      }
+    }
+  }
+
+  private async loadSlots(): Promise<void> {
+    const { providerId: id, durationMinutes } = this;
+    if (id === null) return;
+    const seq = ++this.slotsSeq;
+    this.slotsLoading = true;
+    this.slotsError = null;
+    try {
+      const { slots } = await listProviderSlots(id, durationMinutes);
+      if (seq !== this.slotsSeq) return;
+      if (!slots.every(isWellFormedSlot)) {
+        throw new Error('GET /providers/:id/slots returned a malformed time');
+      }
+      runInAction(() => {
+        this.slots = slots;
+        this.slotsLoaded = true;
+        this.notAccepting = false;
+      });
+    } catch (err) {
+      if (seq !== this.slotsSeq) return;
+      runInAction(() => {
+        if (err instanceof ApiError && err.status === 409) {
+          this.notAccepting = true;
+        } else {
+          this.notAccepting = false;
+          this.slotsError = errorMessage(err);
+        }
+      });
+    } finally {
+      if (seq === this.slotsSeq) {
+        runInAction(() => {
+          this.slotsLoading = false;
+        });
+      }
+    }
+  }
+}
+
+export const providerProfileStore = new ProviderProfileStore();
+authStore.onSignOut(() => providerProfileStore.reset());

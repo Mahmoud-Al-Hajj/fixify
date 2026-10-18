@@ -3,7 +3,7 @@ import { beforeEach, expect, jest, test } from '@jest/globals';
 import { apiRequest } from '@/lib/apiClient';
 import { PROVIDER_SORT } from '@/lib/enums';
 
-import { listProviders } from './providers';
+import { getProvider, listProviders, listProviderSlots } from './providers';
 
 jest.mock('@/lib/apiClient', () => ({ apiRequest: jest.fn() }));
 
@@ -31,4 +31,26 @@ test('leaves out the parameters not given', async () => {
   await listProviders({ categoryId: 3 });
 
   expect(apiRequestMock).toHaveBeenCalledWith('/providers?categoryId=3');
+});
+
+const PROVIDER_ID = '31d0c1ab-a655-4ee2-a2a5-ba79420f64cb';
+
+test('getProvider asks for the one provider', async () => {
+  await getProvider(PROVIDER_ID);
+
+  expect(apiRequestMock).toHaveBeenCalledWith(`/providers/${PROVIDER_ID}`);
+});
+
+test('listProviderSlots asks for slots of the given length', async () => {
+  await listProviderSlots(PROVIDER_ID, 180);
+
+  expect(apiRequestMock).toHaveBeenCalledWith(
+    `/providers/${PROVIDER_ID}/slots?durationMinutes=180`,
+  );
+});
+
+test('an id is encoded into the path', async () => {
+  await getProvider('a/b');
+
+  expect(apiRequestMock).toHaveBeenCalledWith('/providers/a%2Fb');
 });

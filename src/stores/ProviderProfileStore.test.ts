@@ -1,0 +1,357 @@
+import { beforeEach, expect, jest, test } from '@jest/globals';
+
+import {
+  getProvider,
+  listProviderSlots,
+  type ProviderDetails,
+  type ProviderDetailsResponse,
+  type ProviderSlotsResponse,
+} from '@/api/providers';
+import { ApiError } from '@/lib/apiClient';
+import { openDialer } from '@/lib/phone';
+import { authStore } from '@/stores/AuthStore';
+
+import { ProviderProfileStore, providerProfileStore } from './ProviderProfileStore';
+
+jest.mock('@/api/providers', () => ({ getProvider: jest.fn(), listProviderSlots: jest.fn() }));
+jest.mock('@/lib/phone', () => ({ openDialer: jest.fn() }));
+// Only the sign-out hook is used; the real store would restore a session.
+jest.mock('@/stores/AuthStore', () => ({ authStore: { onSignOut: jest.fn() } }));
+
+const getProviderMock = jest.mocked(getProvider);
+const listProviderSlotsMock = jest.mocked(listProviderSlots);
+const openDialerMock = jest.mocked(openDialer);
+
+// Captured before beforeEach resets the mocks: the module registers its
+// reset once, when it is first imported.
+const signOut = jest.mocked(authStore.onSignOut).mock.calls[0][0];
+
+const GENERIC_MESSAGE = 'Something went wrong. Please try again.';
+const NOT_FOUND_MESSAGE = "This provider couldn't be found.";
+const VALIDATION_MESSAGE =
+  "Some of the details you entered aren't valid. Check them and try again.";
+
+const NOUR = 'p-nour';
+const ELIE = 'p-elie';
+
+function details(overrides: Partial<ProviderDetails> = {}): ProviderDetails {
+  return {
+    id: NOUR,
+    fullName: 'Nour Khalil',
+    avatarUrl: null,
+    area: 'Beirut',
+    yearsExperience: 1,
+    isAccepting: true,
+    bio: null,
+    phone: '+961 3 555 012',
+    categories: [{ id: 1, name: 'Electrician', baseRate: '60.00' }],
+    rating: { average: 5, count: 1 },
+    reviews: [{ id: 'r-1', rating: 5, comment: 'Quick', createdAt: '2026-10-17T10:19:42.320' }],
+    availability: [{ weekday: 0, startTime: '14:00', endTime: '18:00' }],
+    ...overrides,
+  };
+}
+
+function slot(start: string, end: string) {
+  return { start, end };
+}
+
+const sun14 = slot('2026-10-18T14:00:00.000', '2026-10-18T15:00:00.000');
+const sun15 = slot('2026-10-18T15:00:00.000', '2026-10-18T16:00:00.000');
+const mon14 = slot('2026-10-19T14:00:00.000', '2026-10-19T15:00:00.000');
+
+function deferred<T>() {
+  let resolve: (value: T) => void = () => {};
+  const promise = new Promise<T>((res) => {
+    resolve = res;
+  });
+  return { promise, resolve };
+}
+
+beforeEach(() => {
+  jest.resetAllMocks();
+  getProviderMock.mockResolvedValue({ provider: details() });
+  listProviderSlotsMock.mockResolvedValue({ slots: [sun14, sun15, mon14] });
+  openDialerMock.mockResolvedValue();
+});
+
+test('open loads the profile and one-hour slots', async () => {
+  const store = new ProviderProfileStore();
+
+  await store.open(NOUR);
+
+  expect(getProviderMock).toHaveBeenCalledWith(NOUR);
+  expect(listProviderSlotsMock).toHaveBeenCalledWith(NOUR, 60);
+  expect(store.profile).toEqual(details());
+  expect(store.slots).toEqual([sun14, sun15, mon14]);
+  expect(store.isLoading).toBe(false);
+  expect(store.slotsLoading).toBe(false);
+  expect(store.error).toBeNull();
+  expect(store.slotsError).toBeNull();
+});
+
+test('slots are grouped by the day they start', async () => {
+  const store = new ProviderProfileStore();
+
+  await store.open(NOUR);
+
+  expect(store.slotsByDay).toEqual([
+    { date: '2026-10-18', slots: [sun14, sun15] },
+    { date: '2026-10-19', slots: [mon14] },
+  ]);
+});
+
+test('no free time is empty', async () => {
+  listProviderSlotsMock.mockResolvedValue({ slots: [] });
+  const store = new ProviderProfileStore();
+
+  await store.open(NOUR);
+
+  expect(store.isSlotsEmpty).toBe(true);
+  expect(store.slotsByDay).toEqual([]);
+});
+
+test('setDuration clears the slots and asks again for that length only', async () => {
+  const store = new ProviderProfileStore();
+  await store.open(NOUR);
+  const next = deferred<ProviderSlotsResponse>();
+  listProviderSlotsMock.mockReturnValueOnce(next.promise);
+
+  const changing = store.setDuration(240);
+
+  expect(store.durationMinutes).toBe(240);
+  expect(store.slots).toEqual([]);
+  expect(store.slotsLoaded).toBe(false);
+  next.resolve({ slots: [slot('2026-10-18T14:00:00.000', '2026-10-18T18:00:00.000')] });
+  await changing;
+  expect(listProviderSlotsMock).toHaveBeenLastCalledWith(NOUR, 240);
+  expect(getProviderMock).toHaveBeenCalledTimes(1);
+  expect(store.slots).toHaveLength(1);
+});
+
+test('choosing the current length again does not ask', async () => {
+  const store = new ProviderProfileStore();
+  await store.open(NOUR);
+
+  await store.setDuration(60);
+
+  expect(listProviderSlotsMock).toHaveBeenCalledTimes(1);
+});
+
+test('opening the same provider again keeps what is shown while it refetches', async () => {
+  const store = new ProviderProfileStore();
+  await store.open(NOUR);
+  await store.setDuration(120);
+  const next = deferred<ProviderDetailsResponse>();
+  getProviderMock.mockReturnValueOnce(next.promise);
+
+  const reopening = store.open(NOUR);
+
+  expect(store.profile).toEqual(details());
+  expect(store.durationMinutes).toBe(120);
+  next.resolve({ provider: details({ bio: 'Licensed electrician' }) });
+  await reopening;
+  expect(store.profile?.bio).toBe('Licensed electrician');
+  expect(listProviderSlotsMock).toHaveBeenLastCalledWith(NOUR, 120);
+});
+
+test('another provider starts from nothing at the default length', async () => {
+  const store = new ProviderProfileStore();
+  await store.open(NOUR);
+  await store.setDuration(180);
+  getProviderMock.mockReturnValueOnce(deferred<ProviderDetailsResponse>().promise);
+  listProviderSlotsMock.mockReturnValueOnce(deferred<ProviderSlotsResponse>().promise);
+
+  store.open(ELIE);
+
+  expect(store.providerId).toBe(ELIE);
+  expect(store.profile).toBeNull();
+  expect(store.slots).toEqual([]);
+  expect(store.durationMinutes).toBe(60);
+  expect(listProviderSlotsMock).toHaveBeenLastCalledWith(ELIE, 60);
+});
+
+test('an older profile arriving last does not overwrite the newer one', async () => {
+  const first = deferred<ProviderDetailsResponse>();
+  const second = deferred<ProviderDetailsResponse>();
+  getProviderMock.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+  const store = new ProviderProfileStore();
+
+  const firstOpen = store.open(NOUR);
+  const secondOpen = store.open(ELIE);
+  second.resolve({ provider: details({ id: ELIE, fullName: 'Elie Nassar' }) });
+  await secondOpen;
+  first.resolve({ provider: details() });
+  await firstOpen;
+
+  expect(store.profile?.fullName).toBe('Elie Nassar');
+  expect(store.isLoading).toBe(false);
+});
+
+test('older slots arriving last do not overwrite the newer length', async () => {
+  const store = new ProviderProfileStore();
+  await store.open(NOUR);
+  const twoHours = deferred<ProviderSlotsResponse>();
+  const threeHours = deferred<ProviderSlotsResponse>();
+  listProviderSlotsMock
+    .mockReturnValueOnce(twoHours.promise)
+    .mockReturnValueOnce(threeHours.promise);
+
+  const first = store.setDuration(120);
+  const second = store.setDuration(180);
+  threeHours.resolve({ slots: [mon14] });
+  await second;
+  twoHours.resolve({ slots: [sun14, sun15] });
+  await first;
+
+  expect(store.durationMinutes).toBe(180);
+  expect(store.slots).toEqual([mon14]);
+  expect(store.slotsLoading).toBe(false);
+});
+
+test('a missing provider has its own message, for the profile and the slots', async () => {
+  const notFound = new ApiError(404, 'NOT_FOUND', 'Provider not found');
+  getProviderMock.mockRejectedValue(notFound);
+  listProviderSlotsMock.mockRejectedValue(notFound);
+  const store = new ProviderProfileStore();
+
+  await store.open(NOUR);
+
+  expect(store.error).toBe(NOT_FOUND_MESSAGE);
+  expect(store.slotsError).toBe(NOT_FOUND_MESSAGE);
+  expect(store.profile).toBeNull();
+});
+
+test('other failures go through the usual mapping', async () => {
+  getProviderMock.mockRejectedValue(new ApiError(0, 'NETWORK_ERROR', 'Could not reach'));
+  listProviderSlotsMock.mockRejectedValue(
+    new ApiError(400, 'VALIDATION_FAILED', 'durationMinutes: Too small'),
+  );
+  const store = new ProviderProfileStore();
+
+  await store.open(NOUR);
+
+  expect(store.error).toBe('Could not reach');
+  expect(store.slotsError).toBe(VALIDATION_MESSAGE);
+  expect(store.notAccepting).toBe(false);
+});
+
+test('a provider not taking jobs is a state of its own, not an error', async () => {
+  listProviderSlotsMock.mockRejectedValue(
+    new ApiError(409, 'CONFLICT', 'This provider is not currently accepting requests'),
+  );
+  const store = new ProviderProfileStore();
+
+  await store.open(NOUR);
+
+  expect(store.notAccepting).toBe(true);
+  expect(store.slotsError).toBeNull();
+  expect(store.slotsLoading).toBe(false);
+  expect(store.profile).toEqual(details());
+
+  listProviderSlotsMock.mockResolvedValue({ slots: [sun14] });
+  await store.refresh();
+  expect(store.notAccepting).toBe(false);
+  expect(store.slots).toEqual([sun14]);
+});
+
+test.each([
+  ['a trade rate', details({ categories: [{ id: 1, name: 'Electrician', baseRate: '60' }] })],
+  [
+    'a review time',
+    details({
+      reviews: [{ id: 'r-1', rating: 5, comment: null, createdAt: '2026-10-17T10:19:42.320Z' }],
+    }),
+  ],
+])('a profile with a malformed %s is the generic error', async (_, broken) => {
+  getProviderMock.mockResolvedValue({ provider: broken });
+  const store = new ProviderProfileStore();
+
+  await store.open(NOUR);
+
+  expect(store.error).toBe(GENERIC_MESSAGE);
+  expect(store.profile).toBeNull();
+  expect(store.slots).toEqual([sun14, sun15, mon14]);
+});
+
+test('slots with a malformed time are the generic error in the slots section', async () => {
+  listProviderSlotsMock.mockResolvedValue({
+    slots: [sun14, slot('2026-10-18 15:00:00.000', '2026-10-18T16:00:00.000')],
+  });
+  const store = new ProviderProfileStore();
+
+  await store.open(NOUR);
+
+  expect(store.slotsError).toBe(GENERIC_MESSAGE);
+  expect(store.slots).toEqual([]);
+  expect(store.slotsLoaded).toBe(false);
+  expect(store.profile).toEqual(details());
+  expect(store.error).toBeNull();
+});
+
+test('call opens the dialer with the provider number', async () => {
+  const store = new ProviderProfileStore();
+  await store.open(NOUR);
+
+  await store.call();
+
+  expect(openDialerMock).toHaveBeenCalledWith('+961 3 555 012');
+  expect(store.callError).toBeNull();
+});
+
+test('a dialer that will not open is reported with the number', async () => {
+  openDialerMock.mockRejectedValue(new Error('No Activity found to handle Intent'));
+  const store = new ProviderProfileStore();
+  await store.open(NOUR);
+
+  await store.call();
+
+  expect(store.callError).toBe("Couldn't open your phone app. The number is +961 3 555 012.");
+
+  openDialerMock.mockResolvedValue();
+  await store.call();
+  expect(store.callError).toBeNull();
+});
+
+test('call before the profile has loaded does nothing', async () => {
+  const store = new ProviderProfileStore();
+
+  await store.call();
+
+  expect(openDialerMock).not.toHaveBeenCalled();
+});
+
+test('refresh before any provider is opened does nothing', async () => {
+  const store = new ProviderProfileStore();
+
+  await store.refresh();
+
+  expect(getProviderMock).not.toHaveBeenCalled();
+  expect(listProviderSlotsMock).not.toHaveBeenCalled();
+});
+
+test('sign-out clears everything and drops responses still in flight', async () => {
+  await providerProfileStore.open(NOUR);
+  await providerProfileStore.setDuration(240);
+  openDialerMock.mockRejectedValue(new Error('No Activity found'));
+  await providerProfileStore.call();
+  const profile = deferred<ProviderDetailsResponse>();
+  const slots = deferred<ProviderSlotsResponse>();
+  getProviderMock.mockReturnValueOnce(profile.promise);
+  listProviderSlotsMock.mockReturnValueOnce(slots.promise);
+  const refreshing = providerProfileStore.refresh();
+
+  signOut();
+  profile.resolve({ provider: details() });
+  slots.resolve({ slots: [sun14] });
+  await refreshing;
+
+  expect(providerProfileStore.providerId).toBeNull();
+  expect(providerProfileStore.profile).toBeNull();
+  expect(providerProfileStore.slots).toEqual([]);
+  expect(providerProfileStore.durationMinutes).toBe(60);
+  expect(providerProfileStore.isLoading).toBe(false);
+  expect(providerProfileStore.slotsLoading).toBe(false);
+  expect(providerProfileStore.callError).toBeNull();
+  expect(providerProfileStore.notAccepting).toBe(false);
+});

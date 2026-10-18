@@ -48,13 +48,37 @@ export function parseWallClock(value: string): WallClock {
 // the Beirut digits in its UTC fields and the formatter reads them back in
 // UTC, so the device's zone never shifts the time.
 export function formatSlotStart(value: string, locale?: string): string {
+  return formatWallClock(
+    value,
+    { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' },
+    locale,
+  );
+}
+
+// Every formatter here: the wall-clock digits go into the Date's UTC fields
+// and are read back in UTC.
+function formatWallClock(
+  value: string,
+  options: Intl.DateTimeFormatOptions,
+  locale: string | undefined,
+): string {
   const { year, month, day, hour, minute } = parseWallClock(value);
-  return new Intl.DateTimeFormat(locale, {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    hour: 'numeric',
-    minute: '2-digit',
-    timeZone: 'UTC',
-  }).format(new Date(Date.UTC(year, month - 1, day, hour, minute)));
+  return new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' }).format(
+    new Date(Date.UTC(year, month - 1, day, hour, minute)),
+  );
+}
+
+// "Sun 18 Oct": a day heading over its slots.
+export function formatDay(value: string, locale?: string): string {
+  return formatWallClock(value, { weekday: 'short', day: 'numeric', month: 'short' }, locale);
+}
+
+// "14:00" or "2:00 PM", as the locale writes a time.
+export function formatTime(value: string, locale?: string): string {
+  return formatWallClock(value, { hour: 'numeric', minute: '2-digit' }, locale);
+}
+
+// "18 Oct 2026": when a review was written.
+export function formatDate(value: string, locale?: string): string {
+  return formatWallClock(value, { day: 'numeric', month: 'short', year: 'numeric' }, locale);
 }

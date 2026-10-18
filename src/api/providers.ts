@@ -60,3 +60,80 @@ export function listProviders(query: ListProvidersQuery): Promise<ListProvidersR
     .join('&');
   return apiRequest<ListProvidersResponse>(`/providers?${search}`);
 }
+
+// A trade the provider offers, with their "from" price for it (null = not
+// set). fixify-server src/models-db/providers.ts:46-49.
+export interface OfferedCategory {
+  id: number;
+  name: string;
+  baseRate: string | null;
+}
+
+// A review on a public profile: no request id and no reviewer. createdAt is a
+// wall-clock time. fixify-server src/controllers/providers.ts:40-47.
+export interface PublicReview {
+  id: string;
+  rating: number;
+  comment: string | null;
+  createdAt: string;
+}
+
+// One weekly working window, "HH:MM"; weekday 0 is Sunday.
+// fixify-server src/models-db/providers.ts:253-258, src/libraries/slot-rules.ts:29.
+export interface WeeklyHours {
+  weekday: number;
+  startTime: string;
+  endTime: string;
+}
+
+// The public profile, shaped at fixify-server src/controllers/providers.ts:50-64
+// from ProviderProfileDetails (src/libraries/providers.ts:137-143) and
+// ProviderProfile (src/models-db/providers.ts:17-20). Returned whether or not
+// the provider is accepting. rating covers every review; reviews holds the 20
+// newest (src/libraries/providers.ts:37,145).
+export interface ProviderDetails extends ProviderSummary {
+  bio: string | null;
+  phone: string;
+  categories: OfferedCategory[];
+  rating: RatingSummary;
+  reviews: PublicReview[];
+  availability: WeeklyHours[];
+}
+
+// fixify-server src/controllers/providers.ts:74.
+export interface ProviderDetailsResponse {
+  provider: ProviderDetails;
+}
+
+// A suggested booking: wall-clock start and end. fixify-server
+// src/libraries/providers.ts:40-43; at most 3 a day and 10 over the next 7
+// days, earliest first (src/libraries/slot-rules.ts:68-108).
+export interface Slot {
+  start: string;
+  end: string;
+}
+
+// fixify-server src/controllers/providers.ts:129.
+export interface ProviderSlotsResponse {
+  slots: Slot[];
+}
+
+// GET /providers/:id — authenticated. A 404 when there is no such provider
+// (src/libraries/providers.ts:150-152); the id is a UUID
+// (src/routes/providers.schema.ts:102-104).
+export function getProvider(id: string): Promise<ProviderDetailsResponse> {
+  return apiRequest<ProviderDetailsResponse>(`/providers/${encodeURIComponent(id)}`);
+}
+
+// GET /providers/:id/slots — authenticated. Query mirrors
+// providerSlotsQuerySchema (src/routes/providers.schema.ts:11-16,34): a whole
+// number of minutes, 15–1440. A 409 when the provider isn't accepting
+// (src/libraries/providers.ts:126-130).
+export function listProviderSlots(
+  id: string,
+  durationMinutes: number,
+): Promise<ProviderSlotsResponse> {
+  return apiRequest<ProviderSlotsResponse>(
+    `/providers/${encodeURIComponent(id)}/slots?durationMinutes=${durationMinutes}`,
+  );
+}
