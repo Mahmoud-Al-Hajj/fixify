@@ -11,8 +11,8 @@ export type CardProps = { children: ReactNode; variant?: CardVariant } & (
   | { onPress: () => void; accessibilityLabel: string }
 );
 
-// A bordered surface. A tile also fills the height its row gives it and
-// centres its content, so tiles in one row line up.
+// A bordered surface. A tile has no border, fills the height its row gives it
+// and centres its content, so tiles in one row line up.
 export function Card(props: CardProps) {
   const { children, variant = 'default' } = props;
   const style = [styles.base, variant === 'tile' && styles.tile];
@@ -40,6 +40,7 @@ const styles = StyleSheet.create({
     padding: theme.spacing.md,
   },
   tile: {
+    borderWidth: 0,
     flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',

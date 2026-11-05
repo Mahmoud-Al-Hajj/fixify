@@ -17,6 +17,8 @@ export const theme = {
       subtle: '#0D3454', // Transparent_Primary — used as a muted/overlay primary
       dark: '#021A27', // Primary/900
       darkest: '#010E15', // Primary/950
+      deep: '#00578A', // Primary/600 — Home header band (node 32:5579)
+      ink: '#00436A', // Primary/700 — Home banner text (node 32:5579)
     },
     secondary: {
       default: '#6BAA00', // Secondary/Secondary
@@ -28,6 +30,7 @@ export const theme = {
       subtle: '#EDEFF0', // Neutral/200
       inverse: '#080808', // "Continue with Apple" button fill — one-off dark tone,
       // explicitly added as a token (not text.primary #000000) per product decision
+      background: '#F5F7F9', // Neutral/100 — Home page background (node 32:5579)
     },
     text: {
       primary: '#000000', // Label Color/Light/Primary
@@ -78,12 +81,15 @@ export const theme = {
   fontSizes: {
     heading2: 24,
     heading3: 22,
+    heading4: 19,
     heading5: 19,
     heading6: 17,
     heading7Bold: 15,
     heading7Medium: 15,
     bodyL: 15,
+    bodyLMedium: 15,
     bodyM: 14,
+    bodyS: 12,
     captionL: 14,
     caption: 12,
     captionS: 11,
@@ -93,12 +99,15 @@ export const theme = {
   fontWeights: {
     heading2: 600,
     heading3: 600,
+    heading4: 600,
     heading5: 500,
     heading6: 500,
     heading7Bold: 700,
     heading7Medium: 500,
     bodyL: 400,
+    bodyLMedium: 500,
     bodyM: 400,
+    bodyS: 400,
     captionL: 500,
     caption: 400,
     captionS: 400,
@@ -108,12 +117,15 @@ export const theme = {
   lineHeights: {
     heading2: 28,
     heading3: 30,
+    heading4: 24,
     heading5: 28,
     heading6: 24,
     heading7Bold: 18,
     heading7Medium: 18,
     bodyL: 20,
+    bodyLMedium: 20,
     bodyM: 20,
+    bodyS: 18,
     captionL: 18,
     caption: 14,
     captionS: 16,
@@ -125,6 +137,17 @@ export const theme = {
     sm: 16,
     md: 20,
     lg: 24,
+    xl: 32, // Home tab bar and trade tiles (node 32:5579)
+  },
+
+  // The Home header's pill-shaped field (node 32:5579).
+  fieldHeight: 48,
+
+  // The Home banner (node 32:5579): card height, and the photo's width over
+  // its height as exported (home-banner.png, 572x507).
+  banner: {
+    height: 150,
+    imageAspectRatio: 572 / 507,
   },
 
   // The bottom tab bar's height at font scale 1, before the system inset:

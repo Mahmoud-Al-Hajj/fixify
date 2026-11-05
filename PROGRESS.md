@@ -38,6 +38,17 @@ Outside the numbered steps: K1, the keyboard offset for form screens under a hea
 production API URL, `EXPO_PUBLIC_USE_RN_FETCH` and the phone scripts, with the HTTPS deploy
 runbook in `Fixify-deploy.md`, `6d42cef`.
 
+## UI pass (approved 2026-11-05, outside the numbered steps)
+
+The customer screens restyled to the Figma frames, one commit each.
+
+| Step | Status | Commit |
+|---|---|---|
+| U1a Home: header band, banner, 3-column trades grid with icons (node 32:5579) | done | this commit |
+| U1b floating pill tab bar | not started | — |
+| U2 provider list and profile: avatar, header card, rating summary, reviews | not started | — |
+| U3 booking summary and order confirmation | not started | — |
+
 ### Step definitions
 
 - **C1-6 — AI flow.** Analysis polling → diagnosis: the customer edits only the trade, confirms

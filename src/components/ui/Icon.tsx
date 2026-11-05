@@ -14,7 +14,25 @@ export type IconName =
   | 'images-outline'
   | 'camera-outline'
   | 'send'
-  | 'close';
+  | 'close'
+  | 'search-outline'
+  // One per trade (lib/tradeIcons.ts), construct-outline for any other.
+  | 'flash-outline'
+  | 'water-outline'
+  | 'snow-outline'
+  | 'hammer-outline'
+  | 'brush-outline'
+  | 'tv-outline'
+  | 'sunny-outline'
+  | 'browsers-outline'
+  | 'grid-outline'
+  | 'key-outline'
+  | 'wifi-outline'
+  | 'sparkles-outline'
+  | 'cube-outline'
+  | 'bug-outline'
+  | 'flame-outline'
+  | 'construct-outline';
 
 export interface IconProps {
   name: IconName;
