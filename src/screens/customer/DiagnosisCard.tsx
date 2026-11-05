@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { Chip } from '@/components/ui/Chip';
 import { Notice } from '@/components/ui/Notice';
 import { Spinner } from '@/components/ui/Spinner';
 import { Typography } from '@/components/ui/Typography';
@@ -26,9 +27,17 @@ export interface DiagnosisCardProps {
   canRetry: boolean;
   error: string | null;
   onStartAnalysis: () => void;
+  // The server has no AI: before any result, the customer picks the trade.
+  aiUnavailable: boolean;
   // The trade picker and the provider list; a button shows only when given.
   onChooseTrade?: () => void;
   onFindProviders?: () => void;
+  // Once Choose the trade is pressed, the trades replace the button. Empty
+  // while the trades load; tradesError when they couldn't.
+  isChoosingTrade: boolean;
+  trades: { id: number; name: string }[];
+  tradesError: string | null;
+  onPickTrade: (categoryId: number) => void;
 }
 
 // The AI's read of the problem under the conversation: asking for it, waiting
@@ -41,18 +50,44 @@ export function DiagnosisCard({
   canRetry,
   error,
   onStartAnalysis,
+  aiUnavailable,
   onChooseTrade,
   onFindProviders,
+  isChoosingTrade,
+  trades,
+  tradesError,
+  onPickTrade,
 }: DiagnosisCardProps) {
   const errorText = error ? (
     <Typography variant="captionS" color="status.error">
       {error}
     </Typography>
   ) : null;
+  const tradeList = tradesError ? (
+    <Typography variant="captionS" color="status.error">
+      {tradesError}
+    </Typography>
+  ) : trades.length === 0 ? (
+    <Spinner accessibilityLabel="Loading trades" />
+  ) : (
+    <View style={styles.trades}>
+      {trades.map((trade) => (
+        <Chip
+          key={trade.id}
+          label={trade.name}
+          selected={false}
+          selection="single"
+          onPress={() => onPickTrade(trade.id)}
+        />
+      ))}
+    </View>
+  );
   const chooseTrade = (label: string) =>
-    onChooseTrade ? (
+    !onChooseTrade ? null : isChoosingTrade ? (
+      tradeList
+    ) : (
       <Button label={label} variant="outlinePrimary" fullWidth onPress={onChooseTrade} />
-    ) : null;
+    );
   const diagnoseAgain = (label: string) => (
     <Button
       label={label}
@@ -75,6 +110,7 @@ export function DiagnosisCard({
           onPress={onStartAnalysis}
         />
         {errorText}
+        {aiUnavailable ? chooseTrade('Choose the trade') : null}
       </View>
     );
   }
@@ -172,5 +208,10 @@ const styles = StyleSheet.create({
   },
   facts: {
     gap: theme.spacing.xs,
+  },
+  trades: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: theme.spacing.sm,
   },
 });

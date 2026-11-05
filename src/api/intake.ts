@@ -117,6 +117,10 @@ export function addIntakeMessage(
   );
 }
 
+// A turn, analysis or booking refused because the session was already booked:
+// fixify-server src/constants/errors.ts:55-64.
+export const SESSION_ALREADY_BOOKED_CODE = 'SESSION_ALREADY_BOOKED';
+
 // fixify-server src/controllers/intake.ts:83.
 export interface StartAnalysisResponse {
   aiStatus: AiStatus;

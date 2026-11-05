@@ -15,6 +15,7 @@ import { Spinner } from '@/components/ui/Spinner';
 import { Typography } from '@/components/ui/Typography';
 import { formatDate, formatDay, formatDuration, formatTime } from '@/lib/dateTime';
 import { formatPrice } from '@/lib/price';
+import type { SessionBooking } from '@/lib/sessionBooking';
 import { bookingFormStore } from '@/stores/BookingFormStore';
 import {
   PROVIDER_NOT_FOUND_MESSAGE,
@@ -30,6 +31,8 @@ export interface ProviderProfileScreenProps {
   providerId: string | null;
   // The trade the customer searched, when they came from the list.
   categoryId: number | null;
+  // Set when booking from an intake session: its length is fixed.
+  session: SessionBooking | null;
 }
 
 // Layout from "Tasker's Profile.png", reduced to what the server sends: no
@@ -38,13 +41,18 @@ export interface ProviderProfileScreenProps {
 export const ProviderProfileScreen = observer(function ProviderProfileScreen({
   providerId,
   categoryId,
+  session,
 }: ProviderProfileScreenProps) {
+  // Primitives, so the focus callback stays stable across renders.
+  const intakeSessionId = session?.intakeSessionId ?? null;
+  const fixedDuration = session?.durationMinutes ?? null;
+
   useFocusEffect(
     useCallback(() => {
       if (providerId !== null) {
-        providerProfileStore.open(providerId);
+        providerProfileStore.open(providerId, fixedDuration);
       }
-    }, [providerId]),
+    }, [providerId, fixedDuration]),
   );
 
   const store = providerProfileStore;
@@ -149,17 +157,23 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
           <Typography variant="heading6" color="text.heading">
             Available times
           </Typography>
-          <View style={styles.wrap}>
-            {SLOT_DURATIONS.map((minutes) => (
-              <Chip
-                key={minutes}
-                label={formatDuration(minutes)}
-                selected={store.durationMinutes === minutes}
-                selection="single"
-                onPress={() => store.setDuration(minutes)}
-              />
-            ))}
-          </View>
+          {fixedDuration !== null ? (
+            <Typography variant="bodyM" color="textMuted.default">
+              Times for a job of {formatDuration(fixedDuration)}
+            </Typography>
+          ) : (
+            <View style={styles.wrap}>
+              {SLOT_DURATIONS.map((minutes) => (
+                <Chip
+                  key={minutes}
+                  label={formatDuration(minutes)}
+                  selected={store.durationMinutes === minutes}
+                  selection="single"
+                  onPress={() => store.setDuration(minutes)}
+                />
+              ))}
+            </View>
+          )}
           {store.notAccepting ? (
             <EmptyState message="Not taking new jobs right now." />
           ) : store.slotsError ? (
@@ -172,7 +186,7 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
             <Spinner accessibilityLabel="Loading available times" />
           ) : store.isSlotsEmpty ? (
             <EmptyState
-              message={`No free time in the next 7 days for a ${store.durationMinutes / 60}-hour job.`}
+              message={`No free time in the next 7 days for a job of ${formatDuration(store.durationMinutes)}.`}
             />
           ) : (
             store.slotsByDay.map((day) => (
@@ -208,7 +222,7 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
               fullWidth
               disabled={store.selectedSlot === null}
               onPress={() => {
-                const draft = store.bookingDraft(categoryId);
+                const draft = store.bookingDraft(categoryId, intakeSessionId);
                 if (draft === null) return;
                 bookingFormStore.begin(draft);
                 router.push('/book');

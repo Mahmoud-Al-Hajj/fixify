@@ -13,6 +13,10 @@ export const SLOT_DURATIONS = [60, 120, 180, 240] as const;
 export type SlotDuration = (typeof SLOT_DURATIONS)[number];
 const DEFAULT_DURATION: SlotDuration = 60;
 
+function isSlotDuration(minutes: number): boolean {
+  return (SLOT_DURATIONS as readonly number[]).includes(minutes);
+}
+
 // Also the profile screen's copy for a route id that isn't a provider id.
 export const PROVIDER_NOT_FOUND_MESSAGE = "This provider couldn't be found.";
 
@@ -45,6 +49,8 @@ export interface BookingDraft {
   start: string;
   end: string;
   durationMinutes: number;
+  // Set when booking from an intake session.
+  intakeSessionId: string | null;
 }
 
 export interface SlotDay {
@@ -62,7 +68,8 @@ export class ProviderProfileStore {
   profile: ProviderDetails | null = null;
   isLoading = false;
   error: string | null = null;
-  durationMinutes: SlotDuration = DEFAULT_DURATION;
+  // One of SLOT_DURATIONS, or a session's fixed length.
+  durationMinutes: number = DEFAULT_DURATION;
   slots: Slot[] = [];
   slotsLoading = false;
   slotsLoaded = false;
@@ -132,7 +139,10 @@ export class ProviderProfileStore {
 
   // The chosen slot as a booking, at the chosen length; null until a slot is
   // chosen on a profile that canBook.
-  bookingDraft(categoryId: number | null): BookingDraft | null {
+  bookingDraft(
+    categoryId: number | null,
+    intakeSessionId: string | null = null,
+  ): BookingDraft | null {
     const { profile, selectedSlot } = this;
     const category = profile?.categories.find(({ id }) => id === categoryId);
     if (profile === null || selectedSlot === null || !category || !this.canBook(categoryId)) {
@@ -146,6 +156,7 @@ export class ProviderProfileStore {
       start: selectedSlot.start,
       end: selectedSlot.end,
       durationMinutes: this.durationMinutes,
+      intakeSessionId,
     };
   }
 
@@ -156,11 +167,19 @@ export class ProviderProfileStore {
   }
 
   // Runs on every focus. Another provider starts from nothing, at the
-  // default length.
-  open(providerId: string): Promise<void> {
+  // default length. A session booking fixes the length; without one, a length
+  // left over from a session falls back to the default.
+  open(providerId: string, fixedDuration: number | null = null): Promise<void> {
     if (providerId !== this.providerId) {
       this.clear();
       this.providerId = providerId;
+    }
+    const duration =
+      fixedDuration ??
+      (isSlotDuration(this.durationMinutes) ? this.durationMinutes : DEFAULT_DURATION);
+    if (duration !== this.durationMinutes) {
+      this.durationMinutes = duration;
+      this.clearSlots();
     }
     return this.refresh();
   }

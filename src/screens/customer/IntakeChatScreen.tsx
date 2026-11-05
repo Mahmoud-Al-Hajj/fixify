@@ -1,4 +1,4 @@
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
@@ -13,6 +13,8 @@ import { Spinner } from '@/components/ui/Spinner';
 import { Typography } from '@/components/ui/Typography';
 import { formatTime } from '@/lib/dateTime';
 import { MESSAGE_SENDER } from '@/lib/enums';
+import { toSessionBookingParams } from '@/lib/sessionBooking';
+import { categoriesStore } from '@/stores/CategoriesStore';
 import { intakeStore } from '@/stores/IntakeStore';
 import { theme } from '@/theme/theme';
 
@@ -32,6 +34,17 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
   );
 
   const store = intakeStore;
+  const { diagnosedTrade } = store;
+
+  // The C1-2 provider list for this trade, carrying the session to the booking.
+  const findProviders = (categoryId: number) => {
+    const booking = store.bookingFor(categoryId);
+    if (booking === null) return;
+    router.push({
+      pathname: '/providers',
+      params: { categoryId: String(categoryId), ...toSessionBookingParams(booking) },
+    });
+  };
 
   return (
     <Screen edges={['right', 'bottom', 'left']}>
@@ -78,6 +91,24 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
                 canRetry={!store.capReached}
                 error={store.analysisError}
                 onStartAnalysis={() => store.startAnalysis()}
+                aiUnavailable={store.aiUnavailable}
+                onChooseTrade={
+                  store.canChooseTrade
+                    ? () => {
+                        if (!categoriesStore.hasLoaded) categoriesStore.load();
+                        store.openTradePicker();
+                      }
+                    : undefined
+                }
+                onFindProviders={
+                  store.canChooseTrade && diagnosedTrade !== null
+                    ? () => findProviders(diagnosedTrade)
+                    : undefined
+                }
+                isChoosingTrade={store.isChoosingTrade}
+                trades={categoriesStore.categories}
+                tradesError={categoriesStore.error}
+                onPickTrade={findProviders}
               />
             )
           }

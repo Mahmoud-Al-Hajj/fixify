@@ -20,6 +20,7 @@ jest.mock('@/api/intake', () => ({
   addIntakeMessage: jest.fn(),
   getIntakeSession: jest.fn(),
   startIntakeAnalysis: jest.fn(),
+  SESSION_ALREADY_BOOKED_CODE: 'SESSION_ALREADY_BOOKED',
 }));
 jest.mock('@/lib/photos', () => ({
   pickFromLibrary: jest.fn(),
@@ -545,4 +546,60 @@ test('starting over while polling stops the polling', async () => {
 
   expect(getMock).not.toHaveBeenCalled();
   expect(store.analysisView).toBe('none');
+});
+
+// --- Trade choice and booking from the session (C1-6b) ---
+
+test('keeping the diagnosed trade books its length; another trade books 60 minutes', async () => {
+  const store = await focusedStore(
+    session([message(1, 'Water under the sink'), aiMessage(2)], { aiStatus: 'done', diagnosis }),
+  );
+
+  expect(store.diagnosedTrade).toBe(2);
+  expect(store.bookingFor(2)).toEqual({ intakeSessionId: 's-1', durationMinutes: 90 });
+  expect(store.bookingFor(5)).toEqual({ intakeSessionId: 's-1', durationMinutes: 60 });
+});
+
+test('a diagnosis with no trade suggests none and books 60 minutes', async () => {
+  const store = await focusedStore(
+    session([message(1, 'My cat stopped eating'), aiMessage(2)], {
+      aiStatus: 'done',
+      diagnosis: { ...diagnosis, category: null, categoryId: null },
+    }),
+  );
+
+  expect(store.analysisView).toBe('noTrade');
+  expect(store.diagnosedTrade).toBeNull();
+  expect(store.bookingFor(2)).toEqual({ intakeSessionId: 's-1', durationMinutes: 60 });
+});
+
+test('no trade can be chosen before the customer has written, or once booked', async () => {
+  const store = await storeWith([message(1, null, 1)]);
+  getMock.mockResolvedValue(session([message(1, null, 1)]));
+  await store.focus();
+  expect(store.canChooseTrade).toBe(false);
+  expect(store.bookingFor(2)).toBeNull();
+
+  getMock.mockResolvedValue(session([message(1, 'Water under the sink')], { requestId: 'r-1' }));
+  await store.focus();
+  expect(store.canChooseTrade).toBe(false);
+});
+
+test('a 503 from an unconfigured AI offers the trade choice; starting over clears it', async () => {
+  const store = await focusedStore();
+  startMock.mockRejectedValue(
+    new ApiError(503, 'AI_NOT_CONFIGURED', 'The diagnosis is not available right now'),
+  );
+
+  await store.startAnalysis();
+
+  expect(store.aiUnavailable).toBe(true);
+  expect(store.analysisView).toBe('none');
+  expect(store.canChooseTrade).toBe(true);
+  store.openTradePicker();
+  expect(store.isChoosingTrade).toBe(true);
+
+  store.startNew();
+  expect(store.aiUnavailable).toBe(false);
+  expect(store.isChoosingTrade).toBe(false);
 });

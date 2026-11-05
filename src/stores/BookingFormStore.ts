@@ -2,6 +2,7 @@ import { makeAutoObservable, runInAction } from 'mobx';
 
 import { createRequest, type ServiceRequest } from '@/api/requests';
 import { ApiError, toUserMessage, VALIDATION_FAILED_CODE } from '@/lib/apiClient';
+import { SESSION_ALREADY_BOOKED_CODE } from '@/api/intake';
 import { authStore } from '@/stores/AuthStore';
 import { PROVIDER_NOT_FOUND_MESSAGE, type BookingDraft } from '@/stores/ProviderProfileStore';
 
@@ -15,9 +16,11 @@ const NOT_ACCEPTING_MESSAGE = "This provider isn't taking new jobs right now.";
 // and trades the provider doesn't offer, so a 400 left over means the time
 // has passed (src/libraries/requests.ts:113-115).
 const STALE_MESSAGE = "We couldn't book this time. Go back and choose a time again.";
+const SESSION_BOOKED_MESSAGE = 'This problem has already been booked.';
 
 function errorMessage(err: unknown): string {
   if (err instanceof ApiError) {
+    if (err.code === SESSION_ALREADY_BOOKED_CODE) return SESSION_BOOKED_MESSAGE;
     if (err.status === 409) return NOT_ACCEPTING_MESSAGE;
     if (err.status === 404) return PROVIDER_NOT_FOUND_MESSAGE;
     if (err.code === VALIDATION_FAILED_CODE) return STALE_MESSAGE;
@@ -50,15 +53,23 @@ export class BookingFormStore {
     return this.draft !== null;
   }
 
+  // From a session, the server writes the description from the customer's
+  // own messages, so the form doesn't ask for one.
+  get isFromSession(): boolean {
+    return this.draft !== null && this.draft.intakeSessionId !== null;
+  }
+
   get problems(): { description?: string; address?: string } {
     const description = this.description.trim();
     const address = this.address.trim();
     return {
-      description: !description
-        ? 'Describe the problem'
-        : description.length > MAX_DESCRIPTION_LENGTH
-          ? `Description must be ${MAX_DESCRIPTION_LENGTH} characters or fewer`
-          : undefined,
+      description: this.isFromSession
+        ? undefined
+        : !description
+          ? 'Describe the problem'
+          : description.length > MAX_DESCRIPTION_LENGTH
+            ? `Description must be ${MAX_DESCRIPTION_LENGTH} characters or fewer`
+            : undefined,
       address: !address
         ? 'Address is required'
         : address.length > MAX_ADDRESS_LENGTH
@@ -111,15 +122,22 @@ export class BookingFormStore {
     this.isSubmitting = true;
     this.error = null;
     try {
-      const { request } = await createRequest({
+      const base = {
         providerId: draft.providerId,
         categoryId: draft.categoryId,
-        description: this.description.trim(),
         addressText: this.address.trim(),
         requestedStart: draft.start,
-        estimatedDurationMinutes: draft.durationMinutes,
         isUrgent: this.isUrgent,
-      });
+      };
+      const { request } = await createRequest(
+        draft.intakeSessionId !== null
+          ? { ...base, intakeSessionId: draft.intakeSessionId }
+          : {
+              ...base,
+              description: this.description.trim(),
+              estimatedDurationMinutes: draft.durationMinutes,
+            },
+      );
       if (seq !== this.submitSeq) return;
       runInAction(() => {
         this.created = request;

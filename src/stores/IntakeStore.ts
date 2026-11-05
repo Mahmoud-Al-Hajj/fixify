@@ -5,6 +5,7 @@ import {
   createIntakeSession,
   getIntakeSession,
   intakePhotoSource,
+  SESSION_ALREADY_BOOKED_CODE,
   startIntakeAnalysis,
   type IntakeDiagnosis,
   type IntakeMessage,
@@ -12,12 +13,13 @@ import {
 import { ApiError, toUserMessage } from '@/lib/apiClient';
 import { AI_STATUS, MESSAGE_SENDER, type AiStatus } from '@/lib/enums';
 import { compressPhoto, pickFromLibrary, takeWithCamera, type PickResult } from '@/lib/photos';
+import { DEFAULT_JOB_MINUTES, type SessionBooking } from '@/lib/sessionBooking';
 import { authStore } from '@/stores/AuthStore';
 
 // Refusal codes the store acts on: fixify-server src/constants/errors.ts:55-64.
 const ANALYSIS_PENDING_CODE = 'ANALYSIS_PENDING';
-const SESSION_ALREADY_BOOKED_CODE = 'SESSION_ALREADY_BOOKED';
 const ANALYSIS_CAP_REACHED_CODE = 'ANALYSIS_CAP_REACHED';
+const AI_NOT_CONFIGURED_CODE = 'AI_NOT_CONFIGURED';
 
 // The one sanctioned poll (CLAUDE.md "Staying up to date"): every 2 s while
 // the chat is focused, given up 60 s after the analysis started.
@@ -79,6 +81,9 @@ export class IntakeStore {
   // Learnt only from the 429: GET doesn't return the attempt count.
   capReached = false;
   analysisTimedOut = false;
+  // The server has no AI configured (503): the customer picks the trade.
+  aiUnavailable = false;
+  isChoosingTrade = false;
   // Each bumped by reset, so nothing in flight lands afterwards.
   private loadSeq = 0;
   private sendSeq = 0;
@@ -183,6 +188,33 @@ export class IntakeStore {
       view !== 'pending' &&
       (view === 'none' || view === 'failed' || this.hasNewDetails)
     );
+  }
+
+  // The server books a session only once it has the customer's words.
+  get canChooseTrade(): boolean {
+    return this.sessionId !== null && this.hasLoaded && this.hasCustomerText && !this.isBooked;
+  }
+
+  // The trade the diagnosis suggests; null without a usable diagnosis.
+  get diagnosedTrade(): number | null {
+    return this.analysisView === 'done' ? (this.diagnosis?.categoryId ?? null) : null;
+  }
+
+  // Booking this session in a trade: the diagnosed length when the customer
+  // kept the diagnosed trade, otherwise the default, as the server records it
+  // (fixify-server src/libraries/booking-from-session.ts:23-37).
+  bookingFor(categoryId: number): SessionBooking | null {
+    if (this.sessionId === null || !this.canChooseTrade) return null;
+    const { diagnosis } = this;
+    const kept = diagnosis !== null && this.diagnosedTrade === categoryId;
+    return {
+      intakeSessionId: this.sessionId,
+      durationMinutes: kept ? diagnosis.durationMinutes : DEFAULT_JOB_MINUTES,
+    };
+  }
+
+  openTradePicker(): void {
+    this.isChoosingTrade = true;
   }
 
   get sessionPhotoCount(): number {
@@ -376,6 +408,7 @@ export class IntakeStore {
     const seq = ++this.startSeq;
     this.isStarting = true;
     this.analysisError = null;
+    this.aiUnavailable = false;
     try {
       const { aiStatus } = await startIntakeAnalysis(sessionId);
       if (seq !== this.startSeq) return;
@@ -398,6 +431,7 @@ export class IntakeStore {
           return;
         }
         if (hasCode(err, ANALYSIS_CAP_REACHED_CODE)) this.capReached = true;
+        if (hasCode(err, AI_NOT_CONFIGURED_CODE)) this.aiUnavailable = true;
         this.analysisError = toUserMessage(err);
       });
     } finally {
@@ -450,6 +484,8 @@ export class IntakeStore {
     this.capReached = false;
     this.analysisTimedOut = false;
     this.analysisStartedAt = null;
+    this.aiUnavailable = false;
+    this.isChoosingTrade = false;
     this.clearDraft();
   }
 

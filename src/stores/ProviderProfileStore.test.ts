@@ -440,9 +440,27 @@ test('bookingDraft is the chosen slot at the chosen length', async () => {
     start: sun14.start,
     end: sun14.end,
     durationMinutes: 120,
+    intakeSessionId: null,
   });
   expect(store.bookingDraft(2)).toBeNull();
   expect(store.bookingDraft(null)).toBeNull();
+});
+
+test('a session booking fixes the length; a plain visit afterwards goes back to the default', async () => {
+  const store = new ProviderProfileStore();
+  await store.open(NOUR, 45);
+
+  expect(listProviderSlotsMock).toHaveBeenLastCalledWith(NOUR, 45);
+  store.selectSlot(sun14.start);
+  expect(store.bookingDraft(1, 'session-1')).toMatchObject({
+    durationMinutes: 45,
+    intakeSessionId: 'session-1',
+  });
+
+  await store.open(NOUR);
+
+  expect(store.durationMinutes).toBe(60);
+  expect(listProviderSlotsMock).toHaveBeenLastCalledWith(NOUR, 60);
 });
 
 test('call before the profile has loaded does nothing', async () => {

@@ -10,6 +10,7 @@ import { Screen } from '@/components/ui/Screen';
 import { Spinner } from '@/components/ui/Spinner';
 import { Typography } from '@/components/ui/Typography';
 import { PROVIDER_SORT, type ProviderSort } from '@/lib/enums';
+import { toSessionBookingParams, type SessionBooking } from '@/lib/sessionBooking';
 import { categoriesStore } from '@/stores/CategoriesStore';
 import { districtStore } from '@/stores/DistrictStore';
 import { providerSearchStore } from '@/stores/ProviderSearchStore';
@@ -28,6 +29,8 @@ const SORTS = Object.values(PROVIDER_SORT);
 export interface ProviderListScreenProps {
   // Null when the route's parameter isn't a trade id.
   categoryId: number | null;
+  // Set when booking from an intake session.
+  session: SessionBooking | null;
 }
 
 // Layout from "Tasker list.png", with the server's three orders as chips in
@@ -35,25 +38,39 @@ export interface ProviderListScreenProps {
 // every district when none is chosen, again on every visit.
 export const ProviderListScreen = observer(function ProviderListScreen({
   categoryId,
+  session,
 }: ProviderListScreenProps) {
+  // Primitives, so the callbacks below stay stable across renders.
+  const intakeSessionId = session?.intakeSessionId ?? null;
+  const durationMinutes = session?.durationMinutes ?? null;
+
   useFocusEffect(
     useCallback(() => {
       if (categoryId !== null) {
-        providerSearchStore.search(categoryId, districtStore.selected);
+        providerSearchStore.search(categoryId, districtStore.selected, durationMinutes);
       }
-    }, [categoryId]),
+    }, [categoryId, durationMinutes]),
   );
 
-  // Stable for the memoised cards. The trade goes along for the booking.
+  // Stable for the memoised cards. The trade, and a session booking, go
+  // along for the booking.
   const openProfile = useCallback(
     (providerId: string) => {
       if (categoryId === null) return;
+      const booking =
+        intakeSessionId !== null && durationMinutes !== null
+          ? { intakeSessionId, durationMinutes }
+          : null;
       router.push({
         pathname: '/providers/[id]',
-        params: { id: providerId, categoryId: String(categoryId) },
+        params: {
+          id: providerId,
+          categoryId: String(categoryId),
+          ...toSessionBookingParams(booking),
+        },
       });
     },
-    [categoryId],
+    [categoryId, intakeSessionId, durationMinutes],
   );
 
   const title = categoryId === null ? '' : (categoriesStore.find(categoryId)?.name ?? '');

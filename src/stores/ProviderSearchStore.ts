@@ -35,6 +35,8 @@ export class ProviderSearchStore {
   providers: ProviderSearchResult[] = [];
   categoryId: number | null = null;
   area: string | null = null;
+  // The job length availability is judged for; null is the server's default.
+  durationMinutes: number | null = null;
   sort: ProviderSort = PROVIDER_SORT.RATING;
   isLoading = false;
   hasLoaded = false;
@@ -55,12 +57,21 @@ export class ProviderSearchStore {
     return this.providers.length;
   }
 
-  // Runs on every focus. A different trade or district starts from an empty
-  // list, so the previous search's results never show under the new one.
-  search(categoryId: number, area: string | null): Promise<void> {
-    if (categoryId !== this.categoryId || area !== this.area) {
+  // Runs on every focus. A different trade, district or length starts from an
+  // empty list, so the previous search's results never show under the new one.
+  search(
+    categoryId: number,
+    area: string | null,
+    durationMinutes: number | null = null,
+  ): Promise<void> {
+    if (
+      categoryId !== this.categoryId ||
+      area !== this.area ||
+      durationMinutes !== this.durationMinutes
+    ) {
       this.categoryId = categoryId;
       this.area = area;
+      this.durationMinutes = durationMinutes;
       this.clearResults();
     }
     return this.load();
@@ -81,6 +92,7 @@ export class ProviderSearchStore {
     this.loadSeq++;
     this.categoryId = null;
     this.area = null;
+    this.durationMinutes = null;
     this.sort = PROVIDER_SORT.RATING;
     this.clearResults();
     this.isLoading = false;
@@ -93,13 +105,18 @@ export class ProviderSearchStore {
   }
 
   private async load(): Promise<void> {
-    const { categoryId, area, sort } = this;
+    const { categoryId, area, durationMinutes, sort } = this;
     if (categoryId === null) return;
     const seq = ++this.loadSeq;
     this.isLoading = true;
     this.error = null;
     try {
-      const { providers } = await listProviders({ categoryId, area: area ?? undefined, sort });
+      const { providers } = await listProviders({
+        categoryId,
+        area: area ?? undefined,
+        durationMinutes: durationMinutes ?? undefined,
+        sort,
+      });
       if (seq !== this.loadSeq) return;
       if (!providers.every(isWellFormed)) {
         throw new Error('GET /providers returned a malformed price or time');

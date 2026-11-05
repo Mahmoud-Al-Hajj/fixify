@@ -29,6 +29,7 @@ const draft: BookingDraft = {
   start: '2026-10-19T14:00:00.000',
   end: '2026-10-19T16:00:00.000',
   durationMinutes: 120,
+  intakeSessionId: null,
 };
 
 const created: ServiceRequest = {
@@ -133,6 +134,41 @@ test('submit sends the draft and the trimmed fields, and keeps the 201', async (
   expect(store.created).toEqual(created);
   expect(store.isSubmitting).toBe(false);
   expect(store.error).toBeNull();
+});
+
+test('from a session, no description is asked for and only the session shape is sent', async () => {
+  createRequestMock.mockResolvedValue({ request: created });
+  const store = new BookingFormStore();
+  store.begin({ ...draft, intakeSessionId: 'session-1' });
+  store.setAddress(' Hamra, Bliss St ');
+
+  expect(store.isFromSession).toBe(true);
+  await store.submit();
+
+  expect(store.descriptionError).toBeUndefined();
+  expect(createRequestMock).toHaveBeenCalledWith({
+    intakeSessionId: 'session-1',
+    providerId: 'p-nour',
+    categoryId: 1,
+    addressText: 'Hamra, Bliss St',
+    requestedStart: '2026-10-19T14:00:00.000',
+    isUrgent: false,
+  });
+  expect(store.created).toEqual(created);
+});
+
+test('a session booked meanwhile gets a plain message, not "not taking jobs"', async () => {
+  createRequestMock.mockRejectedValue(
+    new ApiError(409, 'SESSION_ALREADY_BOOKED', 'This problem has already been booked'),
+  );
+  const store = new BookingFormStore();
+  store.begin({ ...draft, intakeSessionId: 'session-1' });
+  store.setAddress('Hamra');
+
+  await store.submit();
+
+  expect(store.error).toBe('This problem has already been booked.');
+  expect(store.created).toBeNull();
 });
 
 test('a second tap while booking sends nothing more', async () => {

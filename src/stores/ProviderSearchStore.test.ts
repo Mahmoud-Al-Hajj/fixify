@@ -67,6 +67,21 @@ test('search sends the trade, district and sort, and stores the results', async 
   expect(store.error).toBeNull();
 });
 
+test('a session search sends its job length; a new length starts a new list', async () => {
+  const store = new ProviderSearchStore();
+  await store.search(3, 'Metn');
+
+  await store.search(3, 'Metn', 90);
+
+  expect(listProvidersMock).toHaveBeenLastCalledWith({
+    categoryId: 3,
+    area: 'Metn',
+    durationMinutes: 90,
+    sort: 'rating',
+  });
+  expect(store.durationMinutes).toBe(90);
+});
+
 test('with no district, all districts are searched', async () => {
   const store = new ProviderSearchStore();
 

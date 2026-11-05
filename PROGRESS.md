@@ -3,7 +3,8 @@
 Where the project stands. Rules: CLAUDE.md "Progress tracking". If this file disagrees with
 `git log`, git wins.
 
-**Deadline:** demo on 2026-11-06.
+**Deadline:** demo on 2026-11-06. The demo covers C1-1 … C1-6 and D's smoke run and clean live
+data; everything else is under **After the demo**.
 
 ## Phases
 
@@ -11,10 +12,10 @@ Where the project stands. Rules: CLAUDE.md "Progress tracking". If this file dis
 |---|---|---|
 | S  | Server API complete | done — `fixify-server` `dev` at `7d9a50e` (T4) |
 | C0 | Auth + app shell | done — last step C0-4 `09686af` |
-| C1 | A customer can describe a problem, get a diagnosis, book, track, and review, with the provider driven by API calls on `fixify_verify` | in progress — C1-6 |
-| C2 | A provider can do their side in the app: working hours, quote, start/complete, mark paid, ratings | not started — steps defined when C1 is done |
-| C3 | Job timeline + notification centre | not started — steps defined when C2 is done |
-| D  | Demo-ready: release APK with cleartext HTTP (expo-build-properties), app icon, onboarding step-3 image without chat bubbles, `npm run smoke` passes on the server, live `fixify` clean | not started |
+| C1 | A customer can describe a problem, get a diagnosis, book, track, and review, with the provider driven by API calls on `fixify_verify` | in progress — C1-6b; C1-7 … C1-9 after the demo |
+| C2 | A provider can do their side in the app: working hours, quote, start/complete, mark paid, ratings | after the demo |
+| C3 | Job timeline + notification centre | after the demo |
+| D  | Before the demo: `npm run smoke` passes on the server, live `fixify` clean | not started |
 
 ## C1 steps
 
@@ -30,11 +31,8 @@ Where the project stands. Rules: CLAUDE.md "Progress tracking". If this file dis
 | C1-4b booking screen | done | `6a34184` |
 | C1-5a photos wrapper, intake API, IntakeStore | done | `8ccce07` |
 | C1-5b intake chat screen, Describe a problem on Home | done | `1206c8a` |
-| C1-6a analysis polling + diagnosis card | done — verified over the API on `fixify_verify`; phone check pending | C1-6a commit |
-| C1-6b trade choice, Find providers, booking with `intakeSessionId` | not started | — |
-| C1-7 My jobs (adds the Jobs tab) + job screen | not started | — |
-| C1-8 reschedule + Add to calendar | not started | — |
-| C1-9 review | not started | — |
+| C1-6a analysis polling + diagnosis card | done — verified over the API on `fixify_verify`; phone check pending | `3b2bba5` |
+| C1-6b trade choice, Find providers, booking with `intakeSessionId` | built, not committed; phone check pending | — |
 
 Outside the numbered steps: K1, the keyboard offset for form screens under a header, `1474ce8`.
 
@@ -46,10 +44,18 @@ Outside the numbered steps: K1, the keyboard offset for form screens under a hea
   leads to the trade picker.
   - C1-6a: analysis + diagnosis card.
   - C1-6b: trade choice, Find providers, booking with `intakeSessionId`.
+
+## After the demo
+
 - **C1-7 — My jobs + job screen.** Adds the Jobs tab. The job screen shows status and visits;
   quote accept/decline with the T4 409 path; cancel; call; "Paid".
 - **C1-8 — Reschedule + Add to calendar.** Needs `expo-calendar`: ask before installing.
 - **C1-9 — Review.**
+- **C2 — Provider side in the app:** working hours, quote, start/complete, mark paid, ratings.
+  Steps defined when C1 is done.
+- **C3 — Job timeline + notification centre.** Steps defined when C2 is done.
+- **D, the rest:** release APK with cleartext HTTP (`expo-build-properties`), app icon,
+  onboarding step-3 image without chat bubbles.
 
 ## Later
 

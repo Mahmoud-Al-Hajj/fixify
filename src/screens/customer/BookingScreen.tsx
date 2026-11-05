@@ -77,14 +77,17 @@ export const BookingScreen = observer(function BookingScreen() {
           </View>
         </Card>
 
-        <TextInput
-          label="Describe the problem"
-          placeholder="What's wrong, and where in your home?"
-          value={store.description}
-          onChangeText={(value) => store.setDescription(value)}
-          error={store.descriptionError}
-          multiline
-        />
+        {/* From a session, the customer's own messages are the description. */}
+        {store.isFromSession ? null : (
+          <TextInput
+            label="Describe the problem"
+            placeholder="What's wrong, and where in your home?"
+            value={store.description}
+            onChangeText={(value) => store.setDescription(value)}
+            error={store.descriptionError}
+            multiline
+          />
+        )}
         <TextInput
           label="Address"
           placeholder="Area, street, building, floor"

@@ -490,7 +490,9 @@ src/app/
     district.tsx       "/district" — district picker
     providers/
       index.tsx        "/providers?categoryId=" — provider list for one trade
+                       (+ intakeSessionId, durationMinutes when booking from a session)
       [id].tsx         "/providers/<id>?categoryId=" — provider profile, slots, call
+                       (same session params)
     book.tsx           "/book" — book the time chosen on a profile
     intake.tsx         "/intake" — describe the problem in text and photos
   (provider)/          guard: AuthStore.isProvider
