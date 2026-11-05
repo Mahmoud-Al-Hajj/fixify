@@ -13,6 +13,7 @@ import { Spinner } from '@/components/ui/Spinner';
 import { Typography } from '@/components/ui/Typography';
 import { categoriesStore } from '@/stores/CategoriesStore';
 import { districtStore } from '@/stores/DistrictStore';
+import { intakeStore } from '@/stores/IntakeStore';
 import { theme } from '@/theme/theme';
 
 const COLUMNS = 2;
@@ -44,7 +45,15 @@ export const CustomerHomeScreen = observer(function CustomerHomeScreen() {
           />
         ) : null}
 
-        <Button label="Describe a problem" fullWidth onPress={() => router.push('/intake')} />
+        <Button
+          label="Describe a problem"
+          fullWidth
+          onPress={() => {
+            // A booked session is frozen; the next problem starts a new one.
+            if (intakeStore.isBooked) intakeStore.startNew();
+            router.push('/intake');
+          }}
+        />
 
         <Typography variant="heading6" color="text.heading">
           Trades

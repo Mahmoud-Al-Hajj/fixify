@@ -1,5 +1,5 @@
 import { apiRequest, authorizedImageSource } from '@/lib/apiClient';
-import type { AiStatus, MessageSender } from '@/lib/enums';
+import type { AiStatus, Confidence, MessageSender, ServiceType } from '@/lib/enums';
 
 // Up to five photos on a slow connection take longer than the default
 // timeout, and a turn that timed out after the server stored it would be sent
@@ -51,14 +51,30 @@ export interface AddIntakeMessageResponse {
   message: IntakeMessage;
 }
 
+// The AI's read of the problem: fixify-server
+// src/libraries/ai/diagnosis-schema.ts:10-26, plus categoryId resolved from the
+// category name (src/libraries/intake.ts:205-217). category is null when no
+// trade fits; durationMinutes is on-site time for one visit.
+export interface IntakeDiagnosis {
+  title: string;
+  confidence: Confidence;
+  category: string | null;
+  categoryId: number | null;
+  serviceType: ServiceType;
+  durationMinutes: number;
+  explanation: string;
+  isUrgent: boolean;
+  safetyNote: string | null;
+  suggestedParts: { name: string; quantity: number; unit: string | null }[];
+}
+
 // fixify-server src/controllers/intake.ts:64-73. requestId is the request
 // booked from the session, if any.
 export interface IntakeSession {
   id: string;
   aiStatus: AiStatus;
-  // Null unless aiStatus is done (src/libraries/intake.ts:221-224). Typed in
-  // C1-6, which shows it.
-  diagnosis: unknown;
+  // Null unless aiStatus is done (src/libraries/intake.ts:221-224).
+  diagnosis: IntakeDiagnosis | null;
   requestId: string | null;
   createdAt: string;
   messages: IntakeMessage[];
@@ -98,6 +114,24 @@ export function addIntakeMessage(
   return apiRequest<AddIntakeMessageResponse>(
     `/intake-sessions/${encodeURIComponent(sessionId)}/messages`,
     { method: 'POST', body: toFormData(turn), timeoutMs: UPLOAD_TIMEOUT_MS },
+  );
+}
+
+// fixify-server src/controllers/intake.ts:83.
+export interface StartAnalysisResponse {
+  aiStatus: AiStatus;
+}
+
+// POST /intake-sessions/:id/analysis — authenticated. 202: the diagnosis runs
+// in the background; GET the session for the result. Refusals
+// (src/libraries/intake-analysis.ts:54-112, src/middlewares/rate-limit.ts:27-38):
+// 503 AI_NOT_CONFIGURED; 400 SESSION_HAS_NO_TEXT; 409 ANALYSIS_PENDING or
+// SESSION_ALREADY_BOOKED; 429 ANALYSIS_CAP_REACHED (3 per session) or
+// ANALYSIS_RATE_LIMITED (10 started per hour).
+export function startIntakeAnalysis(sessionId: string): Promise<StartAnalysisResponse> {
+  return apiRequest<StartAnalysisResponse>(
+    `/intake-sessions/${encodeURIComponent(sessionId)}/analysis`,
+    { method: 'POST' },
   );
 }
 

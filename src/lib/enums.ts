@@ -64,3 +64,13 @@ export const MESSAGE_SENDER = {
 } as const;
 
 export type MessageSender = (typeof MESSAGE_SENDER)[keyof typeof MESSAGE_SENDER];
+
+// fixify-server src/libraries/ai/diagnosis-schema.ts:5-7. How sure the
+// diagnosis is.
+export const CONFIDENCE = {
+  LOW: 'low',
+  MEDIUM: 'medium',
+  HIGH: 'high',
+} as const;
+
+export type Confidence = (typeof CONFIDENCE)[keyof typeof CONFIDENCE];

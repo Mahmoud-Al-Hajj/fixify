@@ -13,7 +13,7 @@ import { Rating } from '@/components/ui/Rating';
 import { Screen } from '@/components/ui/Screen';
 import { Spinner } from '@/components/ui/Spinner';
 import { Typography } from '@/components/ui/Typography';
-import { formatDate, formatDay, formatTime } from '@/lib/dateTime';
+import { formatDate, formatDay, formatDuration, formatTime } from '@/lib/dateTime';
 import { formatPrice } from '@/lib/price';
 import { bookingFormStore } from '@/stores/BookingFormStore';
 import {
@@ -24,12 +24,6 @@ import {
 import { theme } from '@/theme/theme';
 
 import { details } from './ProviderCard';
-
-// "1 hour", "2 hours". Also the booking summary's duration.
-export function durationLabel(minutes: number): string {
-  const hours = minutes / 60;
-  return `${hours} ${hours === 1 ? 'hour' : 'hours'}`;
-}
 
 export interface ProviderProfileScreenProps {
   // Null when the route's id isn't a provider id.
@@ -159,7 +153,7 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
             {SLOT_DURATIONS.map((minutes) => (
               <Chip
                 key={minutes}
-                label={durationLabel(minutes)}
+                label={formatDuration(minutes)}
                 selected={store.durationMinutes === minutes}
                 selection="single"
                 onPress={() => store.setDuration(minutes)}

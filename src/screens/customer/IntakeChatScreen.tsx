@@ -3,24 +3,31 @@ import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
+import { Button } from '@/components/ui/Button';
 import { ChatBubble } from '@/components/ui/ChatBubble';
 import { ChatComposer } from '@/components/ui/ChatComposer';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Screen } from '@/components/ui/Screen';
 import { Spinner } from '@/components/ui/Spinner';
+import { Typography } from '@/components/ui/Typography';
 import { formatTime } from '@/lib/dateTime';
 import { MESSAGE_SENDER } from '@/lib/enums';
 import { intakeStore } from '@/stores/IntakeStore';
 import { theme } from '@/theme/theme';
 
-// The customer describes the problem in text and photos (IntakeStore). The
-// first message creates the intake session; the conversation is refetched on
-// focus. No design exists for the chat; layout and copy were agreed in C1-5.
+import { DiagnosisCard } from './DiagnosisCard';
+
+// The customer describes the problem in text and photos (IntakeStore), then
+// asks for a diagnosis, shown under the conversation. The first message
+// creates the intake session; the session is refetched on focus, and polled
+// only while focused and an analysis runs. No design exists for the chat;
+// layout and copy were agreed in C1-5 and C1-6.
 export const IntakeChatScreen = observer(function IntakeChatScreen() {
   useFocusEffect(
     useCallback(() => {
-      intakeStore.load();
+      intakeStore.focus();
+      return () => intakeStore.blur();
     }, []),
   );
 
@@ -60,23 +67,46 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
               time={formatTime(item.createdAt)}
             />
           )}
+          // Inverted, so the header sits under the newest message.
+          ListHeaderComponent={
+            store.isBooked ? null : (
+              <DiagnosisCard
+                view={store.analysisView}
+                diagnosis={store.diagnosis}
+                canStartAnalysis={store.canStartAnalysis}
+                isStarting={store.isStarting}
+                canRetry={!store.capReached}
+                error={store.analysisError}
+                onStartAnalysis={() => store.startAnalysis()}
+              />
+            )
+          }
           contentContainerStyle={styles.list}
         />
       )}
 
-      <ChatComposer
-        value={store.draftText}
-        onChangeText={(text) => store.setDraftText(text)}
-        photos={store.draftPhotos}
-        onRemovePhoto={(key) => store.removePhoto(key)}
-        onPickPhotos={() => store.addFromLibrary()}
-        onTakePhoto={() => store.addFromCamera()}
-        canAddPhotos={store.canAddPhotos}
-        onSend={() => store.send()}
-        canSend={store.canSend}
-        sending={store.isSending}
-        error={store.textError ?? store.sendError ?? undefined}
-      />
+      {store.isBooked ? (
+        <View style={styles.booked}>
+          <Typography variant="bodyM" color="text.primary" align="center">
+            This problem has been booked.
+          </Typography>
+          <Button label="Describe a new problem" fullWidth onPress={() => store.startNew()} />
+        </View>
+      ) : (
+        <ChatComposer
+          value={store.draftText}
+          onChangeText={(text) => store.setDraftText(text)}
+          photos={store.draftPhotos}
+          onRemovePhoto={(key) => store.removePhoto(key)}
+          onPickPhotos={() => store.addFromLibrary()}
+          onTakePhoto={() => store.addFromCamera()}
+          canAddPhotos={store.canAddPhotos}
+          onSend={() => store.send()}
+          canSend={store.canSend}
+          sending={store.isSending}
+          error={store.textError ?? store.sendError ?? undefined}
+        />
+      )}
     </Screen>
   );
 });
@@ -88,6 +118,10 @@ const styles = StyleSheet.create({
     padding: theme.spacing.lg,
   },
   list: {
+    padding: theme.spacing.md,
+    gap: theme.spacing.sm,
+  },
+  booked: {
     padding: theme.spacing.md,
     gap: theme.spacing.sm,
   },

@@ -597,3 +597,56 @@ Fixify is built as a real application. Every change ships as written.
 This is about finished code, not more machinery. Do not add analytics,
 error-reporting SDKs, retry layers, single-use abstractions, or test suites
 unless asked.
+
+## Progress tracking
+
+**Source of truth:** `PROGRESS.md` in this repo. Update it in the same commit as the step it describes.
+If it disagrees with `git log`, git wins: fix the file and say so.
+
+**Deadline:** demo on <DATE — fill in>. Weeks left: compute it in every status report.
+
+### Phases (each has one goal; a phase is done when its goal works on the phone)
+
+| Phase | Done when | Steps |
+|---|---|---|
+| S  | Server API complete | done |
+| C0 | Auth + app shell | done |
+| C1 | A customer can describe a problem, get a diagnosis, book, track, and review, with the provider driven by API calls on `fixify_verify` | C1-1 … C1-9 |
+| C2 | A provider can do their side in the app: working hours, quote, start/complete, mark paid, ratings | defined when C1 is done |
+| C3 | Job timeline + notification centre | defined when C2 is done |
+| D  | Demo-ready: release APK with cleartext HTTP, app icon, onboarding image, `npm run smoke` passes, live `fixify` clean | from "Before the demo" |
+
+Only the current phase's steps are in scope. Anything else gets one line under **Later** in PROGRESS.md and is not built.
+
+### Status report
+
+Give it at the start of every session, after every commit, and when Mahmoud says "status".
+At most 12 lines, every fact from `git log`, PROGRESS.md or file:line, never from memory:
+
+    Phase: C1 — step C1-4 of 9 — <weeks> left to demo
+    Done (last 3): C1-2a <hash>, C1-2b <hash>, C1-3 <hash>
+    In progress: C1-4, open since <date / N sessions>, left: <what>
+    Left in phase: C1-5 … C1-9
+    Left overall: C2, C3, D (~<N> steps)
+    Flags: none | <list>
+    Next: <one step>
+
+### Flags: raise them, don't fix them
+
+- **Stalling:** a step open across more than 2 sessions; a plan on its second revision round;
+  the estimate-overshoot rule triggered; the same bug attempted twice without a new hypothesis.
+- **Drift:** work outside the current step; polish, refactors, or tests nobody asked for;
+  UI not in the design or the server contract; starting phase N+1 work before phase N is done.
+- **Growth:** a step heading past ~150 lines of code. Propose a split before building.
+
+Each flag is one line with its evidence and a proposed fix: **cut, split, or move to Later**. Mahmoud decides.
+
+### Next smallest step
+
+Propose exactly one step, as the input to the Plan phase:
+- the smallest change that can be committed and tried on the phone on its own
+- finish an open step before starting a new one
+- a working end-to-end path with plain UI beats a polished part
+- target ≤ ~150 prettier lines of code
+
+Format: **name** · what the user can do after it that they couldn't before · files · estimate (code / tests) · out of scope.

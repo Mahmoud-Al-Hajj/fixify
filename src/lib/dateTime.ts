@@ -82,3 +82,14 @@ export function formatTime(value: string, locale?: string): string {
 export function formatDate(value: string, locale?: string): string {
   return formatWallClock(value, { day: 'numeric', month: 'short', year: 'numeric' }, locale);
 }
+
+// "45 minutes", "1 hour", "1 hour 30 minutes", "2 hours": a job's length.
+export function formatDuration(minutes: number): string {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  const parts = [
+    hours > 0 ? `${hours} ${hours === 1 ? 'hour' : 'hours'}` : null,
+    rest > 0 || hours === 0 ? `${rest} ${rest === 1 ? 'minute' : 'minutes'}` : null,
+  ];
+  return parts.filter((part) => part !== null).join(' ');
+}

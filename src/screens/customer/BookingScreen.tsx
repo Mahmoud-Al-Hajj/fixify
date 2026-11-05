@@ -11,11 +11,9 @@ import { FormScrollView } from '@/components/ui/FormScrollView';
 import { Screen } from '@/components/ui/Screen';
 import { TextInput } from '@/components/ui/TextInput';
 import { Typography } from '@/components/ui/Typography';
-import { formatDay, formatTime } from '@/lib/dateTime';
+import { formatDay, formatDuration, formatTime } from '@/lib/dateTime';
 import { bookingFormStore } from '@/stores/BookingFormStore';
 import { theme } from '@/theme/theme';
-
-import { durationLabel } from './ProviderProfileScreen';
 
 // Booking the time chosen on a profile. No Figma frame; built from tokens.
 // Success is shown only from the server's 201.
@@ -74,7 +72,7 @@ export const BookingScreen = observer(function BookingScreen() {
               {formatDay(draft.start)}, {formatTime(draft.start)} – {formatTime(draft.end)}
             </Typography>
             <Typography variant="caption" color="textMuted.default">
-              {durationLabel(draft.durationMinutes)}
+              {formatDuration(draft.durationMinutes)}
             </Typography>
           </View>
         </Card>

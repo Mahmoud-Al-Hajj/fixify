@@ -3,6 +3,7 @@ import { expect, test } from '@jest/globals';
 import {
   formatDate,
   formatDay,
+  formatDuration,
   formatSlotStart,
   formatTime,
   isWallClock,
@@ -66,4 +67,15 @@ test.each([
   expect(() => formatDay(value, 'en-GB')).toThrow('Not a wall-clock time');
   expect(() => formatTime(value, 'en-GB')).toThrow('Not a wall-clock time');
   expect(() => formatDate(value, 'en-GB')).toThrow('Not a wall-clock time');
+});
+
+test.each([
+  [45, '45 minutes'],
+  [60, '1 hour'],
+  [90, '1 hour 30 minutes'],
+  [120, '2 hours'],
+  [135, '2 hours 15 minutes'],
+  [61, '1 hour 1 minute'],
+])('formatDuration(%p) is %p', (minutes, label) => {
+  expect(formatDuration(minutes)).toBe(label);
 });

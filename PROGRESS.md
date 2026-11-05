@@ -1,0 +1,59 @@
+# Progress
+
+Where the project stands. Rules: CLAUDE.md "Progress tracking". If this file disagrees with
+`git log`, git wins.
+
+**Deadline:** demo on 2026-11-06.
+
+## Phases
+
+| Phase | Done when | Status |
+|---|---|---|
+| S  | Server API complete | done — `fixify-server` `dev` at `7d9a50e` (T4) |
+| C0 | Auth + app shell | done — last step C0-4 `09686af` |
+| C1 | A customer can describe a problem, get a diagnosis, book, track, and review, with the provider driven by API calls on `fixify_verify` | in progress — C1-6 |
+| C2 | A provider can do their side in the app: working hours, quote, start/complete, mark paid, ratings | not started — steps defined when C1 is done |
+| C3 | Job timeline + notification centre | not started — steps defined when C2 is done |
+| D  | Demo-ready: release APK with cleartext HTTP (expo-build-properties), app icon, onboarding step-3 image without chat bubbles, `npm run smoke` passes on the server, live `fixify` clean | not started |
+
+## C1 steps
+
+| Step | Status | Commit |
+|---|---|---|
+| C1-1a districts data layer, sign-out hook, categories sequence guard | done | `b491e85` |
+| C1-1b customer tabs, Home trades grid, district picker, Account | done | `98fe01e` |
+| C1-2a price/dateTime/enums, providers API, ProviderSearchStore | done | `76a2f7b` |
+| C1-2b provider list screen, ProviderCard | done | `2bc4657` |
+| C1-3a provider profile and slots API, ProviderProfileStore | done | `643eb04` |
+| C1-3b provider profile screen, slots, call button | done | `830e80e` |
+| C1-4a requests API, booking enums, BookingFormStore | done | `e5cb59e` |
+| C1-4b booking screen | done | `6a34184` |
+| C1-5a photos wrapper, intake API, IntakeStore | done | `8ccce07` |
+| C1-5b intake chat screen, Describe a problem on Home | done | `1206c8a` |
+| C1-6a analysis polling + diagnosis card | done — verified over the API on `fixify_verify`; phone check pending | C1-6a commit |
+| C1-6b trade choice, Find providers, booking with `intakeSessionId` | not started | — |
+| C1-7 My jobs (adds the Jobs tab) + job screen | not started | — |
+| C1-8 reschedule + Add to calendar | not started | — |
+| C1-9 review | not started | — |
+
+Outside the numbered steps: K1, the keyboard offset for form screens under a header, `1474ce8`.
+
+### Step definitions
+
+- **C1-6 — AI flow.** Analysis polling → diagnosis: the customer edits only the trade, confirms
+  urgency at booking, and there are no tags. Matching reuses the C1-2 provider list with the
+  diagnosed trade and duration. Booking from the session. A failed analysis or a null category
+  leads to the trade picker.
+  - C1-6a: analysis + diagnosis card.
+  - C1-6b: trade choice, Find providers, booking with `intakeSessionId`.
+- **C1-7 — My jobs + job screen.** Adds the Jobs tab. The job screen shows status and visits;
+  quote accept/decline with the T4 409 path; cancel; call; "Paid".
+- **C1-8 — Reschedule + Add to calendar.** Needs `expo-calendar`: ask before installing.
+- **C1-9 — Review.**
+
+## Later
+
+- The provider's before/after job photos: the server has no endpoint for them (CLAUDE.md
+  "The domain model", Intake session).
+
+Items rejected for good are in CLAUDE.md "Explicitly out of scope" and are not repeated here.
