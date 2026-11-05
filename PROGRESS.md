@@ -10,7 +10,7 @@ data; everything else is under **After the demo**.
 
 | Phase | Done when | Status |
 |---|---|---|
-| S  | Server API complete | done — `fixify-server` `dev` at `04b8b07`; deployed on an Oracle VM behind Caddy, `https://fixify-api.duckdns.org` (`Fixify-deploy.md`) |
+| S  | Server API complete | done — `fixify-server` `dev` at `04b8b07` (trust loopback proxy); deployed on an Oracle VM behind Caddy, `https://fixify-api.duckdns.org` (`Fixify-deploy.md`) |
 | C0 | Auth + app shell | done — last step C0-4 `09686af` |
 | C1 | A customer can describe a problem, get a diagnosis, book, track, and review, with the provider driven by API calls on `fixify_verify` | in progress — C1-1 … C1-6 committed; C1-7 … C1-9 after the demo |
 | C2 | A provider can do their side in the app: working hours, quote, start/complete, mark paid, ratings | after the demo |
@@ -47,8 +47,37 @@ The customer screens restyled to the Figma frames, one commit each.
 | U1a Home: header band, banner, 3-column trades grid with icons (node 32:5579) | done | `0759281` |
 | U1b pill tab bar: round icon buttons, no labels, no blur (node 32:5579) | done | `16c21cb` |
 | U2a provider list: initials avatar, flat cards on the gray page (node 24:3300) | done | `ca08f54` |
-| U2b profile: header card, rating summary, review cards, fixed Book bar (node 24:6002) | done | this commit |
-| U3 booking summary and order confirmation | not started | — |
+| U2b profile: header card, rating summary, review cards, fixed Book bar (node 24:6002) | done | `6ec257f` |
+| U3 booking summary and order confirmation ("Sample Booking Process.png", node 26:9583) | not started | — |
+
+Phone checks for U1a … U2b: Mahmoud ran the app after U1a; U1b, U2a and U2b are not yet
+confirmed on the phone.
+
+## Where the last session stopped (2026-11-05)
+
+**Next:** U3, starting with its plan. The Figma API is rate-limited until about 2026-11-10 (a
+429 on this Figma plan), so U3 works from `fixify-design/Sample Booking Process.png`, and
+values read from a PNG are marked as estimates.
+
+**Open items, not yet investigated:**
+
+- **No ratings show anywhere.** Unconfirmed reading: production has no reviews. A review needs
+  a completed request, and nothing in the app can complete or review a job yet (C1-9, C2), so
+  the rating stat, the Customer Ratings section and the review cards stay hidden or show "No
+  reviews yet". To check, on the VM: `SELECT COUNT(*) FROM reviews;` in `fixify`. If it isn't
+  0, it's a client bug.
+- **A provider sees only their name and Log out.** As built: `ProviderHomeScreen` is the C0
+  shell, and the provider side is C2, after the demo. For the demo, the provider is driven by
+  API calls.
+- **Estimates to correct when Figma is back:** `avatarSizes.md` (40) for the list card, read
+  from the PNG.
+- **Drift kept on purpose:** the profile header's green line shows "district · experience",
+  not the searched trade (a trade name needs a small `ProviderProfileStore` accessor); review
+  cards use radius 16, not 8; the Home banner photo stays inside its card.
+- **Before the demo (D):** `npm run smoke` on the server, then clean live `fixify` of test data
+  last. Phone testing now writes to the live data.
+- `npm run format:check` fails on `src/lib/apiClient.ts` (committed that way in `6dcb0fc`);
+  `npm run format` fixes it.
 
 ### Step definitions
 
