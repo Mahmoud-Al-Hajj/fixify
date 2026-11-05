@@ -44,8 +44,8 @@ The customer screens restyled to the Figma frames, one commit each.
 
 | Step | Status | Commit |
 |---|---|---|
-| U1a Home: header band, banner, 3-column trades grid with icons (node 32:5579) | done | this commit |
-| U1b floating pill tab bar | not started | — |
+| U1a Home: header band, banner, 3-column trades grid with icons (node 32:5579) | done | `0759281` |
+| U1b pill tab bar: round icon buttons, no labels, no blur (node 32:5579) | done | this commit |
 | U2 provider list and profile: avatar, header card, rating summary, reviews | not started | — |
 | U3 booking summary and order confirmation | not started | — |
 

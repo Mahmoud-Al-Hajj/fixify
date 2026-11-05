@@ -1,44 +1,53 @@
 import { Tabs } from 'expo-router';
-import { StyleSheet, useWindowDimensions, type TextStyle } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { ComponentProps } from 'react';
 
-import { Icon, type IconName } from '@/components/ui/Icon';
-import { resolveColor, theme } from '@/theme/theme';
+import type { IconName } from '@/components/ui/Icon';
+import { PillTabBar } from '@/components/ui/PillTabBar';
 
-function tabIcon(name: IconName) {
-  return function TabIcon({ focused }: { focused: boolean }) {
-    return <Icon name={name} size="lg" color={focused ? 'primary.default' : 'textMuted.subtle'} />;
-  };
+// The props the navigator hands a custom tab bar, taken from Tabs itself so
+// the navigation package isn't imported directly.
+type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
+
+// The customer's tabs, in order. Jobs joins in C1-7, with its list.
+const TABS: readonly { name: string; title: string; icon: IconName }[] = [
+  { name: 'index', title: 'Home', icon: 'home-outline' },
+  { name: 'account', title: 'Account', icon: 'person-outline' },
+];
+
+function CustomerTabBar({ state, navigation }: TabBarProps) {
+  const items = state.routes.flatMap((route, index) => {
+    const tab = TABS.find((candidate) => candidate.name === route.name);
+    if (!tab) return [];
+    const focused = state.index === index;
+    return [
+      {
+        key: route.key,
+        icon: tab.icon,
+        accessibilityLabel: tab.title,
+        focused,
+        onPress: () => {
+          const event = navigation.emit({
+            type: 'tabPress',
+            target: route.key,
+            canPreventDefault: true,
+          });
+          if (!focused && !event.defaultPrevented) {
+            navigation.navigate(route.name, route.params);
+          }
+        },
+      },
+    ];
+  });
+
+  return <PillTabBar items={items} />;
 }
 
-// The customer's tabs. Jobs joins in C1-7, with its list.
 export default function CustomerTabsLayout() {
-  const { fontScale } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
-
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: resolveColor('primary.default'),
-        tabBarInactiveTintColor: resolveColor('textMuted.subtle'),
-        // The navigator's height is fixed; scaling it keeps the labels whole
-        // at large system font sizes.
-        tabBarStyle: { height: theme.tabBarHeight * fontScale + insets.bottom },
-        tabBarLabelStyle: styles.label,
-      }}>
-      <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: tabIcon('home-outline') }} />
-      <Tabs.Screen
-        name="account"
-        options={{ title: 'Account', tabBarIcon: tabIcon('person-outline') }}
-      />
+    <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <CustomerTabBar {...props} />}>
+      {TABS.map((tab) => (
+        <Tabs.Screen key={tab.name} name={tab.name} options={{ title: tab.title }} />
+      ))}
     </Tabs>
   );
 }
-
-const styles = StyleSheet.create({
-  label: {
-    fontSize: theme.fontSizes.caption,
-    fontWeight: `${theme.fontWeights.caption}` as TextStyle['fontWeight'],
-  },
-});

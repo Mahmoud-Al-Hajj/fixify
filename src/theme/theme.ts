@@ -150,9 +150,8 @@ export const theme = {
     imageAspectRatio: 572 / 507,
   },
 
-  // The bottom tab bar's height at font scale 1, before the system inset:
-  // the navigator's default. Scaled by the font scale so labels never clip.
-  tabBarHeight: 49,
+  // A round button in the customer's pill tab bar (node 32:5579).
+  tabBarItem: 68,
 
   // The square a photo thumbnail fills, in the chat composer and bubbles.
   // A product decision (C1-5); no design exists for the chat.
