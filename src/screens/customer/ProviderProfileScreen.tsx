@@ -9,9 +9,10 @@ import { Chip } from '@/components/ui/Chip';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Icon } from '@/components/ui/Icon';
-import { Rating } from '@/components/ui/Rating';
+import { ProfileHeader, type ProfileStat } from '@/components/ui/ProfileHeader';
 import { Screen } from '@/components/ui/Screen';
 import { Spinner } from '@/components/ui/Spinner';
+import { Stars } from '@/components/ui/Stars';
 import { Typography } from '@/components/ui/Typography';
 import { formatDate, formatDay, formatDuration, formatTime } from '@/lib/dateTime';
 import { formatPrice } from '@/lib/price';
@@ -35,9 +36,10 @@ export interface ProviderProfileScreenProps {
   session: SessionBooking | null;
 }
 
-// Layout from "Tasker's Profile.png", reduced to what the server sends: no
-// avatar, sub-ratings, reviewer names or calendar. A time can be chosen and
-// booked only for the searched trade, and never on your own profile.
+// Figma node 24:6002 ("Tasker Profile"), reduced to what the server sends:
+// initials in place of a photo, and no sub-ratings, reviewer names, badges or
+// calendar. A time can be chosen and booked only for the searched trade, and
+// never on your own profile.
 export const ProviderProfileScreen = observer(function ProviderProfileScreen({
   providerId,
   categoryId,
@@ -62,7 +64,7 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
 
   if (providerId === null || (isCurrent && store.error) || profile === null) {
     return (
-      <Screen edges={['right', 'bottom', 'left']}>
+      <Screen edges={['right', 'bottom', 'left']} background="surface.background">
         <View style={styles.state}>
           {providerId === null ? (
             <EmptyState message={PROVIDER_NOT_FOUND_MESSAGE} />
@@ -80,35 +82,22 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
     );
   }
 
-  const subtitle = details(profile);
   const rate = categoryId === null ? null : store.rateFor(categoryId);
   const canBook = store.canBook(categoryId);
+  const { average, count } = profile.rating;
+  const hasRating = count > 0 && average !== null;
+  const stats: ProfileStat[] = [];
+  if (rate !== null) stats.push({ value: formatPrice(rate), label: 'Starting price' });
+  if (hasRating) stats.push({ value: average.toFixed(1), label: 'Rating', icon: 'star-outline' });
 
   return (
-    <Screen edges={['right', 'bottom', 'left']}>
+    <Screen edges={['right', 'bottom', 'left']} background="surface.background">
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={
           <RefreshControl refreshing={store.isLoading} onRefresh={() => store.refresh()} />
         }>
-        <Card>
-          <View style={styles.group}>
-            <Typography variant="heading5" color="text.heading">
-              {profile.fullName}
-            </Typography>
-            {subtitle ? (
-              <Typography variant="caption" color="textMuted.subtle">
-                {subtitle}
-              </Typography>
-            ) : null}
-            <Rating average={profile.rating.average} count={profile.rating.count} />
-            {rate !== null ? (
-              <Typography variant="heading7Bold" color="text.heading">
-                from {formatPrice(rate)}
-              </Typography>
-            ) : null}
-          </View>
-        </Card>
+        <ProfileHeader name={profile.fullName} subtitle={details(profile)} stats={stats} />
 
         <View style={styles.section}>
           <Button
@@ -128,17 +117,17 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
 
         {profile.bio ? (
           <View style={styles.section}>
-            <Typography variant="heading6" color="text.heading">
-              About
+            <Typography variant="heading6Semibold" color="text.heading">
+              Experience & Specialities
             </Typography>
-            <Typography variant="bodyM" color="text.secondary">
+            <Typography variant="bodyM" color="text.heading">
               {profile.bio}
             </Typography>
           </View>
         ) : null}
 
         <View style={styles.section}>
-          <Typography variant="heading6" color="text.heading">
+          <Typography variant="heading6Semibold" color="text.heading">
             Trades
           </Typography>
           {profile.categories.map((category) => (
@@ -154,7 +143,7 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
         </View>
 
         <View style={styles.section}>
-          <Typography variant="heading6" color="text.heading">
+          <Typography variant="heading6Semibold" color="text.heading">
             Available times
           </Typography>
           {fixedDuration !== null ? (
@@ -216,51 +205,73 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
               </View>
             ))
           )}
-          {canBook && store.slotsByDay.length > 0 ? (
-            <Button
-              label="Book this time"
-              fullWidth
-              disabled={store.selectedSlot === null}
-              onPress={() => {
-                const draft = store.bookingDraft(categoryId, intakeSessionId);
-                if (draft === null) return;
-                bookingFormStore.begin(draft);
-                router.push('/book');
-              }}
-            />
-          ) : null}
         </View>
 
-        <View style={styles.section}>
-          <Typography variant="heading6" color="text.heading">
-            Reviews
+        {hasRating ? (
+          <View style={styles.ratings}>
+            <Typography variant="heading6Semibold" color="text.heading">
+              Customer Ratings
+            </Typography>
+            <View style={styles.summary}>
+              <Typography variant="heading4" color="text.heading">
+                {average.toFixed(1)}
+              </Typography>
+              <View style={styles.group}>
+                <Stars value={average} size="lg" />
+                <Typography variant="bodyS" color="textMuted.strong">
+                  Based on {count} {count === 1 ? 'rating' : 'ratings'}
+                </Typography>
+              </View>
+            </View>
+          </View>
+        ) : null}
+
+        <View style={styles.reviews}>
+          <Typography variant="heading6Semibold" color="text.heading">
+            Customer Reviews
           </Typography>
           {profile.reviews.length === 0 ? (
             <EmptyState message="No reviews yet" />
           ) : (
-            profile.reviews.map((review) => (
-              <Card key={review.id}>
-                <View style={styles.section}>
-                  <View style={styles.spread}>
-                    <View style={styles.row}>
-                      <Icon name="star" size="sm" color="secondary.default" />
-                      <Typography variant="captionL">{review.rating}</Typography>
+            <View style={styles.section}>
+              {profile.reviews.map((review) => (
+                <Card key={review.id} variant="flat">
+                  <View style={styles.reviews}>
+                    <View style={styles.spread}>
+                      <Stars value={review.rating} size="sm" />
+                      <Typography variant="captionS" color="textMuted.subtle">
+                        {formatDate(review.createdAt)}
+                      </Typography>
                     </View>
-                    <Typography variant="caption" color="textMuted.subtle">
-                      {formatDate(review.createdAt)}
-                    </Typography>
+                    {review.comment ? (
+                      <Typography variant="bodyM" color="text.heading">
+                        {review.comment}
+                      </Typography>
+                    ) : null}
                   </View>
-                  {review.comment ? (
-                    <Typography variant="bodyM" color="text.secondary">
-                      {review.comment}
-                    </Typography>
-                  ) : null}
-                </View>
-              </Card>
-            ))
+                </Card>
+              ))}
+            </View>
           )}
         </View>
       </ScrollView>
+
+      {/* Fixed below the scroll, like the design's Select button. */}
+      {canBook && store.slotsByDay.length > 0 ? (
+        <View style={styles.footer}>
+          <Button
+            label="Book this time"
+            fullWidth
+            disabled={store.selectedSlot === null}
+            onPress={() => {
+              const draft = store.bookingDraft(categoryId, intakeSessionId);
+              if (draft === null) return;
+              bookingFormStore.begin(draft);
+              router.push('/book');
+            }}
+          />
+        </View>
+      ) : null}
     </Screen>
   );
 });
@@ -281,6 +292,21 @@ const styles = StyleSheet.create({
   section: {
     gap: theme.spacing.sm,
   },
+  ratings: {
+    gap: theme.spacing.md,
+  },
+  summary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.md,
+  },
+  reviews: {
+    gap: theme.spacing.md,
+  },
+  footer: {
+    paddingHorizontal: theme.spacing.lg,
+    paddingVertical: theme.spacing.md,
+  },
   spread: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -291,10 +317,5 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: theme.spacing.sm,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.xs,
   },
 });

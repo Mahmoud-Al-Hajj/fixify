@@ -9,6 +9,8 @@ export type IconName =
   | 'checkmark'
   | 'location-outline'
   | 'star'
+  | 'star-half'
+  | 'star-outline'
   | 'time-outline'
   | 'call-outline'
   | 'images-outline'
