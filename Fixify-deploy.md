@@ -26,7 +26,7 @@ Set up 2026-11-05. Runbook for the production API server.
 - systemd unit /etc/systemd/system/fixify.service (User=ubuntu, WorkingDirectory=/opt/fixify/server, ExecStart=/usr/bin/node dist/server.js, Restart=on-failure, After=mysql)
 - Caddy: /etc/caddy/Caddyfile → `fixify-api.duckdns.org { reverse_proxy 127.0.0.1:3000 }`
 - .env on server: chmod 600, own JWT_SECRET (not the laptop's), DB_USER=fixify_app
-- Code change needed for proxy: `app.set('trust proxy', 'loopback')` in src/app.ts (authRateLimiter keys on req.ip)
+- Proxy: `app.set('trust proxy', 'loopback')` in src/app.ts (authRateLimiter keys on req.ip), done in server `04b8b07`
 
 ## Routine commands (on server)
 

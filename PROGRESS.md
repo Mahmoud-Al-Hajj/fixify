@@ -10,12 +10,12 @@ data; everything else is under **After the demo**.
 
 | Phase | Done when | Status |
 |---|---|---|
-| S  | Server API complete | done — `fixify-server` `dev` at `7d9a50e` (T4) |
+| S  | Server API complete | done — `fixify-server` `dev` at `04b8b07`; deployed on an Oracle VM behind Caddy, `https://fixify-api.duckdns.org` (`Fixify-deploy.md`) |
 | C0 | Auth + app shell | done — last step C0-4 `09686af` |
-| C1 | A customer can describe a problem, get a diagnosis, book, track, and review, with the provider driven by API calls on `fixify_verify` | in progress — C1-6b; C1-7 … C1-9 after the demo |
+| C1 | A customer can describe a problem, get a diagnosis, book, track, and review, with the provider driven by API calls on `fixify_verify` | in progress — C1-1 … C1-6 committed; C1-7 … C1-9 after the demo |
 | C2 | A provider can do their side in the app: working hours, quote, start/complete, mark paid, ratings | after the demo |
 | C3 | Job timeline + notification centre | after the demo |
-| D  | Before the demo: `npm run smoke` passes on the server, live `fixify` clean | not started |
+| D  | Before the demo: `npm run smoke` passes on the server, live `fixify` clean | in progress — production server up on HTTPS; smoke run and clean live `fixify` not done |
 
 ## C1 steps
 
@@ -32,9 +32,11 @@ data; everything else is under **After the demo**.
 | C1-5a photos wrapper, intake API, IntakeStore | done | `8ccce07` |
 | C1-5b intake chat screen, Describe a problem on Home | done | `1206c8a` |
 | C1-6a analysis polling + diagnosis card | done — verified over the API on `fixify_verify`; phone check pending | `3b2bba5` |
-| C1-6b trade choice, Find providers, booking with `intakeSessionId` | built, not committed; phone check pending | — |
+| C1-6b trade choice, Find providers, booking with `intakeSessionId` | done; phone check pending | `cc8ad35` |
 
-Outside the numbered steps: K1, the keyboard offset for form screens under a header, `1474ce8`.
+Outside the numbered steps: K1, the keyboard offset for form screens under a header, `1474ce8`;
+production API URL, `EXPO_PUBLIC_USE_RN_FETCH` and the phone scripts, with the HTTPS deploy
+runbook in `Fixify-deploy.md`, `6d42cef`.
 
 ### Step definitions
 
@@ -54,8 +56,8 @@ Outside the numbered steps: K1, the keyboard offset for form screens under a hea
 - **C2 — Provider side in the app:** working hours, quote, start/complete, mark paid, ratings.
   Steps defined when C1 is done.
 - **C3 — Job timeline + notification centre.** Steps defined when C2 is done.
-- **D, the rest:** release APK with cleartext HTTP (`expo-build-properties`), app icon,
-  onboarding step-3 image without chat bubbles.
+- **D, the rest:** release APK (the production API is HTTPS, so no cleartext setting), app
+  icon, onboarding step-3 image without chat bubbles.
 
 ## Later
 
