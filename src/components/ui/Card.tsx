@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { theme } from '@/theme/theme';
 
-export type CardVariant = 'default' | 'tile';
+export type CardVariant = 'default' | 'tile' | 'flat';
 
 // A card that can be pressed must say what pressing it does.
 export type CardProps = { children: ReactNode; variant?: CardVariant } & (
@@ -12,10 +12,11 @@ export type CardProps = { children: ReactNode; variant?: CardVariant } & (
 );
 
 // A bordered surface. A tile has no border, fills the height its row gives it
-// and centres its content, so tiles in one row line up.
+// and centres its content, so tiles in one row line up. A flat card is a
+// borderless white card for a gray page (node 24:3300, "Taskers list card").
 export function Card(props: CardProps) {
   const { children, variant = 'default' } = props;
-  const style = [styles.base, variant === 'tile' && styles.tile];
+  const style = [styles.base, variant !== 'default' && styles[variant]];
 
   if (props.onPress === undefined) {
     return <View style={style}>{children}</View>;
@@ -44,6 +45,10 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  flat: {
+    borderWidth: 0,
+    borderRadius: theme.radii.lg,
   },
   pressed: {
     opacity: 0.8,

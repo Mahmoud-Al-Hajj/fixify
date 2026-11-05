@@ -140,6 +140,14 @@ export const theme = {
     xl: 32, // Home tab bar and trade tiles (node 32:5579)
   },
 
+  // Initials circles. sm (review card) and lg (profile header) are from node
+  // 24:6002; md (provider list card) is estimated from "Tasker list.png".
+  avatarSizes: {
+    sm: 30,
+    md: 40,
+    lg: 80,
+  },
+
   // The Home header's pill-shaped field (node 32:5579).
   fieldHeight: 48,
 

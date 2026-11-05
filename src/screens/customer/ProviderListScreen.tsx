@@ -80,7 +80,7 @@ export const ProviderListScreen = observer(function ProviderListScreen({
 
   if (categoryId === null) {
     return (
-      <Screen edges={['right', 'bottom', 'left']}>
+      <Screen edges={['right', 'bottom', 'left']} background="surface.background">
         <Stack.Screen options={{ title }} />
         <View style={styles.state}>
           <EmptyState message="This trade couldn't be found." />
@@ -90,7 +90,7 @@ export const ProviderListScreen = observer(function ProviderListScreen({
   }
 
   return (
-    <Screen edges={['right', 'bottom', 'left']}>
+    <Screen edges={['right', 'bottom', 'left']} background="surface.background">
       <Stack.Screen options={{ title }} />
       <View style={styles.sorts}>
         {SORTS.map((sort) => (
@@ -135,7 +135,7 @@ export const ProviderListScreen = observer(function ProviderListScreen({
           refreshing={store.isLoading}
           onRefresh={() => store.refresh()}
           ListHeaderComponent={
-            <Typography variant="caption" color="textMuted.default">
+            <Typography variant="caption" color="textMuted.strong">
               Results ({store.resultCount}) · {store.area ?? 'All districts'}
             </Typography>
           }

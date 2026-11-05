@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import type { ProviderSearchResult, ProviderSummary } from '@/api/providers';
+import { Avatar } from '@/components/ui/Avatar';
 import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
 import { Rating } from '@/components/ui/Rating';
@@ -29,16 +30,20 @@ export function details({ area, yearsExperience }: ProviderSummary): string | nu
 }
 
 // One search result; pressing it opens the profile. Layout from
-// "Tasker list.png", reduced to what the server sends: no avatar (never set),
-// languages or badges.
+// "Tasker list.png" (node 24:3300), reduced to what the server sends: initials
+// in place of a photo (never set), no languages or badges.
 export const ProviderCard = memo(function ProviderCard({ provider, onPress }: ProviderCardProps) {
   const { id, fullName, baseRate, rating, earliestSlot } = provider;
   const subtitle = details(provider);
 
   return (
-    <Card onPress={() => onPress(id)} accessibilityLabel={`${fullName}, view profile`}>
+    <Card
+      variant="flat"
+      onPress={() => onPress(id)}
+      accessibilityLabel={`${fullName}, view profile`}>
       <View style={styles.body}>
         <View style={styles.top}>
+          <Avatar name={fullName} size="md" />
           <View style={styles.identity}>
             <Typography variant="heading7Bold" color="text.heading">
               {fullName}
@@ -82,8 +87,8 @@ const styles = StyleSheet.create({
   },
   top: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: theme.spacing.md,
+    alignItems: 'center',
+    gap: theme.spacing.sm,
   },
   identity: {
     flex: 1,
