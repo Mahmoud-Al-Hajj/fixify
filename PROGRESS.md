@@ -36,8 +36,8 @@ under **Later**.
 | C1-6a analysis polling + diagnosis card | done — verified over the API on `fixify_verify`; phone check pending | `3b2bba5` |
 | C1-6b trade choice, Find providers, booking with `intakeSessionId` | done; phone check pending | `cc8ad35` |
 | C1-7a requests API (list, details, accept, decline, cancel), `JobsStore`, `JobStore` | done — jest, and the live list/details shapes on `fixify_verify`; no UI yet | `110079e` |
-| C1-7b-1 Jobs tab and list, `ui/StatusBand`, `lib/jobStatus` | done; phone check pending | C1-7b-1 commit |
-| C1-7b-2 job screen: quote card, visits, cancel, call | not started | — |
+| C1-7b-1 Jobs tab and list, `ui/StatusBand`, `lib/jobStatus` | done; phone check pending | `ba518bc` |
+| C1-7b-2 job screen: quote card, visits, cancel, call | done; phone check pending | C1-7b-2 commit |
 
 Outside the numbered steps: K1, the keyboard offset for form screens under a header, `1474ce8`;
 production API URL, `EXPO_PUBLIC_USE_RN_FETCH` and the phone scripts, with the HTTPS deploy
@@ -60,7 +60,7 @@ confirmed on the phone.
 
 ## Where the last session stopped (2026-11-05)
 
-**Next:** C1-7b, the Jobs tab and job screen. U3 is cut to Later.
+**Next:** C2 minimal, starting with the provider inbox. U3 is cut to Later.
 
 **Open items, not yet investigated:**
 

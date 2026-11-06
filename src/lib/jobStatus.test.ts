@@ -1,8 +1,18 @@
 import { expect, test } from '@jest/globals';
 
-import type { PriceStatus, RequestStatus } from '@/lib/enums';
+import type { PriceStatus, RequestStatus, VisitStatus } from '@/lib/enums';
 
-import { jobStatusView } from './jobStatus';
+import { jobStatusView, visitStatusLabel } from './jobStatus';
+
+test.each<[VisitStatus, string]>([
+  ['scheduled', 'Scheduled'],
+  ['en_route', 'On the way'],
+  ['in_progress', 'In progress'],
+  ['done', 'Done'],
+  ['cancelled', 'Cancelled'],
+])('a %s visit reads "%s"', (status, label) => {
+  expect(visitStatusLabel(status)).toBe(label);
+});
 
 test.each<[RequestStatus, PriceStatus, string, string]>([
   ['pending', 'none', 'Waiting for a quote', 'secondary.dark'],

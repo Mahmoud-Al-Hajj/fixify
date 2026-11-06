@@ -1,0 +1,97 @@
+import { StyleSheet, View } from 'react-native';
+
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { Typography } from '@/components/ui/Typography';
+import { formatPrice } from '@/lib/price';
+import { theme } from '@/theme/theme';
+
+export interface QuoteCardProps {
+  price: string;
+  // A new price proposed mid-job rather than the first quote.
+  isRevision: boolean;
+  // Whether the price waits on the customer; otherwise it is agreed.
+  canRespond: boolean;
+  // The answer waiting on the server, if any.
+  busy: 'accept' | 'decline' | null;
+  onAccept: () => void;
+  onDecline: () => void;
+}
+
+// The job's price: a quote to answer, a revised one mid-job, or the agreed
+// one. One card for all three; a revision's reason is not on the request yet
+// (PROGRESS.md, Later).
+export function QuoteCard({
+  price,
+  isRevision,
+  canRespond,
+  busy,
+  onAccept,
+  onDecline,
+}: QuoteCardProps) {
+  const title = !canRespond ? 'Agreed price' : isRevision ? 'New price' : 'Quote';
+
+  return (
+    <Card variant="flat">
+      <View style={styles.body}>
+        <View style={styles.spread}>
+          <Typography variant="heading7Bold" color="text.heading">
+            {title}
+          </Typography>
+          <Typography variant="heading6Semibold" color="primary.default">
+            {formatPrice(price)}
+          </Typography>
+        </View>
+        {canRespond ? (
+          <>
+            <Typography variant="bodyS" color="textMuted.default">
+              {isRevision
+                ? 'The provider found more work. Accept the new price or keep the agreed one.'
+                : 'Accept to book this time, or decline the quote.'}
+            </Typography>
+            <View style={styles.actions}>
+              <View style={styles.action}>
+                <Button
+                  label="Decline"
+                  variant="outline"
+                  fullWidth
+                  loading={busy === 'decline'}
+                  disabled={busy !== null}
+                  onPress={onDecline}
+                />
+              </View>
+              <View style={styles.action}>
+                <Button
+                  label="Accept"
+                  fullWidth
+                  loading={busy === 'accept'}
+                  disabled={busy !== null}
+                  onPress={onAccept}
+                />
+              </View>
+            </View>
+          </>
+        ) : null}
+      </View>
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  body: {
+    gap: theme.spacing.sm,
+  },
+  spread: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: theme.spacing.md,
+  },
+  actions: {
+    flexDirection: 'row',
+    gap: theme.spacing.sm,
+  },
+  action: {
+    flex: 1,
+  },
+});

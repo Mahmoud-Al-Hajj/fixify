@@ -13,6 +13,7 @@ import {
 } from '@/api/requests';
 import { ApiError } from '@/lib/apiClient';
 import type { RequestStatus } from '@/lib/enums';
+import { openDialer } from '@/lib/phone';
 import { authStore } from '@/stores/AuthStore';
 
 import {
@@ -23,6 +24,7 @@ import {
   SLOT_TAKEN_MESSAGE,
 } from './JobStore';
 
+jest.mock('@/lib/phone', () => ({ openDialer: jest.fn() }));
 jest.mock('@/api/requests', () => ({
   getRequest: jest.fn(),
   acceptQuote: jest.fn(),
@@ -36,6 +38,7 @@ const getRequestMock = jest.mocked(getRequest);
 const acceptQuoteMock = jest.mocked(acceptQuote);
 const declineQuoteMock = jest.mocked(declineQuote);
 const cancelRequestMock = jest.mocked(cancelRequest);
+const openDialerMock = jest.mocked(openDialer);
 
 // Captured before beforeEach resets the mocks. JobStore imports JobsStore,
 // which registers its own reset first, so JobStore's is the last one.
@@ -202,6 +205,21 @@ test('a revised quote mid-job shows the revised price', async () => {
   expect(store.quotedPrice).toBe('65.00');
 });
 
+test.each<[string, Partial<RequestDetails>, string | null]>([
+  ['no quote yet', { priceStatus: 'none', price: null }, null],
+  ['a declined quote', { priceStatus: 'declined' }, null],
+  ['an agreed price', { status: 'scheduled', priceStatus: 'accepted' }, '40.00'],
+  [
+    'a declined revision',
+    { status: 'in_progress', priceStatus: 'accepted', revisedPrice: null },
+    '40.00',
+  ],
+])('the price shown for %s', async (_, overrides, expected) => {
+  const store = await opened(details(overrides));
+
+  expect(store.quotedPrice).toBe(expected);
+});
+
 test.each<[string, Partial<RequestDetails>]>([
   ['no quote yet', { priceStatus: 'none', price: null }],
   ['a declined quote', { priceStatus: 'declined' }],
@@ -338,6 +356,25 @@ test('the next action clears the last action error', async () => {
   await store.declineQuote();
 
   expect(store.actionError).toBeNull();
+});
+
+test("call opens the dialer with the provider's number", async () => {
+  const store = await opened();
+  openDialerMock.mockResolvedValue(undefined);
+
+  await store.call();
+
+  expect(openDialerMock).toHaveBeenCalledWith('+961 3 555 012');
+  expect(store.callError).toBeNull();
+});
+
+test('a dialer that fails shows the number to dial by hand', async () => {
+  const store = await opened();
+  openDialerMock.mockRejectedValue(new Error('No app can dial'));
+
+  await store.call();
+
+  expect(store.callError).toBe("Couldn't open your phone app. The number is +961 3 555 012.");
 });
 
 test('sign-out during an action drops its result', async () => {

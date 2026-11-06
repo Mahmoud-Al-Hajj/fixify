@@ -1,0 +1,228 @@
+import { useFocusEffect } from 'expo-router';
+import { observer } from 'mobx-react-lite';
+import { useCallback } from 'react';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+
+import { Avatar } from '@/components/ui/Avatar';
+import { Button } from '@/components/ui/Button';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorState } from '@/components/ui/ErrorState';
+import { Icon } from '@/components/ui/Icon';
+import { Link } from '@/components/ui/Link';
+import { Notice } from '@/components/ui/Notice';
+import { Screen } from '@/components/ui/Screen';
+import { Spinner } from '@/components/ui/Spinner';
+import { StatusBand } from '@/components/ui/StatusBand';
+import { Typography } from '@/components/ui/Typography';
+import { confirmDestructive } from '@/lib/confirm';
+import { formatDate, formatDay, formatTime } from '@/lib/dateTime';
+import { jobStatusView, visitStatusLabel } from '@/lib/jobStatus';
+import { JOB_NOT_FOUND_MESSAGE, jobStore } from '@/stores/JobStore';
+import { theme } from '@/theme/theme';
+
+import { QuoteCard } from './QuoteCard';
+
+export interface JobScreenProps {
+  // Null when the route's id isn't a request id.
+  jobId: string | null;
+}
+
+function confirmCancel(): void {
+  confirmDestructive({
+    title: 'Cancel this job?',
+    message: 'The provider will see that you cancelled.',
+    confirmLabel: 'Cancel job',
+    keepLabel: 'Keep job',
+    onConfirm: () => jobStore.cancel(),
+  });
+}
+
+// "Scheduled appointments with tasker.png", Task Info: who, what, when and
+// where, then the visits, the price and the customer's actions. Fetched again
+// on every visit, on pull, and after every action.
+export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) {
+  useFocusEffect(
+    useCallback(() => {
+      if (jobId !== null) {
+        jobStore.open(jobId);
+      }
+    }, [jobId]),
+  );
+
+  const store = jobStore;
+  // Until open() runs, the store may still hold the previous job.
+  const isCurrent = jobId !== null && store.jobId === jobId;
+  const job = isCurrent ? store.job : null;
+
+  if (jobId === null || job === null) {
+    return (
+      <Screen edges={['right', 'bottom', 'left']} background="surface.background">
+        <View style={styles.state}>
+          {jobId === null ? (
+            <EmptyState message={JOB_NOT_FOUND_MESSAGE} />
+          ) : isCurrent && store.error ? (
+            <ErrorState
+              message={store.error}
+              onRetry={() => store.refresh()}
+              retrying={store.isLoading}
+            />
+          ) : (
+            <Spinner accessibilityLabel="Loading the job" />
+          )}
+        </View>
+      </Screen>
+    );
+  }
+
+  const status = jobStatusView(job.status, job.priceStatus);
+  const price = store.quotedPrice;
+  const { actionInFlight } = store;
+  const quoteBusy =
+    actionInFlight === 'accept' || actionInFlight === 'decline' ? actionInFlight : null;
+
+  return (
+    <Screen edges={['right', 'bottom', 'left']} background="surface.background">
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl refreshing={store.isLoading} onRefresh={() => store.refresh()} />
+        }>
+        {store.error ? <Notice message={store.error} /> : null}
+        <StatusBand label={status.label} color={status.color} />
+
+        <View style={styles.section}>
+          <View style={styles.person}>
+            <Avatar name={job.otherPartyName} size="sm" />
+            <Typography variant="bodyLMedium" color="text.heading">
+              {job.otherPartyName}
+            </Typography>
+          </View>
+          <Typography variant="heading6Semibold" color="text.heading">
+            {job.categoryName}
+          </Typography>
+          {job.requestedStart !== null ? (
+            <>
+              <DetailRow label="Asked for" value={formatDay(job.requestedStart)} />
+              <DetailRow label="Time" value={formatTime(job.requestedStart)} />
+            </>
+          ) : null}
+          <DetailRow label="Address" value={job.addressText} />
+          {job.isUrgent ? <DetailRow label="Urgency" value="Urgent" /> : null}
+        </View>
+
+        <View style={styles.section}>
+          <Typography variant="heading7Bold" color="text.heading">
+            Job details
+          </Typography>
+          <Typography variant="bodyM" color="text.secondary">
+            {job.description}
+          </Typography>
+        </View>
+
+        {job.visits.length > 0 ? (
+          <View style={styles.section}>
+            <Typography variant="heading7Bold" color="text.heading">
+              Visits
+            </Typography>
+            {job.visits.map((visit) => (
+              <DetailRow
+                key={visit.id}
+                label={`${formatDay(visit.scheduledStart)}, ${formatTime(visit.scheduledStart)} – ${formatTime(visit.scheduledEnd)}`}
+                value={visitStatusLabel(visit.status)}
+              />
+            ))}
+          </View>
+        ) : null}
+
+        {price !== null ? (
+          <QuoteCard
+            price={price}
+            isRevision={store.isRevisedQuote}
+            canRespond={store.canRespondToQuote}
+            busy={quoteBusy}
+            onAccept={() => store.acceptQuote()}
+            onDecline={() => store.declineQuote()}
+          />
+        ) : null}
+        {job.paidAt !== null ? (
+          <DetailRow label="Paid in cash" value={formatDate(job.paidAt)} />
+        ) : null}
+
+        {store.actionError ? <Notice message={store.actionError} /> : null}
+
+        <View style={styles.section}>
+          <Button
+            label="Call"
+            accessibilityLabel={`Call ${job.otherPartyName}`}
+            variant="outlinePrimary"
+            leftIcon={<Icon name="call-outline" color="primary.default" />}
+            fullWidth
+            onPress={() => store.call()}
+          />
+          {store.callError ? (
+            <Typography variant="bodyM" color="status.error">
+              {store.callError}
+            </Typography>
+          ) : null}
+          {store.canCancel ? (
+            <Link
+              label={actionInFlight === 'cancel' ? 'Cancelling…' : 'Cancel this job'}
+              variant="destructive"
+              disabled={actionInFlight !== null}
+              onPress={confirmCancel}
+            />
+          ) : null}
+        </View>
+      </ScrollView>
+    </Screen>
+  );
+});
+
+interface DetailRowProps {
+  label: string;
+  value: string;
+}
+
+// A label on the left and its value on the right, as in Task Info.
+function DetailRow({ label, value }: DetailRowProps) {
+  return (
+    <View style={styles.row}>
+      <Typography variant="bodyS" color="textMuted.subtle">
+        {label}
+      </Typography>
+      <View style={styles.value}>
+        <Typography variant="bodyS" color="text.heading" align="right">
+          {value}
+        </Typography>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  state: {
+    flex: 1,
+    justifyContent: 'center',
+    padding: theme.spacing.lg,
+  },
+  content: {
+    padding: theme.spacing.lg,
+    gap: theme.spacing.lg,
+  },
+  section: {
+    gap: theme.spacing.sm,
+  },
+  person: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+  },
+  row: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: theme.spacing.md,
+  },
+  value: {
+    flexShrink: 1,
+  },
+});

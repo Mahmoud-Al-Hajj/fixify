@@ -503,6 +503,8 @@ src/app/
                        (same session params)
     book.tsx           "/book" — book the time chosen on a profile
     intake.tsx         "/intake" — describe the problem in text and photos
+    jobs/
+      [id].tsx         "/jobs/<id>" — one job: status, visits, quote, call, cancel
   (provider)/          guard: AuthStore.isProvider
     _layout.tsx        Stack
     dashboard.tsx      "/dashboard" — provider home

@@ -27,6 +27,7 @@ export default function CustomerLayout() {
       <Stack.Screen name="providers/[id]" options={{ headerShown: true, title: 'Profile' }} />
       <Stack.Screen name="book" options={{ headerShown: true, title: 'Book' }} />
       <Stack.Screen name="intake" options={{ headerShown: true, title: 'Describe the problem' }} />
+      <Stack.Screen name="jobs/[id]" options={{ headerShown: true, title: 'Job' }} />
     </Stack>
   );
 }

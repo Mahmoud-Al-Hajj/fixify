@@ -1,4 +1,4 @@
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
@@ -19,6 +19,11 @@ const ROLE = REQUEST_ACTOR_ROLE.CUSTOMER;
 
 function reload(): void {
   jobsStore.load(ROLE);
+}
+
+// Module-level, so the memoised cards get the same callback every render.
+function openJob(jobId: string): void {
+  router.push({ pathname: '/jobs/[id]', params: { id: jobId } });
 }
 
 // The customer's jobs, newest first, from "Scheduled appointments with
@@ -55,7 +60,7 @@ export const JobsScreen = observer(function JobsScreen() {
         <FlatList
           data={store.requests}
           keyExtractor={(job) => job.id}
-          renderItem={({ item }) => <JobCard job={item} />}
+          renderItem={({ item }) => <JobCard job={item} onPress={openJob} />}
           contentContainerStyle={styles.list}
           refreshing={store.isLoading}
           onRefresh={reload}

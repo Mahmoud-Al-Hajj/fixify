@@ -13,17 +13,22 @@ import { theme } from '@/theme/theme';
 
 export interface JobCardProps {
   job: ListedRequest;
+  onPress: (jobId: string) => void;
 }
 
 // One of the customer's jobs. Layout from "Scheduled appointments with
 // tasker.png" (My Tasks cards): the trade as the title, and the next visit's
-// time, or the time asked for while no visit exists yet.
-export const JobCard = memo(function JobCard({ job }: JobCardProps) {
+// time, or the time asked for while no visit exists yet. Pressing it opens
+// the job.
+export const JobCard = memo(function JobCard({ job, onPress }: JobCardProps) {
   const status = jobStatusView(job.status, job.priceStatus);
   const start = job.nextVisit?.scheduledStart ?? job.requestedStart;
 
   return (
-    <Card variant="flat">
+    <Card
+      variant="flat"
+      onPress={() => onPress(job.id)}
+      accessibilityLabel={`${job.categoryName} with ${job.otherPartyName}, ${status.label}. Open job`}>
       <View style={styles.body}>
         <StatusBand label={status.label} color={status.color} />
         <View style={styles.main}>

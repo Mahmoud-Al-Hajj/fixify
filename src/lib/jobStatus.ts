@@ -1,4 +1,11 @@
-import { PRICE_STATUS, REQUEST_STATUS, type PriceStatus, type RequestStatus } from '@/lib/enums';
+import {
+  PRICE_STATUS,
+  REQUEST_STATUS,
+  VISIT_STATUS,
+  type PriceStatus,
+  type RequestStatus,
+  type VisitStatus,
+} from '@/lib/enums';
 import type { ColorPath } from '@/theme/types';
 
 // The one place a job's status becomes words and a color, for the customer.
@@ -31,4 +38,17 @@ export function jobStatusView(status: RequestStatus, priceStatus: PriceStatus): 
     case REQUEST_STATUS.CANCELLED:
       return { label: 'Cancelled', color: ENDED };
   }
+}
+
+// One visit's state, in the job's visit list.
+const VISIT_LABELS: Record<VisitStatus, string> = {
+  [VISIT_STATUS.SCHEDULED]: 'Scheduled',
+  [VISIT_STATUS.EN_ROUTE]: 'On the way',
+  [VISIT_STATUS.IN_PROGRESS]: 'In progress',
+  [VISIT_STATUS.DONE]: 'Done',
+  [VISIT_STATUS.CANCELLED]: 'Cancelled',
+};
+
+export function visitStatusLabel(status: VisitStatus): string {
+  return VISIT_LABELS[status];
 }

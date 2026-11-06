@@ -10,6 +10,7 @@ import {
 } from '@/api/requests';
 import { ApiError, toUserMessage } from '@/lib/apiClient';
 import { CONFLICT_CODE, PRICE_STATUS, REQUEST_STATUS, type RequestStatus } from '@/lib/enums';
+import { openDialer } from '@/lib/phone';
 import { authStore } from '@/stores/AuthStore';
 import { isWellFormedRequest, isWellFormedVisit } from '@/stores/JobsStore';
 
@@ -57,6 +58,7 @@ export class JobStore {
   // The action waiting on the server, and its refetch.
   actionInFlight: JobAction | null = null;
   actionError: string | null = null;
+  callError: string | null = null;
   // Only the newest load may write its result.
   private loadSeq = 0;
 
@@ -83,12 +85,16 @@ export class JobStore {
     return job.status === REQUEST_STATUS.PENDING || this.isRevisedQuote;
   }
 
-  // The revised price while one waits, otherwise the quote. A string, for
+  // The price to show: the one waiting on the customer, or the agreed one.
+  // Null with no quote yet, or after the customer declined one. A string, for
   // display only.
   get quotedPrice(): string | null {
     const { job } = this;
     if (job === null) return null;
-    return this.isRevisedQuote ? job.revisedPrice : job.price;
+    if (this.isRevisedQuote) return job.revisedPrice;
+    return job.priceStatus === PRICE_STATUS.PROPOSED || job.priceStatus === PRICE_STATUS.ACCEPTED
+      ? job.price
+      : null;
   }
 
   get canCancel(): boolean {
@@ -152,6 +158,19 @@ export class JobStore {
     return this.act('cancel', cancelRequest);
   }
 
+  async call(): Promise<void> {
+    if (this.job === null) return;
+    const phone = this.job.providerPhone;
+    this.callError = null;
+    try {
+      await openDialer(phone);
+    } catch {
+      runInAction(() => {
+        this.callError = `Couldn't open your phone app. The number is ${phone}.`;
+      });
+    }
+  }
+
   reset(): void {
     this.loadSeq++;
     this.jobId = null;
@@ -164,6 +183,7 @@ export class JobStore {
     this.error = null;
     this.actionInFlight = null;
     this.actionError = null;
+    this.callError = null;
   }
 
   // Sent once, never retried. Success or failure, the job is fetched again,
