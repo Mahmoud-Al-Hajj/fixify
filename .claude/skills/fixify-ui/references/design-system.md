@@ -90,7 +90,7 @@ Screens import UI only from here. Primitives take no `style` prop.
 | `SelectRow` | `label`, `selected`, `onPress` | One option in a list |
 | `TextInput` | `value`, `onChangeText`, `label?`, `error?`, `helperText?`, … | Form fields, inside `FormScrollView` |
 | `FormScrollView` | `children` | Any screen with inputs (owns the keyboard) |
-| `EmptyState` | `message` | A load that returned nothing |
+| `EmptyState` | `message`, `icon?` | A load that returned nothing; give it an icon on a main list |
 | `ErrorState` | `message`, `onRetry`, `retrying?` | A failed load |
 | `Spinner` | `accessibilityLabel` | Loading |
 | `Notice` | `message` | A red alert box: action errors, failed refetches |
@@ -99,8 +99,9 @@ Screens import UI only from here. Primitives take no `style` prop.
 | `Logo`, `ProgressSteps` | — | Onboarding/auth |
 
 Known gaps (each would be a planned primitive change, not a screen hack): `EmptyState` has no
-icon or action; no generic header band (only `HeroHeader`); no segmented tabs; no bottom
-sheet; no label/value row primitive (`JobScreen` has a local `DetailRow`).
+action button; no generic header band (only `HeroHeader`; a provider band is deferred until
+after C2-4); no segmented tabs; no bottom sheet; no label/value row primitive (`JobScreen` has a
+local `DetailRow`).
 
 ## 4. Shared compositions
 
@@ -116,6 +117,12 @@ come only from `src/lib/jobStatus.ts`; prices only through `formatPrice`; times 
 bottom) → one of: `ErrorState` (no data yet), `Spinner`, `EmptyState`, or a `FlatList` with
 `contentContainerStyle` padding `lg` sides and bottom, `gap: sm`, `refreshing`/`onRefresh`, and a
 `Notice` as list header when a refetch failed. Data loads in `useFocusEffect`.
+
+**Home with a summary** (`ProviderHomeScreen`): a `SectionList` whose header is a
+`ProfileHeader` with counts, sections from `JobsStore.groups` with `heading6Semibold` titles
+(`paddingTop: md` on the title plus the list's `sm` gap = `lg` between sections), an
+`EmptyState` with an icon as the empty component, and Log out as a muted link in the footer
+(also shown under the loading and error states, so it is always reachable).
 
 **Pushed detail screen** (`JobScreen`, `ProviderProfileScreen`): native header with a title
 (set in the group `_layout.tsx`), `Screen` edges `['right','bottom','left']` on

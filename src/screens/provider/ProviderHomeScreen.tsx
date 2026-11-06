@@ -1,29 +1,48 @@
 import { useFocusEffect } from 'expo-router';
 import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { SectionList, StyleSheet, View } from 'react-native';
 
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Link } from '@/components/ui/Link';
 import { Notice } from '@/components/ui/Notice';
+import { ProfileHeader } from '@/components/ui/ProfileHeader';
 import { Screen } from '@/components/ui/Screen';
 import { Spinner } from '@/components/ui/Spinner';
 import { Typography } from '@/components/ui/Typography';
 import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
 import { JobCard } from '@/screens/shared/JobCard';
 import { authStore } from '@/stores/AuthStore';
-import { jobsStore } from '@/stores/JobsStore';
+import { jobsStore, type JobGroupKey } from '@/stores/JobsStore';
 import { theme } from '@/theme/theme';
 
 const ROLE = REQUEST_ACTOR_ROLE.PROVIDER;
+
+const GROUP_TITLES: Record<JobGroupKey, string> = {
+  toDo: 'To do',
+  booked: 'Booked',
+  past: 'Past',
+};
 
 function reload(): void {
   jobsStore.load(ROLE);
 }
 
-// The provider's inbox: every job booked with them, newest first, laid out
-// like the customer's My jobs (no provider design exists). Fetched again on
+// Log out stays reachable in every state, including a failed first load.
+const LogOut = observer(function LogOut() {
+  return (
+    <View style={styles.footer}>
+      {authStore.error ? <Notice message={authStore.error} /> : null}
+      <Link label="Log out" variant="muted" onPress={() => authStore.logout()} />
+    </View>
+  );
+});
+
+// The provider's home. No provider design exists, so it borrows the
+// customer's: a profile card with their counts first ("Tasker's
+// Profile.png"), then their jobs as status-banded cards grouped To do /
+// Booked / Past ("Scheduled appointments with tasker.png"). Fetched again on
 // every visit and on pull. Opening a job comes with the job brief (C2-2).
 export const ProviderHomeScreen = observer(function ProviderHomeScreen() {
   useFocusEffect(useCallback(reload, []));
@@ -32,76 +51,92 @@ export const ProviderHomeScreen = observer(function ProviderHomeScreen() {
   // Until load() runs on focus, the store may still hold the other side.
   const hasJobs = store.role === ROLE && store.hasLoaded;
 
+  if (!hasJobs) {
+    return (
+      <Screen background="surface.background">
+        <View style={styles.state}>
+          {store.error ? (
+            <ErrorState message={store.error} onRetry={reload} retrying={store.isLoading} />
+          ) : (
+            <Spinner accessibilityLabel="Loading your jobs" />
+          )}
+        </View>
+        <LogOut />
+      </Screen>
+    );
+  }
+
+  const { counts } = store;
+
   return (
     <Screen background="surface.background">
-      <View style={styles.header}>
-        <View style={styles.title}>
-          <Typography variant="heading2" color="text.secondary">
-            {authStore.user?.fullName}
-          </Typography>
-          <Typography variant="bodyM" color="textMuted.default">
-            Your jobs
-          </Typography>
-        </View>
-        <Link label="Log out" variant="muted" onPress={() => authStore.logout()} />
-      </View>
-      {authStore.error ? (
-        <View style={styles.notice}>
-          <Notice message={authStore.error} />
-        </View>
-      ) : null}
-
-      {!hasJobs && store.error ? (
-        <View style={styles.state}>
-          <ErrorState message={store.error} onRetry={reload} retrying={store.isLoading} />
-        </View>
-      ) : !hasJobs ? (
-        <View style={styles.state}>
-          <Spinner accessibilityLabel="Loading your jobs" />
-        </View>
-      ) : store.isEmpty ? (
-        <View style={styles.state}>
-          <EmptyState message="No requests yet. Customers who book you will show up here." />
-        </View>
-      ) : (
-        <FlatList
-          data={store.requests}
-          keyExtractor={(job) => job.id}
-          renderItem={({ item }) => <JobCard job={item} role={ROLE} />}
-          contentContainerStyle={styles.list}
-          refreshing={store.isLoading}
-          onRefresh={reload}
-          ListHeaderComponent={store.error ? <Notice message={store.error} /> : null}
-        />
-      )}
+      <SectionList
+        sections={store.groups}
+        keyExtractor={(job) => job.id}
+        renderItem={({ item }) => <JobCard job={item} role={ROLE} />}
+        renderSectionHeader={({ section }) => (
+          <View style={styles.sectionTitle}>
+            <Typography variant="heading6Semibold" color="text.heading">
+              {GROUP_TITLES[section.key]}
+            </Typography>
+          </View>
+        )}
+        stickySectionHeadersEnabled={false}
+        contentContainerStyle={styles.list}
+        refreshing={store.isLoading}
+        onRefresh={reload}
+        ListHeaderComponent={
+          <View style={styles.top}>
+            <ProfileHeader
+              name={authStore.user?.fullName ?? ''}
+              subtitle={null}
+              stats={[
+                { value: String(counts.toDo), label: 'To do' },
+                { value: String(counts.booked), label: 'Booked' },
+                { value: String(counts.completed), label: 'Completed' },
+              ]}
+            />
+            {store.error ? <Notice message={store.error} /> : null}
+          </View>
+        }
+        ListEmptyComponent={
+          <View style={styles.empty}>
+            <EmptyState
+              icon="clipboard-outline"
+              message="No requests yet. Customers who book you will show up here."
+            />
+          </View>
+        }
+        ListFooterComponent={<LogOut />}
+      />
     </Screen>
   );
 });
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.md,
-    paddingHorizontal: theme.spacing.lg,
-    paddingTop: theme.spacing.lg,
-    paddingBottom: theme.spacing.sm,
-  },
-  title: {
-    flex: 1,
-    gap: theme.spacing.xs,
-  },
-  notice: {
-    paddingHorizontal: theme.spacing.lg,
-  },
   state: {
     flex: 1,
     justifyContent: 'center',
     padding: theme.spacing.lg,
   },
   list: {
-    paddingHorizontal: theme.spacing.lg,
-    paddingBottom: theme.spacing.lg,
+    padding: theme.spacing.lg,
     gap: theme.spacing.sm,
+  },
+  top: {
+    gap: theme.spacing.sm,
+  },
+  // With the list's own gap, puts a section's title spacing.lg below the
+  // card above it.
+  sectionTitle: {
+    paddingTop: theme.spacing.md,
+  },
+  empty: {
+    paddingTop: theme.spacing.xl,
+  },
+  footer: {
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+    paddingVertical: theme.spacing.lg,
   },
 });

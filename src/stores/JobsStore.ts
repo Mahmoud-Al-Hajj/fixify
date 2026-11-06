@@ -15,6 +15,7 @@ import {
   REQUEST_STATUS,
   VISIT_STATUS,
   type RequestActorRole,
+  type RequestStatus,
 } from '@/lib/enums';
 import { isPrice } from '@/lib/price';
 import { authStore } from '@/stores/AuthStore';
@@ -62,6 +63,33 @@ function isWellFormedListed(request: ListedRequest): boolean {
   );
 }
 
+// Where a job sits in a list: still waiting on a first answer, booked or under
+// way, or finished one way or another.
+export type JobGroupKey = 'toDo' | 'booked' | 'past';
+
+const GROUP_OF: Record<RequestStatus, JobGroupKey> = {
+  [REQUEST_STATUS.PENDING]: 'toDo',
+  [REQUEST_STATUS.SCHEDULED]: 'booked',
+  [REQUEST_STATUS.IN_PROGRESS]: 'booked',
+  [REQUEST_STATUS.COMPLETED]: 'past',
+  [REQUEST_STATUS.REJECTED]: 'past',
+  [REQUEST_STATUS.CANCELLED]: 'past',
+};
+
+const GROUP_ORDER: readonly JobGroupKey[] = ['toDo', 'booked', 'past'];
+
+// Shaped for SectionList: `data` holds the group's jobs, newest first.
+export interface JobGroup {
+  key: JobGroupKey;
+  data: ListedRequest[];
+}
+
+export interface JobCounts {
+  toDo: number;
+  booked: number;
+  completed: number;
+}
+
 // The signed-in user's jobs from one side, newest first: the customer's Jobs
 // tab, or the provider's inbox. The screen says which. User-scoped, so it is
 // cleared on sign-out.
@@ -81,6 +109,25 @@ export class JobsStore {
   // Loaded and there are no jobs.
   get isEmpty(): boolean {
     return this.hasLoaded && this.requests.length === 0;
+  }
+
+  // The jobs in their groups, in a fixed order; a group with no jobs is left
+  // out.
+  get groups(): JobGroup[] {
+    return GROUP_ORDER.map((key) => ({
+      key,
+      data: this.requests.filter((job) => GROUP_OF[job.status] === key),
+    })).filter((group) => group.data.length > 0);
+  }
+
+  get counts(): JobCounts {
+    const count = (matches: (job: ListedRequest) => boolean) =>
+      this.requests.filter(matches).length;
+    return {
+      toDo: count((job) => GROUP_OF[job.status] === 'toDo'),
+      booked: count((job) => GROUP_OF[job.status] === 'booked'),
+      completed: count((job) => job.status === REQUEST_STATUS.COMPLETED),
+    };
   }
 
   // Runs on every focus and on pull-to-refresh. The other side's list starts

@@ -209,6 +209,37 @@ test('a visit proposed by either party is well formed', async () => {
   expect(store.requests).toEqual([moving]);
 });
 
+test('groups put to-do, then booked, then past jobs, each newest first', async () => {
+  const started = listed({ id: 'r-3', status: 'in_progress' });
+  const done = listed({ id: 'r-4', status: 'completed', completedAt: '2026-11-05T12:00:00.000' });
+  const refused = listed({ id: 'r-5', status: 'rejected', nextVisit: null });
+  const dropped = listed({ id: 'r-6', status: 'cancelled', nextVisit: null });
+  listRequestsMock.mockResolvedValue({
+    requests: [scheduled, pending, started, done, refused, dropped],
+  });
+  const store = new JobsStore();
+
+  await store.load('provider');
+
+  expect(store.groups).toEqual([
+    { key: 'toDo', data: [pending] },
+    { key: 'booked', data: [scheduled, started] },
+    { key: 'past', data: [done, refused, dropped] },
+  ]);
+  expect(store.counts).toEqual({ toDo: 1, booked: 2, completed: 1 });
+});
+
+test('a group with no jobs is left out, and nothing loaded counts zero', async () => {
+  const store = new JobsStore();
+  expect(store.groups).toEqual([]);
+  expect(store.counts).toEqual({ toDo: 0, booked: 0, completed: 0 });
+
+  listRequestsMock.mockResolvedValue({ requests: [pending] });
+  await store.load('provider');
+
+  expect(store.groups).toEqual([{ key: 'toDo', data: [pending] }]);
+});
+
 test('sign-out clears the jobs and drops a load in flight', async () => {
   await jobsStore.load('customer');
   const late = deferred<ListRequestsResponse>();
