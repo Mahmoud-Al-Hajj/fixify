@@ -16,6 +16,7 @@ import { StatusBand } from '@/components/ui/StatusBand';
 import { Typography } from '@/components/ui/Typography';
 import { confirmDestructive } from '@/lib/confirm';
 import { formatDate, formatDay, formatTime } from '@/lib/dateTime';
+import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
 import { jobStatusView, visitStatusLabel } from '@/lib/jobStatus';
 import { JOB_NOT_FOUND_MESSAGE, jobStore } from '@/stores/JobStore';
 import { theme } from '@/theme/theme';
@@ -74,7 +75,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
     );
   }
 
-  const status = jobStatusView(job.status, job.priceStatus);
+  const status = jobStatusView(job.status, job.priceStatus, REQUEST_ACTOR_ROLE.CUSTOMER);
   const price = store.quotedPrice;
   const { actionInFlight } = store;
   const quoteBusy =

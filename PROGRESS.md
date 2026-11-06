@@ -37,11 +37,20 @@ under **Later**.
 | C1-6b trade choice, Find providers, booking with `intakeSessionId` | done; phone check pending | `cc8ad35` |
 | C1-7a requests API (list, details, accept, decline, cancel), `JobsStore`, `JobStore` | done — jest, and the live list/details shapes on `fixify_verify`; no UI yet | `110079e` |
 | C1-7b-1 Jobs tab and list, `ui/StatusBand`, `lib/jobStatus` | done; phone check pending | `ba518bc` |
-| C1-7b-2 job screen: quote card, visits, cancel, call | done; phone check pending | C1-7b-2 commit |
+| C1-7b-2 job screen: quote card, visits, cancel, call | done; phone check pending | `e741677` |
 
 Outside the numbered steps: K1, the keyboard offset for form screens under a header, `1474ce8`;
 production API URL, `EXPO_PUBLIC_USE_RN_FETCH` and the phone scripts, with the HTTPS deploy
 runbook in `Fixify-deploy.md`, `6d42cef`.
+
+## C2 steps (minimal, before the demo)
+
+| Step | Status | Commit |
+|---|---|---|
+| C2-1 provider inbox on `/dashboard`, provider status labels, shared `JobCard` | done; phone check pending | C2-1 commit |
+| C2-2 job brief + reject | not started | — |
+| C2-3 quote | not started | — |
+| C2-4 start / complete | not started | — |
 
 ## UI pass (approved 2026-11-05, outside the numbered steps)
 
@@ -60,7 +69,7 @@ confirmed on the phone.
 
 ## Where the last session stopped (2026-11-05)
 
-**Next:** C2 minimal, starting with the provider inbox. U3 is cut to Later.
+**Next:** C2-2, the job brief and reject. U3 is cut to Later.
 
 **Open items, not yet investigated:**
 
@@ -69,8 +78,8 @@ confirmed on the phone.
   the rating stat, the Customer Ratings section and the review cards stay hidden or show "No
   reviews yet". To check, on the VM: `SELECT COUNT(*) FROM reviews;` in `fixify`. If it isn't
   0, it's a client bug.
-- **A provider sees only their name and Log out.** As built: `ProviderHomeScreen` is the C0
-  shell, and the provider side is C2, after the demo. For the demo, the provider is driven by
+- **The provider side is read-only until C2-2.** The inbox lists their jobs (C2-1); opening,
+  rejecting, quoting and starting a job are C2-2 … C2-4. Until then the provider is driven by
   API calls.
 - **Estimates to correct when Figma is back:** `avatarSizes.md` (40) for the list card, read
   from the PNG.

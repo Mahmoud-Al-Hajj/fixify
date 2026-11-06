@@ -11,9 +11,8 @@ import { Spinner } from '@/components/ui/Spinner';
 import { Typography } from '@/components/ui/Typography';
 import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
 import { jobsStore } from '@/stores/JobsStore';
+import { JobCard } from '@/screens/shared/JobCard';
 import { theme } from '@/theme/theme';
-
-import { JobCard } from './JobCard';
 
 const ROLE = REQUEST_ACTOR_ROLE.CUSTOMER;
 
@@ -60,7 +59,7 @@ export const JobsScreen = observer(function JobsScreen() {
         <FlatList
           data={store.requests}
           keyExtractor={(job) => job.id}
-          renderItem={({ item }) => <JobCard job={item} onPress={openJob} />}
+          renderItem={({ item }) => <JobCard job={item} role={ROLE} onPress={openJob} />}
           contentContainerStyle={styles.list}
           refreshing={store.isLoading}
           onRefresh={reload}

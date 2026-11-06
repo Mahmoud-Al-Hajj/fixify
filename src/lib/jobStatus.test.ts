@@ -24,6 +24,20 @@ test.each<[RequestStatus, PriceStatus, string, string]>([
   ['completed', 'accepted', 'Completed', 'primary.default'],
   ['rejected', 'none', 'Declined by the provider', 'textMuted.default'],
   ['cancelled', 'accepted', 'Cancelled', 'textMuted.default'],
-])('%s with a %s quote reads "%s"', (status, priceStatus, label, color) => {
-  expect(jobStatusView(status, priceStatus)).toEqual({ label, color });
+])('for the customer, %s with a %s quote reads "%s"', (status, priceStatus, label, color) => {
+  expect(jobStatusView(status, priceStatus, 'customer')).toEqual({ label, color });
+});
+
+test.each<[RequestStatus, PriceStatus, string, string]>([
+  ['pending', 'none', 'New request', 'secondary.dark'],
+  ['pending', 'declined', 'Quote declined', 'secondary.dark'],
+  ['pending', 'proposed', 'Quote sent', 'secondary.dark'],
+  ['scheduled', 'accepted', 'Booked', 'secondary.dark'],
+  ['in_progress', 'accepted', 'In progress', 'secondary.dark'],
+  ['in_progress', 'proposed', 'New price sent', 'secondary.dark'],
+  ['completed', 'accepted', 'Completed', 'primary.default'],
+  ['rejected', 'none', 'You declined', 'textMuted.default'],
+  ['cancelled', 'accepted', 'Cancelled', 'textMuted.default'],
+])('for the provider, %s with a %s quote reads "%s"', (status, priceStatus, label, color) => {
+  expect(jobStatusView(status, priceStatus, 'provider')).toEqual({ label, color });
 });
