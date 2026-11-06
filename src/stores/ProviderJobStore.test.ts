@@ -13,7 +13,7 @@ import {
   type ServiceRequest,
 } from '@/api/requests';
 import { ApiError } from '@/lib/apiClient';
-import type { RequestStatus } from '@/lib/enums';
+import type { PriceStatus, RequestStatus } from '@/lib/enums';
 import { authStore } from '@/stores/AuthStore';
 
 import { JOB_CHANGED_MESSAGE } from './JobStore';
@@ -308,6 +308,38 @@ test('a second tap while declining sends nothing', async () => {
 
   expect(rejectRequestMock).toHaveBeenCalledTimes(1);
   expect(store.actionInFlight).toBe('reject');
+});
+
+test.each<[RequestStatus, PriceStatus, boolean, string]>([
+  ['pending', 'none', true, 'Send a quote'],
+  ['pending', 'declined', true, 'Send a new quote'],
+  ['pending', 'proposed', false, 'Send a quote'],
+  ['scheduled', 'accepted', false, 'Send a quote'],
+  ['in_progress', 'accepted', false, 'Send a quote'],
+  ['cancelled', 'none', false, 'Send a quote'],
+])('%s with a %s quote: can quote %s, button %p', async (status, priceStatus, can, label) => {
+  getRequestMock.mockResolvedValue({ request: { ...job, status, priceStatus } });
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect(store.canQuote).toBe(can);
+  expect(store.quoteButtonLabel).toBe(label);
+});
+
+test.each<[RequestStatus, PriceStatus, string | null, { label: string; price: string } | null]>([
+  ['pending', 'none', null, null],
+  ['pending', 'proposed', '40.00', { label: 'Quote sent', price: '40.00' }],
+  ['pending', 'declined', '40.00', null],
+  ['scheduled', 'accepted', '40.00', { label: 'Agreed price', price: '40.00' }],
+  ['in_progress', 'proposed', '40.00', { label: 'Agreed price', price: '40.00' }],
+])('%s with a %s quote of %p shows %p', async (status, priceStatus, price, expected) => {
+  getRequestMock.mockResolvedValue({ request: { ...job, status, priceStatus, price } });
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect(store.priceSummary).toEqual(expected);
 });
 
 test('sign-out during a load drops it', async () => {

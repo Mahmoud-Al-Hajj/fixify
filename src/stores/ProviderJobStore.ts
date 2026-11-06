@@ -18,6 +18,7 @@ import {
   isEnumValue,
   ITEM_SOURCE,
   MESSAGE_SENDER,
+  PRICE_STATUS,
   REQUEST_STATUS,
   SERVICE_TYPE,
 } from '@/lib/enums';
@@ -109,6 +110,33 @@ export class ProviderJobStore {
   // (fixify-server src/libraries/request-state-machine.ts:13-39).
   get canReject(): boolean {
     return this.job?.status === REQUEST_STATUS.PENDING;
+  }
+
+  // A first quote, or a new one after the customer declined
+  // (fixify-server src/libraries/quote-rules.ts:16-25).
+  get canQuote(): boolean {
+    const { job } = this;
+    return (
+      job?.status === REQUEST_STATUS.PENDING &&
+      (job.priceStatus === PRICE_STATUS.NONE || job.priceStatus === PRICE_STATUS.DECLINED)
+    );
+  }
+
+  get quoteButtonLabel(): string {
+    return this.job?.priceStatus === PRICE_STATUS.DECLINED ? 'Send a new quote' : 'Send a quote';
+  }
+
+  // The price the customer has: a quote waiting on them, or the agreed one.
+  // Null with none, or after they declined. A revision waiting mid-job leaves
+  // the agreed price in place, so that is what shows.
+  get priceSummary(): { label: string; price: string } | null {
+    const { job } = this;
+    if (job === null || job.price === null) return null;
+    if (job.priceStatus !== PRICE_STATUS.PROPOSED && job.priceStatus !== PRICE_STATUS.ACCEPTED) {
+      return null;
+    }
+    const label = job.status === REQUEST_STATUS.PENDING ? 'Quote sent' : 'Agreed price';
+    return { label, price: job.price };
   }
 
   // What the customer wrote and photographed, without the AI's replies.

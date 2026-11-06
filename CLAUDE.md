@@ -510,7 +510,9 @@ src/app/
     dashboard.tsx      "/dashboard" — provider inbox: their jobs, newest first; log out
     requests/
       [id].tsx         "/requests/<id>" — one job: the customer, the problem, the AI's
-                       diagnosis, photos, visits, decline
+                       diagnosis, photos, visits, price, send a quote, decline
+    quote/
+      [id].tsx         "/quote/<id>" — the provider's price for one job (a form)
 ```
 
 Parenthesised groups do not appear in the URL. Update this tree when routes change rather

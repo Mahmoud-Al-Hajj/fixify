@@ -1,8 +1,9 @@
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { observer } from 'mobx-react-lite';
 import { useCallback, type ReactNode } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
+import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { ChatBubble } from '@/components/ui/ChatBubble';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -20,6 +21,7 @@ import { confirmDestructive } from '@/lib/confirm';
 import { formatDay, formatDuration, formatTime } from '@/lib/dateTime';
 import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
 import { jobStatusView, visitStatusLabel } from '@/lib/jobStatus';
+import { formatPrice } from '@/lib/price';
 import { DetailRow } from '@/screens/shared/DetailRow';
 import { providerJobStore, REQUEST_NOT_FOUND_MESSAGE } from '@/stores/ProviderJobStore';
 import { theme } from '@/theme/theme';
@@ -101,7 +103,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
   }
 
   const status = jobStatusView(job.status, job.priceStatus, REQUEST_ACTOR_ROLE.PROVIDER);
-  const { diagnosis, customerMessages } = store;
+  const { diagnosis, customerMessages, priceSummary } = store;
   const when: ProfileStat[] =
     job.requestedStart === null
       ? []
@@ -144,7 +146,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
 
         {diagnosis !== null ? (
           <Section title="AI diagnosis">
-            <Typography variant="captionM" color="secondary.dark">
+            <Typography variant="captionM" color="secondary.ink">
               {store.isLateDiagnosis
                 ? 'AI suggestion, arrived after booking'
                 : 'AI suggestion, check it on site'}
@@ -194,6 +196,19 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
           </Section>
         ) : null}
 
+        {priceSummary !== null ? (
+          <Section title="Price">
+            <View style={styles.spread}>
+              <Typography variant="bodyM" color="textMuted.default">
+                {priceSummary.label}
+              </Typography>
+              <Typography variant="heading6Semibold" color="primary.default">
+                {formatPrice(priceSummary.price)}
+              </Typography>
+            </View>
+          </Section>
+        ) : null}
+
         {store.actionError ? <Notice message={store.actionError} /> : null}
 
         {store.canReject ? (
@@ -207,6 +222,18 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
           </View>
         ) : null}
       </ScrollView>
+
+      {/* Fixed below the scroll, in thumb reach, like the profile's Book bar. */}
+      {store.canQuote ? (
+        <View style={styles.footer}>
+          <Button
+            label={store.quoteButtonLabel}
+            fullWidth
+            disabled={store.actionInFlight !== null}
+            onPress={() => router.push({ pathname: '/quote/[id]', params: { id: job.id } })}
+          />
+        </View>
+      ) : null}
     </Screen>
   );
 });
@@ -240,5 +267,15 @@ const styles = StyleSheet.create({
   },
   actions: {
     alignItems: 'center',
+  },
+  spread: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: theme.spacing.md,
+  },
+  footer: {
+    paddingHorizontal: theme.spacing.lg,
+    paddingVertical: theme.spacing.md,
   },
 });

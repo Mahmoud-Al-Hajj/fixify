@@ -19,6 +19,7 @@ export default function ProviderLayout() {
       }}>
       <Stack.Screen name="dashboard" />
       <Stack.Screen name="requests/[id]" options={{ headerShown: true, title: 'Job' }} />
+      <Stack.Screen name="quote/[id]" options={{ headerShown: true, title: 'Send a quote' }} />
     </Stack>
   );
 }

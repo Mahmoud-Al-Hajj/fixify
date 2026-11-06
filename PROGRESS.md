@@ -50,7 +50,7 @@ runbook in `Fixify-deploy.md`, `6d42cef`.
 | C2-1 provider inbox on `/dashboard`, provider status labels, shared `JobCard` | done; phone check pending | `5bcb48f` |
 | C2-2a issue card and reject API, `ProviderJobStore` (job and brief loaded together) | done — jest, and the live issue-card shape on `fixify_verify` | `f9a5cfe` |
 | C2-2b provider job screen: brief, diagnosis, photos, decline | done; phone check pending | `fb94d88` |
-| C2-3 quote | not started | — |
+| C2-3 send a quote: `quotePriceProblem`, `proposeQuote`, `QuoteFormStore`, the `/quote/<id>` form with the job and the AI's suggested parts, a Price section and a "Send a quote" footer on the job (built with the `fixify-cd` session, merged here) | done; phone check pending | C2-3 commit |
 | C2-4 start / complete | not started | — |
 
 ## UI pass (approved 2026-11-05, outside the numbered steps)
@@ -67,7 +67,7 @@ The customer screens restyled to the Figma frames, one commit each.
 | U4 provider inbox polish: profile card with counts, To do / Booked / Past sections, `EmptyState` icon (borrowed customer frames, via the `fixify-ui` skill) | done; phone check pending | `1551822` |
 | L1 Inter everywhere: `@expo-google-fonts/inter`, `fontFamilies` token, `FontStore` holds the splash | done; phone check pending | `9abb42c` |
 | L2 depth and color: `primary.tint` / `secondary.tint` tokens, soft shadows on cards, tinted status bands, `IconBadge` with the trade icon on job cards | done; phone check pending | `633661c` |
-| L3 motion and brand header: `lib/motion` (press springs on `Card` and `Button`, cards fade up on first appearance), `HeaderBand` with counts on My jobs and the provider home | done; phone check pending | L3 commit |
+| L3 motion and brand header: `lib/motion` (press springs on `Card` and `Button`, cards fade up on first appearance), `HeaderBand` with counts on My jobs and the provider home | done; phone check pending | `6d1912f` |
 | U5 job screen, from the critique (`.impeccable/critique/`): a quote waiting on the customer leads, under the status, and names the time it books; WCAG AA text (PRODUCT.md): `secondary.ink` for the active status band, `DetailRow` labels and outline buttons on `textMuted.default` | done; phone check pending | U5 commit |
 | U6 slot taken on accept: "Pick another time" → the provider's slots → `POST /requests/:id/requested-start` → accept again (T4), keeping the request; replaces the "Cancel this request" message, since cancel and rebook fails for a session booking (`SESSION_ALREADY_BOOKED`) | not started | — |
 
@@ -137,7 +137,8 @@ confirmed on the phone.
 - `Link` `muted` (`textMuted.subtle`) is under 4.5:1 on white and the gray page.
 - The revised quote's reason: it is only in the job event's payload (`fixify-server
   src/libraries/quotes.ts:156`), so it needs a server field or the C3 timeline.
-- C2 beyond the minimal set: working hours, ratings.
+- C2 beyond the minimal set: working hours, ratings, and a revised quote mid-job (a new price
+  with a reason, `POST /requests/:id/quote` while in progress).
 - Onboarding step-3 image without chat bubbles.
 
 Items rejected for good are in CLAUDE.md "Explicitly out of scope" and are not repeated here.

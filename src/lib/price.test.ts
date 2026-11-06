@@ -1,6 +1,6 @@
 import { expect, test } from '@jest/globals';
 
-import { formatPrice, isPrice } from './price';
+import { formatPrice, isPrice, quotePriceProblem } from './price';
 
 test.each([
   ['55.50', '$55.50'],
@@ -20,3 +20,24 @@ test.each(['55.5', '55', '-1.00', '1e3', '123456789.00', ' 55.50', '', 'abc'])(
     expect(() => formatPrice(value)).toThrow('Not a price');
   },
 );
+
+test.each(['40', '40.5', '40.50', ' 40 ', '0.01', '12345678.99'])(
+  'a quote of "%s" is accepted, as the server accepts it',
+  (text) => {
+    expect(quotePriceProblem(text)).toBeUndefined();
+  },
+);
+
+test.each([
+  ['', 'Enter a price'],
+  ['   ', 'Enter a price'],
+  ['40.555', 'Enter a price like 40 or 40.50'],
+  ['$40', 'Enter a price like 40 or 40.50'],
+  ['40,5', 'Enter a price like 40 or 40.50'],
+  ['123456789', 'Enter a price like 40 or 40.50'],
+  ['-5', 'Enter a price like 40 or 40.50'],
+  ['0', 'The price must be more than 0'],
+  ['0.00', 'The price must be more than 0'],
+])('a quote of "%s" says: %s', (text, problem) => {
+  expect(quotePriceProblem(text)).toBe(problem);
+});

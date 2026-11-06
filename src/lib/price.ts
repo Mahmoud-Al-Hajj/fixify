@@ -7,6 +7,20 @@ export function isPrice(value: string): boolean {
   return PRICE.test(value);
 }
 
+// A price as a provider types it, the server's rule for a quote: up to eight
+// whole digits, at most two decimals, and more than zero
+// (fixify-server src/routes/requests.schema.ts:106-118). Checked as text, so
+// the price is still never parsed into a number.
+const QUOTE_PRICE = /^\d{1,8}(\.\d{1,2})?$/;
+
+export function quotePriceProblem(text: string): string | undefined {
+  const price = text.trim();
+  if (!price) return 'Enter a price';
+  if (!QUOTE_PRICE.test(price)) return 'Enter a price like 40 or 40.50';
+  if (!/[1-9]/.test(price)) return 'The price must be more than 0';
+  return undefined;
+}
+
 // The one place a price becomes display text: "1250.00" -> "$1,250.00".
 export function formatPrice(value: string): string {
   const match = PRICE.exec(value);

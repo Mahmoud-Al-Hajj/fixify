@@ -162,6 +162,26 @@ export function declineQuote(id: string): Promise<RequestActionResponse> {
   });
 }
 
+// POST /requests/:id/quote: fixify-server src/routes/requests.schema.ts:112-122.
+// price is the text the provider typed, checked by lib/price's
+// quotePriceProblem and never parsed. A reason belongs only to a revised quote
+// mid-job, which the client doesn't send yet.
+export interface ProposeQuoteBody {
+  price: string;
+}
+
+// POST /requests/:id/quote — the assigned provider; a first quote while pending
+// with no quote or a declined one (src/libraries/quote-rules.ts:16-25). 409
+// INVALID_TRANSITION for any other state (:43-60), 409 CONFLICT when another
+// action got there first (src/libraries/quotes.ts:80-82). Answers with the
+// bare request (src/controllers/requests.ts:163-176).
+export function proposeQuote(id: string, body: ProposeQuoteBody): Promise<RequestActionResponse> {
+  return apiRequest<RequestActionResponse>(`/requests/${encodeURIComponent(id)}/quote`, {
+    method: 'POST',
+    body,
+  });
+}
+
 // POST /requests/:id/cancel — the customer may cancel while pending,
 // scheduled or in progress (src/libraries/request-state-machine.ts:13-39).
 export function cancelRequest(id: string): Promise<RequestActionResponse> {

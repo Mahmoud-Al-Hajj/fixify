@@ -10,6 +10,7 @@ import {
   getIssueCard,
   getRequest,
   listRequests,
+  proposeQuote,
   rejectRequest,
 } from './requests';
 
@@ -73,4 +74,13 @@ test("the provider reads a request's issue card and can reject it", async () => 
     [`/requests/${REQUEST_ID}/issue-card`],
     [`/requests/${REQUEST_ID}/reject`, { method: 'POST' }],
   ]);
+});
+
+test('proposeQuote posts the price as the provider typed it', async () => {
+  await proposeQuote(REQUEST_ID, { price: '40.5' });
+
+  expect(apiRequestMock).toHaveBeenCalledWith(`/requests/${REQUEST_ID}/quote`, {
+    method: 'POST',
+    body: { price: '40.5' },
+  });
 });
