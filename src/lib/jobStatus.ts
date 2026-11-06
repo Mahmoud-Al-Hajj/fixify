@@ -19,12 +19,23 @@ import type { ColorPath } from '@/theme/types';
 export interface JobStatusView {
   label: string;
   color: ColorPath;
+  background: ColorPath;
 }
 
-// Still moving, finished, or ended without being done.
-const ACTIVE: ColorPath = 'secondary.dark';
-const COMPLETED: ColorPath = 'primary.default';
-const ENDED: ColorPath = 'textMuted.default';
+interface Tone {
+  color: ColorPath;
+  background: ColorPath;
+}
+
+// Still moving, finished, or ended without being done: green, blue and gray,
+// as the status bands in "Scheduled appointments with tasker.png".
+const ACTIVE: Tone = { color: 'secondary.dark', background: 'secondary.tint' };
+const COMPLETED: Tone = { color: 'primary.default', background: 'primary.tint' };
+const ENDED: Tone = { color: 'textMuted.default', background: 'surface.subtle' };
+
+function view(label: string, tone: Tone): JobStatusView {
+  return { label, ...tone };
+}
 
 function pendingLabel(priceStatus: PriceStatus, forCustomer: boolean): string {
   if (priceStatus === PRICE_STATUS.PROPOSED) return forCustomer ? 'Quote to review' : 'Quote sent';
@@ -40,18 +51,18 @@ export function jobStatusView(
   const forCustomer = role === REQUEST_ACTOR_ROLE.CUSTOMER;
   switch (status) {
     case REQUEST_STATUS.PENDING:
-      return { label: pendingLabel(priceStatus, forCustomer), color: ACTIVE };
+      return view(pendingLabel(priceStatus, forCustomer), ACTIVE);
     case REQUEST_STATUS.SCHEDULED:
-      return { label: 'Booked', color: ACTIVE };
+      return view('Booked', ACTIVE);
     case REQUEST_STATUS.IN_PROGRESS:
-      if (priceStatus !== PRICE_STATUS.PROPOSED) return { label: 'In progress', color: ACTIVE };
-      return { label: forCustomer ? 'New price to review' : 'New price sent', color: ACTIVE };
+      if (priceStatus !== PRICE_STATUS.PROPOSED) return view('In progress', ACTIVE);
+      return view(forCustomer ? 'New price to review' : 'New price sent', ACTIVE);
     case REQUEST_STATUS.COMPLETED:
-      return { label: 'Completed', color: COMPLETED };
+      return view('Completed', COMPLETED);
     case REQUEST_STATUS.REJECTED:
-      return { label: forCustomer ? 'Declined by the provider' : 'You declined', color: ENDED };
+      return view(forCustomer ? 'Declined by the provider' : 'You declined', ENDED);
     case REQUEST_STATUS.CANCELLED:
-      return { label: 'Cancelled', color: ENDED };
+      return view('Cancelled', ENDED);
   }
 }
 

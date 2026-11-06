@@ -1,20 +1,23 @@
 import { StyleSheet, View } from 'react-native';
 
 import { Typography } from './Typography';
-import { theme } from '@/theme/theme';
+import { resolveColor, theme } from '@/theme/theme';
 import type { ColorPath } from '@/theme/types';
 
 export interface StatusBandProps {
   label: string;
+  // The label's color and the strip's fill; lib/jobStatus.ts picks both.
   color: ColorPath;
+  background: ColorPath;
 }
 
-// A status as a strip across the top of a card ("Scheduled appointments with
-// tasker.png"). The strip is the same neutral tone for every status; the
-// label's color carries the meaning, and lib/jobStatus.ts picks it.
-export function StatusBand({ label, color }: StatusBandProps) {
+// A status as a tinted strip across the top of a card ("Scheduled
+// appointments with tasker.png": green while booked, blue when completed,
+// gray when ended).
+export function StatusBand({ label, color, background }: StatusBandProps) {
   return (
-    <View style={styles.band}>
+    // The fill is per status, so it can't live in the stylesheet.
+    <View style={[styles.band, { backgroundColor: resolveColor(background) }]}>
       <Typography variant="captionM" color={color} align="center">
         {label}
       </Typography>
@@ -24,7 +27,6 @@ export function StatusBand({ label, color }: StatusBandProps) {
 
 const styles = StyleSheet.create({
   band: {
-    backgroundColor: theme.colors.surface.subtle,
     borderRadius: theme.radii.sm,
     paddingVertical: theme.spacing.xs,
     paddingHorizontal: theme.spacing.sm,

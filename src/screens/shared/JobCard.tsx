@@ -5,11 +5,13 @@ import type { ListedRequest } from '@/api/requests';
 import { Avatar } from '@/components/ui/Avatar';
 import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
+import { IconBadge } from '@/components/ui/IconBadge';
 import { StatusBand } from '@/components/ui/StatusBand';
 import { Typography } from '@/components/ui/Typography';
 import { formatDay, formatTime } from '@/lib/dateTime';
 import type { RequestActorRole } from '@/lib/enums';
 import { jobStatusView } from '@/lib/jobStatus';
+import { tradeIcon } from '@/lib/tradeIcons';
 import { theme } from '@/theme/theme';
 
 export interface JobCardProps {
@@ -22,16 +24,18 @@ export interface JobCardProps {
 }
 
 // One job in a customer's or a provider's list. Layout from "Scheduled
-// appointments with tasker.png" (My Tasks cards): the trade as the title, and
-// the next visit's time, or the time asked for while no visit exists yet.
+// appointments with tasker.png" (My Tasks cards): the trade's icon and name as
+// the title, and the next visit's time, or the time asked for while no visit
+// exists yet.
 export const JobCard = memo(function JobCard({ job, role, onPress }: JobCardProps) {
   const status = jobStatusView(job.status, job.priceStatus, role);
   const start = job.nextVisit?.scheduledStart ?? job.requestedStart;
 
   const content = (
     <View style={styles.body}>
-      <StatusBand label={status.label} color={status.color} />
+      <StatusBand label={status.label} color={status.color} background={status.background} />
       <View style={styles.main}>
+        <IconBadge name={tradeIcon(job.categoryName)} tone="primary" />
         <View style={styles.details}>
           <Typography variant="heading7Bold" color="text.heading">
             {job.categoryName}

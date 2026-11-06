@@ -120,7 +120,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
         {store.error ? <Notice message={store.error} /> : null}
 
         <View style={styles.top}>
-          <StatusBand label={status.label} color={status.color} />
+          <StatusBand label={status.label} color={status.color} background={status.background} />
           <ProfileHeader name={job.otherPartyName} subtitle={job.categoryName} stats={when} />
         </View>
 

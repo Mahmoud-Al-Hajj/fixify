@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { theme } from '@/theme/theme';
+import { resolveShadow, theme } from '@/theme/theme';
 
 export type CardVariant = 'default' | 'tile' | 'flat';
 
@@ -13,7 +13,8 @@ export type CardProps = { children: ReactNode; variant?: CardVariant } & (
 
 // A bordered surface. A tile has no border, fills the height its row gives it
 // and centres its content, so tiles in one row line up. A flat card is a
-// borderless white card for a gray page (node 24:3300, "Taskers list card").
+// borderless white card for a gray page (node 24:3300, "Taskers list card"),
+// with a soft shadow.
 export function Card(props: CardProps) {
   const { children, variant = 'default' } = props;
   const style = [styles.base, variant !== 'default' && styles[variant]];
@@ -46,9 +47,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // Lifted off the gray page by the design's soft shadow.
   flat: {
     borderWidth: 0,
     borderRadius: theme.radii.lg,
+    boxShadow: resolveShadow('lg'),
   },
   pressed: {
     opacity: 0.8,

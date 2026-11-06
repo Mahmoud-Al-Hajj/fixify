@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Avatar } from './Avatar';
 import { Icon, type IconName } from './Icon';
 import { Typography } from './Typography';
-import { theme } from '@/theme/theme';
+import { resolveShadow, theme } from '@/theme/theme';
 
 export interface ProfileStat {
   value: string;
@@ -66,6 +66,7 @@ const styles = StyleSheet.create({
     gap: theme.spacing.lg,
     borderRadius: theme.radii.xl,
     backgroundColor: theme.colors.surface.default,
+    boxShadow: resolveShadow('lg'),
   },
   identity: {
     alignItems: 'center',

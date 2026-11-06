@@ -44,10 +44,12 @@ Colors (`theme.colors`, typed as `ColorPath` like `'text.heading'`):
 |---|---|
 | Page behind cards | `surface.background` |
 | Card, header, sheet | `surface.default` |
-| Neutral strip / fill (status band, chips) | `surface.subtle` |
+| Neutral fill (ended status band, chips) | `surface.subtle` |
 | Brand: primary buttons, key figures, links | `primary.default` |
+| Light primary fill (completed band, icon badges) | `primary.tint` (#E8F5FC) |
 | Header band | `primary.deep`; banner text `primary.ink` |
 | Active / positive | `secondary.default`, `secondary.dark` |
+| Light active fill (active status band) | `secondary.tint` (#F5FCE8) |
 | Titles and values | `text.heading` (`text.primary` is pure black, rarely right) |
 | Screen titles on gray | `text.secondary` |
 | Labels, metadata | `textMuted.default` / `textMuted.subtle` / `textMuted.faint` |
@@ -55,8 +57,13 @@ Colors (`theme.colors`, typed as `ColorPath` like `'text.heading'`):
 | Lines | `border.default` |
 | Errors | `status.error`; success `status.success` |
 
-There are **no** tint tokens (light green, light blue), no warning/info colors, no gradients.
-Needing one means stopping to ask.
+The two tints were sampled from the design PNG (L2, 2026-11-06). There are no warning/info
+colors and no gradients; needing one means stopping to ask.
+
+Fonts: Inter in four weights, one family per weight (`theme.fontFamilies`, loaded by
+`FontStore` before anything renders). `Typography` resolves the family from the variant; never
+set `fontWeight` on text, or Android draws a fake bold. Anything outside `Typography` that
+styles text (header titles, inputs) uses `resolveFontFamily(variant)`.
 
 Type (`Typography variant=`): `heading2` 24/600 (screen titles), `heading4` 19/600 (big
 figures), `heading6Semibold` 17/600 (section titles, prices), `heading7Bold` 15/700 (card
@@ -66,7 +73,7 @@ titles, names), `bodyLMedium` 15/500, `bodyL` 15, `bodyM` 14 (body), `bodyS` 12 
 
 Spacing `xs 4, sm 8, md 16, lg 24, xl 32`. Radii `xs 4, sm 8, md 12, lg 16, xl 24, full`.
 Icons `sm 16, md 20, lg 24, xl 32`. Avatars `sm 30, md 40, lg 80`. Shadows `sm`, `hairline`, `lg`
-exist but are barely used.
+become a `boxShadow` through `resolveShadow(token)`; flat cards and `ProfileHeader` carry `lg`.
 
 ## 3. Primitives (`src/components/ui/`)
 
@@ -79,7 +86,8 @@ Screens import UI only from here. Primitives take no `style` prop.
 | `Button` | `label`, `onPress`, `variant?` (`primary`, `secondary`, `outline`, `outlinePrimary`, `inverse`, `ghost`), `size?`, `leftIcon?`, `disabled?`, `loading?`, `fullWidth?`, `accessibilityLabel?` | Main and secondary actions |
 | `Link` | `label`, `onPress`, `variant?` (`default`, `muted`, `destructive`), `disabled?` | Inline, minor or destructive actions |
 | `Card` | `variant?` (`default` bordered, `tile`, `flat`), `onPress?` + `accessibilityLabel` | Grouping; `flat` on gray pages |
-| `StatusBand` | `label`, `color` | A status strip at the top of a card; color from `lib/jobStatus.ts` |
+| `StatusBand` | `label`, `color`, `background` | A tinted status strip at the top of a card; both colors from `lib/jobStatus.ts` |
+| `IconBadge` | `name`, `tone` (`primary`, `secondary`) | An icon in a tinted circle: a card's mark (a job's trade icon) |
 | `Icon` | `name: IconName`, `size?`, `color?` | Decorative glyphs (Ionicons); add a name to the union when needed |
 | `Avatar` | `name`, `size` | Initials beside a person's name |
 | `ProfileHeader` | `name`, `subtitle`, `stats: {value,label,icon?}[]` | A person's summary card with figures |
@@ -149,6 +157,7 @@ app says provider (and "Task" only appears in the design PNGs).
 
 Don't "fix" these without asking. From `PROGRESS.md` ("Drift kept on purpose"): review cards
 use radius 16; the Home banner photo stays inside its card; the profile header shows district ·
-experience, not the searched trade. Decided in C1-7b-1 (2026-11-06): the status band is a
-rounded strip inside the card's padding, not edge to edge, with one neutral fill and only the
-label colored, because the theme has no tint tokens.
+experience, not the searched trade. The status band is a rounded strip inside the card's
+padding, not edge to edge (C1-7b-1); since L2 it is tinted per status as in the design. The
+ended (gray) band uses `surface.subtle`, a shade lighter than the PNG's #DBDFE1, because that
+value is the border token.

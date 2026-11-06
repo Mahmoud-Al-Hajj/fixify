@@ -25,7 +25,7 @@ test.each<[RequestStatus, PriceStatus, string, string]>([
   ['rejected', 'none', 'Declined by the provider', 'textMuted.default'],
   ['cancelled', 'accepted', 'Cancelled', 'textMuted.default'],
 ])('for the customer, %s with a %s quote reads "%s"', (status, priceStatus, label, color) => {
-  expect(jobStatusView(status, priceStatus, 'customer')).toEqual({ label, color });
+  expect(jobStatusView(status, priceStatus, 'customer')).toMatchObject({ label, color });
 });
 
 test.each<[RequestStatus, PriceStatus, string, string]>([
@@ -39,5 +39,16 @@ test.each<[RequestStatus, PriceStatus, string, string]>([
   ['rejected', 'none', 'You declined', 'textMuted.default'],
   ['cancelled', 'accepted', 'Cancelled', 'textMuted.default'],
 ])('for the provider, %s with a %s quote reads "%s"', (status, priceStatus, label, color) => {
-  expect(jobStatusView(status, priceStatus, 'provider')).toEqual({ label, color });
+  expect(jobStatusView(status, priceStatus, 'provider')).toMatchObject({ label, color });
+});
+
+test.each<[RequestStatus, string]>([
+  ['pending', 'secondary.tint'],
+  ['scheduled', 'secondary.tint'],
+  ['in_progress', 'secondary.tint'],
+  ['completed', 'primary.tint'],
+  ['rejected', 'surface.subtle'],
+  ['cancelled', 'surface.subtle'],
+])('a %s band is filled with %s', (status, background) => {
+  expect(jobStatusView(status, 'accepted', 'customer').background).toBe(background);
 });

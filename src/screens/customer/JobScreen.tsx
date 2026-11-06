@@ -90,7 +90,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
           <RefreshControl refreshing={store.isLoading} onRefresh={() => store.refresh()} />
         }>
         {store.error ? <Notice message={store.error} /> : null}
-        <StatusBand label={status.label} color={status.color} />
+        <StatusBand label={status.label} color={status.color} background={status.background} />
 
         <View style={styles.section}>
           <View style={styles.person}>

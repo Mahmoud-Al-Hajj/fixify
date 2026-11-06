@@ -7,6 +7,8 @@
  * in `theme.inconsistencies` below instead of being promoted to tokens.
  */
 
+import type { BoxShadowValue } from 'react-native';
+
 import type { ColorPath, FontSizeToken } from './types';
 
 export const theme = {
@@ -19,11 +21,17 @@ export const theme = {
       darkest: '#010E15', // Primary/950
       deep: '#00578A', // Primary/600 — Home header band (node 32:5579)
       ink: '#00436A', // Primary/700 — Home banner text (node 32:5579)
+      // Light fill behind primary content: the "Completed" band in "Scheduled
+      // appointments with tasker.png", sampled from the PNG (approved 2026-11-06).
+      tint: '#E8F5FC',
     },
     secondary: {
       default: '#6BAA00', // Secondary/Secondary
       dark: '#578A00', // Secondary/600
       darkest: '#101801', // Secondary/950
+      // Light fill behind active content: the "Booked" band in "Scheduled
+      // appointments with tasker.png", sampled from the PNG (approved 2026-11-06).
+      tint: '#F5FCE8',
     },
     surface: {
       default: '#FFFFFF', // System Background/Light/Primary
@@ -238,6 +246,23 @@ export const theme = {
 export type Theme = typeof theme;
 
 export type { ColorToken, SpacingToken, FontSizeToken, IconSizeToken, ColorPath } from './types';
+
+/**
+ * A shadow token as a React Native boxShadow (drawn on Android by the new
+ * architecture). The token's color and opacity become one rgba color.
+ */
+export function resolveShadow(token: keyof typeof theme.shadows): BoxShadowValue[] {
+  const { offsetX, offsetY, blur, color, opacity } = theme.shadows[token];
+  const channel = (start: number) => parseInt(color.slice(start, start + 2), 16);
+  return [
+    {
+      offsetX,
+      offsetY,
+      blurRadius: blur,
+      color: `rgba(${channel(1)}, ${channel(3)}, ${channel(5)}, ${opacity})`,
+    },
+  ];
+}
 
 /** The Inter family for a type variant: its weight decides which one. */
 export function resolveFontFamily(variant: FontSizeToken): string {
