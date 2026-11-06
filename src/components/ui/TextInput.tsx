@@ -5,11 +5,10 @@ import {
   View,
   type KeyboardTypeOptions,
   type TextInputProps as RNTextInputProps,
-  type TextStyle,
 } from 'react-native';
 
 import { Typography } from './Typography';
-import { resolveColor, theme } from '@/theme/theme';
+import { resolveColor, resolveFontFamily, theme } from '@/theme/theme';
 
 export interface TextInputProps {
   value: string;
@@ -108,9 +107,9 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.sm,
     paddingVertical: theme.spacing.sm,
     paddingHorizontal: theme.spacing.md,
+    fontFamily: resolveFontFamily('bodyM'),
     fontSize: theme.fontSizes.bodyM,
     lineHeight: theme.lineHeights.bodyM,
-    fontWeight: `${theme.fontWeights.bodyM}` as TextStyle['fontWeight'],
     color: theme.colors.text.primary,
   },
   // A height, not numberOfLines: Android lays the box out at one line and

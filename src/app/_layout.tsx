@@ -4,15 +4,17 @@ import { when } from 'mobx';
 import { observer } from 'mobx-react-lite';
 
 import { authStore } from '@/stores/AuthStore';
+import { fontStore } from '@/stores/FontStore';
 import { onboardingStore } from '@/stores/OnboardingStore';
 
 SplashScreen.preventAutoHideAsync();
+fontStore.load();
 
-// Hold the native splash until onboarding state has loaded from storage and
-// the stored session has been checked with the server, so the app never
-// flashes the wrong screen before routing.
+// Hold the native splash until the fonts have settled, onboarding state has
+// loaded from storage and the stored session has been checked with the
+// server, so the app never flashes the wrong screen or font before routing.
 when(
-  () => onboardingStore.isHydrated && !authStore.isRestoring,
+  () => fontStore.isSettled && onboardingStore.isHydrated && !authStore.isRestoring,
   () => {
     SplashScreen.hideAsync();
   },
@@ -22,6 +24,9 @@ when(
 // (onboarding done, signed in, signed out), the router leaves the screen
 // that just became unreachable on its own — no screen navigates after auth.
 export default observer(function RootLayout() {
+  // Text drawn before Inter loads would keep the fallback font.
+  if (!fontStore.isSettled) return null;
+
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={authStore.restoreError !== null}>

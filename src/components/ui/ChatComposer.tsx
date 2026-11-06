@@ -7,12 +7,11 @@ import {
   StyleSheet,
   TextInput,
   View,
-  type TextStyle,
 } from 'react-native';
 
 import { Icon, type IconName } from './Icon';
 import { Typography } from './Typography';
-import { resolveColor, theme, type ColorPath } from '@/theme/theme';
+import { resolveColor, resolveFontFamily, theme, type ColorPath } from '@/theme/theme';
 
 export interface ChatComposerPhoto {
   key: string;
@@ -218,9 +217,9 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.md,
     paddingVertical: theme.spacing.sm,
     paddingHorizontal: theme.spacing.md,
+    fontFamily: resolveFontFamily('bodyM'),
     fontSize: theme.fontSizes.bodyM,
     lineHeight: theme.lineHeights.bodyM,
-    fontWeight: `${theme.fontWeights.bodyM}` as TextStyle['fontWeight'],
     color: theme.colors.text.primary,
     textAlignVertical: 'center',
   },

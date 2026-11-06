@@ -49,7 +49,7 @@ runbook in `Fixify-deploy.md`, `6d42cef`.
 |---|---|---|
 | C2-1 provider inbox on `/dashboard`, provider status labels, shared `JobCard` | done; phone check pending | `5bcb48f` |
 | C2-2a issue card and reject API, `ProviderJobStore` (job and brief loaded together) | done — jest, and the live issue-card shape on `fixify_verify` | `f9a5cfe` |
-| C2-2b provider job screen: brief, diagnosis, photos, decline | done; phone check pending | C2-2b commit |
+| C2-2b provider job screen: brief, diagnosis, photos, decline | done; phone check pending | `fb94d88` |
 | C2-3 quote | not started | — |
 | C2-4 start / complete | not started | — |
 
@@ -65,6 +65,9 @@ The customer screens restyled to the Figma frames, one commit each.
 | U2b profile: header card, rating summary, review cards, fixed Book bar (node 24:6002) | done | `6ec257f` |
 | U3 booking summary and order confirmation ("Sample Booking Process.png", node 26:9583) | cut to Later | — |
 | U4 provider inbox polish: profile card with counts, To do / Booked / Past sections, `EmptyState` icon (borrowed customer frames, via the `fixify-ui` skill) | done; phone check pending | `1551822` |
+| L1 Inter everywhere: `@expo-google-fonts/inter`, `fontFamilies` token, `FontStore` holds the splash | done; phone check pending | L1 commit |
+| L2 depth and color: shadows on cards, tinted status bands, `IconBadge` | not started | — |
+| L3 motion and brand header: press springs, cards slide in, `HeaderBand` | not started | — |
 
 Phone checks for U1a … U2b: Mahmoud ran the app after U1a; U1b, U2a and U2b are not yet
 confirmed on the phone.

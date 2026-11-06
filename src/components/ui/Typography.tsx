@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Text, type TextStyle } from 'react-native';
 
-import { resolveColor, theme } from '@/theme/theme';
+import { resolveColor, resolveFontFamily, theme } from '@/theme/theme';
 import type { ColorPath, FontSizeToken } from '@/theme/types';
 
 export interface TypographyProps {
@@ -21,9 +21,10 @@ export function Typography({
 }: TypographyProps) {
   // Every value here is per-instance (variant/color/align are props), so a
   // static StyleSheet can't express it — this is the "genuinely dynamic" case.
+  // The Inter family carries the weight, so no fontWeight is set.
   const style: TextStyle = {
+    fontFamily: resolveFontFamily(variant),
     fontSize: theme.fontSizes[variant],
-    fontWeight: `${theme.fontWeights[variant]}` as TextStyle['fontWeight'],
     lineHeight: theme.lineHeights[variant],
     color: resolveColor(color),
     textAlign: align,

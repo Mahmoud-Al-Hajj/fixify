@@ -7,7 +7,7 @@
  * in `theme.inconsistencies` below instead of being promoted to tokens.
  */
 
-import type { ColorPath } from './types';
+import type { ColorPath, FontSizeToken } from './types';
 
 export const theme = {
   colors: {
@@ -116,6 +116,16 @@ export const theme = {
     caption: 400,
     captionS: 400,
     buttonLMedium: 500,
+  },
+
+  // Inter, one family per weight (approved 2026-11-06). Android can't pick a
+  // weight out of a custom font, so the family carries it and text sets no
+  // fontWeight. Loaded by stores/FontStore before anything renders.
+  fontFamilies: {
+    400: 'Inter_400Regular',
+    500: 'Inter_500Medium',
+    600: 'Inter_600SemiBold',
+    700: 'Inter_700Bold',
   },
 
   lineHeights: {
@@ -228,6 +238,11 @@ export const theme = {
 export type Theme = typeof theme;
 
 export type { ColorToken, SpacingToken, FontSizeToken, IconSizeToken, ColorPath } from './types';
+
+/** The Inter family for a type variant: its weight decides which one. */
+export function resolveFontFamily(variant: FontSizeToken): string {
+  return theme.fontFamilies[theme.fontWeights[variant]];
+}
 
 /** Resolves a "group.key" color path (e.g. "text.heading") to its hex value. */
 export function resolveColor(path: ColorPath): string {

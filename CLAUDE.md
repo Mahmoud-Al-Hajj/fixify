@@ -604,8 +604,10 @@ Fixify is built as a real application. Every change ships as written.
   showing onboarding. No user data is lost and the server isn't involved. The same holds
   for `DistrictStore`'s storage catches (`DistrictStore.ts:47-53,84-87,93-96`): a failed
   read or write means the customer picks a district again; a failed removal on sign-out
-  can leave that district pre-selected on the next launch. This exception covers these
-  catches only.
+  can leave that district pre-selected on the next launch. The same holds for
+  `FontStore.load`'s catch (`FontStore.ts`): the fonts are bundled assets, so a failed load
+  leaves the app in the system font, which the user can't act on; the store records
+  `didFail` and the app opens anyway. This exception covers these catches only.
 - Touchables have `accessibilityLabel` and `accessibilityRole`. Touch
   targets ≥ 44pt.
 
