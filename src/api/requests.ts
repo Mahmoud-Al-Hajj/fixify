@@ -1,5 +1,8 @@
+import type { IntakeDiagnosis, IntakeMessage } from '@/api/intake';
 import { apiRequest } from '@/lib/apiClient';
 import type {
+  AiStatus,
+  ItemSource,
   PriceStatus,
   RequestActorRole,
   RequestStatus,
@@ -163,6 +166,52 @@ export function declineQuote(id: string): Promise<RequestActionResponse> {
 // scheduled or in progress (src/libraries/request-state-machine.ts:13-39).
 export function cancelRequest(id: string): Promise<RequestActionResponse> {
   return apiRequest<RequestActionResponse>(`/requests/${encodeURIComponent(id)}/cancel`, {
+    method: 'POST',
+  });
+}
+
+// One line of a job's parts list: fixify-server src/models-db/request-items.ts:6-14.
+// estimatedUnitPrice is a decimal string.
+export interface RequestItem {
+  id: string;
+  name: string;
+  quantity: number;
+  unit: string | null;
+  estimatedUnitPrice: string | null;
+  source: ItemSource;
+}
+
+// What the assigned provider sees of the customer's problem: fixify-server
+// src/libraries/requests.ts:311-319, sent by src/controllers/requests.ts:298-318.
+// request is the bare request (no names, no visits; GET /requests/:id has
+// those). A request booked from search has no session: aiStatus and diagnosis
+// are null and messages empty. isLate marks a diagnosis that arrived after
+// booking (:359-361). Messages include the AI's; photo urls are served to the
+// assigned provider too (src/libraries/intake.ts:238-252).
+export interface IssueCard {
+  request: ServiceRequest;
+  aiStatus: AiStatus | null;
+  diagnosis: IntakeDiagnosis | null;
+  isLate: boolean;
+  messages: IntakeMessage[];
+  items: RequestItem[];
+}
+
+export interface IssueCardResponse {
+  issueCard: IssueCard;
+}
+
+// GET /requests/:id/issue-card — the assigned provider only; 403 for the
+// customer (src/libraries/requests.ts:326-338), 404 for anyone else.
+export function getIssueCard(id: string): Promise<IssueCardResponse> {
+  return apiRequest<IssueCardResponse>(`/requests/${encodeURIComponent(id)}/issue-card`);
+}
+
+// POST /requests/:id/reject — the provider, while pending only
+// (src/libraries/request-state-machine.ts:13-39); 409 INVALID_TRANSITION
+// otherwise. Answers with the bare request (src/controllers/requests.ts:103-113).
+export function rejectRequest(id: string): Promise<RequestActionResponse> {
+  return apiRequest<RequestActionResponse>(`/requests/${encodeURIComponent(id)}/reject`, {
     method: 'POST',
   });
 }

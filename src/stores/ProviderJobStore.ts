@@ -1,0 +1,219 @@
+import { makeAutoObservable, runInAction } from 'mobx';
+
+import type { IntakeDiagnosis, IntakeMessage } from '@/api/intake';
+import {
+  getIssueCard,
+  getRequest,
+  rejectRequest,
+  type IssueCard,
+  type RequestActionResponse,
+  type RequestDetails,
+} from '@/api/requests';
+import { ApiError, toUserMessage } from '@/lib/apiClient';
+import { isWallClock } from '@/lib/dateTime';
+import {
+  AI_STATUS,
+  CONFIDENCE,
+  CONFLICT_CODE,
+  isEnumValue,
+  ITEM_SOURCE,
+  MESSAGE_SENDER,
+  REQUEST_STATUS,
+  SERVICE_TYPE,
+} from '@/lib/enums';
+import { isPrice } from '@/lib/price';
+import { authStore } from '@/stores/AuthStore';
+import { JOB_CHANGED_MESSAGE } from '@/stores/JobStore';
+import { isWellFormedRequest, isWellFormedVisit } from '@/stores/JobsStore';
+
+export const REQUEST_NOT_FOUND_MESSAGE = "This request couldn't be found.";
+
+type ProviderJobAction = 'reject';
+
+function isWellFormedDiagnosis(diagnosis: IntakeDiagnosis): boolean {
+  return (
+    isEnumValue(CONFIDENCE, diagnosis.confidence) &&
+    isEnumValue(SERVICE_TYPE, diagnosis.serviceType)
+  );
+}
+
+function isWellFormedMessage(message: IntakeMessage): boolean {
+  return isEnumValue(MESSAGE_SENDER, message.sender) && isWallClock(message.createdAt);
+}
+
+// Checked when a response arrives, so an unknown value, or a price or time
+// the formatters would refuse, becomes the store's error instead of a raw
+// value or a throw while rendering.
+function isWellFormedBrief(brief: IssueCard): boolean {
+  return (
+    (brief.aiStatus === null || isEnumValue(AI_STATUS, brief.aiStatus)) &&
+    (brief.diagnosis === null || isWellFormedDiagnosis(brief.diagnosis)) &&
+    brief.messages.every(isWellFormedMessage) &&
+    brief.items.every(
+      (item) =>
+        isEnumValue(ITEM_SOURCE, item.source) &&
+        (item.estimatedUnitPrice === null || isPrice(item.estimatedUnitPrice)),
+    )
+  );
+}
+
+function loadErrorMessage(err: unknown): string {
+  // 403: the request isn't assigned to this provider; 404: it doesn't exist.
+  return err instanceof ApiError && (err.status === 404 || err.status === 403)
+    ? REQUEST_NOT_FOUND_MESSAGE
+    : toUserMessage(err);
+}
+
+// A 409 means the screen was stale: the customer cancelled, or the request
+// moved on, since it loaded.
+function actionErrorMessage(err: unknown): string {
+  if (
+    err instanceof ApiError &&
+    err.status === 409 &&
+    (err.code === CONFLICT_CODE.CONFLICT || err.code === CONFLICT_CODE.INVALID_TRANSITION)
+  ) {
+    return JOB_CHANGED_MESSAGE;
+  }
+  return loadErrorMessage(err);
+}
+
+// One job as its provider sees it: the job itself (GET /requests/:id: status,
+// the customer's name, visits) and the customer's problem (GET
+// /requests/:id/issue-card: description, diagnosis, photos), loaded together
+// so the screen never shows one without the other. Never optimistic: an
+// action's response says only whether it worked, then both are fetched again.
+// User-scoped, so it is cleared on sign-out.
+export class ProviderJobStore {
+  jobId: string | null = null;
+  job: RequestDetails | null = null;
+  brief: IssueCard | null = null;
+  isLoading = false;
+  error: string | null = null;
+  // The action waiting on the server, and its refetch.
+  actionInFlight: ProviderJobAction | null = null;
+  actionError: string | null = null;
+  // Only the newest load may write its result.
+  private loadSeq = 0;
+
+  constructor() {
+    makeAutoObservable<this, 'loadSeq'>(this, { loadSeq: false });
+  }
+
+  // The provider may decline only a request still waiting on them
+  // (fixify-server src/libraries/request-state-machine.ts:13-39).
+  get canReject(): boolean {
+    return this.job?.status === REQUEST_STATUS.PENDING;
+  }
+
+  // What the customer wrote and photographed, without the AI's replies.
+  get customerMessages(): IntakeMessage[] {
+    return (this.brief?.messages ?? []).filter(
+      (message) => message.sender === MESSAGE_SENDER.CUSTOMER,
+    );
+  }
+
+  get diagnosis(): IntakeDiagnosis | null {
+    return this.brief?.diagnosis ?? null;
+  }
+
+  // The diagnosis finished after the customer booked, so the booking didn't
+  // use it (fixify-server docs/ai-plan.md §7).
+  get isLateDiagnosis(): boolean {
+    return this.diagnosis !== null && this.brief?.isLate === true;
+  }
+
+  // Runs on every focus. Another job starts from nothing.
+  open(id: string): Promise<void> {
+    if (id !== this.jobId) {
+      this.clear();
+      this.jobId = id;
+    }
+    this.actionError = null;
+    return this.refresh();
+  }
+
+  async refresh(): Promise<void> {
+    const id = this.jobId;
+    if (id === null) return;
+    const seq = ++this.loadSeq;
+    this.isLoading = true;
+    this.error = null;
+    try {
+      const [{ request }, { issueCard }] = await Promise.all([getRequest(id), getIssueCard(id)]);
+      if (seq !== this.loadSeq) return;
+      if (
+        !isWellFormedRequest(request) ||
+        !request.visits.every(isWellFormedVisit) ||
+        !isWellFormedBrief(issueCard)
+      ) {
+        throw new Error(
+          'GET /requests/:id or its issue card returned an unknown value or a malformed price or time',
+        );
+      }
+      runInAction(() => {
+        this.job = request;
+        this.brief = issueCard;
+      });
+    } catch (err) {
+      if (seq !== this.loadSeq) return;
+      runInAction(() => {
+        this.error = loadErrorMessage(err);
+      });
+    } finally {
+      if (seq === this.loadSeq) {
+        runInAction(() => {
+          this.isLoading = false;
+        });
+      }
+    }
+  }
+
+  reject(): Promise<void> {
+    return this.act('reject', rejectRequest);
+  }
+
+  reset(): void {
+    this.loadSeq++;
+    this.jobId = null;
+    this.clear();
+  }
+
+  private clear(): void {
+    this.job = null;
+    this.brief = null;
+    this.isLoading = false;
+    this.error = null;
+    this.actionInFlight = null;
+    this.actionError = null;
+  }
+
+  // Sent once, never retried. Success or failure, the job is fetched again,
+  // and the action stays in flight until that refetch settles.
+  private async act(
+    action: ProviderJobAction,
+    send: (id: string) => Promise<RequestActionResponse>,
+  ): Promise<void> {
+    const id = this.jobId;
+    if (id === null || this.actionInFlight !== null) return;
+    this.actionInFlight = action;
+    this.actionError = null;
+    try {
+      await send(id);
+    } catch (err) {
+      if (id !== this.jobId) return;
+      runInAction(() => {
+        this.actionError = actionErrorMessage(err);
+      });
+    }
+    // Signed out or moved to another job while waiting.
+    if (id !== this.jobId) return;
+    await this.refresh();
+    if (id !== this.jobId) return;
+    runInAction(() => {
+      this.actionInFlight = null;
+    });
+  }
+}
+
+export const providerJobStore = new ProviderJobStore();
+authStore.onSignOut(() => providerJobStore.reset());

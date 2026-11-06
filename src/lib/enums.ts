@@ -96,6 +96,15 @@ export const REQUEST_ACTOR_ROLE = {
 
 export type RequestActorRole = (typeof REQUEST_ACTOR_ROLE)[keyof typeof REQUEST_ACTOR_ROLE];
 
+// fixify-server src/constants/item-source.ts:1-6. Who put a part on a job's
+// parts list.
+export const ITEM_SOURCE = {
+  AI: 'ai',
+  PROVIDER: 'provider',
+} as const;
+
+export type ItemSource = (typeof ITEM_SOURCE)[keyof typeof ITEM_SOURCE];
+
 // fixify-server src/constants/errors.ts:28-32,38-42. The two 409 codes a job
 // action can meet: another write got there first, or the move isn't allowed
 // from the state the server holds.

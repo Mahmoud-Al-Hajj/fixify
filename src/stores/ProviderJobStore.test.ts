@@ -1,0 +1,326 @@
+import { beforeEach, expect, jest, test } from '@jest/globals';
+
+import type { IntakeDiagnosis, IntakeMessage } from '@/api/intake';
+import {
+  getIssueCard,
+  getRequest,
+  rejectRequest,
+  type IssueCard,
+  type IssueCardResponse,
+  type RequestActionResponse,
+  type RequestDetails,
+  type RequestDetailsResponse,
+  type ServiceRequest,
+} from '@/api/requests';
+import { ApiError } from '@/lib/apiClient';
+import type { RequestStatus } from '@/lib/enums';
+import { authStore } from '@/stores/AuthStore';
+
+import { JOB_CHANGED_MESSAGE } from './JobStore';
+import { ProviderJobStore, providerJobStore, REQUEST_NOT_FOUND_MESSAGE } from './ProviderJobStore';
+
+jest.mock('@/api/requests', () => ({
+  getRequest: jest.fn(),
+  getIssueCard: jest.fn(),
+  rejectRequest: jest.fn(),
+}));
+// Only the sign-out hook is used; the real store would restore a session.
+jest.mock('@/stores/AuthStore', () => ({ authStore: { onSignOut: jest.fn() } }));
+
+const getRequestMock = jest.mocked(getRequest);
+const getIssueCardMock = jest.mocked(getIssueCard);
+const rejectRequestMock = jest.mocked(rejectRequest);
+
+// Captured before beforeEach resets the mocks. JobsStore and JobStore are
+// imported first and register their own resets, so this store's is the last.
+const signOut = jest.mocked(authStore.onSignOut).mock.calls.at(-1)![0];
+
+const GENERIC_MESSAGE = 'Something went wrong. Please try again.';
+
+const bareRequest: ServiceRequest = {
+  id: 'r-1',
+  customerId: 'c-1',
+  providerId: 'p-1',
+  providerPhone: '+961 3 555 012',
+  categoryId: 1,
+  intakeSessionId: 's-1',
+  serviceType: 'repair',
+  description: 'Water under the kitchen sink',
+  addressText: 'Hamra, Bliss St',
+  requestedStart: '2026-11-09T10:00:00.000',
+  estimatedDurationMinutes: 60,
+  isUrgent: false,
+  status: 'pending',
+  price: null,
+  revisedPrice: null,
+  priceStatus: 'none',
+  paidAt: null,
+  createdAt: '2026-11-06T09:12:40.118',
+  respondedAt: null,
+  completedAt: null,
+};
+
+const job: RequestDetails = {
+  ...bareRequest,
+  categoryName: 'Plumber',
+  otherPartyName: 'Rana Khoury',
+  visits: [],
+  hasReview: false,
+};
+
+const diagnosis: IntakeDiagnosis = {
+  title: 'Leaking sink trap',
+  confidence: 'medium',
+  category: 'Plumber',
+  categoryId: 1,
+  serviceType: 'repair',
+  durationMinutes: 60,
+  explanation: 'The trap joint is loose.',
+  isUrgent: false,
+  safetyNote: null,
+  suggestedParts: [],
+};
+
+const customerMessage: IntakeMessage = {
+  id: 1,
+  sender: 'customer',
+  body: 'Water under the sink',
+  createdAt: '2026-11-06T09:00:00.000',
+  photos: [{ id: 7, url: '/intake-sessions/s-1/photos/7' }],
+};
+const aiMessage: IntakeMessage = {
+  id: 2,
+  sender: 'ai',
+  body: 'The trap joint is loose.',
+  createdAt: '2026-11-06T09:00:20.000',
+  photos: [],
+};
+
+function brief(overrides: Partial<IssueCard> = {}): IssueCard {
+  return {
+    request: bareRequest,
+    aiStatus: 'done',
+    diagnosis,
+    isLate: false,
+    messages: [customerMessage, aiMessage],
+    items: [
+      {
+        id: 'i-1',
+        name: 'Trap washer',
+        quantity: 1,
+        unit: null,
+        estimatedUnitPrice: '2.50',
+        source: 'ai',
+      },
+    ],
+    ...overrides,
+  };
+}
+
+function deferred<T>() {
+  let resolve: (value: T) => void = () => {};
+  const promise = new Promise<T>((res) => {
+    resolve = res;
+  });
+  return { promise, resolve };
+}
+
+beforeEach(() => {
+  jest.resetAllMocks();
+  getRequestMock.mockResolvedValue({ request: job });
+  getIssueCardMock.mockResolvedValue({ issueCard: brief() });
+});
+
+test('open loads the job and its brief together', async () => {
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect(getRequestMock).toHaveBeenCalledWith('r-1');
+  expect(getIssueCardMock).toHaveBeenCalledWith('r-1');
+  expect(store.job).toEqual(job);
+  expect(store.brief).toEqual(brief());
+  expect(store.isLoading).toBe(false);
+  expect(store.error).toBeNull();
+});
+
+test('if either half fails, neither is shown', async () => {
+  getIssueCardMock.mockRejectedValue(new ApiError(0, 'NETWORK_ERROR', 'Could not reach'));
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect(store.job).toBeNull();
+  expect(store.brief).toBeNull();
+  expect(store.error).toBe('Could not reach');
+});
+
+test.each([
+  [404, 'NOT_FOUND'],
+  [403, 'FORBIDDEN'],
+])('a %s says the request could not be found', async (status, code) => {
+  getRequestMock.mockRejectedValue(new ApiError(status, code, 'nope'));
+  const store = new ProviderJobStore();
+
+  await store.open('r-9');
+
+  expect(store.error).toBe(REQUEST_NOT_FOUND_MESSAGE);
+});
+
+test('an older response never overwrites a newer one', async () => {
+  const store = new ProviderJobStore();
+  const first = deferred<RequestDetailsResponse>();
+  getRequestMock.mockReturnValueOnce(first.promise);
+  const older = store.open('r-1');
+  const booked = { ...job, status: 'scheduled' as const, priceStatus: 'accepted' as const };
+  getRequestMock.mockResolvedValueOnce({ request: booked });
+
+  await store.refresh();
+  first.resolve({ request: job });
+  await older;
+
+  expect(store.job).toEqual(booked);
+  expect(store.isLoading).toBe(false);
+});
+
+test.each<[string, Partial<IssueCard>]>([
+  ['an unknown AI status', { aiStatus: 'thinking' as IssueCard['aiStatus'] }],
+  [
+    'an unknown confidence',
+    { diagnosis: { ...diagnosis, confidence: 'sure' as IntakeDiagnosis['confidence'] } },
+  ],
+  [
+    'an unknown message sender',
+    { messages: [{ ...customerMessage, sender: 'bot' as IntakeMessage['sender'] }] },
+  ],
+  [
+    'a message time with an offset',
+    { messages: [{ ...customerMessage, createdAt: '2026-11-06T09:00Z' }] },
+  ],
+  [
+    'an unknown part source',
+    {
+      items: [
+        {
+          id: 'i-1',
+          name: 'Washer',
+          quantity: 1,
+          unit: null,
+          estimatedUnitPrice: null,
+          source: 'guess' as 'ai',
+        },
+      ],
+    },
+  ],
+])('%s in the brief is an error, never rendered', async (_, overrides) => {
+  getIssueCardMock.mockResolvedValue({ issueCard: brief(overrides) });
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect(store.error).toBe(GENERIC_MESSAGE);
+  expect(store.brief).toBeNull();
+});
+
+test('a booking from search has no session, and that is well formed', async () => {
+  const fromSearch = brief({ aiStatus: null, diagnosis: null, messages: [], items: [] });
+  getIssueCardMock.mockResolvedValue({ issueCard: fromSearch });
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect(store.error).toBeNull();
+  expect(store.diagnosis).toBeNull();
+  expect(store.customerMessages).toEqual([]);
+});
+
+test("the customer's messages leave out the AI's", async () => {
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect(store.customerMessages).toEqual([customerMessage]);
+  expect(store.diagnosis).toEqual(diagnosis);
+});
+
+test('a diagnosis that came after booking is marked late', async () => {
+  getIssueCardMock.mockResolvedValue({ issueCard: brief({ isLate: true }) });
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect(store.isLateDiagnosis).toBe(true);
+});
+
+test.each<[RequestStatus, boolean]>([
+  ['pending', true],
+  ['scheduled', false],
+  ['rejected', false],
+])('a %s request can be declined: %s', async (status, expected) => {
+  getRequestMock.mockResolvedValue({ request: { ...job, status } });
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect(store.canReject).toBe(expected);
+});
+
+test('reject shows what the refetch returns', async () => {
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+  rejectRequestMock.mockResolvedValue({ request: { ...bareRequest, status: 'rejected' } });
+  const rejected = { ...job, status: 'rejected' as const };
+  getRequestMock.mockResolvedValueOnce({ request: rejected });
+
+  await store.reject();
+
+  expect(rejectRequestMock).toHaveBeenCalledWith('r-1');
+  expect(getRequestMock).toHaveBeenCalledTimes(2);
+  expect(getIssueCardMock).toHaveBeenCalledTimes(2);
+  expect(store.job).toEqual(rejected);
+  expect(store.actionInFlight).toBeNull();
+  expect(store.actionError).toBeNull();
+});
+
+test('a stale reject says the job changed and shows the latest, without retrying', async () => {
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+  rejectRequestMock.mockRejectedValue(
+    new ApiError(409, 'INVALID_TRANSITION', "Cannot move from 'cancelled' to 'rejected'"),
+  );
+  const cancelled = { ...job, status: 'cancelled' as const };
+  getRequestMock.mockResolvedValueOnce({ request: cancelled });
+
+  await store.reject();
+
+  expect(store.actionError).toBe(JOB_CHANGED_MESSAGE);
+  expect(store.job).toEqual(cancelled);
+  expect(rejectRequestMock).toHaveBeenCalledTimes(1);
+});
+
+test('a second tap while declining sends nothing', async () => {
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+  rejectRequestMock.mockReturnValue(deferred<RequestActionResponse>().promise);
+
+  void store.reject();
+  await store.reject();
+
+  expect(rejectRequestMock).toHaveBeenCalledTimes(1);
+  expect(store.actionInFlight).toBe('reject');
+});
+
+test('sign-out during a load drops it', async () => {
+  const late = deferred<IssueCardResponse>();
+  getIssueCardMock.mockReturnValueOnce(late.promise);
+  const loading = providerJobStore.open('r-1');
+
+  signOut();
+  late.resolve({ issueCard: brief() });
+  await loading;
+
+  expect(providerJobStore.jobId).toBeNull();
+  expect(providerJobStore.job).toBeNull();
+  expect(providerJobStore.brief).toBeNull();
+  expect(providerJobStore.isLoading).toBe(false);
+});

@@ -7,8 +7,10 @@ import {
   cancelRequest,
   createRequest,
   declineQuote,
+  getIssueCard,
   getRequest,
   listRequests,
+  rejectRequest,
 } from './requests';
 
 jest.mock('@/lib/apiClient', () => ({ apiRequest: jest.fn() }));
@@ -60,5 +62,15 @@ test('the quote and cancel actions post with no body', async () => {
     [`/requests/${REQUEST_ID}/quote/accept`, { method: 'POST' }],
     [`/requests/${REQUEST_ID}/quote/decline`, { method: 'POST' }],
     [`/requests/${REQUEST_ID}/cancel`, { method: 'POST' }],
+  ]);
+});
+
+test("the provider reads a request's issue card and can reject it", async () => {
+  await getIssueCard(REQUEST_ID);
+  await rejectRequest(REQUEST_ID);
+
+  expect(apiRequestMock.mock.calls).toEqual([
+    [`/requests/${REQUEST_ID}/issue-card`],
+    [`/requests/${REQUEST_ID}/reject`, { method: 'POST' }],
   ]);
 });

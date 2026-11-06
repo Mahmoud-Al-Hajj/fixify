@@ -48,7 +48,8 @@ runbook in `Fixify-deploy.md`, `6d42cef`.
 | Step | Status | Commit |
 |---|---|---|
 | C2-1 provider inbox on `/dashboard`, provider status labels, shared `JobCard` | done; phone check pending | `5bcb48f` |
-| C2-2 job brief + reject | not started | — |
+| C2-2a issue card and reject API, `ProviderJobStore` (job and brief loaded together) | done — jest, and the live issue-card shape on `fixify_verify` | C2-2a commit |
+| C2-2b provider job screen: brief, diagnosis, photos, decline | not started | — |
 | C2-3 quote | not started | — |
 | C2-4 start / complete | not started | — |
 
