@@ -3,8 +3,10 @@
 Where the project stands. Rules: CLAUDE.md "Progress tracking". If this file disagrees with
 `git log`, git wins.
 
-**Deadline:** demo on 2026-11-13. The demo covers C1-1 … C1-6 and D's smoke run and clean live
-data; everything else is under **After the demo**.
+**Deadline:** demo on 2026-11-13. Until then, in order: C1-7a, C1-7b, then C2 minimal (inbox,
+job brief + reject, quote, start/complete). If time remains: C1-9, mark paid. 12 Nov is
+reserved for D: release APK, icon, server smoke, pending phone checks. Everything else is
+under **Later**.
 
 ## Phases
 
@@ -12,9 +14,9 @@ data; everything else is under **After the demo**.
 |---|---|---|
 | S  | Server API complete | done — `fixify-server` `dev` at `04b8b07` (trust loopback proxy); deployed on an Oracle VM behind Caddy, `https://fixify-api.duckdns.org` (`Fixify-deploy.md`) |
 | C0 | Auth + app shell | done — last step C0-4 `09686af` |
-| C1 | A customer can describe a problem, get a diagnosis, book, track, and review, with the provider driven by API calls on `fixify_verify` | in progress — C1-1 … C1-6 committed; C1-7 … C1-9 after the demo |
-| C2 | A provider can do their side in the app: working hours, quote, start/complete, mark paid, ratings | after the demo |
-| C3 | Job timeline + notification centre | after the demo |
+| C1 | A customer can describe a problem, get a diagnosis, book, track, and review, with the provider driven by API calls on `fixify_verify` | in progress — C1-1 … C1-6 committed; C1-7 next; C1-9 if time remains; C1-8 cut to Later |
+| C2 | A provider can do their side in the app: working hours, quote, start/complete, mark paid, ratings | minimal before the demo: inbox, job brief + reject, quote, start/complete; mark paid if time remains |
+| C3 | Job timeline + notification centre | cut to Later |
 | D  | Before the demo: `npm run smoke` passes on the server, live `fixify` clean | in progress — production server up on HTTPS; smoke run and clean live `fixify` not done |
 
 ## C1 steps
@@ -48,16 +50,14 @@ The customer screens restyled to the Figma frames, one commit each.
 | U1b pill tab bar: round icon buttons, no labels, no blur (node 32:5579) | done | `16c21cb` |
 | U2a provider list: initials avatar, flat cards on the gray page (node 24:3300) | done | `ca08f54` |
 | U2b profile: header card, rating summary, review cards, fixed Book bar (node 24:6002) | done | `6ec257f` |
-| U3 booking summary and order confirmation ("Sample Booking Process.png", node 26:9583) | not started | — |
+| U3 booking summary and order confirmation ("Sample Booking Process.png", node 26:9583) | cut to Later | — |
 
 Phone checks for U1a … U2b: Mahmoud ran the app after U1a; U1b, U2a and U2b are not yet
 confirmed on the phone.
 
 ## Where the last session stopped (2026-11-05)
 
-**Next:** U3, starting with its plan. The Figma API is rate-limited until about 2026-11-10 (a
-429 on this Figma plan), so U3 works from `fixify-design/Sample Booking Process.png`, and
-values read from a PNG are marked as estimates.
+**Next:** C1-7a (plan approved 2026-11-06). U3 is cut to Later.
 
 **Open items, not yet investigated:**
 
@@ -90,21 +90,30 @@ values read from a PNG are marked as estimates.
   - C1-6a: analysis + diagnosis card.
   - C1-6b: trade choice, Find providers, booking with `intakeSessionId`.
 
-## After the demo
-
 - **C1-7 — My jobs + job screen.** Adds the Jobs tab. The job screen shows status and visits;
-  quote accept/decline with the T4 409 path; cancel; call; "Paid".
-- **C1-8 — Reschedule + Add to calendar.** Needs `expo-calendar`: ask before installing.
-- **C1-9 — Review.**
-- **C2 — Provider side in the app:** working hours, quote, start/complete, mark paid, ratings.
-  Steps defined when C1 is done.
-- **C3 — Job timeline + notification centre.** Steps defined when C2 is done.
-- **D, the rest:** release APK (the production API is HTTPS, so no cleartext setting), app
-  icon, onboarding step-3 image without chat bubbles.
+  quote accept/decline (a revised quote shows its price only); cancel; call; "Paid". A 409 on
+  accept shows a message only, with no requested-start flow: `CONFLICT` → "This time was just
+  taken. Cancel this request and book another time."; `INVALID_TRANSITION` → "This job
+  changed. Here's the latest." and a refetch.
+  - C1-7a: requests API (list, details, accept, decline, cancel), `JobsStore`, `JobStore`.
+  - C1-7b: Jobs tab and job screen.
+- **C1-9 — Review.** If time remains.
+- **C2 minimal — Provider side in the app:** inbox, job brief + reject, quote, start/complete;
+  mark paid if time remains.
+- **D (12 Nov):** release APK (the production API is HTTPS, so no cleartext setting), app icon,
+  server smoke, pending phone checks.
 
 ## Later
 
 - The provider's before/after job photos: the server has no endpoint for them (CLAUDE.md
   "The domain model", Intake session).
+- C1-8 — Reschedule + Add to calendar (needs `expo-calendar`: ask before installing).
+- C3 — Job timeline + notification centre.
+- U3 — booking summary and order confirmation.
+- The requested-start recovery flow after a 409 on quote accept (T4).
+- The revised quote's reason: it is only in the job event's payload (`fixify-server
+  src/libraries/quotes.ts:156`), so it needs a server field or the C3 timeline.
+- C2 beyond the minimal set: working hours, ratings.
+- Onboarding step-3 image without chat bubbles.
 
 Items rejected for good are in CLAUDE.md "Explicitly out of scope" and are not repeated here.

@@ -291,8 +291,15 @@ What the client needs to know about the API. Server-side rules live in the serve
   and refetch the request. This is an expected path, not an edge case.
 - **Prices are exact decimals, delivered as strings.** Never parse a price into a float,
   never do arithmetic on it in the client. Format for display only.
-- **Enum values come from the server's vocabulary.** Mirror them in one typed module. An
-  unrecognised status is a bug to surface, not a value to render raw.
+- **Domain constants live in `src/lib/enums.ts`.** Every server vocabulary the client uses
+  (request status, price status, visit status, event types, sort values, …) is an `as const`
+  object with a derived union, e.g.
+  `export type RequestStatus = (typeof REQUEST_STATUS)[keyof typeof REQUEST_STATUS]`. No
+  TypeScript `enum`: server JSON is plain strings, and an enum would need a cast at the API
+  boundary. Values match the server exactly, and each cites the server constant it copies
+  (`src/constants/*.ts`, or `schema.sql` where none exists). Code compares against the
+  constant, never a string literal. An unrecognised value is a bug to surface, not a value to
+  render raw. Applies from C1-7 on.
 - **Every `api/` type cites the server `file:line` it mirrors.** Request bodies and query
   types cite `src/routes/*.schema.ts`; response types cite the controller or model that
   shapes them. Re-check a type whenever its source changes, and fix an `api/` file's older
