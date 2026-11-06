@@ -1,0 +1,226 @@
+import { beforeEach, expect, jest, test } from '@jest/globals';
+
+import {
+  listRequests,
+  type ListedRequest,
+  type ListRequestsResponse,
+  type RequestVisit,
+} from '@/api/requests';
+import { ApiError } from '@/lib/apiClient';
+import { authStore } from '@/stores/AuthStore';
+
+import { JobsStore, jobsStore } from './JobsStore';
+
+jest.mock('@/api/requests', () => ({ listRequests: jest.fn() }));
+// Only the sign-out hook is used; the real store would restore a session.
+jest.mock('@/stores/AuthStore', () => ({ authStore: { onSignOut: jest.fn() } }));
+
+const listRequestsMock = jest.mocked(listRequests);
+
+// Captured before beforeEach resets the mocks: the module registers its
+// reset once, when it is first imported.
+const signOut = jest.mocked(authStore.onSignOut).mock.calls[0][0];
+
+const GENERIC_MESSAGE = 'Something went wrong. Please try again.';
+
+function visit(overrides: Partial<RequestVisit> = {}): RequestVisit {
+  return {
+    id: 'v-1',
+    status: 'scheduled',
+    scheduledStart: '2026-11-09T10:00:00.000',
+    scheduledEnd: '2026-11-09T11:00:00.000',
+    actualStart: null,
+    proposedStart: null,
+    proposedBy: null,
+    ...overrides,
+  };
+}
+
+function listed(overrides: Partial<ListedRequest> = {}): ListedRequest {
+  return {
+    id: 'r-1',
+    customerId: 'c-1',
+    providerId: 'p-1',
+    providerPhone: '+961 3 555 012',
+    categoryId: 1,
+    intakeSessionId: null,
+    serviceType: null,
+    description: 'Kitchen socket sparks',
+    addressText: 'Hamra, Bliss St',
+    requestedStart: '2026-11-09T10:00:00.000',
+    estimatedDurationMinutes: 60,
+    isUrgent: false,
+    status: 'scheduled',
+    price: '40.00',
+    revisedPrice: null,
+    priceStatus: 'accepted',
+    paidAt: null,
+    createdAt: '2026-11-06T09:12:40.118',
+    respondedAt: '2026-11-06T09:30:02.004',
+    completedAt: null,
+    categoryName: 'Electrician',
+    otherPartyName: 'Nour Khalil',
+    nextVisit: visit(),
+    ...overrides,
+  };
+}
+
+const scheduled = listed();
+const pending = listed({
+  id: 'r-2',
+  status: 'pending',
+  price: null,
+  priceStatus: 'none',
+  respondedAt: null,
+  nextVisit: null,
+});
+
+function deferred<T>() {
+  let resolve: (value: T) => void = () => {};
+  const promise = new Promise<T>((res) => {
+    resolve = res;
+  });
+  return { promise, resolve };
+}
+
+beforeEach(() => {
+  jest.resetAllMocks();
+  listRequestsMock.mockResolvedValue({ requests: [scheduled, pending] });
+});
+
+test('load asks for the given side and keeps the server order', async () => {
+  const store = new JobsStore();
+
+  await store.load('customer');
+
+  expect(listRequestsMock).toHaveBeenCalledWith('customer');
+  expect(store.requests).toEqual([scheduled, pending]);
+  expect(store.hasLoaded).toBe(true);
+  expect(store.isLoading).toBe(false);
+  expect(store.error).toBeNull();
+});
+
+test('the provider side is loaded with its own role', async () => {
+  const store = new JobsStore();
+
+  await store.load('provider');
+
+  expect(listRequestsMock).toHaveBeenCalledWith('provider');
+  expect(store.role).toBe('provider');
+});
+
+test('isEmpty only once a load has come back with no jobs', async () => {
+  const store = new JobsStore();
+  expect(store.isEmpty).toBe(false);
+
+  listRequestsMock.mockResolvedValue({ requests: [] });
+  await store.load('customer');
+
+  expect(store.isEmpty).toBe(true);
+});
+
+test('a refetch for the same side keeps the list while it loads', async () => {
+  const store = new JobsStore();
+  await store.load('customer');
+  const next = deferred<ListRequestsResponse>();
+  listRequestsMock.mockReturnValueOnce(next.promise);
+
+  const loading = store.load('customer');
+
+  expect(store.isLoading).toBe(true);
+  expect(store.requests).toEqual([scheduled, pending]);
+  next.resolve({ requests: [pending] });
+  await loading;
+  expect(store.requests).toEqual([pending]);
+});
+
+test("switching side clears the other side's jobs at once", async () => {
+  const store = new JobsStore();
+  await store.load('customer');
+  listRequestsMock.mockReturnValueOnce(deferred<ListRequestsResponse>().promise);
+
+  void store.load('provider');
+
+  expect(store.requests).toEqual([]);
+  expect(store.hasLoaded).toBe(false);
+});
+
+test('an older response never overwrites a newer one', async () => {
+  const store = new JobsStore();
+  const first = deferred<ListRequestsResponse>();
+  const second = deferred<ListRequestsResponse>();
+  listRequestsMock.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+
+  const older = store.load('customer');
+  const newer = store.load('customer');
+  second.resolve({ requests: [pending] });
+  await newer;
+  first.resolve({ requests: [scheduled] });
+  await older;
+
+  expect(store.requests).toEqual([pending]);
+  expect(store.isLoading).toBe(false);
+});
+
+test('a failed load shows the error and keeps what was there', async () => {
+  const store = new JobsStore();
+  await store.load('customer');
+  listRequestsMock.mockRejectedValue(new ApiError(0, 'NETWORK_ERROR', 'Could not reach'));
+
+  await store.load('customer');
+
+  expect(store.error).toBe('Could not reach');
+  expect(store.requests).toEqual([scheduled, pending]);
+  expect(store.isLoading).toBe(false);
+});
+
+test.each([
+  ['an unknown status', { status: 'quoted' }],
+  ['an unknown price status', { priceStatus: 'countered' }],
+  ['a malformed price', { price: '40' }],
+  ['a time with an offset', { createdAt: '2026-11-06T09:12:40.118Z' }],
+  [
+    'an unknown visit status',
+    { nextVisit: visit({ status: 'arrived' as RequestVisit['status'] }) },
+  ],
+])('%s is an error, never rendered', async (_, overrides) => {
+  const store = new JobsStore();
+  listRequestsMock.mockResolvedValue({
+    requests: [scheduled, { ...pending, ...overrides } as ListedRequest],
+  });
+
+  await store.load('customer');
+
+  expect(store.error).toBe(GENERIC_MESSAGE);
+  expect(store.requests).toEqual([]);
+  expect(store.hasLoaded).toBe(false);
+});
+
+test('a visit proposed by either party is well formed', async () => {
+  const store = new JobsStore();
+  const moving = listed({
+    nextVisit: visit({ proposedStart: '2026-11-10T10:00:00.000', proposedBy: 'provider' }),
+  });
+  listRequestsMock.mockResolvedValue({ requests: [moving] });
+
+  await store.load('customer');
+
+  expect(store.error).toBeNull();
+  expect(store.requests).toEqual([moving]);
+});
+
+test('sign-out clears the jobs and drops a load in flight', async () => {
+  await jobsStore.load('customer');
+  const late = deferred<ListRequestsResponse>();
+  listRequestsMock.mockReturnValueOnce(late.promise);
+  const loading = jobsStore.load('customer');
+
+  signOut();
+  late.resolve({ requests: [scheduled] });
+  await loading;
+
+  expect(jobsStore.requests).toEqual([]);
+  expect(jobsStore.role).toBeNull();
+  expect(jobsStore.hasLoaded).toBe(false);
+  expect(jobsStore.isLoading).toBe(false);
+});

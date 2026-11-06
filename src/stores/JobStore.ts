@@ -1,0 +1,198 @@
+import { makeAutoObservable, runInAction } from 'mobx';
+
+import {
+  acceptQuote,
+  cancelRequest,
+  declineQuote,
+  getRequest,
+  type RequestActionResponse,
+  type RequestDetails,
+} from '@/api/requests';
+import { ApiError, toUserMessage } from '@/lib/apiClient';
+import { CONFLICT_CODE, PRICE_STATUS, REQUEST_STATUS, type RequestStatus } from '@/lib/enums';
+import { authStore } from '@/stores/AuthStore';
+import { isWellFormedRequest, isWellFormedVisit } from '@/stores/JobsStore';
+
+export const SLOT_TAKEN_MESSAGE =
+  'This time was just taken. Cancel this request and book another time.';
+export const JOB_CHANGED_MESSAGE = "This job changed. Here's the latest.";
+export const JOB_NOT_FOUND_MESSAGE = "This job couldn't be found.";
+
+type JobAction = 'accept' | 'decline' | 'cancel';
+
+// The customer may cancel from these (fixify-server
+// src/libraries/request-state-machine.ts:13-39).
+const CANCELLABLE: ReadonlySet<RequestStatus> = new Set<RequestStatus>([
+  REQUEST_STATUS.PENDING,
+  REQUEST_STATUS.SCHEDULED,
+  REQUEST_STATUS.IN_PROGRESS,
+]);
+
+function loadErrorMessage(err: unknown): string {
+  return err instanceof ApiError && err.status === 404 ? JOB_NOT_FOUND_MESSAGE : toUserMessage(err);
+}
+
+// A 409 on accept is the slot taken, the requested time passed, or another
+// write first; none of them can be fixed from this screen. Any other 409
+// means the screen was stale.
+function actionErrorMessage(action: JobAction, err: unknown): string {
+  if (err instanceof ApiError && err.status === 409) {
+    if (err.code === CONFLICT_CODE.CONFLICT && action === 'accept') return SLOT_TAKEN_MESSAGE;
+    if (err.code === CONFLICT_CODE.CONFLICT || err.code === CONFLICT_CODE.INVALID_TRANSITION) {
+      return JOB_CHANGED_MESSAGE;
+    }
+  }
+  return loadErrorMessage(err);
+}
+
+// One job as the customer sees it, and the customer's actions on it. Never
+// optimistic: an action's response says only whether it worked, and the job
+// shown is always the next GET /requests/:id. User-scoped, so it is cleared
+// on sign-out.
+export class JobStore {
+  jobId: string | null = null;
+  job: RequestDetails | null = null;
+  isLoading = false;
+  error: string | null = null;
+  // The action waiting on the server, and its refetch.
+  actionInFlight: JobAction | null = null;
+  actionError: string | null = null;
+  // Only the newest load may write its result.
+  private loadSeq = 0;
+
+  constructor() {
+    makeAutoObservable<this, 'loadSeq'>(this, { loadSeq: false });
+  }
+
+  // A new price the provider proposed mid-job, waiting on the customer.
+  get isRevisedQuote(): boolean {
+    const { job } = this;
+    return (
+      job !== null &&
+      job.status === REQUEST_STATUS.IN_PROGRESS &&
+      job.priceStatus === PRICE_STATUS.PROPOSED &&
+      job.revisedPrice !== null
+    );
+  }
+
+  // A quote the customer can accept or decline (fixify-server
+  // src/libraries/quote-rules.ts:11-41).
+  get canRespondToQuote(): boolean {
+    const { job } = this;
+    if (job === null || job.priceStatus !== PRICE_STATUS.PROPOSED) return false;
+    return job.status === REQUEST_STATUS.PENDING || this.isRevisedQuote;
+  }
+
+  // The revised price while one waits, otherwise the quote. A string, for
+  // display only.
+  get quotedPrice(): string | null {
+    const { job } = this;
+    if (job === null) return null;
+    return this.isRevisedQuote ? job.revisedPrice : job.price;
+  }
+
+  get canCancel(): boolean {
+    return this.job !== null && CANCELLABLE.has(this.job.status);
+  }
+
+  get isPaid(): boolean {
+    return this.job?.paidAt != null;
+  }
+
+  // Runs on every focus. Another job starts from nothing.
+  open(id: string): Promise<void> {
+    if (id !== this.jobId) {
+      this.clear();
+      this.jobId = id;
+    }
+    this.actionError = null;
+    return this.refresh();
+  }
+
+  async refresh(): Promise<void> {
+    const id = this.jobId;
+    if (id === null) return;
+    const seq = ++this.loadSeq;
+    this.isLoading = true;
+    this.error = null;
+    try {
+      const { request } = await getRequest(id);
+      if (seq !== this.loadSeq) return;
+      if (!isWellFormedRequest(request) || !request.visits.every(isWellFormedVisit)) {
+        throw new Error(
+          'GET /requests/:id returned an unknown status or a malformed price or time',
+        );
+      }
+      runInAction(() => {
+        this.job = request;
+      });
+    } catch (err) {
+      if (seq !== this.loadSeq) return;
+      runInAction(() => {
+        this.error = loadErrorMessage(err);
+      });
+    } finally {
+      if (seq === this.loadSeq) {
+        runInAction(() => {
+          this.isLoading = false;
+        });
+      }
+    }
+  }
+
+  acceptQuote(): Promise<void> {
+    return this.act('accept', acceptQuote);
+  }
+
+  declineQuote(): Promise<void> {
+    return this.act('decline', declineQuote);
+  }
+
+  cancel(): Promise<void> {
+    return this.act('cancel', cancelRequest);
+  }
+
+  reset(): void {
+    this.loadSeq++;
+    this.jobId = null;
+    this.clear();
+  }
+
+  private clear(): void {
+    this.job = null;
+    this.isLoading = false;
+    this.error = null;
+    this.actionInFlight = null;
+    this.actionError = null;
+  }
+
+  // Sent once, never retried. Success or failure, the job is fetched again,
+  // and the action stays in flight until that refetch settles.
+  private async act(
+    action: JobAction,
+    send: (id: string) => Promise<RequestActionResponse>,
+  ): Promise<void> {
+    const id = this.jobId;
+    if (id === null || this.actionInFlight !== null) return;
+    this.actionInFlight = action;
+    this.actionError = null;
+    try {
+      await send(id);
+    } catch (err) {
+      if (id !== this.jobId) return;
+      runInAction(() => {
+        this.actionError = actionErrorMessage(action, err);
+      });
+    }
+    // Signed out or moved to another job while waiting.
+    if (id !== this.jobId) return;
+    await this.refresh();
+    if (id !== this.jobId) return;
+    runInAction(() => {
+      this.actionInFlight = null;
+    });
+  }
+}
+
+export const jobStore = new JobStore();
+authStore.onSignOut(() => jobStore.reset());

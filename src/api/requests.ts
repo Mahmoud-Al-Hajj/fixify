@@ -1,5 +1,11 @@
 import { apiRequest } from '@/lib/apiClient';
-import type { PriceStatus, RequestStatus, ServiceType } from '@/lib/enums';
+import type {
+  PriceStatus,
+  RequestActorRole,
+  RequestStatus,
+  ServiceType,
+  VisitStatus,
+} from '@/lib/enums';
 
 // POST /requests from a search: fixify-server src/routes/requests.schema.ts:49-65
 // (bookingBase plus fromSearchSchema). requestedStart is a wall-clock time sent
@@ -70,4 +76,93 @@ export function createRequest(
   body: CreateRequestBody | CreateSessionRequestBody,
 ): Promise<CreateRequestResponse> {
   return apiRequest<CreateRequestResponse>('/requests', { method: 'POST', body });
+}
+
+// A visit nested in its request: fixify-server src/controllers/requests.ts:46-64
+// (toVisitView). Times are wall-clock; proposedBy is the proposer's role.
+export interface RequestVisit {
+  id: string;
+  status: VisitStatus;
+  scheduledStart: string;
+  scheduledEnd: string;
+  actualStart: string | null;
+  proposedStart: string | null;
+  proposedBy: RequestActorRole | null;
+}
+
+// What a read adds for the viewer: the trade's name and the other party's
+// full name (src/models-db/requests.ts:105-113).
+export interface RequestNames {
+  categoryName: string;
+  otherPartyName: string;
+}
+
+// One row of GET /requests (src/controllers/requests.ts:85-101): nextVisit is
+// the earliest visit not yet done or cancelled (src/libraries/requests.ts:451-470).
+export interface ListedRequest extends ServiceRequest, RequestNames {
+  nextVisit: RequestVisit | null;
+}
+
+// fixify-server src/controllers/requests.ts:85-101. Newest first
+// (src/models-db/requests.ts:402,414).
+export interface ListRequestsResponse {
+  requests: ListedRequest[];
+}
+
+// GET /requests/:id: src/controllers/requests.ts:66-83. Visits in start order
+// (src/models-db/visits.ts:65).
+export interface RequestDetails extends ServiceRequest, RequestNames {
+  visits: RequestVisit[];
+  hasReview: boolean;
+}
+
+// fixify-server src/controllers/requests.ts:216-226.
+export interface RequestDetailsResponse {
+  request: RequestDetails;
+}
+
+// Accept, decline and cancel answer with the bare request, no names or visits
+// (src/controllers/requests.ts:115-125,178-188,204-214).
+export interface RequestActionResponse {
+  request: ServiceRequest;
+}
+
+// GET /requests?role= — authenticated. role is the only filter, and the
+// server rejects any other (src/routes/requests.schema.ts:98-103).
+export function listRequests(role: RequestActorRole): Promise<ListRequestsResponse> {
+  return apiRequest<ListRequestsResponse>(`/requests?role=${role}`);
+}
+
+// GET /requests/:id — authenticated, readable by either party; 404 otherwise.
+export function getRequest(id: string): Promise<RequestDetailsResponse> {
+  return apiRequest<RequestDetailsResponse>(`/requests/${encodeURIComponent(id)}`);
+}
+
+// POST /requests/:id/quote/accept — customer only. Answers a proposed quote
+// while pending (and creates the first visit) or a revised one while in
+// progress (src/libraries/quote-rules.ts:11-41). 409 CONFLICT when the slot
+// overlaps another booking (src/libraries/visits.ts:45-46,72), the requested
+// start has passed (src/libraries/quotes.ts:253-256) or another action got
+// there first (:81,102); 409 INVALID_TRANSITION for a move the state doesn't
+// allow (src/libraries/quote-rules.ts:52-58).
+export function acceptQuote(id: string): Promise<RequestActionResponse> {
+  return apiRequest<RequestActionResponse>(`/requests/${encodeURIComponent(id)}/quote/accept`, {
+    method: 'POST',
+  });
+}
+
+// POST /requests/:id/quote/decline — customer only. Declining a revised quote
+// keeps the agreed price (src/libraries/quotes.ts:163-208).
+export function declineQuote(id: string): Promise<RequestActionResponse> {
+  return apiRequest<RequestActionResponse>(`/requests/${encodeURIComponent(id)}/quote/decline`, {
+    method: 'POST',
+  });
+}
+
+// POST /requests/:id/cancel — the customer may cancel while pending,
+// scheduled or in progress (src/libraries/request-state-machine.ts:13-39).
+export function cancelRequest(id: string): Promise<RequestActionResponse> {
+  return apiRequest<RequestActionResponse>(`/requests/${encodeURIComponent(id)}/cancel`, {
+    method: 'POST',
+  });
 }

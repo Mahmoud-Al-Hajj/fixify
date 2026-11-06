@@ -74,3 +74,43 @@ export const CONFIDENCE = {
 } as const;
 
 export type Confidence = (typeof CONFIDENCE)[keyof typeof CONFIDENCE];
+
+// fixify-server src/constants/visit-status.ts:1-9. A visit's state. en_route is
+// the server's word; nothing in the app sets it.
+export const VISIT_STATUS = {
+  SCHEDULED: 'scheduled',
+  EN_ROUTE: 'en_route',
+  IN_PROGRESS: 'in_progress',
+  DONE: 'done',
+  CANCELLED: 'cancelled',
+} as const;
+
+export type VisitStatus = (typeof VISIT_STATUS)[keyof typeof VISIT_STATUS];
+
+// fixify-server src/constants/request-status.ts:13-19. A party to a request:
+// GET /requests?role= and a visit's proposedBy.
+export const REQUEST_ACTOR_ROLE = {
+  CUSTOMER: 'customer',
+  PROVIDER: 'provider',
+} as const;
+
+export type RequestActorRole = (typeof REQUEST_ACTOR_ROLE)[keyof typeof REQUEST_ACTOR_ROLE];
+
+// fixify-server src/constants/errors.ts:28-32,38-42. The two 409 codes a job
+// action can meet: another write got there first, or the move isn't allowed
+// from the state the server holds.
+export const CONFLICT_CODE = {
+  CONFLICT: 'CONFLICT',
+  INVALID_TRANSITION: 'INVALID_TRANSITION',
+} as const;
+
+export type ConflictCode = (typeof CONFLICT_CODE)[keyof typeof CONFLICT_CODE];
+
+// Whether a value the server sent is in one of the vocabularies above. One
+// that isn't is a bug to surface, never a value to render.
+export function isEnumValue<T extends string>(
+  vocabulary: Readonly<Record<string, T>>,
+  value: unknown,
+): value is T {
+  return (Object.values(vocabulary) as unknown[]).includes(value);
+}

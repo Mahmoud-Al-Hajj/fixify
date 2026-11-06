@@ -1,0 +1,358 @@
+import { beforeEach, expect, jest, test } from '@jest/globals';
+
+import {
+  acceptQuote,
+  cancelRequest,
+  declineQuote,
+  getRequest,
+  type RequestActionResponse,
+  type RequestDetails,
+  type RequestDetailsResponse,
+  type RequestVisit,
+  type ServiceRequest,
+} from '@/api/requests';
+import { ApiError } from '@/lib/apiClient';
+import type { RequestStatus } from '@/lib/enums';
+import { authStore } from '@/stores/AuthStore';
+
+import {
+  JOB_CHANGED_MESSAGE,
+  JOB_NOT_FOUND_MESSAGE,
+  JobStore,
+  jobStore,
+  SLOT_TAKEN_MESSAGE,
+} from './JobStore';
+
+jest.mock('@/api/requests', () => ({
+  getRequest: jest.fn(),
+  acceptQuote: jest.fn(),
+  declineQuote: jest.fn(),
+  cancelRequest: jest.fn(),
+}));
+// Only the sign-out hook is used; the real store would restore a session.
+jest.mock('@/stores/AuthStore', () => ({ authStore: { onSignOut: jest.fn() } }));
+
+const getRequestMock = jest.mocked(getRequest);
+const acceptQuoteMock = jest.mocked(acceptQuote);
+const declineQuoteMock = jest.mocked(declineQuote);
+const cancelRequestMock = jest.mocked(cancelRequest);
+
+// Captured before beforeEach resets the mocks. JobStore imports JobsStore,
+// which registers its own reset first, so JobStore's is the last one.
+const signOut = jest.mocked(authStore.onSignOut).mock.calls.at(-1)![0];
+
+const GENERIC_MESSAGE = 'Something went wrong. Please try again.';
+
+const visit: RequestVisit = {
+  id: 'v-1',
+  status: 'scheduled',
+  scheduledStart: '2026-11-09T10:00:00.000',
+  scheduledEnd: '2026-11-09T11:00:00.000',
+  actualStart: null,
+  proposedStart: null,
+  proposedBy: null,
+};
+
+function request(overrides: Partial<ServiceRequest> = {}): ServiceRequest {
+  return {
+    id: 'r-1',
+    customerId: 'c-1',
+    providerId: 'p-1',
+    providerPhone: '+961 3 555 012',
+    categoryId: 1,
+    intakeSessionId: null,
+    serviceType: null,
+    description: 'Kitchen socket sparks',
+    addressText: 'Hamra, Bliss St',
+    requestedStart: '2026-11-09T10:00:00.000',
+    estimatedDurationMinutes: 60,
+    isUrgent: false,
+    status: 'pending',
+    price: '40.00',
+    revisedPrice: null,
+    priceStatus: 'proposed',
+    paidAt: null,
+    createdAt: '2026-11-06T09:12:40.118',
+    respondedAt: null,
+    completedAt: null,
+    ...overrides,
+  };
+}
+
+function details(overrides: Partial<RequestDetails> = {}): RequestDetails {
+  return {
+    ...request(),
+    categoryName: 'Electrician',
+    otherPartyName: 'Nour Khalil',
+    visits: [],
+    hasReview: false,
+    ...overrides,
+  };
+}
+
+const quoted = details();
+const scheduled = details({
+  status: 'scheduled',
+  priceStatus: 'accepted',
+  respondedAt: '2026-11-06T09:30:02.004',
+  visits: [visit],
+});
+
+// An action's own response; the store must not use it for what it shows.
+function actionResponse(overrides: Partial<ServiceRequest> = {}): RequestActionResponse {
+  return { request: request(overrides) };
+}
+
+function deferred<T>() {
+  let resolve: (value: T) => void = () => {};
+  const promise = new Promise<T>((res) => {
+    resolve = res;
+  });
+  return { promise, resolve };
+}
+
+beforeEach(() => {
+  jest.resetAllMocks();
+  getRequestMock.mockResolvedValue({ request: quoted });
+});
+
+async function opened(job: RequestDetails = quoted): Promise<JobStore> {
+  getRequestMock.mockResolvedValueOnce({ request: job });
+  const store = new JobStore();
+  await store.open(job.id);
+  return store;
+}
+
+test('open loads the job', async () => {
+  const store = await opened();
+
+  expect(getRequestMock).toHaveBeenCalledWith('r-1');
+  expect(store.job).toEqual(quoted);
+  expect(store.isLoading).toBe(false);
+  expect(store.error).toBeNull();
+});
+
+test('another job starts from nothing', async () => {
+  const store = await opened();
+  getRequestMock.mockReturnValueOnce(deferred<RequestDetailsResponse>().promise);
+
+  void store.open('r-2');
+
+  expect(store.jobId).toBe('r-2');
+  expect(store.job).toBeNull();
+});
+
+test('an older response never overwrites a newer one', async () => {
+  const store = new JobStore();
+  const first = deferred<RequestDetailsResponse>();
+  const second = deferred<RequestDetailsResponse>();
+  getRequestMock.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+
+  const older = store.open('r-1');
+  const newer = store.refresh();
+  second.resolve({ request: scheduled });
+  await newer;
+  first.resolve({ request: quoted });
+  await older;
+
+  expect(store.job).toEqual(scheduled);
+  expect(store.isLoading).toBe(false);
+});
+
+test('a 404 says the job could not be found', async () => {
+  getRequestMock.mockRejectedValue(new ApiError(404, 'NOT_FOUND', 'Request not found'));
+  const store = new JobStore();
+
+  await store.open('r-9');
+
+  expect(store.error).toBe(JOB_NOT_FOUND_MESSAGE);
+  expect(store.job).toBeNull();
+});
+
+test.each([
+  ['an unknown status', { status: 'quoted' }],
+  ['a malformed revised price', { revisedPrice: '55.5' }],
+  ['a visit with an unknown status', { visits: [{ ...visit, status: 'arrived' }] }],
+  ['a visit time with an offset', { visits: [{ ...visit, scheduledStart: '2026-11-09T08:00Z' }] }],
+])('%s is an error, never rendered', async (_, overrides) => {
+  getRequestMock.mockResolvedValue({ request: { ...quoted, ...overrides } as RequestDetails });
+  const store = new JobStore();
+
+  await store.open('r-1');
+
+  expect(store.error).toBe(GENERIC_MESSAGE);
+  expect(store.job).toBeNull();
+});
+
+test('a proposed quote on a pending job can be answered', async () => {
+  const store = await opened();
+
+  expect(store.canRespondToQuote).toBe(true);
+  expect(store.isRevisedQuote).toBe(false);
+  expect(store.quotedPrice).toBe('40.00');
+});
+
+test('a revised quote mid-job shows the revised price', async () => {
+  const store = await opened(
+    details({ status: 'in_progress', priceStatus: 'proposed', revisedPrice: '65.00' }),
+  );
+
+  expect(store.canRespondToQuote).toBe(true);
+  expect(store.isRevisedQuote).toBe(true);
+  expect(store.quotedPrice).toBe('65.00');
+});
+
+test.each<[string, Partial<RequestDetails>]>([
+  ['no quote yet', { priceStatus: 'none', price: null }],
+  ['a declined quote', { priceStatus: 'declined' }],
+  ['an accepted quote', { status: 'scheduled', priceStatus: 'accepted' }],
+  ['a completed job', { status: 'completed', priceStatus: 'accepted' }],
+])('%s cannot be answered', async (_, overrides) => {
+  const store = await opened(details(overrides));
+
+  expect(store.canRespondToQuote).toBe(false);
+});
+
+test.each<[RequestStatus, boolean]>([
+  ['pending', true],
+  ['scheduled', true],
+  ['in_progress', true],
+  ['completed', false],
+  ['rejected', false],
+  ['cancelled', false],
+])('a %s job can be cancelled: %s', async (status, expected) => {
+  const store = await opened(details({ status }));
+
+  expect(store.canCancel).toBe(expected);
+});
+
+test('isPaid follows paidAt', async () => {
+  const unpaid = await opened(details({ status: 'completed', priceStatus: 'accepted' }));
+  const paid = await opened(
+    details({ status: 'completed', priceStatus: 'accepted', paidAt: '2026-11-09T12:00:00.000' }),
+  );
+
+  expect(unpaid.isPaid).toBe(false);
+  expect(paid.isPaid).toBe(true);
+});
+
+test('accept shows what the refetch returns, not the action response', async () => {
+  const store = await opened();
+  acceptQuoteMock.mockResolvedValue(actionResponse({ status: 'scheduled', price: '99.00' }));
+  getRequestMock.mockResolvedValueOnce({ request: scheduled });
+
+  await store.acceptQuote();
+
+  expect(acceptQuoteMock).toHaveBeenCalledWith('r-1');
+  expect(getRequestMock).toHaveBeenCalledTimes(2);
+  expect(store.job).toEqual(scheduled);
+  expect(store.actionError).toBeNull();
+  expect(store.actionInFlight).toBeNull();
+});
+
+test('nothing changes on screen until the server answers', async () => {
+  const store = await opened();
+  const answer = deferred<RequestActionResponse>();
+  acceptQuoteMock.mockReturnValue(answer.promise);
+  getRequestMock.mockResolvedValueOnce({ request: scheduled });
+
+  const accepting = store.acceptQuote();
+
+  expect(store.actionInFlight).toBe('accept');
+  expect(store.job).toEqual(quoted);
+  answer.resolve(actionResponse({ status: 'scheduled' }));
+  await accepting;
+  expect(store.job).toEqual(scheduled);
+});
+
+test('a second tap while an action is in flight sends nothing', async () => {
+  const store = await opened();
+  acceptQuoteMock.mockReturnValue(deferred<RequestActionResponse>().promise);
+
+  void store.acceptQuote();
+  await store.declineQuote();
+
+  expect(acceptQuoteMock).toHaveBeenCalledTimes(1);
+  expect(declineQuoteMock).not.toHaveBeenCalled();
+});
+
+test('a slot taken on accept says so and refetches, without retrying', async () => {
+  const store = await opened();
+  acceptQuoteMock.mockRejectedValue(
+    new ApiError(
+      409,
+      'CONFLICT',
+      'That time overlaps another booking with this provider. Please choose another time.',
+    ),
+  );
+
+  await store.acceptQuote();
+
+  expect(store.actionError).toBe(SLOT_TAKEN_MESSAGE);
+  expect(acceptQuoteMock).toHaveBeenCalledTimes(1);
+  expect(getRequestMock).toHaveBeenCalledTimes(2);
+  expect(store.actionInFlight).toBeNull();
+});
+
+test('a stale move says the job changed and shows the latest', async () => {
+  const store = await opened();
+  acceptQuoteMock.mockRejectedValue(
+    new ApiError(409, 'INVALID_TRANSITION', "Cannot move quote from 'none' to 'accepted'"),
+  );
+  getRequestMock.mockResolvedValueOnce({ request: scheduled });
+
+  await store.acceptQuote();
+
+  expect(store.actionError).toBe(JOB_CHANGED_MESSAGE);
+  expect(store.job).toEqual(scheduled);
+});
+
+test('a conflict on decline or cancel says the job changed', async () => {
+  const store = await opened();
+  const changed = new ApiError(409, 'CONFLICT', 'Request was changed by another action');
+  declineQuoteMock.mockRejectedValue(changed);
+  cancelRequestMock.mockRejectedValue(changed);
+
+  await store.declineQuote();
+  expect(store.actionError).toBe(JOB_CHANGED_MESSAGE);
+  await store.cancel();
+  expect(store.actionError).toBe(JOB_CHANGED_MESSAGE);
+});
+
+test('any other action failure shows its message and still refetches', async () => {
+  const store = await opened();
+  cancelRequestMock.mockRejectedValue(new ApiError(0, 'NETWORK_ERROR', 'Could not reach'));
+
+  await store.cancel();
+
+  expect(store.actionError).toBe('Could not reach');
+  expect(getRequestMock).toHaveBeenCalledTimes(2);
+});
+
+test('the next action clears the last action error', async () => {
+  const store = await opened();
+  declineQuoteMock.mockRejectedValueOnce(new ApiError(0, 'NETWORK_ERROR', 'Could not reach'));
+  await store.declineQuote();
+  declineQuoteMock.mockResolvedValue(actionResponse({ priceStatus: 'declined' }));
+
+  await store.declineQuote();
+
+  expect(store.actionError).toBeNull();
+});
+
+test('sign-out during an action drops its result', async () => {
+  getRequestMock.mockResolvedValueOnce({ request: quoted });
+  await jobStore.open('r-1');
+  const answer = deferred<RequestActionResponse>();
+  acceptQuoteMock.mockReturnValue(answer.promise);
+  const accepting = jobStore.acceptQuote();
+
+  signOut();
+  answer.resolve(actionResponse({ status: 'scheduled' }));
+  await accepting;
+
+  expect(getRequestMock).toHaveBeenCalledTimes(1);
+  expect(jobStore.jobId).toBeNull();
+  expect(jobStore.job).toBeNull();
+  expect(jobStore.actionInFlight).toBeNull();
+});

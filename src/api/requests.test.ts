@@ -2,7 +2,14 @@ import { beforeEach, expect, jest, test } from '@jest/globals';
 
 import { apiRequest } from '@/lib/apiClient';
 
-import { createRequest } from './requests';
+import {
+  acceptQuote,
+  cancelRequest,
+  createRequest,
+  declineQuote,
+  getRequest,
+  listRequests,
+} from './requests';
 
 jest.mock('@/lib/apiClient', () => ({ apiRequest: jest.fn() }));
 
@@ -26,4 +33,32 @@ test('createRequest posts the booking as it is', async () => {
   await createRequest(body);
 
   expect(apiRequestMock).toHaveBeenCalledWith('/requests', { method: 'POST', body });
+});
+
+const REQUEST_ID = '5f1d7c1e-2b9a-4c47-9a51-0d4c2e7b8f10';
+
+test('listRequests asks for one side by role', async () => {
+  await listRequests('customer');
+  await listRequests('provider');
+
+  expect(apiRequestMock).toHaveBeenNthCalledWith(1, '/requests?role=customer');
+  expect(apiRequestMock).toHaveBeenNthCalledWith(2, '/requests?role=provider');
+});
+
+test('getRequest reads one request', async () => {
+  await getRequest(REQUEST_ID);
+
+  expect(apiRequestMock).toHaveBeenCalledWith(`/requests/${REQUEST_ID}`);
+});
+
+test('the quote and cancel actions post with no body', async () => {
+  await acceptQuote(REQUEST_ID);
+  await declineQuote(REQUEST_ID);
+  await cancelRequest(REQUEST_ID);
+
+  expect(apiRequestMock.mock.calls).toEqual([
+    [`/requests/${REQUEST_ID}/quote/accept`, { method: 'POST' }],
+    [`/requests/${REQUEST_ID}/quote/decline`, { method: 'POST' }],
+    [`/requests/${REQUEST_ID}/cancel`, { method: 'POST' }],
+  ]);
 });
