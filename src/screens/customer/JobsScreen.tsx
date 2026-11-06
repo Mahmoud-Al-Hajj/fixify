@@ -1,14 +1,15 @@
 import { router, useFocusEffect } from 'expo-router';
+import { setStatusBarStyle } from 'expo-status-bar';
 import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
+import { HeaderBand } from '@/components/ui/HeaderBand';
 import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
 import { Spinner } from '@/components/ui/Spinner';
-import { Typography } from '@/components/ui/Typography';
 import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
 import { jobsStore } from '@/stores/JobsStore';
 import { JobCard } from '@/screens/shared/JobCard';
@@ -26,22 +27,38 @@ function openJob(jobId: string): void {
 }
 
 // The customer's jobs, newest first, from "Scheduled appointments with
-// tasker.png" as one list: the status band says where each one stands.
-// Fetched again on every visit and on pull.
+// tasker.png" as one list: the status band says where each one stands. Home's
+// blue band ("Home (1).png") carries the title and the counts. Fetched again
+// on every visit and on pull.
 export const JobsScreen = observer(function JobsScreen() {
-  useFocusEffect(useCallback(reload, []));
+  useFocusEffect(
+    useCallback(() => {
+      reload();
+      // Light icons on the blue band, only while this screen is showing.
+      setStatusBarStyle('light');
+      return () => setStatusBarStyle('dark');
+    }, []),
+  );
 
   const store = jobsStore;
   // Until load() runs on focus, the store may still hold the other side.
   const hasJobs = store.role === ROLE && store.hasLoaded;
+  const { counts } = store;
 
   return (
-    <Screen edges={['top', 'right', 'left']} background="surface.background">
-      <View style={styles.header}>
-        <Typography variant="heading2" color="text.secondary">
-          My jobs
-        </Typography>
-      </View>
+    <Screen edges={['right', 'left']} background="surface.background">
+      <HeaderBand
+        title="My jobs"
+        stats={
+          hasJobs
+            ? [
+                { value: String(counts.toDo), label: 'Waiting' },
+                { value: String(counts.booked), label: 'Booked' },
+                { value: String(counts.completed), label: 'Completed' },
+              ]
+            : []
+        }
+      />
 
       {!hasJobs && store.error ? (
         <View style={styles.state}>
@@ -53,7 +70,7 @@ export const JobsScreen = observer(function JobsScreen() {
         </View>
       ) : store.isEmpty ? (
         <View style={styles.state}>
-          <EmptyState message="No jobs yet. Book a provider from Home." />
+          <EmptyState icon="clipboard-outline" message="No jobs yet. Book a provider from Home." />
         </View>
       ) : (
         <FlatList
@@ -71,19 +88,13 @@ export const JobsScreen = observer(function JobsScreen() {
 });
 
 const styles = StyleSheet.create({
-  header: {
-    paddingHorizontal: theme.spacing.lg,
-    paddingTop: theme.spacing.lg,
-    paddingBottom: theme.spacing.sm,
-  },
   state: {
     flex: 1,
     justifyContent: 'center',
     padding: theme.spacing.lg,
   },
   list: {
-    paddingHorizontal: theme.spacing.lg,
-    paddingBottom: theme.spacing.lg,
+    padding: theme.spacing.lg,
     gap: theme.spacing.sm,
   },
 });

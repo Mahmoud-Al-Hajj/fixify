@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
+import { CARD_ENTERING, PRESS_SCALE, PRESS_SPRING } from '@/lib/motion';
 import { resolveShadow, theme } from '@/theme/theme';
 
 export type CardVariant = 'default' | 'tile' | 'flat';
@@ -11,25 +13,41 @@ export type CardProps = { children: ReactNode; variant?: CardVariant } & (
   | { onPress: () => void; accessibilityLabel: string }
 );
 
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
 // A bordered surface. A tile has no border, fills the height its row gives it
 // and centres its content, so tiles in one row line up. A flat card is a
 // borderless white card for a gray page (node 24:3300, "Taskers list card"),
-// with a soft shadow.
+// with a soft shadow. Every card fades up into place when it first appears,
+// and a pressable one sinks slightly under the finger (lib/motion).
 export function Card(props: CardProps) {
   const { children, variant = 'default' } = props;
   const style = [styles.base, variant !== 'default' && styles[variant]];
+  const scale = useSharedValue(1);
+  const pressStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
 
   if (props.onPress === undefined) {
-    return <View style={style}>{children}</View>;
+    return (
+      <Animated.View entering={CARD_ENTERING} style={style}>
+        {children}
+      </Animated.View>
+    );
   }
   return (
-    <Pressable
+    <AnimatedPressable
+      entering={CARD_ENTERING}
       onPress={props.onPress}
+      onPressIn={() => {
+        scale.set(withSpring(PRESS_SCALE, PRESS_SPRING));
+      }}
+      onPressOut={() => {
+        scale.set(withSpring(1, PRESS_SPRING));
+      }}
       accessibilityRole="button"
       accessibilityLabel={props.accessibilityLabel}
-      style={({ pressed }) => [style, pressed && styles.pressed]}>
+      style={[style, pressStyle]}>
       {children}
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 
@@ -52,8 +70,5 @@ const styles = StyleSheet.create({
     borderWidth: 0,
     borderRadius: theme.radii.lg,
     boxShadow: resolveShadow('lg'),
-  },
-  pressed: {
-    opacity: 0.8,
   },
 });

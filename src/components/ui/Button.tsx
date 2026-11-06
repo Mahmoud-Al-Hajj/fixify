@@ -1,9 +1,13 @@
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
 import { Typography } from './Typography';
+import { PRESS_SCALE, PRESS_SPRING } from '@/lib/motion';
 import { resolveColor, theme } from '@/theme/theme';
 import type { ColorPath } from '@/theme/types';
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 export type ButtonVariant =
   'primary' | 'secondary' | 'outline' | 'outlinePrimary' | 'inverse' | 'ghost';
@@ -43,21 +47,30 @@ export function Button({
   accessibilityLabel,
 }: ButtonProps) {
   const isDisabled = disabled || loading;
+  const scale = useSharedValue(1);
+  const pressStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
 
   return (
-    <Pressable
+    <AnimatedPressable
       onPress={onPress}
+      // A disabled button doesn't fire these, so it never sinks.
+      onPressIn={() => {
+        scale.set(withSpring(PRESS_SCALE, PRESS_SPRING));
+      }}
+      onPressOut={() => {
+        scale.set(withSpring(1, PRESS_SPRING));
+      }}
       disabled={isDisabled}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled: isDisabled, busy: loading }}
-      style={({ pressed }) => [
+      style={[
         styles.base,
         styles[variant],
         styles[size],
         fullWidth && styles.fullWidth,
         isDisabled && styles.disabled,
-        pressed && !isDisabled && styles.pressed,
+        pressStyle,
       ]}>
       {loading ? (
         <ActivityIndicator color={resolveColor(TEXT_COLOR[variant])} />
@@ -69,7 +82,7 @@ export function Button({
           </Typography>
         </>
       )}
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 
@@ -124,8 +137,5 @@ const styles = StyleSheet.create({
   },
   disabled: {
     opacity: 0.5,
-  },
-  pressed: {
-    opacity: 0.8,
   },
 });

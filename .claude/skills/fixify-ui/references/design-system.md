@@ -92,6 +92,7 @@ Screens import UI only from here. Primitives take no `style` prop.
 | `Avatar` | `name`, `size` | Initials beside a person's name |
 | `ProfileHeader` | `name`, `subtitle`, `stats: {value,label,icon?}[]` | A person's summary card with figures |
 | `HeroHeader` | `location`, `title`, `fieldPlaceholder`, `onFieldPress`, … | Customer Home's blue band only (its props are Home-specific) |
+| `HeaderBand` | `title`, `subtitle?`, `stats?: {value,label}[]` | The blue band on any other main screen (My jobs, provider home): a title and a few figures. Runs under the status bar: leave out the `top` edge and set light status bar icons on focus |
 | `Banner` | `text`, `image` | Promo card with a photo |
 | `Rating` / `Stars` | `average`, `count` / `value`, `size` | Ratings |
 | `Chip` | `label`, `selected`, `onPress`, `selection?` | Filters, single/multi choice |
@@ -106,9 +107,14 @@ Screens import UI only from here. Primitives take no `style` prop.
 | `PillTabBar` | `items` | Customer tabs |
 | `Logo`, `ProgressSteps` | — | Onboarding/auth |
 
+Motion (`lib/motion.ts`, reanimated): every `Card` fades up into place when it first appears,
+and pressable `Card`s and every `Button` sink to `PRESS_SCALE` on a spring under the finger.
+Use those primitives and you get the motion; don't animate in a screen. Shared values are
+read and written with `.get()` / `.set()`, never `.value`, which the React Compiler lint
+rejects.
+
 Known gaps (each would be a planned primitive change, not a screen hack): `EmptyState` has no
-action button; no generic header band (only `HeroHeader`; a provider band is deferred until
-after C2-4); no segmented tabs; no bottom sheet.
+action button; no segmented tabs; no bottom sheet.
 
 ## 4. Shared compositions
 
@@ -125,17 +131,17 @@ person and the time as the first thing on screen.
 
 ## 5. Standard layouts
 
-**Tab or home list screen** (`JobsScreen`, `ProviderHomeScreen`):
-`Screen` on `surface.background` → header (`heading2` title, padding `lg` sides/top, `sm`
-bottom) → one of: `ErrorState` (no data yet), `Spinner`, `EmptyState`, or a `FlatList` with
-`contentContainerStyle` padding `lg` sides and bottom, `gap: sm`, `refreshing`/`onRefresh`, and a
-`Notice` as list header when a refetch failed. Data loads in `useFocusEffect`.
+**Main list screen** (`JobsScreen`, `ProviderHomeScreen`): `Screen` without the `top` edge on
+`surface.background` → `HeaderBand` (title, and the `JobsStore.counts` as stats once loaded) →
+one of: `ErrorState` (no data yet), `Spinner`, `EmptyState` with an icon, or the list with
+`contentContainerStyle` padding `lg`, `gap: sm`, `refreshing`/`onRefresh`, and a `Notice` as
+list header when a refetch failed. Data loads and the status bar turns light in
+`useFocusEffect`; the cleanup turns it dark again.
 
-**Home with a summary** (`ProviderHomeScreen`): a `SectionList` whose header is a
-`ProfileHeader` with counts, sections from `JobsStore.groups` with `heading6Semibold` titles
-(`paddingTop: md` on the title plus the list's `sm` gap = `lg` between sections), an
-`EmptyState` with an icon as the empty component, and Log out as a muted link in the footer
-(also shown under the loading and error states, so it is always reachable).
+The provider home's list is a `SectionList` over `JobsStore.groups` with `heading6Semibold`
+titles (`paddingTop: md` on the title plus the list's `sm` gap = `lg` between sections), and
+Log out as a muted link in the footer (also shown under the loading and error states, so it
+is always reachable).
 
 **Pushed detail screen** (`JobScreen`, `ProviderProfileScreen`): native header with a title
 (set in the group `_layout.tsx`), `Screen` edges `['right','bottom','left']` on

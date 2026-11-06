@@ -1,4 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
+import { setStatusBarStyle } from 'expo-status-bar';
 import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
 import { SectionList, StyleSheet, View } from 'react-native';
@@ -7,7 +8,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Link } from '@/components/ui/Link';
 import { Notice } from '@/components/ui/Notice';
-import { ProfileHeader } from '@/components/ui/ProfileHeader';
+import { HeaderBand } from '@/components/ui/HeaderBand';
 import { Screen } from '@/components/ui/Screen';
 import { Spinner } from '@/components/ui/Spinner';
 import { Typography } from '@/components/ui/Typography';
@@ -45,20 +46,44 @@ const LogOut = observer(function LogOut() {
 });
 
 // The provider's home. No provider design exists, so it borrows the
-// customer's: a profile card with their counts first ("Tasker's
-// Profile.png"), then their jobs as status-banded cards grouped To do /
-// Booked / Past ("Scheduled appointments with tasker.png"). Fetched again on
-// every visit and on pull. A card opens the job.
+// customer's: Home's blue band with their name and counts first ("Home
+// (1).png"), then their jobs as status-banded cards grouped To do / Booked /
+// Past ("Scheduled appointments with tasker.png"). Fetched again on every
+// visit and on pull. A card opens the job.
 export const ProviderHomeScreen = observer(function ProviderHomeScreen() {
-  useFocusEffect(useCallback(reload, []));
+  useFocusEffect(
+    useCallback(() => {
+      reload();
+      // Light icons on the blue band, only while this screen is showing.
+      setStatusBarStyle('light');
+      return () => setStatusBarStyle('dark');
+    }, []),
+  );
 
   const store = jobsStore;
   // Until load() runs on focus, the store may still hold the other side.
   const hasJobs = store.role === ROLE && store.hasLoaded;
+  const { counts } = store;
+  const band = (
+    <HeaderBand
+      title={authStore.user?.fullName ?? ''}
+      subtitle="Your jobs"
+      stats={
+        hasJobs
+          ? [
+              { value: String(counts.toDo), label: 'To do' },
+              { value: String(counts.booked), label: 'Booked' },
+              { value: String(counts.completed), label: 'Completed' },
+            ]
+          : []
+      }
+    />
+  );
 
   if (!hasJobs) {
     return (
-      <Screen background="surface.background">
+      <Screen edges={['right', 'bottom', 'left']} background="surface.background">
+        {band}
         <View style={styles.state}>
           {store.error ? (
             <ErrorState message={store.error} onRetry={reload} retrying={store.isLoading} />
@@ -71,10 +96,9 @@ export const ProviderHomeScreen = observer(function ProviderHomeScreen() {
     );
   }
 
-  const { counts } = store;
-
   return (
-    <Screen background="surface.background">
+    <Screen edges={['right', 'bottom', 'left']} background="surface.background">
+      {band}
       <SectionList
         sections={store.groups}
         keyExtractor={(job) => job.id}
@@ -90,20 +114,7 @@ export const ProviderHomeScreen = observer(function ProviderHomeScreen() {
         contentContainerStyle={styles.list}
         refreshing={store.isLoading}
         onRefresh={reload}
-        ListHeaderComponent={
-          <View style={styles.top}>
-            <ProfileHeader
-              name={authStore.user?.fullName ?? ''}
-              subtitle={null}
-              stats={[
-                { value: String(counts.toDo), label: 'To do' },
-                { value: String(counts.booked), label: 'Booked' },
-                { value: String(counts.completed), label: 'Completed' },
-              ]}
-            />
-            {store.error ? <Notice message={store.error} /> : null}
-          </View>
-        }
+        ListHeaderComponent={store.error ? <Notice message={store.error} /> : null}
         ListEmptyComponent={
           <View style={styles.empty}>
             <EmptyState
@@ -126,9 +137,6 @@ const styles = StyleSheet.create({
   },
   list: {
     padding: theme.spacing.lg,
-    gap: theme.spacing.sm,
-  },
-  top: {
     gap: theme.spacing.sm,
   },
   // With the list's own gap, puts a section's title spacing.lg below the
