@@ -3,7 +3,7 @@
 Where the project stands. Rules: CLAUDE.md "Progress tracking". If this file disagrees with
 `git log`, git wins.
 
-**Deadline:** demo on 2026-11-06. The demo covers C1-1 … C1-6 and D's smoke run and clean live
+**Deadline:** demo on 2026-11-13. The demo covers C1-1 … C1-6 and D's smoke run and clean live
 data; everything else is under **After the demo**.
 
 ## Phases
@@ -75,9 +75,11 @@ values read from a PNG are marked as estimates.
   not the searched trade (a trade name needs a small `ProviderProfileStore` accessor); review
   cards use radius 16, not 8; the Home banner photo stays inside its card.
 - **Before the demo (D):** `npm run smoke` on the server, then clean live `fixify` of test data
-  last. Phone testing now writes to the live data.
-- `npm run format:check` fails on `src/lib/apiClient.ts` (committed that way in `6dcb0fc`);
-  `npm run format` fixes it.
+  last. Dev builds run against the local server on `fixify_verify`; only the release APK uses
+  the live data.
+- `npm run format:check` failed on `src/lib/apiClient.ts`: the commits are LF, but this checkout
+  has `core.autocrlf=true`, so a checkout can write CRLF, which prettier rejects. Fixed with
+  `npm run format`; it can come back on a later checkout.
 
 ### Step definitions
 
