@@ -1,6 +1,6 @@
 import { makeAutoObservable, runInAction } from 'mobx';
 
-import type { IntakeDiagnosis, IntakeMessage } from '@/api/intake';
+import { intakePhotoSource, type IntakeDiagnosis, type IntakeMessage } from '@/api/intake';
 import {
   getIssueCard,
   getRequest,
@@ -96,7 +96,13 @@ export class ProviderJobStore {
   private loadSeq = 0;
 
   constructor() {
-    makeAutoObservable<this, 'loadSeq'>(this, { loadSeq: false });
+    makeAutoObservable<this, 'loadSeq'>(this, { loadSeq: false, photoSource: false });
+  }
+
+  // A customer photo's image source, built on each render so the token is
+  // never kept here.
+  photoSource(url: string): { uri: string; headers: Record<string, string> } {
+    return intakePhotoSource(url);
   }
 
   // The provider may decline only a request still waiting on them

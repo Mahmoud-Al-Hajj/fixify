@@ -7,16 +7,11 @@ import { Notice } from '@/components/ui/Notice';
 import { Spinner } from '@/components/ui/Spinner';
 import { Typography } from '@/components/ui/Typography';
 import type { IntakeDiagnosis } from '@/api/intake';
+import { confidenceLabel } from '@/lib/confidence';
 import { formatDuration } from '@/lib/dateTime';
-import { CONFIDENCE, type Confidence } from '@/lib/enums';
+import { CONFIDENCE } from '@/lib/enums';
 import type { AnalysisView } from '@/stores/IntakeStore';
 import { theme } from '@/theme/theme';
-
-const CONFIDENCE_LABELS: Record<Confidence, string> = {
-  [CONFIDENCE.LOW]: 'Low',
-  [CONFIDENCE.MEDIUM]: 'Medium',
-  [CONFIDENCE.HIGH]: 'High',
-};
 
 export interface DiagnosisCardProps {
   view: AnalysisView;
@@ -147,7 +142,7 @@ export function DiagnosisCard({
               About {formatDuration(diagnosis.durationMinutes)}
             </Typography>
             <Typography variant="bodyM" color="text.secondary">
-              Confidence: {CONFIDENCE_LABELS[diagnosis.confidence]}
+              Confidence: {confidenceLabel(diagnosis.confidence)}
             </Typography>
           </View>
           <Typography variant="bodyM" color="text.primary">

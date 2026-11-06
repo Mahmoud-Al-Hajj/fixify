@@ -1,0 +1,37 @@
+import { StyleSheet, View } from 'react-native';
+
+import { Typography } from '@/components/ui/Typography';
+import { theme } from '@/theme/theme';
+
+export interface DetailRowProps {
+  label: string;
+  value: string;
+}
+
+// A label on the left and its value on the right, as in Task Info
+// ("Scheduled appointments with tasker.png"). Used on both sides' job screens.
+export function DetailRow({ label, value }: DetailRowProps) {
+  return (
+    <View style={styles.row}>
+      <Typography variant="bodyS" color="textMuted.subtle">
+        {label}
+      </Typography>
+      <View style={styles.value}>
+        <Typography variant="bodyS" color="text.heading" align="right">
+          {value}
+        </Typography>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: theme.spacing.md,
+  },
+  value: {
+    flexShrink: 1,
+  },
+});

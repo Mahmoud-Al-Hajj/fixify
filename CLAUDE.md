@@ -506,8 +506,11 @@ src/app/
     jobs/
       [id].tsx         "/jobs/<id>" — one job: status, visits, quote, call, cancel
   (provider)/          guard: AuthStore.isProvider
-    _layout.tsx        Stack
+    _layout.tsx        Stack (native header for pushed screens)
     dashboard.tsx      "/dashboard" — provider inbox: their jobs, newest first; log out
+    requests/
+      [id].tsx         "/requests/<id>" — one job: the customer, the problem, the AI's
+                       diagnosis, photos, visits, decline
 ```
 
 Parenthesised groups do not appear in the URL. Update this tree when routes change rather

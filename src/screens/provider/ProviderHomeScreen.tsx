@@ -1,4 +1,4 @@
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
 import { SectionList, StyleSheet, View } from 'react-native';
@@ -29,6 +29,11 @@ function reload(): void {
   jobsStore.load(ROLE);
 }
 
+// Module-level, so the memoised cards get the same callback every render.
+function openJob(jobId: string): void {
+  router.push({ pathname: '/requests/[id]', params: { id: jobId } });
+}
+
 // Log out stays reachable in every state, including a failed first load.
 const LogOut = observer(function LogOut() {
   return (
@@ -43,7 +48,7 @@ const LogOut = observer(function LogOut() {
 // customer's: a profile card with their counts first ("Tasker's
 // Profile.png"), then their jobs as status-banded cards grouped To do /
 // Booked / Past ("Scheduled appointments with tasker.png"). Fetched again on
-// every visit and on pull. Opening a job comes with the job brief (C2-2).
+// every visit and on pull. A card opens the job.
 export const ProviderHomeScreen = observer(function ProviderHomeScreen() {
   useFocusEffect(useCallback(reload, []));
 
@@ -73,7 +78,7 @@ export const ProviderHomeScreen = observer(function ProviderHomeScreen() {
       <SectionList
         sections={store.groups}
         keyExtractor={(job) => job.id}
-        renderItem={({ item }) => <JobCard job={item} role={ROLE} />}
+        renderItem={({ item }) => <JobCard job={item} role={ROLE} onPress={openJob} />}
         renderSectionHeader={({ section }) => (
           <View style={styles.sectionTitle}>
             <Typography variant="heading6Semibold" color="text.heading">

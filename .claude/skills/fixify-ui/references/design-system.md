@@ -100,15 +100,20 @@ Screens import UI only from here. Primitives take no `style` prop.
 
 Known gaps (each would be a planned primitive change, not a screen hack): `EmptyState` has no
 action button; no generic header band (only `HeroHeader`; a provider band is deferred until
-after C2-4); no segmented tabs; no bottom sheet; no label/value row primitive (`JobScreen` has a
-local `DetailRow`).
+after C2-4); no segmented tabs; no bottom sheet.
 
 ## 4. Shared compositions
 
 `src/screens/shared/JobCard.tsx` (`job`, `role`, `onPress?`) for any job list, either side.
-`src/screens/customer/QuoteCard.tsx` for every price state of a job. Status wording and color
-come only from `src/lib/jobStatus.ts`; prices only through `formatPrice`; times only through
-`lib/dateTime` formatters.
+`src/screens/shared/DetailRow.tsx` (`label`, `value`): a muted label left, its value right, as
+in Task Info. `src/screens/customer/QuoteCard.tsx` for every price state of a job. Status
+wording and color come only from `src/lib/jobStatus.ts`; AI confidence words from
+`lib/confidence.ts`; prices only through `formatPrice`; times only through `lib/dateTime`
+formatters.
+
+`ProviderJobScreen` shows the "titled card" pattern: a `heading6Semibold` title over a flat
+card, one per topic (Where, The problem, AI diagnosis, Visits), with a `ProfileHeader` for the
+person and the time as the first thing on screen.
 
 ## 5. Standard layouts
 

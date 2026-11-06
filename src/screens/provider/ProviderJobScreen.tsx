@@ -1,0 +1,244 @@
+import { useFocusEffect } from 'expo-router';
+import { observer } from 'mobx-react-lite';
+import { useCallback, type ReactNode } from 'react';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+
+import { Card } from '@/components/ui/Card';
+import { ChatBubble } from '@/components/ui/ChatBubble';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorState } from '@/components/ui/ErrorState';
+import { Icon } from '@/components/ui/Icon';
+import { Link } from '@/components/ui/Link';
+import { Notice } from '@/components/ui/Notice';
+import { ProfileHeader, type ProfileStat } from '@/components/ui/ProfileHeader';
+import { Screen } from '@/components/ui/Screen';
+import { Spinner } from '@/components/ui/Spinner';
+import { StatusBand } from '@/components/ui/StatusBand';
+import { Typography } from '@/components/ui/Typography';
+import { confidenceLabel } from '@/lib/confidence';
+import { confirmDestructive } from '@/lib/confirm';
+import { formatDay, formatDuration, formatTime } from '@/lib/dateTime';
+import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
+import { jobStatusView, visitStatusLabel } from '@/lib/jobStatus';
+import { DetailRow } from '@/screens/shared/DetailRow';
+import { providerJobStore, REQUEST_NOT_FOUND_MESSAGE } from '@/stores/ProviderJobStore';
+import { theme } from '@/theme/theme';
+
+export interface ProviderJobScreenProps {
+  // Null when the route's id isn't a request id.
+  jobId: string | null;
+}
+
+function confirmDecline(): void {
+  confirmDestructive({
+    title: 'Decline this request?',
+    message: "The customer will see that you can't take this job.",
+    confirmLabel: 'Decline',
+    keepLabel: 'Keep request',
+    onConfirm: () => providerJobStore.reject(),
+  });
+}
+
+interface SectionProps {
+  title: string;
+  children: ReactNode;
+}
+
+// A titled white card: how the screen groups what belongs together.
+function Section({ title, children }: SectionProps) {
+  return (
+    <View style={styles.section}>
+      <Typography variant="heading6Semibold" color="text.heading">
+        {title}
+      </Typography>
+      <Card variant="flat">
+        <View style={styles.card}>{children}</View>
+      </Card>
+    </View>
+  );
+}
+
+// A job as its provider reads it. No provider design exists, so it borrows
+// the customer's: the profile card ("Tasker's Profile.png") for who and when,
+// then Task Info's titled sections ("Scheduled appointments with tasker.png")
+// for where, the problem, the AI's read, the customer's photos and the
+// visits. The AI part is labelled a suggestion, with its confidence.
+// Fetched again on every visit, on pull, and after every action.
+export const ProviderJobScreen = observer(function ProviderJobScreen({
+  jobId,
+}: ProviderJobScreenProps) {
+  useFocusEffect(
+    useCallback(() => {
+      if (jobId !== null) {
+        providerJobStore.open(jobId);
+      }
+    }, [jobId]),
+  );
+
+  const store = providerJobStore;
+  // Until open() runs, the store may still hold the previous job.
+  const isCurrent = jobId !== null && store.jobId === jobId;
+  const job = isCurrent ? store.job : null;
+
+  if (jobId === null || job === null) {
+    return (
+      <Screen edges={['right', 'bottom', 'left']} background="surface.background">
+        <View style={styles.state}>
+          {jobId === null ? (
+            <EmptyState message={REQUEST_NOT_FOUND_MESSAGE} />
+          ) : isCurrent && store.error ? (
+            <ErrorState
+              message={store.error}
+              onRetry={() => store.refresh()}
+              retrying={store.isLoading}
+            />
+          ) : (
+            <Spinner accessibilityLabel="Loading the job" />
+          )}
+        </View>
+      </Screen>
+    );
+  }
+
+  const status = jobStatusView(job.status, job.priceStatus, REQUEST_ACTOR_ROLE.PROVIDER);
+  const { diagnosis, customerMessages } = store;
+  const when: ProfileStat[] =
+    job.requestedStart === null
+      ? []
+      : [
+          { value: formatDay(job.requestedStart), label: 'Asked for', icon: 'calendar-outline' },
+          { value: formatTime(job.requestedStart), label: 'Time', icon: 'time-outline' },
+        ];
+
+  return (
+    <Screen edges={['right', 'bottom', 'left']} background="surface.background">
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl refreshing={store.isLoading} onRefresh={() => store.refresh()} />
+        }>
+        {store.error ? <Notice message={store.error} /> : null}
+
+        <View style={styles.top}>
+          <StatusBand label={status.label} color={status.color} />
+          <ProfileHeader name={job.otherPartyName} subtitle={job.categoryName} stats={when} />
+        </View>
+
+        <Section title="Where">
+          <View style={styles.iconRow}>
+            <Icon name="location-outline" size="sm" color="textMuted.subtle" />
+            <View style={styles.grow}>
+              <Typography variant="bodyM" color="text.heading">
+                {job.addressText}
+              </Typography>
+            </View>
+          </View>
+          {job.isUrgent ? <DetailRow label="Urgency" value="Urgent" /> : null}
+        </Section>
+
+        <Section title="The problem">
+          <Typography variant="bodyM" color="text.secondary">
+            {job.description}
+          </Typography>
+        </Section>
+
+        {diagnosis !== null ? (
+          <Section title="AI diagnosis">
+            <Typography variant="captionM" color="secondary.dark">
+              {store.isLateDiagnosis
+                ? 'AI suggestion, arrived after booking'
+                : 'AI suggestion, check it on site'}
+            </Typography>
+            <Typography variant="heading7Bold" color="text.heading">
+              {diagnosis.title}
+            </Typography>
+            <DetailRow label="Confidence" value={confidenceLabel(diagnosis.confidence)} />
+            <DetailRow label="Suggested trade" value={diagnosis.category ?? 'None fits'} />
+            <DetailRow label="Time on site" value={formatDuration(diagnosis.durationMinutes)} />
+            <Typography variant="bodyM" color="text.secondary">
+              {diagnosis.explanation}
+            </Typography>
+            {diagnosis.safetyNote !== null ? <Notice message={diagnosis.safetyNote} /> : null}
+          </Section>
+        ) : null}
+
+        {customerMessages.length > 0 ? (
+          <View style={styles.section}>
+            <Typography variant="heading6Semibold" color="text.heading">
+              From the customer
+            </Typography>
+            {customerMessages.map((message) => (
+              <ChatBubble
+                key={message.id}
+                side="start"
+                text={message.body}
+                photos={message.photos.map((photo) => ({
+                  key: String(photo.id),
+                  source: store.photoSource(photo.url),
+                }))}
+                time={formatTime(message.createdAt)}
+              />
+            ))}
+          </View>
+        ) : null}
+
+        {job.visits.length > 0 ? (
+          <Section title="Visits">
+            {job.visits.map((visit) => (
+              <DetailRow
+                key={visit.id}
+                label={`${formatDay(visit.scheduledStart)}, ${formatTime(visit.scheduledStart)} – ${formatTime(visit.scheduledEnd)}`}
+                value={visitStatusLabel(visit.status)}
+              />
+            ))}
+          </Section>
+        ) : null}
+
+        {store.actionError ? <Notice message={store.actionError} /> : null}
+
+        {store.canReject ? (
+          <View style={styles.actions}>
+            <Link
+              label={store.actionInFlight === 'reject' ? 'Declining…' : 'Decline this request'}
+              variant="destructive"
+              disabled={store.actionInFlight !== null}
+              onPress={confirmDecline}
+            />
+          </View>
+        ) : null}
+      </ScrollView>
+    </Screen>
+  );
+});
+
+const styles = StyleSheet.create({
+  state: {
+    flex: 1,
+    justifyContent: 'center',
+    padding: theme.spacing.lg,
+  },
+  content: {
+    padding: theme.spacing.lg,
+    gap: theme.spacing.lg,
+  },
+  top: {
+    gap: theme.spacing.sm,
+  },
+  section: {
+    gap: theme.spacing.sm,
+  },
+  card: {
+    gap: theme.spacing.sm,
+  },
+  iconRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: theme.spacing.xs,
+  },
+  grow: {
+    flex: 1,
+  },
+  actions: {
+    alignItems: 'center',
+  },
+});

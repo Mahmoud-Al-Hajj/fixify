@@ -24,8 +24,9 @@ export interface IntakePhoto {
 }
 
 // GET /intake-sessions/:id/photos/:photoId — authenticated, readable by the
-// session's customer (src/controllers/intake.ts:86-99). An image source for
-// a photo's url, carrying the token.
+// session's customer and by the provider it was booked with
+// (src/controllers/intake.ts:86-99, src/libraries/intake.ts:238-252). An image
+// source for a photo's url, carrying the token.
 export function intakePhotoSource(url: string): { uri: string; headers: Record<string, string> } {
   return authorizedImageSource(url);
 }

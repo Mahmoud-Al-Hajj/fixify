@@ -18,6 +18,7 @@ import { confirmDestructive } from '@/lib/confirm';
 import { formatDate, formatDay, formatTime } from '@/lib/dateTime';
 import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
 import { jobStatusView, visitStatusLabel } from '@/lib/jobStatus';
+import { DetailRow } from '@/screens/shared/DetailRow';
 import { JOB_NOT_FOUND_MESSAGE, jobStore } from '@/stores/JobStore';
 import { theme } from '@/theme/theme';
 
@@ -179,27 +180,6 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
   );
 });
 
-interface DetailRowProps {
-  label: string;
-  value: string;
-}
-
-// A label on the left and its value on the right, as in Task Info.
-function DetailRow({ label, value }: DetailRowProps) {
-  return (
-    <View style={styles.row}>
-      <Typography variant="bodyS" color="textMuted.subtle">
-        {label}
-      </Typography>
-      <View style={styles.value}>
-        <Typography variant="bodyS" color="text.heading" align="right">
-          {value}
-        </Typography>
-      </View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   state: {
     flex: 1,
@@ -217,13 +197,5 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: theme.spacing.sm,
-  },
-  row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: theme.spacing.md,
-  },
-  value: {
-    flexShrink: 1,
   },
 });
