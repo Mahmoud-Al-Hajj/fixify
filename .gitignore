@@ -42,5 +42,9 @@ example
 /ios
 /android
 assets/screens
-.claude
+# Local Claude settings and skills stay out, except the project's own UI skill.
+.claude/*
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/fixify-ui/
 skills-lock.json

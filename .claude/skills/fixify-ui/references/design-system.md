@@ -1,0 +1,142 @@
+# Fixify design system: what exists
+
+A map of the design sources, tokens, primitives and layouts as of C2-1 (2026-11-06). The code
+is the truth: check `src/theme/theme.ts` and the primitive's file when a detail matters.
+
+## Contents
+
+1. Design sources
+2. Tokens by role
+3. Primitives (`src/components/ui/`)
+4. Shared compositions
+5. Standard layouts
+6. Copy
+7. Known drift, kept on purpose
+
+## 1. Design sources
+
+Figma file `Lh6ZmllxF1t4Sxi8aC1Prm` (the API is rate-limited at times; then use the PNGs in
+`../fixify-design/`, and mark values read from them as estimates).
+
+| Frame | Node | Shows | Built as |
+|---|---|---|---|
+| Signup + Onboarding.png | 23:641 | welcome, onboarding steps, login, signup | `(onboarding)`, `login*`, `signup*`; the token source |
+| Home (1).png | 32:5579 | blue header band with location and search field, banner, 3-column trade tiles, pill tab bar | `CustomerHomeScreen`, `HeroHeader`, `Banner`, `PillTabBar` |
+| Tasker list.png | 24:3300 | provider cards on a gray page | `ProviderListScreen`, `ProviderCard` |
+| Tasker's Profile.png | 24:6002 | profile header card with stats, ratings, reviews, fixed Book bar | `ProviderProfileScreen`, `ProfileHeader`, `Stars`, `Rating` |
+| Sample Booking Process.png | 26:9583 | booking summary, confirmation | `BookingScreen` (summary/confirmation cut to Later, U3) |
+| Scheduled appointments with tasker.png | — | My Tasks list (status-banded cards, empty state with icon + "Schedule a Task"), Task Info detail | `JobsScreen`, `JobCard`, `JobScreen` |
+| Final payment.png | — | invoice, leave a review, thank-you card | review is C1-9; invoice/payment out of scope |
+
+Out of scope in these frames, never built: chat tabs, voice notes, reschedule sheet, card
+payment, promo codes, tax lines, "Find another Tasker".
+
+The design's visual language, in one paragraph: a light gray page, white rounded cards without
+borders, one strong blue (`primary`) for headers, key figures and primary buttons, green
+(`secondary`) for active/positive status, small gray icons before metadata, initials or photos
+beside every person, and generous `lg` padding.
+
+## 2. Tokens by role
+
+Colors (`theme.colors`, typed as `ColorPath` like `'text.heading'`):
+
+| Role | Token |
+|---|---|
+| Page behind cards | `surface.background` |
+| Card, header, sheet | `surface.default` |
+| Neutral strip / fill (status band, chips) | `surface.subtle` |
+| Brand: primary buttons, key figures, links | `primary.default` |
+| Header band | `primary.deep`; banner text `primary.ink` |
+| Active / positive | `secondary.default`, `secondary.dark` |
+| Titles and values | `text.heading` (`text.primary` is pure black, rarely right) |
+| Screen titles on gray | `text.secondary` |
+| Labels, metadata | `textMuted.default` / `textMuted.subtle` / `textMuted.faint` |
+| Disabled | `textMuted.disabled` |
+| Lines | `border.default` |
+| Errors | `status.error`; success `status.success` |
+
+There are **no** tint tokens (light green, light blue), no warning/info colors, no gradients.
+Needing one means stopping to ask.
+
+Type (`Typography variant=`): `heading2` 24/600 (screen titles), `heading4` 19/600 (big
+figures), `heading6Semibold` 17/600 (section titles, prices), `heading7Bold` 15/700 (card
+titles, names), `bodyLMedium` 15/500, `bodyL` 15, `bodyM` 14 (body), `bodyS` 12 (detail rows),
+`captionL` 14/500, `captionM` 12/500 (status labels, stat labels), `caption` 12 (metadata),
+`captionS` 11 (small errors, dates on reviews).
+
+Spacing `xs 4, sm 8, md 16, lg 24, xl 32`. Radii `xs 4, sm 8, md 12, lg 16, xl 24, full`.
+Icons `sm 16, md 20, lg 24, xl 32`. Avatars `sm 30, md 40, lg 80`. Shadows `sm`, `hairline`, `lg`
+exist but are barely used.
+
+## 3. Primitives (`src/components/ui/`)
+
+Screens import UI only from here. Primitives take no `style` prop.
+
+| Primitive | Props | Use for |
+|---|---|---|
+| `Screen` | `edges?`, `background?: ColorPath` | Every screen's root; tab screens use edges `['top','right','left']`, pushed screens `['right','bottom','left']` |
+| `Typography` | `variant`, `color?`, `align?`, `numberOfLines?` | All text |
+| `Button` | `label`, `onPress`, `variant?` (`primary`, `secondary`, `outline`, `outlinePrimary`, `inverse`, `ghost`), `size?`, `leftIcon?`, `disabled?`, `loading?`, `fullWidth?`, `accessibilityLabel?` | Main and secondary actions |
+| `Link` | `label`, `onPress`, `variant?` (`default`, `muted`, `destructive`), `disabled?` | Inline, minor or destructive actions |
+| `Card` | `variant?` (`default` bordered, `tile`, `flat`), `onPress?` + `accessibilityLabel` | Grouping; `flat` on gray pages |
+| `StatusBand` | `label`, `color` | A status strip at the top of a card; color from `lib/jobStatus.ts` |
+| `Icon` | `name: IconName`, `size?`, `color?` | Decorative glyphs (Ionicons); add a name to the union when needed |
+| `Avatar` | `name`, `size` | Initials beside a person's name |
+| `ProfileHeader` | `name`, `subtitle`, `stats: {value,label,icon?}[]` | A person's summary card with figures |
+| `HeroHeader` | `location`, `title`, `fieldPlaceholder`, `onFieldPress`, … | Customer Home's blue band only (its props are Home-specific) |
+| `Banner` | `text`, `image` | Promo card with a photo |
+| `Rating` / `Stars` | `average`, `count` / `value`, `size` | Ratings |
+| `Chip` | `label`, `selected`, `onPress`, `selection?` | Filters, single/multi choice |
+| `SelectRow` | `label`, `selected`, `onPress` | One option in a list |
+| `TextInput` | `value`, `onChangeText`, `label?`, `error?`, `helperText?`, … | Form fields, inside `FormScrollView` |
+| `FormScrollView` | `children` | Any screen with inputs (owns the keyboard) |
+| `EmptyState` | `message` | A load that returned nothing |
+| `ErrorState` | `message`, `onRetry`, `retrying?` | A failed load |
+| `Spinner` | `accessibilityLabel` | Loading |
+| `Notice` | `message` | A red alert box: action errors, failed refetches |
+| `ChatBubble`, `ChatComposer` | — | The intake chat only |
+| `PillTabBar` | `items` | Customer tabs |
+| `Logo`, `ProgressSteps` | — | Onboarding/auth |
+
+Known gaps (each would be a planned primitive change, not a screen hack): `EmptyState` has no
+icon or action; no generic header band (only `HeroHeader`); no segmented tabs; no bottom
+sheet; no label/value row primitive (`JobScreen` has a local `DetailRow`).
+
+## 4. Shared compositions
+
+`src/screens/shared/JobCard.tsx` (`job`, `role`, `onPress?`) for any job list, either side.
+`src/screens/customer/QuoteCard.tsx` for every price state of a job. Status wording and color
+come only from `src/lib/jobStatus.ts`; prices only through `formatPrice`; times only through
+`lib/dateTime` formatters.
+
+## 5. Standard layouts
+
+**Tab or home list screen** (`JobsScreen`, `ProviderHomeScreen`):
+`Screen` on `surface.background` → header (`heading2` title, padding `lg` sides/top, `sm`
+bottom) → one of: `ErrorState` (no data yet), `Spinner`, `EmptyState`, or a `FlatList` with
+`contentContainerStyle` padding `lg` sides and bottom, `gap: sm`, `refreshing`/`onRefresh`, and a
+`Notice` as list header when a refetch failed. Data loads in `useFocusEffect`.
+
+**Pushed detail screen** (`JobScreen`, `ProviderProfileScreen`): native header with a title
+(set in the group `_layout.tsx`), `Screen` edges `['right','bottom','left']` on
+`surface.background`, a `ScrollView` with `RefreshControl`, content padding `lg`, sections
+`gap: lg`, each section `gap: sm` with a `heading7Bold`/`heading6Semibold` title. A fixed footer
+(`paddingHorizontal: lg`, `paddingVertical: md`) holds the main action when there is one.
+
+**Form screen** (`BookingScreen`, signup): `FormScrollView`, `TextInput`s with `error`, a
+full-width primary `Button` at the end; validation state in the form store.
+
+## 6. Copy
+
+Short, plain, second person, sentence case, no exclamation marks except a celebratory
+confirmation. Say what happened and what to do next ("This time was just taken. Cancel this
+request and book another time."). UI says **trade**, code says category. Never "Tasker"; the
+app says provider (and "Task" only appears in the design PNGs).
+
+## 7. Known drift, kept on purpose
+
+Don't "fix" these without asking. From `PROGRESS.md` ("Drift kept on purpose"): review cards
+use radius 16; the Home banner photo stays inside its card; the profile header shows district ·
+experience, not the searched trade. Decided in C1-7b-1 (2026-11-06): the status band is a
+rounded strip inside the card's padding, not edge to edge, with one neutral fill and only the
+label colored, because the theme has no tint tokens.
