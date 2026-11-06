@@ -32,6 +32,9 @@ export const theme = {
       // Light fill behind active content: the "Booked" band in "Scheduled
       // appointments with tasker.png", sampled from the PNG (approved 2026-11-06).
       tint: '#F5FCE8',
+      // Green text on `tint`: 5.2:1, WCAG AA (PRODUCT.md). Computed for that
+      // contrast, not a Figma variable (approved 2026-11-06).
+      ink: '#4A7500',
     },
     surface: {
       default: '#FFFFFF', // System Background/Light/Primary

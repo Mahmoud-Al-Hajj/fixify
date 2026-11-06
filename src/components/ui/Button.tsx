@@ -29,7 +29,7 @@ export interface ButtonProps {
 const TEXT_COLOR: Record<ButtonVariant, ColorPath> = {
   primary: 'text.inverse',
   secondary: 'text.primary',
-  outline: 'textMuted.subtle',
+  outline: 'textMuted.default',
   outlinePrimary: 'primary.default',
   inverse: 'text.inverse',
   ghost: 'primary.default',

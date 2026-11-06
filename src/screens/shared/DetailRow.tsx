@@ -13,7 +13,7 @@ export interface DetailRowProps {
 export function DetailRow({ label, value }: DetailRowProps) {
   return (
     <View style={styles.row}>
-      <Typography variant="bodyS" color="textMuted.subtle">
+      <Typography variant="bodyS" color="textMuted.default">
         {label}
       </Typography>
       <View style={styles.value}>

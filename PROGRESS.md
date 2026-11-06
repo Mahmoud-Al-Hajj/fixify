@@ -68,6 +68,8 @@ The customer screens restyled to the Figma frames, one commit each.
 | L1 Inter everywhere: `@expo-google-fonts/inter`, `fontFamilies` token, `FontStore` holds the splash | done; phone check pending | `9abb42c` |
 | L2 depth and color: `primary.tint` / `secondary.tint` tokens, soft shadows on cards, tinted status bands, `IconBadge` with the trade icon on job cards | done; phone check pending | `633661c` |
 | L3 motion and brand header: `lib/motion` (press springs on `Card` and `Button`, cards fade up on first appearance), `HeaderBand` with counts on My jobs and the provider home | done; phone check pending | L3 commit |
+| U5 job screen, from the critique (`.impeccable/critique/`): a quote waiting on the customer leads, under the status, and names the time it books; WCAG AA text (PRODUCT.md): `secondary.ink` for the active status band, `DetailRow` labels and outline buttons on `textMuted.default` | done; phone check pending | U5 commit |
+| U6 slot taken on accept: "Pick another time" → the provider's slots → `POST /requests/:id/requested-start` → accept again (T4), keeping the request; replaces the "Cancel this request" message, since cancel and rebook fails for a session booking (`SESSION_ALREADY_BOOKED`) | not started | — |
 
 Phone checks for U1a … U2b: Mahmoud ran the app after U1a; U1b, U2a and U2b are not yet
 confirmed on the phone.
@@ -127,7 +129,12 @@ confirmed on the phone.
 - C1-8 — Reschedule + Add to calendar (needs `expo-calendar`: ask before installing).
 - C3 — Job timeline + notification centre.
 - U3 — booking summary and order confirmation.
-- The requested-start recovery flow after a 409 on quote accept (T4).
+- Job screen, from the U5 critique: sections grouped in cards, with "Paid in cash" in the price
+  card; a next-step line under the status; visit dates in the value column; the pull spinner
+  showing on every focus refetch; `Notice` (an alert) used for "Here's the latest"; the trade
+  as the header title; Call on cancelled and declined jobs; the customer's photos and diagnosis
+  on their own job.
+- `Link` `muted` (`textMuted.subtle`) is under 4.5:1 on white and the gray page.
 - The revised quote's reason: it is only in the job event's payload (`fixify-server
   src/libraries/quotes.ts:156`), so it needs a server field or the C3 timeline.
 - C2 beyond the minimal set: working hours, ratings.

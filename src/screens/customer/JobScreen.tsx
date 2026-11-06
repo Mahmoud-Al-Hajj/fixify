@@ -40,7 +40,8 @@ function confirmCancel(): void {
 }
 
 // "Scheduled appointments with tasker.png", Task Info: who, what, when and
-// where, then the visits, the price and the customer's actions. Fetched again
+// where, then the visits, the price and the customer's actions; a quote waiting
+// on the customer moves up under the status. Fetched again
 // on every visit, on pull, and after every action.
 export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) {
   useFocusEffect(
@@ -81,6 +82,22 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
   const { actionInFlight } = store;
   const quoteBusy =
     actionInFlight === 'accept' || actionInFlight === 'decline' ? actionInFlight : null;
+  // A price waiting on the customer is the one decision here, so it leads,
+  // with the answer's error under it; an agreed price stays with the record.
+  const quoteFirst = store.canRespondToQuote;
+  const quote =
+    price !== null ? (
+      <QuoteCard
+        price={price}
+        isRevision={store.isRevisedQuote}
+        canRespond={quoteFirst}
+        requestedStart={job.requestedStart}
+        busy={quoteBusy}
+        onAccept={() => store.acceptQuote()}
+        onDecline={() => store.declineQuote()}
+      />
+    ) : null;
+  const actionNotice = store.actionError ? <Notice message={store.actionError} /> : null;
 
   return (
     <Screen edges={['right', 'bottom', 'left']} background="surface.background">
@@ -91,6 +108,8 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
         }>
         {store.error ? <Notice message={store.error} /> : null}
         <StatusBand label={status.label} color={status.color} background={status.background} />
+        {quoteFirst ? quote : null}
+        {quoteFirst ? actionNotice : null}
 
         <View style={styles.section}>
           <View style={styles.person}>
@@ -136,21 +155,12 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
           </View>
         ) : null}
 
-        {price !== null ? (
-          <QuoteCard
-            price={price}
-            isRevision={store.isRevisedQuote}
-            canRespond={store.canRespondToQuote}
-            busy={quoteBusy}
-            onAccept={() => store.acceptQuote()}
-            onDecline={() => store.declineQuote()}
-          />
-        ) : null}
+        {quoteFirst ? null : quote}
         {job.paidAt !== null ? (
           <DetailRow label="Paid in cash" value={formatDate(job.paidAt)} />
         ) : null}
 
-        {store.actionError ? <Notice message={store.actionError} /> : null}
+        {quoteFirst ? null : actionNotice}
 
         <View style={styles.section}>
           <Button

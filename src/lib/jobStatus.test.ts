@@ -15,12 +15,12 @@ test.each<[VisitStatus, string]>([
 });
 
 test.each<[RequestStatus, PriceStatus, string, string]>([
-  ['pending', 'none', 'Waiting for a quote', 'secondary.dark'],
-  ['pending', 'declined', 'Waiting for a quote', 'secondary.dark'],
-  ['pending', 'proposed', 'Quote to review', 'secondary.dark'],
-  ['scheduled', 'accepted', 'Booked', 'secondary.dark'],
-  ['in_progress', 'accepted', 'In progress', 'secondary.dark'],
-  ['in_progress', 'proposed', 'New price to review', 'secondary.dark'],
+  ['pending', 'none', 'Waiting for a quote', 'secondary.ink'],
+  ['pending', 'declined', 'Waiting for a quote', 'secondary.ink'],
+  ['pending', 'proposed', 'Quote to review', 'secondary.ink'],
+  ['scheduled', 'accepted', 'Booked', 'secondary.ink'],
+  ['in_progress', 'accepted', 'In progress', 'secondary.ink'],
+  ['in_progress', 'proposed', 'New price to review', 'secondary.ink'],
   ['completed', 'accepted', 'Completed', 'primary.default'],
   ['rejected', 'none', 'Declined by the provider', 'textMuted.default'],
   ['cancelled', 'accepted', 'Cancelled', 'textMuted.default'],
@@ -29,12 +29,12 @@ test.each<[RequestStatus, PriceStatus, string, string]>([
 });
 
 test.each<[RequestStatus, PriceStatus, string, string]>([
-  ['pending', 'none', 'New request', 'secondary.dark'],
-  ['pending', 'declined', 'Quote declined', 'secondary.dark'],
-  ['pending', 'proposed', 'Quote sent', 'secondary.dark'],
-  ['scheduled', 'accepted', 'Booked', 'secondary.dark'],
-  ['in_progress', 'accepted', 'In progress', 'secondary.dark'],
-  ['in_progress', 'proposed', 'New price sent', 'secondary.dark'],
+  ['pending', 'none', 'New request', 'secondary.ink'],
+  ['pending', 'declined', 'Quote declined', 'secondary.ink'],
+  ['pending', 'proposed', 'Quote sent', 'secondary.ink'],
+  ['scheduled', 'accepted', 'Booked', 'secondary.ink'],
+  ['in_progress', 'accepted', 'In progress', 'secondary.ink'],
+  ['in_progress', 'proposed', 'New price sent', 'secondary.ink'],
   ['completed', 'accepted', 'Completed', 'primary.default'],
   ['rejected', 'none', 'You declined', 'textMuted.default'],
   ['cancelled', 'accepted', 'Cancelled', 'textMuted.default'],

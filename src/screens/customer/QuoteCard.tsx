@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Typography } from '@/components/ui/Typography';
+import { formatDay, formatTime } from '@/lib/dateTime';
 import { formatPrice } from '@/lib/price';
 import { theme } from '@/theme/theme';
 
@@ -12,10 +13,19 @@ export interface QuoteCardProps {
   isRevision: boolean;
   // Whether the price waits on the customer; otherwise it is agreed.
   canRespond: boolean;
+  // The time accepting a first quote books, as the server sent it; null when
+  // the request has none.
+  requestedStart: string | null;
   // The answer waiting on the server, if any.
   busy: 'accept' | 'decline' | null;
   onAccept: () => void;
   onDecline: () => void;
+}
+
+// Names the time accepting books, so the customer doesn't look for it above.
+function firstQuoteHint(requestedStart: string | null): string {
+  if (requestedStart === null) return 'Accept to book this job, or decline the quote.';
+  return `Accept to book ${formatDay(requestedStart)}, ${formatTime(requestedStart)}, or decline the quote.`;
 }
 
 // The job's price: a quote to answer, a revised one mid-job, or the agreed
@@ -25,6 +35,7 @@ export function QuoteCard({
   price,
   isRevision,
   canRespond,
+  requestedStart,
   busy,
   onAccept,
   onDecline,
@@ -47,7 +58,7 @@ export function QuoteCard({
             <Typography variant="bodyS" color="textMuted.default">
               {isRevision
                 ? 'The provider found more work. Accept the new price or keep the agreed one.'
-                : 'Accept to book this time, or decline the quote.'}
+                : firstQuoteHint(requestedStart)}
             </Typography>
             <View style={styles.actions}>
               <View style={styles.action}>

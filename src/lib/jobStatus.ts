@@ -28,8 +28,9 @@ interface Tone {
 }
 
 // Still moving, finished, or ended without being done: green, blue and gray,
-// as the status bands in "Scheduled appointments with tasker.png".
-const ACTIVE: Tone = { color: 'secondary.dark', background: 'secondary.tint' };
+// as the status bands in "Scheduled appointments with tasker.png". The green
+// text is a shade darker than the design's so it passes WCAG AA on its tint.
+const ACTIVE: Tone = { color: 'secondary.ink', background: 'secondary.tint' };
 const COMPLETED: Tone = { color: 'primary.default', background: 'primary.tint' };
 const ENDED: Tone = { color: 'textMuted.default', background: 'surface.subtle' };
 
