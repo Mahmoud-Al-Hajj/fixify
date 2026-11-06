@@ -8,9 +8,10 @@ import { PillTabBar } from '@/components/ui/PillTabBar';
 // the navigation package isn't imported directly.
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 
-// The customer's tabs, in order. Jobs joins in C1-7, with its list.
+// The customer's tabs, in order.
 const TABS: readonly { name: string; title: string; icon: IconName }[] = [
   { name: 'index', title: 'Home', icon: 'home-outline' },
+  { name: 'jobs', title: 'Jobs', icon: 'clipboard-outline' },
   { name: 'account', title: 'Account', icon: 'person-outline' },
 ];
 

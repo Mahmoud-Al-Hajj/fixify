@@ -6,6 +6,8 @@ import { resolveColor, theme, type ColorPath, type IconSizeToken } from '@/theme
 export type IconName =
   | 'home-outline'
   | 'person-outline'
+  | 'clipboard-outline'
+  | 'calendar-outline'
   | 'checkmark'
   | 'location-outline'
   | 'star'

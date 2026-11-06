@@ -35,8 +35,9 @@ under **Later**.
 | C1-5b intake chat screen, Describe a problem on Home | done | `1206c8a` |
 | C1-6a analysis polling + diagnosis card | done — verified over the API on `fixify_verify`; phone check pending | `3b2bba5` |
 | C1-6b trade choice, Find providers, booking with `intakeSessionId` | done; phone check pending | `cc8ad35` |
-| C1-7a requests API (list, details, accept, decline, cancel), `JobsStore`, `JobStore` | done — jest, and the live list/details shapes on `fixify_verify`; no UI yet | C1-7a commit |
-| C1-7b Jobs tab and job screen | not started | — |
+| C1-7a requests API (list, details, accept, decline, cancel), `JobsStore`, `JobStore` | done — jest, and the live list/details shapes on `fixify_verify`; no UI yet | `110079e` |
+| C1-7b-1 Jobs tab and list, `ui/StatusBand`, `lib/jobStatus` | done; phone check pending | C1-7b-1 commit |
+| C1-7b-2 job screen: quote card, visits, cancel, call | not started | — |
 
 Outside the numbered steps: K1, the keyboard offset for form screens under a header, `1474ce8`;
 production API URL, `EXPO_PUBLIC_USE_RN_FETCH` and the phone scripts, with the HTTPS deploy

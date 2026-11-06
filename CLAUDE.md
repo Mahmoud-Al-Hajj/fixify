@@ -491,8 +491,9 @@ src/app/
   (customer)/          guard: AuthStore.isCustomer
     _layout.tsx        Stack (native header for screens pushed over the tabs)
     (tabs)/
-      _layout.tsx      Tabs — Home, Account (Jobs joins in C1-7)
+      _layout.tsx      Tabs — Home, Jobs, Account
       index.tsx        "/" — customer home: district, trades
+      jobs.tsx         "/jobs" — the customer's jobs, newest first
       account.tsx      "/account" — name, email, phone, log out
     district.tsx       "/district" — district picker
     providers/
@@ -517,8 +518,8 @@ unreachable on its own. Screens never `router.replace` after an auth or onboardi
 **Role split.** The server's `user.isProvider` decides the group: `(customer)` or
 `(provider)`. `OnboardingStore.role` is only the signup intent. Two groups cannot resolve
 to the same path (Expo Router throws on conflicting patterns), so each role's screens need
-distinct paths — the customer side owns `/`, `/account`, `/district`, `/providers`, `/book`
-and `/intake`.
+distinct paths — the customer side owns `/`, `/jobs`, `/account`, `/district`, `/providers`,
+`/book` and `/intake`.
 
 ### Watch items
 
