@@ -2,9 +2,12 @@ import { beforeEach, expect, jest, test } from '@jest/globals';
 
 import type { IntakeDiagnosis, IntakeMessage } from '@/api/intake';
 import {
+  completeRequest,
   getIssueCard,
   getRequest,
+  markRequestPaid,
   rejectRequest,
+  startRequest,
   type IssueCard,
   type IssueCardResponse,
   type RequestActionResponse,
@@ -23,6 +26,9 @@ jest.mock('@/api/requests', () => ({
   getRequest: jest.fn(),
   getIssueCard: jest.fn(),
   rejectRequest: jest.fn(),
+  startRequest: jest.fn(),
+  completeRequest: jest.fn(),
+  markRequestPaid: jest.fn(),
 }));
 // Only the sign-out hook is used; the real store would restore a session.
 jest.mock('@/stores/AuthStore', () => ({ authStore: { onSignOut: jest.fn() } }));
@@ -30,6 +36,9 @@ jest.mock('@/stores/AuthStore', () => ({ authStore: { onSignOut: jest.fn() } }))
 const getRequestMock = jest.mocked(getRequest);
 const getIssueCardMock = jest.mocked(getIssueCard);
 const rejectRequestMock = jest.mocked(rejectRequest);
+const startRequestMock = jest.mocked(startRequest);
+const completeRequestMock = jest.mocked(completeRequest);
+const markRequestPaidMock = jest.mocked(markRequestPaid);
 
 // Captured before beforeEach resets the mocks. JobsStore and JobStore are
 // imported first and register their own resets, so this store's is the last.
@@ -340,6 +349,80 @@ test.each<[RequestStatus, PriceStatus, string | null, { label: string; price: st
   await store.open('r-1');
 
   expect(store.priceSummary).toEqual(expected);
+});
+
+test.each<[RequestStatus, PriceStatus, string | null, [boolean, boolean, boolean]]>([
+  ['pending', 'proposed', null, [false, false, false]],
+  ['scheduled', 'accepted', null, [true, false, false]],
+  ['in_progress', 'accepted', null, [false, true, false]],
+  ['in_progress', 'proposed', null, [false, false, false]],
+  ['completed', 'accepted', null, [false, false, true]],
+  ['completed', 'accepted', '2026-11-09T12:30:00.000', [false, false, false]],
+  ['cancelled', 'accepted', null, [false, false, false]],
+])(
+  '%s with a %s quote, paid %p: start, complete, mark paid %p',
+  async (status, priceStatus, paidAt, [start, complete, markPaid]) => {
+    getRequestMock.mockResolvedValue({ request: { ...job, status, priceStatus, paidAt } });
+    const store = new ProviderJobStore();
+
+    await store.open('r-1');
+
+    expect([store.canStart, store.canComplete, store.canMarkPaid]).toEqual([
+      start,
+      complete,
+      markPaid,
+    ]);
+  },
+);
+
+test.each<[string, typeof startRequestMock, (store: ProviderJobStore) => Promise<void>]>([
+  ['start', startRequestMock, (store) => store.start()],
+  ['complete', completeRequestMock, (store) => store.complete()],
+  ['markPaid', markRequestPaidMock, (store) => store.markPaid()],
+])('%s sends once and shows what the refetch returns', async (_, mock, run) => {
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+  mock.mockResolvedValue({ request: bareRequest });
+  const next = { ...job, status: 'in_progress' as const };
+  getRequestMock.mockResolvedValueOnce({ request: next });
+
+  await run(store);
+
+  expect(mock).toHaveBeenCalledTimes(1);
+  expect(mock).toHaveBeenCalledWith('r-1');
+  expect(getRequestMock).toHaveBeenCalledTimes(2);
+  expect(store.job).toEqual(next);
+  expect(store.actionInFlight).toBeNull();
+  expect(store.actionError).toBeNull();
+});
+
+test('a complete the server refuses says the job changed and shows the latest', async () => {
+  getRequestMock.mockResolvedValue({ request: { ...job, status: 'in_progress' } });
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+  completeRequestMock.mockRejectedValue(
+    new ApiError(409, 'CONFLICT', "A revised quote is still waiting for the customer's answer"),
+  );
+  const cancelled = { ...job, status: 'cancelled' as const };
+  getRequestMock.mockResolvedValueOnce({ request: cancelled });
+
+  await store.complete();
+
+  expect(store.actionError).toBe(JOB_CHANGED_MESSAGE);
+  expect(store.job).toEqual(cancelled);
+  expect(completeRequestMock).toHaveBeenCalledTimes(1);
+});
+
+test('a tap on mark paid while starting sends nothing', async () => {
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+  startRequestMock.mockReturnValue(deferred<RequestActionResponse>().promise);
+
+  void store.start();
+  await store.markPaid();
+
+  expect(markRequestPaidMock).not.toHaveBeenCalled();
+  expect(store.actionInFlight).toBe('start');
 });
 
 test('sign-out during a load drops it', async () => {

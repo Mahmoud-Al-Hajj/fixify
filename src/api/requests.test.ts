@@ -5,13 +5,16 @@ import { apiRequest } from '@/lib/apiClient';
 import {
   acceptQuote,
   cancelRequest,
+  completeRequest,
   createRequest,
   declineQuote,
   getIssueCard,
   getRequest,
   listRequests,
+  markRequestPaid,
   proposeQuote,
   rejectRequest,
+  startRequest,
 } from './requests';
 
 jest.mock('@/lib/apiClient', () => ({ apiRequest: jest.fn() }));
@@ -83,4 +86,16 @@ test('proposeQuote posts the price as the provider typed it', async () => {
     method: 'POST',
     body: { price: '40.5' },
   });
+});
+
+test('start, complete and mark paid post with no body', async () => {
+  await startRequest(REQUEST_ID);
+  await completeRequest(REQUEST_ID);
+  await markRequestPaid(REQUEST_ID);
+
+  expect(apiRequestMock.mock.calls).toEqual([
+    [`/requests/${REQUEST_ID}/start`, { method: 'POST' }],
+    [`/requests/${REQUEST_ID}/complete`, { method: 'POST' }],
+    [`/requests/${REQUEST_ID}/mark-paid`, { method: 'POST' }],
+  ]);
 });

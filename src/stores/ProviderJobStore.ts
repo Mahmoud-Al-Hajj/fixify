@@ -2,9 +2,12 @@ import { makeAutoObservable, runInAction } from 'mobx';
 
 import { intakePhotoSource, type IntakeDiagnosis, type IntakeMessage } from '@/api/intake';
 import {
+  completeRequest,
   getIssueCard,
   getRequest,
+  markRequestPaid,
   rejectRequest,
+  startRequest,
   type IssueCard,
   type RequestActionResponse,
   type RequestDetails,
@@ -29,7 +32,7 @@ import { isWellFormedRequest, isWellFormedVisit } from '@/stores/JobsStore';
 
 export const REQUEST_NOT_FOUND_MESSAGE = "This request couldn't be found.";
 
-type ProviderJobAction = 'reject';
+type ProviderJobAction = 'reject' | 'start' | 'complete' | 'markPaid';
 
 function isWellFormedDiagnosis(diagnosis: IntakeDiagnosis): boolean {
   return (
@@ -122,6 +125,26 @@ export class ProviderJobStore {
     );
   }
 
+  // A booked job, its first visit due (fixify-server
+  // src/libraries/request-state-machine.ts:22-23).
+  get canStart(): boolean {
+    return this.job?.status === REQUEST_STATUS.SCHEDULED;
+  }
+
+  // A job under way, unless a revised quote still waits on the customer
+  // (fixify-server src/libraries/requests.ts:687-691).
+  get canComplete(): boolean {
+    const { job } = this;
+    return job?.status === REQUEST_STATUS.IN_PROGRESS && job.priceStatus !== PRICE_STATUS.PROPOSED;
+  }
+
+  // The cash was handed over: a completed job, once
+  // (fixify-server src/libraries/requests.ts:738-745).
+  get canMarkPaid(): boolean {
+    const { job } = this;
+    return job?.status === REQUEST_STATUS.COMPLETED && job.paidAt === null;
+  }
+
   get quoteButtonLabel(): string {
     return this.job?.priceStatus === PRICE_STATUS.DECLINED ? 'Send a new quote' : 'Send a quote';
   }
@@ -204,6 +227,18 @@ export class ProviderJobStore {
 
   reject(): Promise<void> {
     return this.act('reject', rejectRequest);
+  }
+
+  start(): Promise<void> {
+    return this.act('start', startRequest);
+  }
+
+  complete(): Promise<void> {
+    return this.act('complete', completeRequest);
+  }
+
+  markPaid(): Promise<void> {
+    return this.act('markPaid', markRequestPaid);
   }
 
   reset(): void {

@@ -235,3 +235,35 @@ export function rejectRequest(id: string): Promise<RequestActionResponse> {
     method: 'POST',
   });
 }
+
+// POST /requests/:id/start — the provider, while scheduled
+// (src/libraries/request-state-machine.ts:22-23): the job and its next
+// scheduled visit go in progress. 409 CONFLICT when no visit is scheduled
+// (src/libraries/requests.ts:639-673), 409 INVALID_TRANSITION from any other
+// state. Answers with the bare request (src/controllers/requests.ts:133-143).
+export function startRequest(id: string): Promise<RequestActionResponse> {
+  return apiRequest<RequestActionResponse>(`/requests/${encodeURIComponent(id)}/start`, {
+    method: 'POST',
+  });
+}
+
+// POST /requests/:id/complete — the provider, while in progress (:29-30).
+// 409 CONFLICT while a revised quote waits on the customer, unless exactly one
+// visit is in progress, or while a follow-up visit is still scheduled
+// (src/libraries/requests.ts:675-721). Unlocks the customer's review. Answers
+// with the bare request (src/controllers/requests.ts:145-155).
+export function completeRequest(id: string): Promise<RequestActionResponse> {
+  return apiRequest<RequestActionResponse>(`/requests/${encodeURIComponent(id)}/complete`, {
+    method: 'POST',
+  });
+}
+
+// POST /requests/:id/mark-paid — the provider, once the job is completed, and
+// only once: the cash was received. 409 CONFLICT before completion or when
+// already paid (src/libraries/requests.ts:727-770). Answers with the bare
+// request (src/controllers/requests.ts:157-167).
+export function markRequestPaid(id: string): Promise<RequestActionResponse> {
+  return apiRequest<RequestActionResponse>(`/requests/${encodeURIComponent(id)}/mark-paid`, {
+    method: 'POST',
+  });
+}

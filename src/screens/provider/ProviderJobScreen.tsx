@@ -17,8 +17,8 @@ import { Spinner } from '@/components/ui/Spinner';
 import { StatusBand } from '@/components/ui/StatusBand';
 import { Typography } from '@/components/ui/Typography';
 import { confidenceLabel } from '@/lib/confidence';
-import { confirmDestructive } from '@/lib/confirm';
-import { formatDay, formatDuration, formatTime } from '@/lib/dateTime';
+import { confirmAction, confirmDestructive } from '@/lib/confirm';
+import { formatDate, formatDay, formatDuration, formatTime } from '@/lib/dateTime';
 import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
 import { jobStatusView, visitStatusLabel } from '@/lib/jobStatus';
 import { formatPrice } from '@/lib/price';
@@ -39,6 +39,78 @@ function confirmDecline(): void {
     keepLabel: 'Keep request',
     onConfirm: () => providerJobStore.reject(),
   });
+}
+
+// Completing can't be undone, and it opens the job to the customer's review.
+function confirmComplete(): void {
+  confirmAction({
+    title: 'Mark this job complete?',
+    message: 'The customer can then review it.',
+    confirmLabel: 'Mark complete',
+    keepLabel: 'Not yet',
+    onConfirm: () => providerJobStore.complete(),
+  });
+}
+
+interface FooterActionProps {
+  jobId: string;
+}
+
+// The one next step for the provider, fixed below the scroll in thumb reach
+// like the profile's Book bar: quote a pending job, start a booked one,
+// complete one under way, then record the cash. Nothing once it's all done.
+const FooterAction = observer(function FooterAction({ jobId }: FooterActionProps) {
+  const button = nextStepButton(jobId);
+  return button === null ? null : <View style={styles.footer}>{button}</View>;
+});
+
+function nextStepButton(jobId: string): ReactNode {
+  const store = providerJobStore;
+  const busy = store.actionInFlight !== null;
+  if (store.canQuote) {
+    return (
+      <Button
+        label={store.quoteButtonLabel}
+        fullWidth
+        disabled={busy}
+        onPress={() => router.push({ pathname: '/quote/[id]', params: { id: jobId } })}
+      />
+    );
+  }
+  if (store.canStart) {
+    return (
+      <Button
+        label="Start job"
+        fullWidth
+        disabled={busy}
+        loading={store.actionInFlight === 'start'}
+        onPress={() => store.start()}
+      />
+    );
+  }
+  if (store.canComplete) {
+    return (
+      <Button
+        label="Mark as complete"
+        fullWidth
+        disabled={busy}
+        loading={store.actionInFlight === 'complete'}
+        onPress={confirmComplete}
+      />
+    );
+  }
+  if (store.canMarkPaid) {
+    return (
+      <Button
+        label="Mark as paid (cash)"
+        fullWidth
+        disabled={busy}
+        loading={store.actionInFlight === 'markPaid'}
+        onPress={() => store.markPaid()}
+      />
+    );
+  }
+  return null;
 }
 
 interface SectionProps {
@@ -206,6 +278,9 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
                 {formatPrice(priceSummary.price)}
               </Typography>
             </View>
+            {job.paidAt !== null ? (
+              <DetailRow label="Paid in cash" value={formatDate(job.paidAt)} />
+            ) : null}
           </Section>
         ) : null}
 
@@ -223,17 +298,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
         ) : null}
       </ScrollView>
 
-      {/* Fixed below the scroll, in thumb reach, like the profile's Book bar. */}
-      {store.canQuote ? (
-        <View style={styles.footer}>
-          <Button
-            label={store.quoteButtonLabel}
-            fullWidth
-            disabled={store.actionInFlight !== null}
-            onPress={() => router.push({ pathname: '/quote/[id]', params: { id: job.id } })}
-          />
-        </View>
-      ) : null}
+      <FooterAction jobId={job.id} />
     </Screen>
   );
 });
