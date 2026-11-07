@@ -12,6 +12,10 @@ export interface TypographyProps {
   children: ReactNode;
 }
 
+// Variants shown in capitals. The copy stays in sentence case, so screen
+// readers read words, not letters.
+const UPPERCASE: ReadonlySet<FontSizeToken> = new Set(['overline']);
+
 export function Typography({
   variant,
   color = 'text.primary',
@@ -28,6 +32,7 @@ export function Typography({
     lineHeight: theme.lineHeights[variant],
     color: resolveColor(color),
     textAlign: align,
+    textTransform: UPPERCASE.has(variant) ? 'uppercase' : 'none',
   };
 
   return (

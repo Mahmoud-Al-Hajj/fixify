@@ -90,6 +90,10 @@ export const theme = {
   // on-screen system keyboard), never on real app content, so no SF Pro
   // variants or fontFamilies token were added.
   fontSizes: {
+    // The Account header's name ("C · Personal hub", approved 2026-11-07).
+    display: 30,
+    // Section labels over a list group, shown in capitals (approved 2026-11-07).
+    overline: 13,
     heading2: 24,
     heading3: 22,
     heading4: 19,
@@ -110,6 +114,8 @@ export const theme = {
   },
 
   fontWeights: {
+    display: 800,
+    overline: 700,
     heading2: 600,
     heading3: 600,
     heading4: 600,
@@ -137,9 +143,12 @@ export const theme = {
     500: 'Inter_500Medium',
     600: 'Inter_600SemiBold',
     700: 'Inter_700Bold',
+    800: 'Inter_800ExtraBold',
   },
 
   lineHeights: {
+    display: 36,
+    overline: 18,
     heading2: 28,
     heading3: 30,
     heading4: 24,
@@ -172,11 +181,17 @@ export const theme = {
   avatarSizes: {
     sm: 30,
     md: 40,
+    // The Account header ("C · Personal hub", approved 2026-11-07).
+    xlm: 56,
     lg: 80,
   },
 
   // The Home header's pill-shaped field (node 32:5579).
   fieldHeight: 48,
+
+  // The least a row in a list group stands, as Material's one-line list item
+  // ("C · Personal hub", approved 2026-11-07).
+  listRowMinHeight: 56,
 
   // The onboarding step bars (approved 2026-11-07, U9).
   progressHeight: 4,

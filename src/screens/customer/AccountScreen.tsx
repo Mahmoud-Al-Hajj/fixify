@@ -1,33 +1,40 @@
-import { useFocusEffect } from 'expo-router';
-import { setStatusBarStyle } from 'expo-status-bar';
+import { router } from 'expo-router';
 import { observer } from 'mobx-react-lite';
-import { useCallback } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Button } from '@/components/ui/Button';
-import { HeaderBand } from '@/components/ui/HeaderBand';
+import { Avatar } from '@/components/ui/Avatar';
+import { ListGroup } from '@/components/ui/ListGroup';
+import { ListRow } from '@/components/ui/ListRow';
+import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
 import { Typography } from '@/components/ui/Typography';
+import { confirmDestructive } from '@/lib/confirm';
 import { authStore } from '@/stores/AuthStore';
+import { districtStore } from '@/stores/DistrictStore';
 import { theme } from '@/theme/theme';
 
-// No Figma frame; it opens on the blue band like Home and My jobs, so the
-// three tabs share one look. The details come from the signed-in user and
-// refresh on pull.
-export const AccountScreen = observer(function AccountScreen() {
-  useFocusEffect(
-    useCallback(() => {
-      // Light icons on the blue band, only while this screen is showing.
-      setStatusBarStyle('light');
-      return () => setStatusBarStyle('dark');
-    }, []),
-  );
+function confirmLogout(): void {
+  confirmDestructive({
+    title: 'Log out?',
+    message: "You'll need to sign in again to see your jobs.",
+    confirmLabel: 'Log out',
+    keepLabel: 'Stay',
+    onConfirm: () => authStore.logout(),
+  });
+}
 
+// Direction "C · Personal hub" (Mahmoud's design canvas, "C · Now"): no band,
+// the name as the page's heading beside a filled avatar, then the details as
+// one list group and Log out in a group of its own. The status bar keeps the
+// app's dark icons on the gray page; the banded tabs reset to dark when they
+// lose focus. The details come from the signed-in user and refresh on pull;
+// the search district is the one Home searches in, kept on the phone.
+export const AccountScreen = observer(function AccountScreen() {
   const user = authStore.user;
+  const district = districtStore.selected;
 
   return (
-    <Screen edges={['right', 'left']}>
-      <HeaderBand title="Account" />
+    <Screen edges={['top', 'right', 'left']} background="surface.background">
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={
@@ -36,36 +43,65 @@ export const AccountScreen = observer(function AccountScreen() {
             onRefresh={() => authStore.refreshUser()}
           />
         }>
+        {authStore.error ? <Notice message={authStore.error} /> : null}
+
         {user ? (
-          <View style={styles.details}>
-            <View style={styles.field}>
-              <Typography variant="caption" color="textMuted.default">
-                Name
-              </Typography>
-              <Typography variant="bodyL">{user.fullName}</Typography>
+          <>
+            <View style={styles.header}>
+              <View style={styles.names}>
+                <Typography variant="captionM" color="textMuted.default">
+                  Account
+                </Typography>
+                <Typography variant="display" color="text.heading">
+                  {user.fullName}
+                </Typography>
+              </View>
+              <Avatar name={user.fullName} size="xlm" variant="filled" />
             </View>
-            <View style={styles.field}>
-              <Typography variant="caption" color="textMuted.default">
-                Email
+
+            <View style={styles.section}>
+              <Typography variant="overline" color="textMuted.default">
+                Details
               </Typography>
-              <Typography variant="bodyL">{user.email}</Typography>
+              <ListGroup>
+                <ListRow
+                  leadingIcon="mail-outline"
+                  title={user.email}
+                  accessibilityLabel={`Email: ${user.email}`}
+                />
+                <ListRow
+                  leadingIcon="call-outline"
+                  title={user.phone}
+                  accessibilityLabel={`Phone: ${user.phone}`}
+                />
+                {districtStore.isHydrated ? (
+                  <ListRow
+                    leadingIcon="location-outline"
+                    title="Search district"
+                    supporting={district ?? 'Not chosen'}
+                    actionLabel={district ? 'Change' : 'Choose'}
+                    accessibilityLabel={
+                      district
+                        ? `Search district: ${district}. Change`
+                        : 'Search district: not chosen. Choose'
+                    }
+                    onPress={() => router.push('/district')}
+                  />
+                ) : null}
+              </ListGroup>
             </View>
-            <View style={styles.field}>
-              <Typography variant="caption" color="textMuted.default">
-                Phone
-              </Typography>
-              <Typography variant="bodyL">{user.phone}</Typography>
-            </View>
-          </View>
+          </>
         ) : null}
 
-        {authStore.error ? (
-          <Typography variant="captionS" color="status.error">
-            {authStore.error}
-          </Typography>
-        ) : null}
-
-        <Button label="Log out" variant="outline" onPress={() => authStore.logout()} fullWidth />
+        <ListGroup>
+          <ListRow
+            leadingIcon="log-out-outline"
+            title="Log out"
+            tone="destructive"
+            accessibilityLabel="Log out"
+            onPress={confirmLogout}
+          />
+        </ListGroup>
       </ScrollView>
     </Screen>
   );
@@ -77,10 +113,17 @@ const styles = StyleSheet.create({
     padding: theme.spacing.lg,
     gap: theme.spacing.lg,
   },
-  details: {
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: theme.spacing.md,
+    paddingBottom: theme.spacing.sm,
   },
-  field: {
+  names: {
+    flex: 1,
     gap: theme.spacing.xs,
+  },
+  section: {
+    gap: theme.spacing.sm,
   },
 });

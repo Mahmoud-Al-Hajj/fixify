@@ -100,8 +100,8 @@ steps above; its test data is cleaned in D.
 
 | Step | Status | Commit |
 |---|---|---|
-| D-P1 profile fixes (approved 2026-11-07): `ProfileHeader` and `HeaderBand` stats wrap at a large font scale; on the public profile, the searched trade's rate in brand blue, a long trade name wraps, the Call error as a `Notice` | built; phone check pending | — |
-| D-C1 customer Account, direction "C · Personal hub": no band, the name as the heading with a filled 56 avatar, "Details" in one `ui/ListGroup` of `ui/ListRow`s (email, phone, search district opening the picker), Log out in its own group behind `lib/confirm`; tokens `display`, `overline`, avatar 56, list row 56, tab indicator, ripple | planned | — |
+| D-P1 profile fixes (approved 2026-11-07): `ProfileHeader` and `HeaderBand` stats wrap at a large font scale; on the public profile, the searched trade's rate in brand blue, a long trade name wraps, the Call error as a `Notice` | built; phone check pending | `21a67a0` |
+| D-C1 customer Account, direction "C · Personal hub": no band, the name in `display` (30/800, `Inter_800ExtraBold` loaded) beside a filled `xlm` 56 `Avatar`, "Details" (`overline`, 13/700 in capitals) over one `ui/ListGroup` of `ui/ListRow`s (email, phone, search district opening the picker), Log out in its own group behind `lib/confirm` ("Log out?", Log out / Stay); `listRowMinHeight` 56; rows ripple in `surface.subtle` | built; phone check pending | — |
 | D-C2 customer tab bar: labels under icons, muted inactive icons, a 64×32 tinted indicator sliding between tabs (reanimated, `lib/motion`, instant with reduce motion), ripple. Waits for the "C · Now" PNG | planned | — |
 | D-P2 the provider's own profile: `AvailabilityStore.profile`; `/profile` (`ProviderAccountScreen`: header, trades and rates, About, Contact, Log out); "Your profile" replaces Log out on the home | planned | — |
 

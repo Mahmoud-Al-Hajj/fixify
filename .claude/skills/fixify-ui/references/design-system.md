@@ -65,14 +65,15 @@ Fonts: Inter in four weights, one family per weight (`theme.fontFamilies`, loade
 set `fontWeight` on text, or Android draws a fake bold. Anything outside `Typography` that
 styles text (header titles, inputs) uses `resolveFontFamily(variant)`.
 
-Type (`Typography variant=`): `heading2` 24/600 (screen titles), `heading4` 19/600 (big
+Type (`Typography variant=`): `display` 30/800 (the Account name), `overline` 13/700 shown in
+capitals (section labels over a `ListGroup`; write the copy in sentence case), `heading2` 24/600 (screen titles), `heading4` 19/600 (big
 figures), `heading6Semibold` 17/600 (section titles, prices), `heading7Bold` 15/700 (card
 titles, names), `bodyLMedium` 15/500, `bodyL` 15, `bodyM` 14 (body), `bodyS` 12 (detail rows),
 `captionL` 14/500, `captionM` 12/500 (status labels, stat labels), `caption` 12 (metadata),
 `captionS` 11 (small errors, dates on reviews).
 
 Spacing `xs 4, sm 8, md 16, lg 24, xl 32`. Radii `xs 4, sm 8, md 12, lg 16, xl 24, full`.
-Icons `sm 16, md 20, lg 24, xl 32`. Avatars `sm 30, md 40, lg 80`. Shadows `sm`, `hairline`, `lg`
+Icons `sm 16, md 20, lg 24, xl 32`. Avatars `sm 30, md 40, xlm 56, lg 80`. `listRowMinHeight` 56. Shadows `sm`, `hairline`, `lg`
 become a `boxShadow` through `resolveShadow(token)`; flat cards and `ProfileHeader` carry `lg`.
 
 ## 3. Primitives (`src/components/ui/`)
@@ -89,7 +90,9 @@ Screens import UI only from here. Primitives take no `style` prop.
 | `StatusBand` | `label`, `color`, `background` | A tinted status strip at the top of a card; both colors from `lib/jobStatus.ts` |
 | `IconBadge` | `name`, `tone` (`primary`, `secondary`) | An icon in a tinted circle: a card's mark (a job's trade icon) |
 | `Icon` | `name: IconName`, `size?`, `color?` | Decorative glyphs (Ionicons); add a name to the union when needed |
-| `Avatar` | `name`, `size` | Initials beside a person's name |
+| `Avatar` | `name`, `size`, `variant?` (`subtle` gray, `filled` blue with white initials) | Initials beside a person's name |
+| `ListGroup` | `children` (ListRows) | Related rows in one white group: hairline edge, `radii.lg`, no shadow, dividers inset to the text. Use instead of a card per row |
+| `ListRow` | `title`, `supporting?`, `leadingIcon`, `actionLabel?`, `tone?` (`default`, `destructive`), `onPress?` + `accessibilityLabel` | One row of a `ListGroup`, ≥56 tall; a pressable row ripples (`surface.subtle`) |
 | `ProfileHeader` | `name`, `subtitle`, `stats: {value,label,icon?}[]` | A person's summary card with figures |
 | `HeroHeader` | `location`, `title`, `fieldPlaceholder`, `onFieldPress`, … | Customer Home's blue band only (its props are Home-specific) |
 | `HeaderBand` | `title`, `subtitle?`, `stats?: {value,label}[]` | The blue band on any other main screen (My jobs, provider home): a title and a few figures. Runs under the status bar: leave out the `top` edge and set light status bar icons on focus |
@@ -148,6 +151,12 @@ is always reachable).
 `surface.background`, a `ScrollView` with `RefreshControl`, content padding `lg`, sections
 `gap: lg`, each section `gap: sm` with a `heading7Bold`/`heading6Semibold` title. A fixed footer
 (`paddingHorizontal: lg`, `paddingVertical: md`) holds the main action when there is one.
+
+**Account / hub screen** (customer `AccountScreen`, direction "C · Personal hub"): no band,
+`Screen` with the `top` edge on `surface.background`, the status bar left dark. A header row
+(a muted `captionM` label over the name in `display`, a filled `xlm` `Avatar` on the right),
+then sections of an `overline` label over one `ListGroup`; a destructive action (Log out) in
+a group of its own, behind `lib/confirm`. Settings-like rows are `ListRow`s, never a card each.
 
 **Form screen** (`BookingScreen`, signup): `FormScrollView`, `TextInput`s with `error`, a
 full-width primary `Button` at the end; validation state in the form store.

@@ -15,6 +15,8 @@ export type IconName =
   | 'star-outline'
   | 'time-outline'
   | 'call-outline'
+  | 'mail-outline'
+  | 'log-out-outline'
   | 'images-outline'
   | 'camera-outline'
   | 'send'
