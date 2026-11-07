@@ -203,8 +203,12 @@ export const theme = {
     imageAspectRatio: 572 / 507,
   },
 
-  // A round button in the customer's pill tab bar (node 32:5579).
-  tabBarItem: 68,
+  // The tinted pill behind the active tab's icon, as Material's navigation
+  // bar ("C · Now", approved 2026-11-07).
+  tabIndicator: {
+    width: 64,
+    height: 32,
+  },
 
   // The square a photo thumbnail fills, in the chat composer and bubbles.
   // A product decision (C1-5); no design exists for the chat.

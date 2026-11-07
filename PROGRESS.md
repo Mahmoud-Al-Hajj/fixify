@@ -14,7 +14,7 @@ under **Later**.
 |---|---|---|
 | S  | Server API complete | done — `fixify-server` `dev` at `04b8b07` (trust loopback proxy); deployed on an Oracle VM behind Caddy, `https://fixify-api.duckdns.org` (`Fixify-deploy.md`) |
 | C0 | Auth + app shell | done — last step C0-4 `09686af` |
-| C1 | A customer can describe a problem, get a diagnosis, book, track, and review, with the provider driven by API calls on `fixify_verify` | in progress — C1-1 … C1-7 and C1-9 committed; C1-8 cut to Later |
+| C1 | A customer can describe a problem, get a diagnosis, book, track, and review, with the provider driven by API calls on `fixify_verify` | done — C1-1 … C1-7 and C1-9 committed; C1-8 cut to Later |
 | C2 | A provider can do their side in the app: working hours, quote, start/complete, mark paid, ratings | minimal set done (C2-1 … C2-4): inbox, job brief + reject, quote, start/complete, mark paid |
 | C3 | Job timeline + notification centre | done — timeline T1a–T1c, notifications N1; refetch on focus and pull only; T1c phone check pending |
 | D  | Before the demo: `npm run smoke` passes on the server, live `fixify` clean | in progress — production server up on HTTPS; D1 app icon done and the release APK build checked (final build 12 Nov); smoke passed on `fixify_verify` (2026-11-07, 65 steps); cleaning live `fixify` dropped |
@@ -101,8 +101,8 @@ steps above; its test data is cleaned in D.
 | Step | Status | Commit |
 |---|---|---|
 | D-P1 profile fixes (approved 2026-11-07): `ProfileHeader` and `HeaderBand` stats wrap at a large font scale; on the public profile, the searched trade's rate in brand blue, a long trade name wraps, the Call error as a `Notice` | built; phone check pending | `21a67a0` |
-| D-C1 customer Account, direction "C · Personal hub": no band, the name in `display` (30/800, `Inter_800ExtraBold` loaded) beside a filled `xlm` 56 `Avatar`, "Details" (`overline`, 13/700 in capitals) over one `ui/ListGroup` of `ui/ListRow`s (email, phone, search district opening the picker), Log out in its own group behind `lib/confirm` ("Log out?", Log out / Stay); `listRowMinHeight` 56; rows ripple in `surface.subtle` | built; phone check pending | — |
-| D-C2 customer tab bar: labels under icons, muted inactive icons, a 64×32 tinted indicator sliding between tabs (reanimated, `lib/motion`, instant with reduce motion), ripple. Waits for the "C · Now" PNG | planned | — |
+| D-C1 customer Account, direction "C · Personal hub": no band, the name in `display` (30/800, `Inter_800ExtraBold` loaded) beside a filled `xlm` 56 `Avatar`, "Details" (`overline`, 13/700 in capitals) over one `ui/ListGroup` of `ui/ListRow`s (email, phone, search district opening the picker), Log out in its own group behind `lib/confirm` ("Log out?", Log out / Stay); `listRowMinHeight` 56; rows ripple in `surface.subtle` | done; Mahmoud: matches "C · Now" on the phone (2026-11-07) | `f2a6ff0` |
+| D-C2 customer tab bar to "C · Now": white bar with a hairline above, icon over label, the chosen tab in brand blue with a `tabIndicator` 64×32 `primary.tint` pill that grows in while the old one fades (reanimated, `lib/motion` `TAB_INDICATOR`, instant with reduce motion), the rest `textMuted.default`, a ripple per tab; `tabBarItem` removed. The Account district row shows the district over "Search district", as in the PNG | built; phone check pending | — |
 | D-P2 the provider's own profile: `AvailabilityStore.profile`; `/profile` (`ProviderAccountScreen`: header, trades and rates, About, Contact, Log out); "Your profile" replaces Log out on the home | planned | — |
 
 ## Where the last session stopped (2026-11-07)

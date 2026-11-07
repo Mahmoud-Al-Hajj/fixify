@@ -1,4 +1,9 @@
-import { FadeInDown, ReduceMotion, type WithSpringConfig } from 'react-native-reanimated';
+import {
+  FadeInDown,
+  ReduceMotion,
+  type WithSpringConfig,
+  type WithTimingConfig,
+} from 'react-native-reanimated';
 
 // The one place the app's motion is defined, so every pressable and every
 // card moves the same way. Not design tokens: the design has no motion; these
@@ -13,3 +18,10 @@ export const PRESS_SPRING: WithSpringConfig = { damping: 18, stiffness: 320, mas
 
 // A card's first appearance: a short fade while it rises a few points.
 export const CARD_ENTERING = FadeInDown.duration(260).reduceMotion(ReduceMotion.System);
+
+// The tab bar's pill growing in behind the newly chosen tab while the old one
+// fades, as Material's navigation bar does. Instant with reduce motion.
+export const TAB_INDICATOR: WithTimingConfig = {
+  duration: 200,
+  reduceMotion: ReduceMotion.System,
+};

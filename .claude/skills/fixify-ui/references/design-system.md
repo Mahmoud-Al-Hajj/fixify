@@ -107,7 +107,7 @@ Screens import UI only from here. Primitives take no `style` prop.
 | `Spinner` | `accessibilityLabel` | Loading |
 | `Notice` | `message` | A red alert box: action errors, failed refetches |
 | `ChatBubble`, `ChatComposer` | — | The intake chat only |
-| `PillTabBar` | `items` | Customer tabs |
+| `PillTabBar` | `items` (`icon`, `label`, `focused`, …) | Customer tabs, as Material's navigation bar ("C · Now"): white bar, hairline above, icon over label; the chosen tab in `primary.default` with a `tabIndicator` 64×32 `primary.tint` pill that grows in (`lib/motion` `TAB_INDICATOR`), the rest `textMuted.default` |
 | `Logo`, `ProgressSteps` | — | Onboarding/auth |
 
 Motion (`lib/motion.ts`, reanimated): every `Card` fades up into place when it first appears,

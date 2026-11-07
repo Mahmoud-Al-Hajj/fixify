@@ -24,6 +24,7 @@ function CustomerTabBar({ state, navigation }: TabBarProps) {
       {
         key: route.key,
         icon: tab.icon,
+        label: tab.title,
         accessibilityLabel: tab.title,
         focused,
         onPress: () => {

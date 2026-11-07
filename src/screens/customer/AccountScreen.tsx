@@ -77,8 +77,8 @@ export const AccountScreen = observer(function AccountScreen() {
                 {districtStore.isHydrated ? (
                   <ListRow
                     leadingIcon="location-outline"
-                    title="Search district"
-                    supporting={district ?? 'Not chosen'}
+                    title={district ?? 'Not chosen'}
+                    supporting="Search district"
                     actionLabel={district ? 'Change' : 'Choose'}
                     accessibilityLabel={
                       district
