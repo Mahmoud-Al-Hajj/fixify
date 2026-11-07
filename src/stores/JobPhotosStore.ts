@@ -69,6 +69,11 @@ export class JobPhotosStore {
     return Math.max(0, Math.min(MAX_PHOTOS_PER_UPLOAD, MAX_JOB_PHOTOS - this.photos.length));
   }
 
+  // A new batch can start: none is being sent and the job has room.
+  get canAdd(): boolean {
+    return this.sendingKind === null && this.batchLimit > 0;
+  }
+
   // Runs on every focus. Another job starts from nothing.
   open(jobId: string): Promise<void> {
     if (jobId !== this.jobId) {
@@ -135,7 +140,7 @@ export class JobPhotosStore {
   // batch, so nothing is sent short without the provider knowing.
   private async send(kind: PhotoKind, pick: () => Promise<PickResult>): Promise<void> {
     const id = this.jobId;
-    if (id === null || this.sendingKind !== null || this.batchLimit === 0) return;
+    if (id === null || !this.canAdd) return;
     const seq = ++this.sendSeq;
     this.sendingKind = kind;
     this.sendError = null;

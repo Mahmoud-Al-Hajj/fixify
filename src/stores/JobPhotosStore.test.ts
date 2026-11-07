@@ -122,6 +122,7 @@ test('a full job picks nothing', async () => {
   await store.addFromLibrary('after');
 
   expect(store.batchLimit).toBe(0);
+  expect(store.canAdd).toBe(false);
   expect(pickMock).not.toHaveBeenCalled();
 });
 
@@ -176,12 +177,14 @@ test('a second batch while sending sends nothing', async () => {
   addMock.mockReturnValue(deferred<RequestPhotosResponse>().promise);
   const store = new JobPhotosStore();
   await store.open('r-1');
+  expect(store.canAdd).toBe(true);
 
   void store.addFromLibrary('before');
   await store.addFromLibrary('after');
 
   expect(pickMock).toHaveBeenCalledTimes(1);
   expect(store.sendingKind).toBe('before');
+  expect(store.canAdd).toBe(false);
 });
 
 test('sign-out while sending drops the answer', async () => {

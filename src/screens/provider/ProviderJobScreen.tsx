@@ -71,7 +71,6 @@ function addPhotos({ kind, name }: (typeof ADD_PHOTO_KINDS)[number]): void {
 // batch at a time, with one sending state.
 const PhotosSection = observer(function PhotosSection() {
   const photos = jobPhotosStore;
-  const busy = photos.sendingKind !== null || photos.batchLimit === 0;
   return (
     <Section title="Photos">
       {photos.photos.length > 0 ? (
@@ -94,7 +93,7 @@ const PhotosSection = observer(function PhotosSection() {
               variant="outlinePrimary"
               fullWidth
               loading={photos.sendingKind === add.kind}
-              disabled={busy}
+              disabled={!photos.canAdd}
               onPress={() => addPhotos(add)}
             />
           </View>
@@ -175,14 +174,21 @@ interface SectionProps {
   children: ReactNode;
 }
 
-// A titled white card: how the screen groups what belongs together. Titled as
-// the customer's job screen, which follows its Figma frame.
+// A section's title, styled as the customer's job screen, which follows its
+// Figma frame.
+function SectionTitle({ title }: { title: string }) {
+  return (
+    <Typography variant="heading7Bold" color="text.heading">
+      {title}
+    </Typography>
+  );
+}
+
+// A titled white card: how the screen groups what belongs together.
 function Section({ title, children }: SectionProps) {
   return (
     <View style={styles.section}>
-      <Typography variant="heading7Bold" color="text.heading">
-        {title}
-      </Typography>
+      <SectionTitle title={title} />
       <Card variant="flat">
         <View style={styles.card}>{children}</View>
       </Card>
@@ -303,9 +309,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
 
         {customerMessages.length > 0 ? (
           <View style={styles.section}>
-            <Typography variant="heading7Bold" color="text.heading">
-              From the customer
-            </Typography>
+            <SectionTitle title="From the customer" />
             {customerMessages.map((message) => (
               <ChatBubble
                 key={message.id}
