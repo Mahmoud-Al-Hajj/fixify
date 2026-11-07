@@ -24,13 +24,12 @@ PENDING ──accept quote(C)──> SCHEDULED ──start(P)──> IN_PROGRESS
 
 Considered and rejected. Do not build, suggest, scaffold or reintroduce them as improvements; if a task seems to need one, stop and say so.
 
-- Location or geospatial search, maps, distance, GPS (a provider's area is one fixed district from `GET /districts`, the customer picks a district to search in; a booking address is free text)
+- A provider's area is one fixed district from `GET /districts`, the customer picks a district to search in; a booking address is free text
 - Marking a visit "en route"; an earnings view
 - Phone verification, OTP, SMS codes; provider verification or document upload
 - Payments, card entry, wallets (price is agreed in-app, settled in cash)
 - Chat or messaging; real-time, websockets, live subscriptions, push
 - Admin screens or an admin role
-- Customers declaring their own availability (the provider declares hours; the customer picks from what is free)
 
 ## Domain model
 

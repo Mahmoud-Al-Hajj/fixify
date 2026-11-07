@@ -48,3 +48,4 @@ assets/screens
 .claude/skills/*
 !.claude/skills/fixify-ui/
 skills-lock.json
+.agents/
