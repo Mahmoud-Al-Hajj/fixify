@@ -18,8 +18,12 @@ export interface QuoteCardProps {
   requestedStart: string | null;
   // The answer waiting on the server, if any.
   busy: 'accept' | 'decline' | null;
+  // Accepting failed because the time was taken; set with its message, and
+  // the way out (a new time) replaces Accept.
+  slotTakenMessage: string | null;
   onAccept: () => void;
   onDecline: () => void;
+  onPickTime: () => void;
 }
 
 // Names the time accepting books, so the customer doesn't look for it above.
@@ -37,8 +41,10 @@ export function QuoteCard({
   canRespond,
   requestedStart,
   busy,
+  slotTakenMessage,
   onAccept,
   onDecline,
+  onPickTime,
 }: QuoteCardProps) {
   const title = !canRespond ? 'Agreed price' : isRevision ? 'New price' : 'Quote';
 
@@ -55,11 +61,17 @@ export function QuoteCard({
         </View>
         {canRespond ? (
           <>
-            <Typography variant="bodyS" color="textMuted.default">
-              {isRevision
-                ? 'The provider found more work. Accept the new price or keep the agreed one.'
-                : firstQuoteHint(requestedStart)}
-            </Typography>
+            {slotTakenMessage !== null ? (
+              <Typography variant="bodyM" color="status.error">
+                {slotTakenMessage}
+              </Typography>
+            ) : (
+              <Typography variant="bodyS" color="textMuted.default">
+                {isRevision
+                  ? 'The provider found more work. Accept the new price or keep the agreed one.'
+                  : firstQuoteHint(requestedStart)}
+              </Typography>
+            )}
             <View style={styles.actions}>
               <View style={styles.action}>
                 <Button
@@ -72,13 +84,22 @@ export function QuoteCard({
                 />
               </View>
               <View style={styles.action}>
-                <Button
-                  label="Accept"
-                  fullWidth
-                  loading={busy === 'accept'}
-                  disabled={busy !== null}
-                  onPress={onAccept}
-                />
+                {slotTakenMessage !== null ? (
+                  <Button
+                    label="Pick another time"
+                    fullWidth
+                    disabled={busy !== null}
+                    onPress={onPickTime}
+                  />
+                ) : (
+                  <Button
+                    label="Accept"
+                    fullWidth
+                    loading={busy === 'accept'}
+                    disabled={busy !== null}
+                    onPress={onAccept}
+                  />
+                )}
               </View>
             </View>
           </>

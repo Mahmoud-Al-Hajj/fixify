@@ -3,6 +3,7 @@ import { makeAutoObservable, runInAction } from 'mobx';
 import {
   acceptQuote,
   cancelRequest,
+  changeRequestedStart,
   declineQuote,
   getRequest,
   type RequestActionResponse,
@@ -11,15 +12,19 @@ import {
 import { ApiError, toUserMessage } from '@/lib/apiClient';
 import { CONFLICT_CODE, PRICE_STATUS, REQUEST_STATUS, type RequestStatus } from '@/lib/enums';
 import { openDialer } from '@/lib/phone';
+import { DEFAULT_JOB_MINUTES } from '@/lib/sessionBooking';
 import { authStore } from '@/stores/AuthStore';
 import { isWellFormedRequest, isWellFormedVisit } from '@/stores/JobsStore';
 
-export const SLOT_TAKEN_MESSAGE =
-  'This time was just taken. Cancel this request and book another time.';
+export const SLOT_TAKEN_MESSAGE = 'This time was just taken. Pick another time, then accept again.';
 export const JOB_CHANGED_MESSAGE = "This job changed. Here's the latest.";
 export const JOB_NOT_FOUND_MESSAGE = "This job couldn't be found.";
+// Picking a new time happens on the provider's profile, away from the job.
+export const TIME_NOT_CHANGED_MESSAGE =
+  "This job changed, so its time wasn't changed. Go back to see it.";
+export const TIME_REFUSED_MESSAGE = "That time can't be booked any more. Pick another one.";
 
-type JobAction = 'accept' | 'decline' | 'cancel';
+type JobAction = 'accept' | 'decline' | 'cancel' | 'retime';
 
 // The customer may cancel from these (fixify-server
 // src/libraries/request-state-machine.ts:13-39).
@@ -37,6 +42,12 @@ function loadErrorMessage(err: unknown): string {
 // write first; none of them can be fixed from this screen. Any other 409
 // means the screen was stale.
 function actionErrorMessage(action: JobAction, err: unknown): string {
+  // A slot is in the future and inside working hours when listed, so a 400 on
+  // a new time means it went stale (src/libraries/requests.ts:802-813).
+  if (action === 'retime' && err instanceof ApiError) {
+    if (err.status === 409) return TIME_NOT_CHANGED_MESSAGE;
+    if (err.status === 400) return TIME_REFUSED_MESSAGE;
+  }
   if (err instanceof ApiError && err.status === 409) {
     if (err.code === CONFLICT_CODE.CONFLICT && action === 'accept') return SLOT_TAKEN_MESSAGE;
     if (err.code === CONFLICT_CODE.CONFLICT || err.code === CONFLICT_CODE.INVALID_TRANSITION) {
@@ -58,6 +69,9 @@ export class JobStore {
   // The action waiting on the server, and its refetch.
   actionInFlight: JobAction | null = null;
   actionError: string | null = null;
+  // The last accept failed because its time was taken; the way out is a new
+  // time, so the quote card offers one.
+  slotTaken = false;
   callError: string | null = null;
   // Only the newest load may write its result.
   private loadSeq = 0;
@@ -110,6 +124,18 @@ export class JobStore {
     return this.job?.status === REQUEST_STATUS.COMPLETED && !this.job.hasReview;
   }
 
+  // How long the visit at a new time would be: the server checks this length
+  // against the provider's hours (src/libraries/requests.ts:805-806).
+  get visitMinutes(): number | null {
+    return this.job === null ? null : (this.job.estimatedDurationMinutes ?? DEFAULT_JOB_MINUTES);
+  }
+
+  // Why the new time wasn't taken, for the profile it was picked on. While the
+  // slot-taken message is up it belongs to the job screen.
+  get retimeError(): string | null {
+    return this.slotTaken ? null : this.actionError;
+  }
+
   // Runs on every focus. Another job starts from nothing.
   open(id: string): Promise<void> {
     if (id !== this.jobId) {
@@ -117,6 +143,7 @@ export class JobStore {
       this.jobId = id;
     }
     this.actionError = null;
+    this.slotTaken = false;
     return this.refresh();
   }
 
@@ -151,16 +178,22 @@ export class JobStore {
     }
   }
 
-  acceptQuote(): Promise<void> {
-    return this.act('accept', acceptQuote);
+  async acceptQuote(): Promise<void> {
+    await this.act('accept', acceptQuote);
   }
 
-  declineQuote(): Promise<void> {
-    return this.act('decline', declineQuote);
+  async declineQuote(): Promise<void> {
+    await this.act('decline', declineQuote);
   }
 
-  cancel(): Promise<void> {
-    return this.act('cancel', cancelRequest);
+  async cancel(): Promise<void> {
+    await this.act('cancel', cancelRequest);
+  }
+
+  // A new time for a pending job, a slot's start sent unchanged. True when the
+  // server took it.
+  changeRequestedStart(start: string): Promise<boolean> {
+    return this.act('retime', (id) => changeRequestedStart(id, { requestedStart: start }));
   }
 
   async call(): Promise<void> {
@@ -188,34 +221,41 @@ export class JobStore {
     this.error = null;
     this.actionInFlight = null;
     this.actionError = null;
+    this.slotTaken = false;
     this.callError = null;
   }
 
   // Sent once, never retried. Success or failure, the job is fetched again,
-  // and the action stays in flight until that refetch settles.
+  // and the action stays in flight until that refetch settles. True when the
+  // server took the action.
   private async act(
     action: JobAction,
     send: (id: string) => Promise<RequestActionResponse>,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const id = this.jobId;
-    if (id === null || this.actionInFlight !== null) return;
+    if (id === null || this.actionInFlight !== null) return false;
     this.actionInFlight = action;
     this.actionError = null;
+    this.slotTaken = false;
+    let sent = true;
     try {
       await send(id);
     } catch (err) {
-      if (id !== this.jobId) return;
+      sent = false;
+      if (id !== this.jobId) return false;
       runInAction(() => {
         this.actionError = actionErrorMessage(action, err);
+        this.slotTaken = this.actionError === SLOT_TAKEN_MESSAGE;
       });
     }
     // Signed out or moved to another job while waiting.
-    if (id !== this.jobId) return;
+    if (id !== this.jobId) return false;
     await this.refresh();
-    if (id !== this.jobId) return;
+    if (id !== this.jobId) return false;
     runInAction(() => {
       this.actionInFlight = null;
     });
+    return sent;
   }
 }
 

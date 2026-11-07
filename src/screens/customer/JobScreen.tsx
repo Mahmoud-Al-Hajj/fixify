@@ -93,11 +93,24 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
         canRespond={quoteFirst}
         requestedStart={job.requestedStart}
         busy={quoteBusy}
+        slotTakenMessage={store.slotTaken ? store.actionError : null}
         onAccept={() => store.acceptQuote()}
         onDecline={() => store.declineQuote()}
+        onPickTime={() =>
+          router.push({
+            pathname: '/providers/[id]',
+            params: {
+              id: job.providerId,
+              categoryId: String(job.categoryId),
+              retimeJobId: job.id,
+            },
+          })
+        }
       />
     ) : null;
-  const actionNotice = store.actionError ? <Notice message={store.actionError} /> : null;
+  // The slot-taken message is in the quote card, next to its way out.
+  const actionNotice =
+    store.actionError && !store.slotTaken ? <Notice message={store.actionError} /> : null;
 
   return (
     <Screen edges={['right', 'bottom', 'left']} background="surface.background">

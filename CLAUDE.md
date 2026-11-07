@@ -500,7 +500,8 @@ src/app/
       index.tsx        "/providers?categoryId=" — provider list for one trade
                        (+ intakeSessionId, durationMinutes when booking from a session)
       [id].tsx         "/providers/<id>?categoryId=" — provider profile, slots, call
-                       (same session params)
+                       (same session params; + retimeJobId to pick a new time for a job
+                       whose time was taken on accept)
     book.tsx           "/book" — book the time chosen on a profile
     intake.tsx         "/intake" — describe the problem in text and photos
     jobs/

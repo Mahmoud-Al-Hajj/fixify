@@ -39,7 +39,7 @@ under **Later**.
 | C1-7b-1 Jobs tab and list, `ui/StatusBand`, `lib/jobStatus` | done; phone check pending | `ba518bc` |
 | C1-7b-2 job screen: quote card, visits, cancel, call | done; phone check pending | `e741677` |
 | C1-9a review API (`createReview`), `ReviewFormStore`, `JobStore.canReview` | done — jest, and a review on a completed job over the API on `fixify_verify` | `e6e9756` |
-| C1-9b `ui/StarInput`, the `/review/<id>` form ("Final payment.png", Leave a Review, one rating), "Leave a review" and "You reviewed this job" on the job | done; phone check pending | C1-9b commit |
+| C1-9b `ui/StarInput`, the `/review/<id>` form ("Final payment.png", Leave a Review, one rating), "Leave a review" and "You reviewed this job" on the job | done; phone check pending | `f5c4dbc` |
 
 Outside the numbered steps: K1, the keyboard offset for form screens under a header, `1474ce8`;
 production API URL, `EXPO_PUBLIC_USE_RN_FETCH` and the phone scripts, with the HTTPS deploy
@@ -73,16 +73,16 @@ The customer screens restyled to the Figma frames, one commit each.
 | U5 job screen, from the critique (`.impeccable/critique/`): a quote waiting on the customer leads, under the status, and names the time it books; WCAG AA text (PRODUCT.md): `secondary.ink` for the active status band, `DetailRow` labels and outline buttons on `textMuted.default` | done; phone check pending | `94a93ad` |
 | U7 Home search field text and icon on `textMuted.default` (6.64:1, was `textMuted.disabled` at 1.59:1), the Blocker from the 2026-11-07 critique (`.impeccable/critique/`) | done; phone check pending | `8549438` |
 | U8 AA batch from the same critique: secondary text on `textMuted.default` (was `textMuted.subtle`, 4.23:1) on job cards, provider cards, ratings, booking, review dates, input helper text and chat times; the `ProfileHeader` subtitle on `secondary.ink` (was `secondary.dark`, 4.17:1) | done; phone check pending | `21639da` |
-| U6 slot taken on accept: "Pick another time" → the provider's slots → `POST /requests/:id/requested-start` → accept again (T4), keeping the request; replaces the "Cancel this request" message, since cancel and rebook fails for a session booking (`SESSION_ALREADY_BOOKED`) | not started | — |
+| U6 slot taken on accept: "Pick another time" → the provider's slots → `POST /requests/:id/requested-start` → accept again (T4), keeping the request; replaces the "Cancel this request" message, since cancel and rebook fails for a session booking (`SESSION_ALREADY_BOOKED`). The profile opens in a "pick a new time" mode at the job's length, with "Use this time" (started in `fixify-cd`, finished here) | done — jest, and the endpoint over the API on `fixify_verify`; phone check pending | U6 commit |
 
 Phone checks for U1a … U2b: Mahmoud ran the app after U1a; U1b, U2a and U2b are not yet
 confirmed on the phone.
 
 ## Where the last session stopped (2026-11-07)
 
-**Next:** a phone pass over the pending checks on the demo path. U6 is half-built and
-uncommitted in the working tree (`JobStore`, the customer `JobScreen` and `QuoteCard`,
-`changeRequestedStart`); the profile side of "Pick another time" is not started.
+**Next:** a phone pass over the pending checks on the demo path. In parallel, a second session
+may take D1 (app icon and a release APK), touching only `app.json`, the icon images,
+`android/` and `Fixify-deploy.md`.
 
 **Open items, not yet investigated:**
 

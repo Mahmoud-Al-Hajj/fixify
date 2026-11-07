@@ -162,6 +162,27 @@ export function declineQuote(id: string): Promise<RequestActionResponse> {
   });
 }
 
+// POST /requests/:id/requested-start: fixify-server src/routes/requests.schema.ts:182-189.
+// requestedStart is a slot's start sent exactly as the server returned it.
+export interface ChangeRequestedStartBody {
+  requestedStart: string;
+}
+
+// POST /requests/:id/requested-start — customer only, while pending; the quote
+// stands and nothing is reserved (src/libraries/requests.ts:776-825). The same
+// time is a no-op. 400 for a time not in the future or outside the provider's
+// working hours; 409 CONFLICT once the job isn't pending or another action got
+// there first. Answers with the bare request (src/controllers/requests.ts:190-205).
+export function changeRequestedStart(
+  id: string,
+  body: ChangeRequestedStartBody,
+): Promise<RequestActionResponse> {
+  return apiRequest<RequestActionResponse>(`/requests/${encodeURIComponent(id)}/requested-start`, {
+    method: 'POST',
+    body,
+  });
+}
+
 // POST /requests/:id/quote: fixify-server src/routes/requests.schema.ts:112-122.
 // price is the text the provider typed, checked by lib/price's
 // quotePriceProblem and never parsed. A reason belongs only to a revised quote

@@ -18,6 +18,7 @@ import { formatDate, formatDay, formatDuration, formatTime } from '@/lib/dateTim
 import { formatPrice } from '@/lib/price';
 import type { SessionBooking } from '@/lib/sessionBooking';
 import { bookingFormStore } from '@/stores/BookingFormStore';
+import { jobStore } from '@/stores/JobStore';
 import {
   PROVIDER_NOT_FOUND_MESSAGE,
   providerProfileStore,
@@ -34,6 +35,17 @@ export interface ProviderProfileScreenProps {
   categoryId: number | null;
   // Set when booking from an intake session: its length is fixed.
   session: SessionBooking | null;
+  // Set when picking a new time for a job whose time was taken on accept: the
+  // length is the job's, and the chosen time changes that job, not a new one.
+  retimeJobId: string | null;
+}
+
+// Back to the job once the server took the new time; the job screen
+// refetches on focus and its quote names the new time.
+async function retimeTo(start: string): Promise<void> {
+  if (await jobStore.changeRequestedStart(start)) {
+    router.back();
+  }
 }
 
 // Figma node 24:6002 ("Tasker Profile"), reduced to what the server sends:
@@ -44,10 +56,14 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
   providerId,
   categoryId,
   session,
+  retimeJobId,
 }: ProviderProfileScreenProps) {
+  // Only while the job store still holds that job, so a new time can never
+  // reach another job, or turn into a second booking.
+  const retiming = retimeJobId !== null && jobStore.jobId === retimeJobId;
   // Primitives, so the focus callback stays stable across renders.
   const intakeSessionId = session?.intakeSessionId ?? null;
-  const fixedDuration = session?.durationMinutes ?? null;
+  const fixedDuration = retiming ? jobStore.visitMinutes : (session?.durationMinutes ?? null);
 
   useFocusEffect(
     useCallback(() => {
@@ -83,7 +99,8 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
   }
 
   const rate = categoryId === null ? null : store.rateFor(categoryId);
-  const canBook = store.canBook(categoryId);
+  // A retime link whose job is gone offers no times to pick.
+  const canBook = store.canBook(categoryId) && (retimeJobId === null || retiming);
   const { average, count } = profile.rating;
   const hasRating = count > 0 && average !== null;
   const stats: ProfileStat[] = [];
@@ -259,17 +276,36 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
       {/* Fixed below the scroll, like the design's Select button. */}
       {canBook && store.slotsByDay.length > 0 ? (
         <View style={styles.footer}>
-          <Button
-            label="Book this time"
-            fullWidth
-            disabled={store.selectedSlot === null}
-            onPress={() => {
-              const draft = store.bookingDraft(categoryId, intakeSessionId);
-              if (draft === null) return;
-              bookingFormStore.begin(draft);
-              router.push('/book');
-            }}
-          />
+          {retiming ? (
+            <>
+              <Button
+                label="Use this time"
+                fullWidth
+                disabled={store.selectedSlot === null}
+                loading={jobStore.actionInFlight === 'retime'}
+                onPress={() => {
+                  if (store.selectedSlot !== null) void retimeTo(store.selectedSlot.start);
+                }}
+              />
+              {jobStore.retimeError ? (
+                <Typography variant="bodyM" color="status.error">
+                  {jobStore.retimeError}
+                </Typography>
+              ) : null}
+            </>
+          ) : (
+            <Button
+              label="Book this time"
+              fullWidth
+              disabled={store.selectedSlot === null}
+              onPress={() => {
+                const draft = store.bookingDraft(categoryId, intakeSessionId);
+                if (draft === null) return;
+                bookingFormStore.begin(draft);
+                router.push('/book');
+              }}
+            />
+          )}
         </View>
       ) : null}
     </Screen>
@@ -306,6 +342,7 @@ const styles = StyleSheet.create({
   footer: {
     paddingHorizontal: theme.spacing.lg,
     paddingVertical: theme.spacing.md,
+    gap: theme.spacing.sm,
   },
   spread: {
     flexDirection: 'row',

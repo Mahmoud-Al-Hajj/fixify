@@ -3,6 +3,7 @@ import { beforeEach, expect, jest, test } from '@jest/globals';
 import {
   acceptQuote,
   cancelRequest,
+  changeRequestedStart,
   declineQuote,
   getRequest,
   type RequestActionResponse,
@@ -22,6 +23,8 @@ import {
   JobStore,
   jobStore,
   SLOT_TAKEN_MESSAGE,
+  TIME_NOT_CHANGED_MESSAGE,
+  TIME_REFUSED_MESSAGE,
 } from './JobStore';
 
 jest.mock('@/lib/phone', () => ({ openDialer: jest.fn() }));
@@ -30,6 +33,7 @@ jest.mock('@/api/requests', () => ({
   acceptQuote: jest.fn(),
   declineQuote: jest.fn(),
   cancelRequest: jest.fn(),
+  changeRequestedStart: jest.fn(),
 }));
 // Only the sign-out hook is used; the real store would restore a session.
 jest.mock('@/stores/AuthStore', () => ({ authStore: { onSignOut: jest.fn() } }));
@@ -38,6 +42,7 @@ const getRequestMock = jest.mocked(getRequest);
 const acceptQuoteMock = jest.mocked(acceptQuote);
 const declineQuoteMock = jest.mocked(declineQuote);
 const cancelRequestMock = jest.mocked(cancelRequest);
+const changeRequestedStartMock = jest.mocked(changeRequestedStart);
 const openDialerMock = jest.mocked(openDialer);
 
 // Captured before beforeEach resets the mocks. JobStore imports JobsStore,
@@ -318,9 +323,68 @@ test('a slot taken on accept says so and refetches, without retrying', async () 
   await store.acceptQuote();
 
   expect(store.actionError).toBe(SLOT_TAKEN_MESSAGE);
+  expect(store.slotTaken).toBe(true);
+  expect(store.retimeError).toBeNull();
   expect(acceptQuoteMock).toHaveBeenCalledTimes(1);
   expect(getRequestMock).toHaveBeenCalledTimes(2);
   expect(store.actionInFlight).toBeNull();
+});
+
+async function slotTakenStore(): Promise<JobStore> {
+  const store = await opened();
+  acceptQuoteMock.mockRejectedValueOnce(new ApiError(409, 'CONFLICT', 'Overlaps another booking'));
+  await store.acceptQuote();
+  return store;
+}
+
+test('coming back to the job clears the slot-taken state', async () => {
+  const store = await slotTakenStore();
+
+  await store.open('r-1');
+
+  expect(store.slotTaken).toBe(false);
+  expect(store.actionError).toBeNull();
+});
+
+test("a new time sends the slot's start unchanged, then refetches", async () => {
+  const store = await slotTakenStore();
+  changeRequestedStartMock.mockResolvedValue(actionResponse());
+
+  await expect(store.changeRequestedStart('2026-11-10T14:30:00.000')).resolves.toBe(true);
+
+  expect(changeRequestedStartMock).toHaveBeenCalledWith('r-1', {
+    requestedStart: '2026-11-10T14:30:00.000',
+  });
+  expect(getRequestMock).toHaveBeenCalledTimes(3);
+  expect(store.slotTaken).toBe(false);
+  expect(store.actionError).toBeNull();
+  expect(store.actionInFlight).toBeNull();
+});
+
+test.each([
+  [
+    new ApiError(409, 'CONFLICT', 'The requested start can only change before a quote is accepted'),
+    TIME_NOT_CHANGED_MESSAGE,
+  ],
+  [
+    new ApiError(400, 'VALIDATION_FAILED', 'requestedStart must be in the future'),
+    TIME_REFUSED_MESSAGE,
+  ],
+])('a refused new time says why, without retrying (%#)', async (err, message) => {
+  const store = await slotTakenStore();
+  changeRequestedStartMock.mockRejectedValue(err);
+
+  await expect(store.changeRequestedStart('2026-11-10T14:30:00.000')).resolves.toBe(false);
+
+  expect(store.retimeError).toBe(message);
+  expect(store.slotTaken).toBe(false);
+  expect(changeRequestedStartMock).toHaveBeenCalledTimes(1);
+});
+
+test('the visit at a new time keeps the job length, or the default of 60', async () => {
+  expect((await opened()).visitMinutes).toBe(60);
+  expect((await opened(details({ estimatedDurationMinutes: 120 }))).visitMinutes).toBe(120);
+  expect((await opened(details({ estimatedDurationMinutes: null }))).visitMinutes).toBe(60);
 });
 
 test('a stale move says the job changed and shows the latest', async () => {
