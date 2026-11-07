@@ -117,3 +117,22 @@ export function eventLine(
   const who = entry.actor === null ? null : entry.actor === viewerRole ? 'You' : otherPartyName;
   return { text: eventText(entry), who };
 }
+
+// One timeline row: what happened, then who and when ("You · Tue 20 Oct, 9:00").
+export interface TimelineRow {
+  key: string;
+  text: string;
+  meta: string;
+}
+
+export function timelineItems(
+  entries: readonly EventEntry[],
+  viewerRole: RequestActorRole,
+  otherPartyName: string,
+): TimelineRow[] {
+  return entries.map((entry) => {
+    const { text, who } = eventLine(entry, viewerRole, otherPartyName);
+    const when = formatSlotStart(entry.at);
+    return { key: entry.id, text, meta: who === null ? when : `${who} · ${when}` };
+  });
+}

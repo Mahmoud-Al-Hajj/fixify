@@ -21,8 +21,10 @@ import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
 import { jobStatusView, visitStatusLabel } from '@/lib/jobStatus';
 import { DetailRow } from '@/screens/shared/DetailRow';
 import { JobPhotoGroups } from '@/screens/shared/JobPhotoGroups';
+import { JobTimeline } from '@/screens/shared/JobTimeline';
 import { jobPhotosStore } from '@/stores/JobPhotosStore';
 import { JOB_NOT_FOUND_MESSAGE, jobStore } from '@/stores/JobStore';
+import { jobTimelineStore } from '@/stores/JobTimelineStore';
 import { theme } from '@/theme/theme';
 
 import { QuoteCard } from './QuoteCard';
@@ -52,6 +54,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
       if (jobId !== null) {
         jobStore.open(jobId);
         jobPhotosStore.open(jobId);
+        jobTimelineStore.open(jobId);
       }
     }, [jobId]),
   );
@@ -127,6 +130,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
             onRefresh={() => {
               store.refresh();
               jobPhotosStore.load();
+              jobTimelineStore.load();
             }}
           />
         }>
@@ -219,6 +223,19 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
         ) : null}
 
         {quoteFirst ? null : actionNotice}
+
+        {jobTimelineStore.isEmpty ? null : (
+          <View style={styles.section}>
+            <Typography variant="heading7Bold" color="text.heading">
+              Timeline
+            </Typography>
+            <JobTimeline
+              rows={store.timeline}
+              isLoading={jobTimelineStore.isLoading}
+              error={jobTimelineStore.error}
+            />
+          </View>
+        )}
 
         <View style={styles.section}>
           <Button

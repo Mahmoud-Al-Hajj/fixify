@@ -89,12 +89,23 @@ The customer screens restyled to the Figma frames, one commit each.
 | W1a working hours, data: `replaceOwnAvailability` (`PUT /providers/me/availability`); `AvailabilityStore.workingHours` from the same profile load, `setWorkingHours` after a save (drops a load sent before it); `lib/workingHours` (30-minute steps 06:00–22:00, Mon-first weekdays, `hoursSummary`); `WorkingHoursFormStore` (chosen days, one window for all, End only after Start and moved on when Start passes it, one window per day sent, never optimistic) | done — jest; the endpoint is exercised by `npm run smoke` (2026-11-07, passed) | `2cf1ec7` |
 | W1b working hours, screens: `/hours` (day chips Mon–Sun, Start and End rows, the mixed-hours and no-days notes, Save and its error, back on success) and `/hours-time?field=start\|end` (a `SelectRow` list as the district picker, opening at the current time, End only after Start); a Working hours card on the provider home ("Mon–Fri, 9:00–17:00", or "Not set: customers can't book you"); `chevron-forward` in `ui/Icon` | done; phone check pending | `1c03903` |
 | T1a job timeline, data: `JOB_EVENT_TYPE` (18 values); `EventEntry` and `getRequestTimeline` (`GET /requests/:id/timeline`); `JobTimelineStore` (open per job, sequence guard, an unknown type kept for a generic entry, a malformed time or actor an error, sign-out reset); `JobStore` and `ProviderJobStore` reload it after each action's refetch | done — jest; the endpoint is in `npm run smoke` (step 63, passed 2026-11-07) | `7b11145` |
-| T1b job timeline, wording: `lib/jobEvents` `eventLine(entry, viewerRole, otherPartyName)`: the text per event type (approved 2026-11-07; prices via `formatPrice`, times via `formatSlotStart`, a missing or malformed value left out, an unknown type "Job updated") and who acted ("You", the other party's name, or none once the account is gone); also for the notification feed | done — jest | T1b commit |
+| T1b job timeline, wording: `lib/jobEvents` `eventLine(entry, viewerRole, otherPartyName)`: the text per event type (approved 2026-11-07; prices via `formatPrice`, times via `formatSlotStart`, a missing or malformed value left out, an unknown type "Job updated") and who acted ("You", the other party's name, or none once the account is gone); also for the notification feed | done — jest | `d43cee1` |
+| T1c job timeline, UI: `ui/Timeline` (a dot per entry on a hairline, the latest in the brand color, each entry read as one item; the dot is the Ionicons `ellipse` at `iconSizes.sm`, so no new token); `screens/shared/JobTimeline` (the entries, a spinner until the first answer, or a `Notice`); a Timeline section near the end of both job screens, hidden when there are no events, loaded on focus and on pull; `timeline` computeds on `JobStore` and `ProviderJobStore` via `lib/jobEvents.timelineItems` | done; phone check pending | T1c commit |
 
 Phone checks: Mahmoud tested the app on 2026-11-07, against live `fixify`, and confirmed the
 steps above; its test data is cleaned in D.
 
 ## Where the last session stopped (2026-11-07)
+
+**Handoff (session ended 2026-11-07):** T1c is built and uncommitted (`ui/Timeline`,
+`screens/shared/JobTimeline`, the Timeline section on both job screens, `timeline` computeds,
+`JobTimelineStore.isEmpty`, the `ellipse` icon). tsc, lint, prettier and jest (498) pass. Its
+simplify pass did not finish: run `/simplify` (one agent) on the T1c diff, report, stop before
+committing. Phone checks pending: W1b (working hours), T1c (timeline), U13 (Add buttons).
+Then 10 Nov: notifications (plan first; `GET /notifications` is the newest 50 of the same event
+rows, with `unreadCount`, `requestId`, `categoryName`, `otherPartyName`, `unread`;
+`POST /notifications/read` takes `{ readUpTo }`, the newest `at` shown, unchanged; reuse
+`EventEntry` and `lib/jobEvents.eventLine`).
 
 **Next (plan from the 2026-11-07 gap inventory, approved):** 8 Nov working hours (W1a api
 and store, W1b screen); 9 Nov job timeline; 10 Nov notifications; 11 Nov the Account and

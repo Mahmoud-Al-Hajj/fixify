@@ -3,7 +3,7 @@ import { expect, test } from '@jest/globals';
 import type { EventEntry } from '@/api/requests';
 import { formatSlotStart } from '@/lib/dateTime';
 
-import { eventLine } from './jobEvents';
+import { eventLine, timelineItems } from './jobEvents';
 
 const AT = '2026-11-09T10:00:00.000';
 
@@ -85,4 +85,15 @@ test('who: you, the other party, or nobody once the account is gone', () => {
   expect(eventLine(mine, 'customer', 'Nour Khalil').who).toBe('You');
   expect(eventLine(theirs, 'customer', 'Nour Khalil').who).toBe('Nour Khalil');
   expect(eventLine(gone, 'customer', 'Nour Khalil').who).toBeNull();
+});
+
+test('timeline items say what happened, then who and when', () => {
+  const gone = { ...entry('request_cancelled'), id: 'e2', actor: null };
+  const items = timelineItems([entry('request_started'), gone], 'customer', 'Nour Khalil');
+  const when = formatSlotStart('2026-11-07T10:15:00.000');
+
+  expect(items).toEqual([
+    { key: 'e1', text: 'Job started', meta: `Nour Khalil · ${when}` },
+    { key: 'e2', text: 'Job cancelled', meta: when },
+  ]);
 });

@@ -22,9 +22,11 @@ import {
   ITEM_SOURCE,
   MESSAGE_SENDER,
   PRICE_STATUS,
+  REQUEST_ACTOR_ROLE,
   REQUEST_STATUS,
   SERVICE_TYPE,
 } from '@/lib/enums';
+import { timelineItems, type TimelineRow } from '@/lib/jobEvents';
 import { isPrice } from '@/lib/price';
 import { authStore } from '@/stores/AuthStore';
 import { JOB_CHANGED_MESSAGE } from '@/stores/JobStore';
@@ -108,6 +110,13 @@ export class ProviderJobStore {
   // never kept here.
   photoSource(url: string): { uri: string; headers: Record<string, string> } {
     return intakePhotoSource(url);
+  }
+
+  // This job's history, worded for the provider.
+  get timeline(): TimelineRow[] {
+    const { job } = this;
+    if (job === null || jobTimelineStore.jobId !== job.id) return [];
+    return timelineItems(jobTimelineStore.entries, REQUEST_ACTOR_ROLE.PROVIDER, job.otherPartyName);
   }
 
   // The provider may decline only a request still waiting on them

@@ -24,7 +24,9 @@ import { jobStatusView, visitStatusLabel } from '@/lib/jobStatus';
 import { formatPrice } from '@/lib/price';
 import { DetailRow } from '@/screens/shared/DetailRow';
 import { JobPhotoGroups } from '@/screens/shared/JobPhotoGroups';
+import { JobTimeline } from '@/screens/shared/JobTimeline';
 import { jobPhotosStore } from '@/stores/JobPhotosStore';
+import { jobTimelineStore } from '@/stores/JobTimelineStore';
 import { providerJobStore, REQUEST_NOT_FOUND_MESSAGE } from '@/stores/ProviderJobStore';
 import { theme } from '@/theme/theme';
 
@@ -210,6 +212,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
       if (jobId !== null) {
         providerJobStore.open(jobId);
         jobPhotosStore.open(jobId);
+        jobTimelineStore.open(jobId);
       }
     }, [jobId]),
   );
@@ -259,6 +262,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
             onRefresh={() => {
               store.refresh();
               jobPhotosStore.load();
+              jobTimelineStore.load();
             }}
           />
         }>
@@ -367,6 +371,16 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
         ) : null}
 
         {store.actionError ? <Notice message={store.actionError} /> : null}
+
+        {jobTimelineStore.isEmpty ? null : (
+          <Section title="Timeline">
+            <JobTimeline
+              rows={store.timeline}
+              isLoading={jobTimelineStore.isLoading}
+              error={jobTimelineStore.error}
+            />
+          </Section>
+        )}
 
         {store.canReject ? (
           <View style={styles.actions}>

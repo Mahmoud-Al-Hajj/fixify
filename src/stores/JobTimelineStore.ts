@@ -30,6 +30,11 @@ export class JobTimelineStore {
     makeAutoObservable<this, 'loadSeq'>(this, { loadSeq: false });
   }
 
+  // Nothing to show: loaded with no events and no error.
+  get isEmpty(): boolean {
+    return !this.isLoading && this.error === null && this.entries.length === 0;
+  }
+
   // Runs on every focus. Another job starts from nothing.
   open(jobId: string): Promise<void> {
     if (jobId !== this.jobId) {

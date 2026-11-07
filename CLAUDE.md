@@ -94,13 +94,13 @@ request (`/requests/:id/photos`), added by the provider and seen by both sides.
 
 ## Stack
 
-| Layer    | Choice                                     |
-| -------- | ------------------------------------------ |
-| Client   | React Native (Expo), TypeScript, MobX      |
-| Routing  | Expo Router (file-based, under `src/app/`) |
-| Server   | Express.js + TypeScript, REST              |
-| Database | MySQL 8 (InnoDB)                           |
-| Auth     | Self-built — bcrypt hashing, JWT sessions  |
+| Layer    | Choice                                      |
+| -------- | ------------------------------------------- |
+| Client   | React Native (Expo), TypeScript, MobX       |
+| Routing  | Expo Router (file-based, under `src/app/`)  |
+| Server   | Express.js + TypeScript, REST               |
+| Database | MySQL 8 (InnoDB)                            |
+| Auth     | Self-built — bcrypt hashing, JWT sessions   |
 | HTTP     | `fetch` in `src/lib/apiClient.ts`; no axios |
 
 No Tailwind. No styled-components. No UI component libraries. Styling is
@@ -651,14 +651,14 @@ If it disagrees with `git log`, git wins: fix the file and say so.
 
 ### Phases (each has one goal; a phase is done when its goal works on the phone)
 
-| Phase | Done when | Steps |
-|---|---|---|
-| S  | Server API complete | done |
-| C0 | Auth + app shell | done |
-| C1 | A customer can describe a problem, get a diagnosis, book, track, and review, with the provider driven by API calls on `fixify_verify` | C1-1 … C1-9 |
-| C2 | A provider can do their side in the app: working hours, quote, start/complete, mark paid, ratings | defined when C1 is done |
-| C3 | Job timeline + notification centre | defined when C2 is done |
-| D  | Demo-ready: release APK on the HTTPS API (no cleartext), app icon, `npm run smoke` passes, live `fixify` clean | from "Before the demo" |
+| Phase | Done when                                                                                                                             | Steps                   |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| S     | Server API complete                                                                                                                   | done                    |
+| C0    | Auth + app shell                                                                                                                      | done                    |
+| C1    | A customer can describe a problem, get a diagnosis, book, track, and review, with the provider driven by API calls on `fixify_verify` | C1-1 … C1-9             |
+| C2    | A provider can do their side in the app: working hours, quote, start/complete, mark paid, ratings                                     | defined when C1 is done |
+| C3    | Job timeline + notification centre                                                                                                    | defined when C2 is done |
+| D     | Demo-ready: release APK on the HTTPS API (no cleartext), app icon, `npm run smoke` passes, live `fixify` clean                        | from "Before the demo"  |
 
 Only the current phase's steps are in scope. Anything else gets one line under **Later** in PROGRESS.md and is not built.
 
@@ -688,9 +688,19 @@ Each flag is one line with its evidence and a proposed fix: **cut, split, or mov
 ### Next smallest step
 
 Propose exactly one step, as the input to the Plan phase:
+
 - the smallest change that can be committed and tried on the phone on its own
 - finish an open step before starting a new one
 - a working end-to-end path with plain UI beats a polished part
 - target ≤ ~150 prettier lines of code
 
 Format: **name** · what the user can do after it that they couldn't before · files · estimate (code / tests) · out of scope.
+
+## Design skill
+
+- The mobile-taste skills in .claude/skills guide visual design only.
+- Stack overrides: plain StyleSheet + our theme tokens; our ui/ components.
+  No NativeWind, React Native Reusables, Reanimated, Tamagui or Paper.
+- No new library without asking (existing rule). If the skill recommends one,
+  propose it as a decision; don't install it.
+- Plan → confirm → apply still applies to every design change.

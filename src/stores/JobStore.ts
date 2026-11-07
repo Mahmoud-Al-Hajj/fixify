@@ -14,10 +14,12 @@ import { formatDay, formatTime } from '@/lib/dateTime';
 import {
   CONFLICT_CODE,
   PRICE_STATUS,
+  REQUEST_ACTOR_ROLE,
   REQUEST_STATUS,
   VISIT_STATUS,
   type RequestStatus,
 } from '@/lib/enums';
+import { timelineItems, type TimelineRow } from '@/lib/jobEvents';
 import { openDialer } from '@/lib/phone';
 import { DEFAULT_JOB_MINUTES } from '@/lib/sessionBooking';
 import { authStore } from '@/stores/AuthStore';
@@ -125,6 +127,13 @@ export class JobStore {
 
   get isPaid(): boolean {
     return this.job?.paidAt != null;
+  }
+
+  // This job's history, worded for the customer.
+  get timeline(): TimelineRow[] {
+    const { job } = this;
+    if (job === null || jobTimelineStore.jobId !== job.id) return [];
+    return timelineItems(jobTimelineStore.entries, REQUEST_ACTOR_ROLE.CUSTOMER, job.otherPartyName);
   }
 
   // One review per completed job (fixify-server src/models-db/reviews.ts:55-75).

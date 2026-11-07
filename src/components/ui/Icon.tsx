@@ -20,6 +20,7 @@ export type IconName =
   | 'send'
   | 'close'
   | 'chevron-forward'
+  | 'ellipse'
   | 'search-outline'
   // One per trade (lib/tradeIcons.ts), construct-outline for any other.
   | 'flash-outline'
