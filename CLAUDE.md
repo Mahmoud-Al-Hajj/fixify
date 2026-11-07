@@ -504,7 +504,10 @@ src/app/
     book.tsx           "/book" — book the time chosen on a profile
     intake.tsx         "/intake" — describe the problem in text and photos
     jobs/
-      [id].tsx         "/jobs/<id>" — one job: status, visits, quote, call, cancel
+      [id].tsx         "/jobs/<id>" — one job: status, visits, quote, call, cancel,
+                       leave a review once completed
+    review/
+      [id].tsx         "/review/<id>" — the customer's review of one job: stars, comment
   (provider)/          guard: AuthStore.isProvider
     _layout.tsx        Stack (native header for pushed screens)
     dashboard.tsx      "/dashboard" — provider inbox: their jobs, newest first; log out
@@ -527,7 +530,7 @@ unreachable on its own. Screens never `router.replace` after an auth or onboardi
 `(provider)`. `OnboardingStore.role` is only the signup intent. Two groups cannot resolve
 to the same path (Expo Router throws on conflicting patterns), so each role's screens need
 distinct paths — the customer side owns `/`, `/jobs`, `/account`, `/district`, `/providers`,
-`/book` and `/intake`.
+`/book`, `/intake` and `/review`.
 
 ### Watch items
 

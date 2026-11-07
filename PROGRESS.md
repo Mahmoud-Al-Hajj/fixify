@@ -14,7 +14,7 @@ under **Later**.
 |---|---|---|
 | S  | Server API complete | done — `fixify-server` `dev` at `04b8b07` (trust loopback proxy); deployed on an Oracle VM behind Caddy, `https://fixify-api.duckdns.org` (`Fixify-deploy.md`) |
 | C0 | Auth + app shell | done — last step C0-4 `09686af` |
-| C1 | A customer can describe a problem, get a diagnosis, book, track, and review, with the provider driven by API calls on `fixify_verify` | in progress — C1-1 … C1-7 committed; C1-9 if time remains; C1-8 cut to Later |
+| C1 | A customer can describe a problem, get a diagnosis, book, track, and review, with the provider driven by API calls on `fixify_verify` | in progress — C1-1 … C1-7 and C1-9 committed; C1-8 cut to Later |
 | C2 | A provider can do their side in the app: working hours, quote, start/complete, mark paid, ratings | minimal set done (C2-1 … C2-4): inbox, job brief + reject, quote, start/complete, mark paid |
 | C3 | Job timeline + notification centre | cut to Later |
 | D  | Before the demo: `npm run smoke` passes on the server, live `fixify` clean | in progress — production server up on HTTPS; smoke run and clean live `fixify` not done |
@@ -38,6 +38,8 @@ under **Later**.
 | C1-7a requests API (list, details, accept, decline, cancel), `JobsStore`, `JobStore` | done — jest, and the live list/details shapes on `fixify_verify`; no UI yet | `110079e` |
 | C1-7b-1 Jobs tab and list, `ui/StatusBand`, `lib/jobStatus` | done; phone check pending | `ba518bc` |
 | C1-7b-2 job screen: quote card, visits, cancel, call | done; phone check pending | `e741677` |
+| C1-9a review API (`createReview`), `ReviewFormStore`, `JobStore.canReview` | done — jest, and a review on a completed job over the API on `fixify_verify` | `e6e9756` |
+| C1-9b `ui/StarInput`, the `/review/<id>` form ("Final payment.png", Leave a Review, one rating), "Leave a review" and "You reviewed this job" on the job | done; phone check pending | C1-9b commit |
 
 Outside the numbered steps: K1, the keyboard offset for form screens under a header, `1474ce8`;
 production API URL, `EXPO_PUBLIC_USE_RN_FETCH` and the phone scripts, with the HTTPS deploy
@@ -51,7 +53,7 @@ runbook in `Fixify-deploy.md`, `6d42cef`.
 | C2-2a issue card and reject API, `ProviderJobStore` (job and brief loaded together) | done — jest, and the live issue-card shape on `fixify_verify` | `f9a5cfe` |
 | C2-2b provider job screen: brief, diagnosis, photos, decline | done; phone check pending | `fb94d88` |
 | C2-3 send a quote: `quotePriceProblem`, `proposeQuote`, `QuoteFormStore`, the `/quote/<id>` form with the job and the AI's suggested parts, a Price section and a "Send a quote" footer on the job (built with the `fixify-cd` session, merged here) | done; phone check pending | `7989765` |
-| C2-4 start, complete, mark paid: the API calls, `confirmAction`, `ProviderJobStore` `start` / `complete` / `markPaid`, the job's footer button following the job (Send a quote, Start job, Mark as complete after a confirm, Mark as paid (cash)), "Paid in cash" with the date in the Price section | done — jest, and start → complete → mark paid with each early or repeated call refused, over the API on `fixify_verify`; phone check pending | C2-4 commit |
+| C2-4 start, complete, mark paid: the API calls, `confirmAction`, `ProviderJobStore` `start` / `complete` / `markPaid`, the job's footer button following the job (Send a quote, Start job, Mark as complete after a confirm, Mark as paid (cash)), "Paid in cash" with the date in the Price section | done — jest, and start → complete → mark paid with each early or repeated call refused, over the API on `fixify_verify`; phone check pending | `7c874e1` |
 
 ## UI pass (approved 2026-11-05, outside the numbered steps)
 
@@ -69,8 +71,8 @@ The customer screens restyled to the Figma frames, one commit each.
 | L2 depth and color: `primary.tint` / `secondary.tint` tokens, soft shadows on cards, tinted status bands, `IconBadge` with the trade icon on job cards | done; phone check pending | `633661c` |
 | L3 motion and brand header: `lib/motion` (press springs on `Card` and `Button`, cards fade up on first appearance), `HeaderBand` with counts on My jobs and the provider home | done; phone check pending | `6d1912f` |
 | U5 job screen, from the critique (`.impeccable/critique/`): a quote waiting on the customer leads, under the status, and names the time it books; WCAG AA text (PRODUCT.md): `secondary.ink` for the active status band, `DetailRow` labels and outline buttons on `textMuted.default` | done; phone check pending | `94a93ad` |
-| U7 Home search field text and icon on `textMuted.default` (6.64:1, was `textMuted.disabled` at 1.59:1), the Blocker from the 2026-11-07 critique (`.impeccable/critique/`) | done; phone check pending | U7 commit |
-| U8 AA batch from the same critique: secondary text on `textMuted.default` (was `textMuted.subtle`, 4.23:1) on job cards, provider cards, ratings, booking, review dates, input helper text and chat times; the `ProfileHeader` subtitle on `secondary.ink` (was `secondary.dark`, 4.17:1) | done; phone check pending | U8 commit |
+| U7 Home search field text and icon on `textMuted.default` (6.64:1, was `textMuted.disabled` at 1.59:1), the Blocker from the 2026-11-07 critique (`.impeccable/critique/`) | done; phone check pending | `8549438` |
+| U8 AA batch from the same critique: secondary text on `textMuted.default` (was `textMuted.subtle`, 4.23:1) on job cards, provider cards, ratings, booking, review dates, input helper text and chat times; the `ProfileHeader` subtitle on `secondary.ink` (was `secondary.dark`, 4.17:1) | done; phone check pending | `21639da` |
 | U6 slot taken on accept: "Pick another time" → the provider's slots → `POST /requests/:id/requested-start` → accept again (T4), keeping the request; replaces the "Cancel this request" message, since cancel and rebook fails for a session booking (`SESSION_ALREADY_BOOKED`) | not started | — |
 
 Phone checks for U1a … U2b: Mahmoud ran the app after U1a; U1b, U2a and U2b are not yet
@@ -78,17 +80,17 @@ confirmed on the phone.
 
 ## Where the last session stopped (2026-11-07)
 
-**Next:** a phone pass over the pending checks on the demo path, then C1-9. U6 is half-built and
+**Next:** a phone pass over the pending checks on the demo path. U6 is half-built and
 uncommitted in the working tree (`JobStore`, the customer `JobScreen` and `QuoteCard`,
 `changeRequestedStart`); the profile side of "Pick another time" is not started.
 
 **Open items, not yet investigated:**
 
 - **No ratings show anywhere.** Unconfirmed reading: production has no reviews. A review needs
-  a completed request, and nothing in the app can complete or review a job yet (C1-9, C2), so
-  the rating stat, the Customer Ratings section and the review cards stay hidden or show "No
-  reviews yet". To check, on the VM: `SELECT COUNT(*) FROM reviews;` in `fixify`. If it isn't
-  0, it's a client bug.
+  a completed request, and until C2-4 and C1-9 nothing in the app could complete or review a
+  job, so the rating stat, the Customer Ratings section and the review cards stay hidden or
+  show "No reviews yet". To check, on the VM: `SELECT COUNT(*) FROM reviews;` in `fixify`. If
+  it isn't 0, it's a client bug.
 - **Estimates to correct when Figma is back:** `avatarSizes.md` (40) for the list card, read
   from the PNG.
 - **Drift kept on purpose:** the profile header's green line shows "district · experience",
@@ -117,7 +119,10 @@ uncommitted in the working tree (`JobStore`, the customer `JobScreen` and `Quote
   changed. Here's the latest." and a refetch.
   - C1-7a: requests API (list, details, accept, decline, cancel), `JobsStore`, `JobStore`.
   - C1-7b: Jobs tab and job screen.
-- **C1-9 — Review.** If time remains.
+- **C1-9 — Review.** One star rating and an optional comment, the server's whole review; the
+  design's sub-ratings are out.
+  - C1-9a: review API, `ReviewFormStore`, `JobStore.canReview`.
+  - C1-9b: `ui/StarInput`, the review form, its entry on the job screen.
 - **C2 minimal — Provider side in the app:** inbox, job brief + reject, quote, start/complete;
   mark paid if time remains.
 - **D (12 Nov):** release APK (the production API is HTTPS, so no cleartext setting), app icon,

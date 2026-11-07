@@ -1,4 +1,4 @@
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
@@ -161,6 +161,20 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
         ) : null}
 
         {quoteFirst ? null : actionNotice}
+
+        {store.canReview ? (
+          <Button
+            label="Leave a review"
+            variant="outlinePrimary"
+            fullWidth
+            onPress={() => router.push({ pathname: '/review/[id]', params: { id: job.id } })}
+          />
+        ) : null}
+        {job.hasReview ? (
+          <Typography variant="bodyM" color="textMuted.default">
+            You reviewed this job. Thank you!
+          </Typography>
+        ) : null}
 
         <View style={styles.section}>
           <Button
