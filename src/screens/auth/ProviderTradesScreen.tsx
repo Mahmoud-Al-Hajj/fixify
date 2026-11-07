@@ -28,7 +28,7 @@ export const ProviderTradesScreen = observer(function ProviderTradesScreen() {
   }, []);
 
   return (
-    <Screen>
+    <Screen edges={['right', 'bottom', 'left']}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.header}>
           <Typography variant="heading2" color="text.secondary">

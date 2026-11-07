@@ -12,7 +12,8 @@ export interface DetailRowProps {
 // ("Scheduled appointments with tasker.png"). Used on both sides' job screens.
 export function DetailRow({ label, value }: DetailRowProps) {
   return (
-    <View style={styles.row}>
+    // Read as one item, "Urgency: Urgent", not two stops.
+    <View style={styles.row} accessible accessibilityLabel={`${label}: ${value}`}>
       <Typography variant="bodyS" color="textMuted.default">
         {label}
       </Typography>

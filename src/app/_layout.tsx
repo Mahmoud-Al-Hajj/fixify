@@ -2,10 +2,12 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { when } from 'mobx';
 import { observer } from 'mobx-react-lite';
+import { StyleSheet } from 'react-native';
 
 import { authStore } from '@/stores/AuthStore';
 import { fontStore } from '@/stores/FontStore';
 import { onboardingStore } from '@/stores/OnboardingStore';
+import { resolveColor, theme } from '@/theme/theme';
 
 SplashScreen.preventAutoHideAsync();
 fontStore.load();
@@ -27,6 +29,16 @@ export default observer(function RootLayout() {
   // Text drawn before Inter loads would keep the fallback font.
   if (!fontStore.isSettled) return null;
 
+  // The auth forms pushed from Login get a back arrow and no title, as in
+  // "Signup + Onboarding.png"; each form carries its own heading.
+  const authFormOptions = {
+    headerShown: true,
+    title: '',
+    headerShadowVisible: false,
+    headerTintColor: resolveColor('text.primary'),
+    headerStyle: styles.header,
+  };
+
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={authStore.restoreError !== null}>
@@ -37,9 +49,9 @@ export default observer(function RootLayout() {
       </Stack.Protected>
       <Stack.Protected guard={onboardingStore.hasCompletedOnboarding && authStore.isSignedOut}>
         <Stack.Screen name="login" />
-        <Stack.Screen name="login-email" />
-        <Stack.Screen name="signup" />
-        <Stack.Screen name="signup-trades" />
+        <Stack.Screen name="login-email" options={authFormOptions} />
+        <Stack.Screen name="signup" options={authFormOptions} />
+        <Stack.Screen name="signup-trades" options={authFormOptions} />
       </Stack.Protected>
       <Stack.Protected guard={authStore.isCustomer}>
         <Stack.Screen name="(customer)" />
@@ -49,4 +61,10 @@ export default observer(function RootLayout() {
       </Stack.Protected>
     </Stack>
   );
+});
+
+const styles = StyleSheet.create({
+  header: {
+    backgroundColor: theme.colors.surface.default,
+  },
 });

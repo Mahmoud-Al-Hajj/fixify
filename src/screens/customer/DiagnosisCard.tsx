@@ -131,6 +131,10 @@ export function DiagnosisCard({
     return (
       <Card>
         <View style={styles.section}>
+          {/* A suggestion, never a settled fact (CLAUDE.md "AI intake in the UI"). */}
+          <Typography variant="captionM" color="secondary.ink">
+            AI suggestion, the provider confirms on site
+          </Typography>
           <Typography variant="heading6" color="text.heading">
             {diagnosis.title}
           </Typography>

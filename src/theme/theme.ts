@@ -178,6 +178,9 @@ export const theme = {
   // The Home header's pill-shaped field (node 32:5579).
   fieldHeight: 48,
 
+  // The onboarding step bars (approved 2026-11-07, U9).
+  progressHeight: 4,
+
   // The Home banner (node 32:5579): card height, and the photo's width over
   // its height as exported (home-banner.png, 572x507).
   banner: {

@@ -88,7 +88,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: theme.spacing.sm,
-    height: theme.fieldHeight,
+    minHeight: theme.fieldHeight,
     paddingHorizontal: theme.spacing.md,
     borderRadius: theme.radii.full,
     borderWidth: 1,

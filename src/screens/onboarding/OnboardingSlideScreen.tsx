@@ -1,4 +1,4 @@
-import { Image, StyleSheet, View, type ImageSourcePropType } from 'react-native';
+import { Image, ScrollView, StyleSheet, View, type ImageSourcePropType } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { Link } from '@/components/ui/Link';
@@ -30,7 +30,9 @@ export function OnboardingSlideScreen({
 }: OnboardingSlideScreenProps) {
   return (
     <Screen>
-      <View style={styles.container}>
+      {/* Scrolls only when a small screen or large text can't fit it all,
+          so Next always stays reachable. */}
+      <ScrollView contentContainerStyle={styles.container}>
         <View style={styles.skipRow}>
           {onSkip ? <Link label="Skip" onPress={onSkip} variant="muted" /> : null}
         </View>
@@ -51,14 +53,14 @@ export function OnboardingSlideScreen({
         </View>
 
         <Button label={nextLabel} onPress={onNext} fullWidth />
-      </View>
+      </ScrollView>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
+    flexGrow: 1,
     justifyContent: 'space-between',
     paddingHorizontal: theme.spacing.lg,
     paddingVertical: theme.spacing.lg,

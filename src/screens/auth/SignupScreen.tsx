@@ -29,7 +29,7 @@ export const SignupScreen = observer(function SignupScreen() {
   }
 
   return (
-    <Screen>
+    <Screen edges={['right', 'bottom', 'left']}>
       <FormScrollView>
         <View style={styles.header}>
           <Typography variant="heading2" color="text.secondary">
@@ -41,7 +41,7 @@ export const SignupScreen = observer(function SignupScreen() {
           <View style={styles.accountTypeRow}>
             <Typography variant="bodyM" color="textMuted.default">
               {signupFormStore.needsTradesStep
-                ? 'Signing up as a tasker ·'
+                ? 'Signing up as a provider ·'
                 : 'Signing up as a customer ·'}
             </Typography>
             <Link
@@ -49,7 +49,7 @@ export const SignupScreen = observer(function SignupScreen() {
               accessibilityLabel={
                 signupFormStore.needsTradesStep
                   ? 'Switch to signing up as a customer'
-                  : 'Switch to signing up as a tasker'
+                  : 'Switch to signing up as a provider'
               }
               onPress={() => signupFormStore.switchAccountType()}
             />
@@ -127,6 +127,7 @@ const styles = StyleSheet.create({
   },
   accountTypeRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: theme.spacing.xs,
   },

@@ -34,7 +34,7 @@ export function Banner({ text, image }: BannerProps) {
 const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
-    height: theme.banner.height,
+    minHeight: theme.banner.height,
     borderRadius: theme.radii.md,
     backgroundColor: theme.colors.surface.default,
     overflow: 'hidden',
@@ -44,8 +44,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingLeft: theme.spacing.md,
   },
+  // Stretched to the card's height, which grows with large text.
   image: {
-    height: '100%',
+    alignSelf: 'stretch',
     aspectRatio: theme.banner.imageAspectRatio,
   },
 });

@@ -72,6 +72,7 @@ const styles = StyleSheet.create({
   },
   loginRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'center',
     alignItems: 'center',
     gap: theme.spacing.xs,

@@ -1,19 +1,33 @@
+import { useFocusEffect } from 'expo-router';
+import { setStatusBarStyle } from 'expo-status-bar';
 import { observer } from 'mobx-react-lite';
+import { useCallback } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
+import { HeaderBand } from '@/components/ui/HeaderBand';
 import { Screen } from '@/components/ui/Screen';
 import { Typography } from '@/components/ui/Typography';
 import { authStore } from '@/stores/AuthStore';
 import { theme } from '@/theme/theme';
 
-// No Figma frame; built from tokens. The details come from the signed-in user
-// and refresh on pull.
+// No Figma frame; it opens on the blue band like Home and My jobs, so the
+// three tabs share one look. The details come from the signed-in user and
+// refresh on pull.
 export const AccountScreen = observer(function AccountScreen() {
+  useFocusEffect(
+    useCallback(() => {
+      // Light icons on the blue band, only while this screen is showing.
+      setStatusBarStyle('light');
+      return () => setStatusBarStyle('dark');
+    }, []),
+  );
+
   const user = authStore.user;
 
   return (
-    <Screen edges={['top', 'right', 'left']}>
+    <Screen edges={['right', 'left']}>
+      <HeaderBand title="Account" />
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={
@@ -22,10 +36,6 @@ export const AccountScreen = observer(function AccountScreen() {
             onRefresh={() => authStore.refreshUser()}
           />
         }>
-        <Typography variant="heading2" color="text.secondary">
-          Account
-        </Typography>
-
         {user ? (
           <View style={styles.details}>
             <View style={styles.field}>

@@ -27,7 +27,7 @@ export const LoginFormScreen = observer(function LoginFormScreen() {
   const router = useRouter();
 
   return (
-    <Screen>
+    <Screen edges={['right', 'bottom', 'left']}>
       <FormScrollView>
         <View style={styles.header}>
           <Logo size="md" />
@@ -96,6 +96,7 @@ const styles = StyleSheet.create({
   },
   signupRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'center',
     alignItems: 'center',
     gap: theme.spacing.xs,

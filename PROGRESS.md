@@ -33,13 +33,13 @@ under **Later**.
 | C1-4b booking screen | done | `6a34184` |
 | C1-5a photos wrapper, intake API, IntakeStore | done | `8ccce07` |
 | C1-5b intake chat screen, Describe a problem on Home | done | `1206c8a` |
-| C1-6a analysis polling + diagnosis card | done — verified over the API on `fixify_verify`; phone check pending | `3b2bba5` |
-| C1-6b trade choice, Find providers, booking with `intakeSessionId` | done; phone check pending | `cc8ad35` |
+| C1-6a analysis polling + diagnosis card | done — verified over the API on `fixify_verify`; checked on the phone (2026-11-07) | `3b2bba5` |
+| C1-6b trade choice, Find providers, booking with `intakeSessionId` | done; checked on the phone (2026-11-07) | `cc8ad35` |
 | C1-7a requests API (list, details, accept, decline, cancel), `JobsStore`, `JobStore` | done — jest, and the live list/details shapes on `fixify_verify`; no UI yet | `110079e` |
-| C1-7b-1 Jobs tab and list, `ui/StatusBand`, `lib/jobStatus` | done; phone check pending | `ba518bc` |
-| C1-7b-2 job screen: quote card, visits, cancel, call | done; phone check pending | `e741677` |
+| C1-7b-1 Jobs tab and list, `ui/StatusBand`, `lib/jobStatus` | done; checked on the phone (2026-11-07) | `ba518bc` |
+| C1-7b-2 job screen: quote card, visits, cancel, call | done; checked on the phone (2026-11-07) | `e741677` |
 | C1-9a review API (`createReview`), `ReviewFormStore`, `JobStore.canReview` | done — jest, and a review on a completed job over the API on `fixify_verify` | `e6e9756` |
-| C1-9b `ui/StarInput`, the `/review/<id>` form ("Final payment.png", Leave a Review, one rating), "Leave a review" and "You reviewed this job" on the job | done; phone check pending | `f5c4dbc` |
+| C1-9b `ui/StarInput`, the `/review/<id>` form ("Final payment.png", Leave a Review, one rating), "Leave a review" and "You reviewed this job" on the job | done; checked on the phone (2026-11-07) | `f5c4dbc` |
 
 Outside the numbered steps: K1, the keyboard offset for form screens under a header, `1474ce8`;
 production API URL, `EXPO_PUBLIC_USE_RN_FETCH` and the phone scripts, with the HTTPS deploy
@@ -49,11 +49,11 @@ runbook in `Fixify-deploy.md`, `6d42cef`.
 
 | Step | Status | Commit |
 |---|---|---|
-| C2-1 provider inbox on `/dashboard`, provider status labels, shared `JobCard` | done; phone check pending | `5bcb48f` |
+| C2-1 provider inbox on `/dashboard`, provider status labels, shared `JobCard` | done; checked on the phone (2026-11-07) | `5bcb48f` |
 | C2-2a issue card and reject API, `ProviderJobStore` (job and brief loaded together) | done — jest, and the live issue-card shape on `fixify_verify` | `f9a5cfe` |
-| C2-2b provider job screen: brief, diagnosis, photos, decline | done; phone check pending | `fb94d88` |
-| C2-3 send a quote: `quotePriceProblem`, `proposeQuote`, `QuoteFormStore`, the `/quote/<id>` form with the job and the AI's suggested parts, a Price section and a "Send a quote" footer on the job (built with the `fixify-cd` session, merged here) | done; phone check pending | `7989765` |
-| C2-4 start, complete, mark paid: the API calls, `confirmAction`, `ProviderJobStore` `start` / `complete` / `markPaid`, the job's footer button following the job (Send a quote, Start job, Mark as complete after a confirm, Mark as paid (cash)), "Paid in cash" with the date in the Price section | done — jest, and start → complete → mark paid with each early or repeated call refused, over the API on `fixify_verify`; phone check pending | `7c874e1` |
+| C2-2b provider job screen: brief, diagnosis, photos, decline | done; checked on the phone (2026-11-07) | `fb94d88` |
+| C2-3 send a quote: `quotePriceProblem`, `proposeQuote`, `QuoteFormStore`, the `/quote/<id>` form with the job and the AI's suggested parts, a Price section and a "Send a quote" footer on the job (built with the `fixify-cd` session, merged here) | done; checked on the phone (2026-11-07) | `7989765` |
+| C2-4 start, complete, mark paid: the API calls, `confirmAction`, `ProviderJobStore` `start` / `complete` / `markPaid`, the job's footer button following the job (Send a quote, Start job, Mark as complete after a confirm, Mark as paid (cash)), "Paid in cash" with the date in the Price section | done — jest, and start → complete → mark paid with each early or repeated call refused, over the API on `fixify_verify`; checked on the phone (2026-11-07) | `7c874e1` |
 
 ## UI pass (approved 2026-11-05, outside the numbered steps)
 
@@ -66,17 +66,18 @@ The customer screens restyled to the Figma frames, one commit each.
 | U2a provider list: initials avatar, flat cards on the gray page (node 24:3300) | done | `ca08f54` |
 | U2b profile: header card, rating summary, review cards, fixed Book bar (node 24:6002) | done | `6ec257f` |
 | U3 booking summary and order confirmation ("Sample Booking Process.png", node 26:9583) | cut to Later | — |
-| U4 provider inbox polish: profile card with counts, To do / Booked / Past sections, `EmptyState` icon (borrowed customer frames, via the `fixify-ui` skill) | done; phone check pending | `1551822` |
-| L1 Inter everywhere: `@expo-google-fonts/inter`, `fontFamilies` token, `FontStore` holds the splash | done; phone check pending | `9abb42c` |
-| L2 depth and color: `primary.tint` / `secondary.tint` tokens, soft shadows on cards, tinted status bands, `IconBadge` with the trade icon on job cards | done; phone check pending | `633661c` |
-| L3 motion and brand header: `lib/motion` (press springs on `Card` and `Button`, cards fade up on first appearance), `HeaderBand` with counts on My jobs and the provider home | done; phone check pending | `6d1912f` |
-| U5 job screen, from the critique (`.impeccable/critique/`): a quote waiting on the customer leads, under the status, and names the time it books; WCAG AA text (PRODUCT.md): `secondary.ink` for the active status band, `DetailRow` labels and outline buttons on `textMuted.default` | done; phone check pending | `94a93ad` |
-| U7 Home search field text and icon on `textMuted.default` (6.64:1, was `textMuted.disabled` at 1.59:1), the Blocker from the 2026-11-07 critique (`.impeccable/critique/`) | done; phone check pending | `8549438` |
-| U8 AA batch from the same critique: secondary text on `textMuted.default` (was `textMuted.subtle`, 4.23:1) on job cards, provider cards, ratings, booking, review dates, input helper text and chat times; the `ProfileHeader` subtitle on `secondary.ink` (was `secondary.dark`, 4.17:1) | done; phone check pending | `21639da` |
-| U6 slot taken on accept: "Pick another time" → the provider's slots → `POST /requests/:id/requested-start` → accept again (T4), keeping the request; replaces the "Cancel this request" message, since cancel and rebook fails for a session booking (`SESSION_ALREADY_BOOKED`). The profile opens in a "pick a new time" mode at the job's length, with "Use this time" (started in `fixify-cd`, finished here) | done — jest, and the endpoint over the API on `fixify_verify`; phone check pending | U6 commit |
+| U4 provider inbox polish: profile card with counts, To do / Booked / Past sections, `EmptyState` icon (borrowed customer frames, via the `fixify-ui` skill) | done; checked on the phone (2026-11-07) | `1551822` |
+| L1 Inter everywhere: `@expo-google-fonts/inter`, `fontFamilies` token, `FontStore` holds the splash | done; checked on the phone (2026-11-07) | `9abb42c` |
+| L2 depth and color: `primary.tint` / `secondary.tint` tokens, soft shadows on cards, tinted status bands, `IconBadge` with the trade icon on job cards | done; checked on the phone (2026-11-07) | `633661c` |
+| L3 motion and brand header: `lib/motion` (press springs on `Card` and `Button`, cards fade up on first appearance), `HeaderBand` with counts on My jobs and the provider home | done; checked on the phone (2026-11-07) | `6d1912f` |
+| U5 job screen, from the critique (`.impeccable/critique/`): a quote waiting on the customer leads, under the status, and names the time it books; WCAG AA text (PRODUCT.md): `secondary.ink` for the active status band, `DetailRow` labels and outline buttons on `textMuted.default` | done; checked on the phone (2026-11-07) | `94a93ad` |
+| U7 Home search field text and icon on `textMuted.default` (6.64:1, was `textMuted.disabled` at 1.59:1), the Blocker from the 2026-11-07 critique (`.impeccable/critique/`) | done; checked on the phone (2026-11-07) | `8549438` |
+| U8 AA batch from the same critique: secondary text on `textMuted.default` (was `textMuted.subtle`, 4.23:1) on job cards, provider cards, ratings, booking, review dates, input helper text and chat times; the `ProfileHeader` subtitle on `secondary.ink` (was `secondary.dark`, 4.17:1) | done; checked on the phone (2026-11-07) | `21639da` |
+| U6 slot taken on accept: "Pick another time" → the provider's slots → `POST /requests/:id/requested-start` → accept again (T4), keeping the request; replaces the "Cancel this request" message, since cancel and rebook fails for a session booking (`SESSION_ALREADY_BOOKED`). The profile opens in a "pick a new time" mode at the job's length, with "Use this time" (started in `fixify-cd`, finished here) | done — jest, and the endpoint over the API on `fixify_verify`; checked on the phone (2026-11-07) | `83318c3` |
+| U9 the rest of the 2026-11-07 critique's Shoulds (`.impeccable/critique/`): `minHeight` on the banner and the Home field; wrapping auth link rows; a scrolling onboarding slide; bookable times as wrapped chips; "AI suggestion" on the customer's diagnosis; fuller TalkBack labels on provider and job cards, `DetailRow` read as one item, "Step n of 3"; Account on the `HeaderBand`; a back arrow on the auth forms; outline buttons edged in `textMuted.faint` (3.39:1); "provider" for "Tasker" in all copy; `progressHeight` token | done; phone check pending | U9 commit |
 
-Phone checks for U1a … U2b: Mahmoud ran the app after U1a; U1b, U2a and U2b are not yet
-confirmed on the phone.
+Phone checks: Mahmoud tested the app on 2026-11-07, against live `fixify`, and confirmed the
+steps above; its test data is cleaned in D.
 
 ## Where the last session stopped (2026-11-07)
 
@@ -149,5 +150,6 @@ the "Fixify" launcher name, and a release APK built and not installed (`Fixify-d
 - C2 beyond the minimal set: working hours, ratings, and a revised quote mid-job (a new price
   with a reason, `POST /requests/:id/quote` while in progress).
 - Onboarding step-3 image without chat bubbles.
+- A UI pass over every screen, beyond the 2026-11-07 critique's fixes (asked 2026-11-07).
 
 Items rejected for good are in CLAUDE.md "Explicitly out of scope" and are not repeated here.

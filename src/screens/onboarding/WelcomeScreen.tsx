@@ -35,13 +35,13 @@ export const WelcomeScreen = observer(function WelcomeScreen() {
 
         <View style={styles.actions}>
           <Button
-            label="Looking for Tasker"
+            label="Looking for a provider"
             variant="outlinePrimary"
             fullWidth
             onPress={() => handleSelectRole('customer')}
           />
           <Button
-            label="I am a Tasker"
+            label="I am a provider"
             variant="outlinePrimary"
             fullWidth
             onPress={() => handleSelectRole('provider')}

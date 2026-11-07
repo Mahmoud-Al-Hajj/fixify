@@ -11,8 +11,9 @@ export function ProgressSteps({ total, current }: ProgressStepsProps) {
   return (
     <View
       style={styles.container}
+      accessible
       accessibilityRole="progressbar"
-      accessibilityValue={{ min: 0, max: total - 1, now: current }}>
+      accessibilityValue={{ text: `Step ${current + 1} of ${total}` }}>
       {Array.from({ length: total }, (_, index) => (
         <View
           key={index}
@@ -30,7 +31,7 @@ const styles = StyleSheet.create({
   },
   line: {
     flex: 1,
-    height: 4,
+    height: theme.progressHeight,
     borderRadius: theme.radii.full,
   },
   active: {

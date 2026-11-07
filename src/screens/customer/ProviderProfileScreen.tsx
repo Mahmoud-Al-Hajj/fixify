@@ -201,7 +201,7 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
                   {formatDay(day.slots[0].start)}
                 </Typography>
                 {/* Times can be chosen only where they can be booked. */}
-                <View style={canBook ? styles.section : styles.wrap}>
+                <View style={styles.wrap}>
                   {day.slots.map((slot) => {
                     const label = `${formatTime(slot.start)} – ${formatTime(slot.end)}`;
                     return canBook ? (

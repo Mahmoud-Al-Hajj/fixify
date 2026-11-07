@@ -29,6 +29,23 @@ export function details({ area, yearsExperience }: ProviderSummary): string | nu
   return set.length > 0 ? set.join(' · ') : null;
 }
 
+// What TalkBack reads for the card: everything a sighted customer compares.
+function cardLabel({ fullName, baseRate, rating, earliestSlot }: ProviderSearchResult): string {
+  const parts = [fullName];
+  if (baseRate !== null) parts.push(`from ${formatPrice(baseRate)}`);
+  parts.push(
+    rating.count > 0 && rating.average !== null
+      ? `rated ${rating.average.toFixed(1)} from ${rating.count} ${rating.count === 1 ? 'review' : 'reviews'}`
+      : 'no reviews yet',
+  );
+  parts.push(
+    earliestSlot !== null
+      ? `next available ${formatSlotStart(earliestSlot)}`
+      : 'no free time in the next 7 days',
+  );
+  return `${parts.join(', ')}. View profile`;
+}
+
 // One search result; pressing it opens the profile. Layout from
 // "Tasker list.png" (node 24:3300), reduced to what the server sends: initials
 // in place of a photo (never set), no languages or badges.
@@ -37,10 +54,7 @@ export const ProviderCard = memo(function ProviderCard({ provider, onPress }: Pr
   const subtitle = details(provider);
 
   return (
-    <Card
-      variant="flat"
-      onPress={() => onPress(id)}
-      accessibilityLabel={`${fullName}, view profile`}>
+    <Card variant="flat" onPress={() => onPress(id)} accessibilityLabel={cardLabel(provider)}>
       <View style={styles.body}>
         <View style={styles.top}>
           <Avatar name={fullName} size="md" />
