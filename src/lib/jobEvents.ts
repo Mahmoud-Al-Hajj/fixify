@@ -1,6 +1,12 @@
 import type { EventEntry } from '@/api/requests';
 import { formatSlotStart, isWallClock } from '@/lib/dateTime';
-import { JOB_EVENT_TYPE, PHOTO_KIND, type RequestActorRole } from '@/lib/enums';
+import {
+  isEnumValue,
+  JOB_EVENT_TYPE,
+  PHOTO_KIND,
+  REQUEST_ACTOR_ROLE,
+  type RequestActorRole,
+} from '@/lib/enums';
 import { formatPrice, isPrice } from '@/lib/price';
 
 // The one place a job event becomes words: the timeline on both job screens,
@@ -9,6 +15,15 @@ import { formatPrice, isPrice } from '@/lib/price';
 // field that is missing or malformed leaves the text without it. An unknown
 // type reads "Job updated", never a blank row. Prices are shown as sent,
 // never derived (fixify-server CLAUDE.md: the agreed price is the request's).
+
+// Checked when a response arrives, by the timeline and the notification feed.
+// An unknown type is kept and shown as a generic entry; a malformed time or
+// actor is a bug to surface.
+export function isWellFormedEntry(entry: EventEntry): boolean {
+  return (
+    isWallClock(entry.at) && (entry.actor === null || isEnumValue(REQUEST_ACTOR_ROLE, entry.actor))
+  );
+}
 
 export interface EventLine {
   text: string;

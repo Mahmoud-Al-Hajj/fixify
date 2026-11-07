@@ -2,17 +2,8 @@ import { makeAutoObservable, runInAction } from 'mobx';
 
 import { getRequestTimeline, type EventEntry } from '@/api/requests';
 import { toUserMessage } from '@/lib/apiClient';
-import { isWallClock } from '@/lib/dateTime';
-import { isEnumValue, REQUEST_ACTOR_ROLE } from '@/lib/enums';
+import { isWellFormedEntry } from '@/lib/jobEvents';
 import { authStore } from '@/stores/AuthStore';
-
-// An unknown type is kept and shown as a generic entry; a malformed time or
-// actor is a bug to surface.
-function isWellFormedEntry(entry: EventEntry): boolean {
-  return (
-    isWallClock(entry.at) && (entry.actor === null || isEnumValue(REQUEST_ACTOR_ROLE, entry.actor))
-  );
-}
 
 // One job's history, oldest first, for either side's job screen. Fetched on
 // every visit and on pull, and again by JobStore and ProviderJobStore after

@@ -16,7 +16,7 @@ under **Later**.
 | C0 | Auth + app shell | done — last step C0-4 `09686af` |
 | C1 | A customer can describe a problem, get a diagnosis, book, track, and review, with the provider driven by API calls on `fixify_verify` | in progress — C1-1 … C1-7 and C1-9 committed; C1-8 cut to Later |
 | C2 | A provider can do their side in the app: working hours, quote, start/complete, mark paid, ratings | minimal set done (C2-1 … C2-4): inbox, job brief + reject, quote, start/complete, mark paid |
-| C3 | Job timeline + notification centre | back in scope 2026-11-07 (gap inventory): timeline 9 Nov, notifications 10 Nov, refetch on focus and pull only |
+| C3 | Job timeline + notification centre | done — timeline T1a–T1c, notifications N1; refetch on focus and pull only; T1c phone check pending |
 | D  | Before the demo: `npm run smoke` passes on the server, live `fixify` clean | in progress — production server up on HTTPS; D1 app icon done and the release APK build checked (final build 12 Nov); smoke passed on `fixify_verify` (2026-11-07, 65 steps); cleaning live `fixify` dropped |
 
 ## C1 steps
@@ -90,22 +90,19 @@ The customer screens restyled to the Figma frames, one commit each.
 | W1b working hours, screens: `/hours` (day chips Mon–Sun, Start and End rows, the mixed-hours and no-days notes, Save and its error, back on success) and `/hours-time?field=start\|end` (a `SelectRow` list as the district picker, opening at the current time, End only after Start); a Working hours card on the provider home ("Mon–Fri, 9:00–17:00", or "Not set: customers can't book you"); `chevron-forward` in `ui/Icon` | done; phone check pending | `1c03903` |
 | T1a job timeline, data: `JOB_EVENT_TYPE` (18 values); `EventEntry` and `getRequestTimeline` (`GET /requests/:id/timeline`); `JobTimelineStore` (open per job, sequence guard, an unknown type kept for a generic entry, a malformed time or actor an error, sign-out reset); `JobStore` and `ProviderJobStore` reload it after each action's refetch | done — jest; the endpoint is in `npm run smoke` (step 63, passed 2026-11-07) | `7b11145` |
 | T1b job timeline, wording: `lib/jobEvents` `eventLine(entry, viewerRole, otherPartyName)`: the text per event type (approved 2026-11-07; prices via `formatPrice`, times via `formatSlotStart`, a missing or malformed value left out, an unknown type "Job updated") and who acted ("You", the other party's name, or none once the account is gone); also for the notification feed | done — jest | `d43cee1` |
-| T1c job timeline, UI: `ui/Timeline` (a dot per entry on a hairline, the latest in the brand color, each entry read as one item; the dot is the Ionicons `ellipse` at `iconSizes.sm`, so no new token); `screens/shared/JobTimeline` (the entries, a spinner until the first answer, or a `Notice`); a Timeline section near the end of both job screens, hidden when there are no events, loaded on focus and on pull; `timeline` computeds on `JobStore` and `ProviderJobStore` via `lib/jobEvents.timelineItems` | done; phone check pending | T1c commit |
+| T1c job timeline, UI: `ui/Timeline` (a dot per entry on a hairline, the latest in the brand color, each entry read as one item; the dot is the Ionicons `ellipse` at `iconSizes.sm`, so no new token); `screens/shared/JobTimeline` (the entries, a spinner until the first answer, or a `Notice`); a Timeline section near the end of both job screens, hidden when there are no events, loaded on focus and on pull; `timeline` computeds on `JobStore` and `ProviderJobStore` via `lib/jobEvents.timelineItems` | done; phone check pending | `f74ddb3` |
+| N1 notifications (approved 2026-11-07, one commit): `api/notifications.ts` (`GET /notifications`, `POST /notifications/read`, `POST /notifications/:id/read`, server `6bddd7d`); `isWellFormedEntry` moved to `lib/jobEvents`; `NotificationsStore` (sequence guard, a malformed item an error, opening the feed marks nothing, `markOneRead` for a tapped unread row and `markAllRead` up to the newest shown `at` unchanged, each updating rows only once the server confirms, `isMarkingAll`, `markError`, `rows` via `eventLine` as "who · time", sign-out reset); `ui/NotificationBell` (`notifications-outline`, a `status.success` `ellipse` dot while unread) as an optional `bell` on `ui/HeroHeader` and `ui/HeaderBand`; `screens/shared/NotificationsScreen` for both roles at `/notifications` (customer) and `/activity` (provider), flat cards opening the job, a ghost "Mark all as read" button while unread, disabled in flight; both homes load the feed on focus for the dot. Times absolute; no paging, no polling | done — jest; phone check passed 2026-11-07 | N1 commit |
 
 Phone checks: Mahmoud tested the app on 2026-11-07, against live `fixify`, and confirmed the
 steps above; its test data is cleaned in D.
 
 ## Where the last session stopped (2026-11-07)
 
-**Handoff (session ended 2026-11-07):** T1c is built and uncommitted (`ui/Timeline`,
-`screens/shared/JobTimeline`, the Timeline section on both job screens, `timeline` computeds,
-`JobTimelineStore.isEmpty`, the `ellipse` icon). tsc, lint, prettier and jest (498) pass. Its
-simplify pass did not finish: run `/simplify` (one agent) on the T1c diff, report, stop before
-committing. Phone checks pending: W1b (working hours), T1c (timeline), U13 (Add buttons).
-Then 10 Nov: notifications (plan first; `GET /notifications` is the newest 50 of the same event
-rows, with `unreadCount`, `requestId`, `categoryName`, `otherPartyName`, `unread`;
-`POST /notifications/read` takes `{ readUpTo }`, the newest `at` shown, unchanged; reuse
-`EventEntry` and `lib/jobEvents.eventLine`).
+**Handoff (2026-11-07):** T1c is committed (`f74ddb3`); its simplify pass never finished.
+N1 notifications is committed with per-notification read (server `6bddd7d`); its phone check
+passed, so C3 is done. `POST /notifications/:id/read` was not curled. Phone checks pending:
+W1b (working hours), T1c (timeline), U13 (Add buttons). Next: 11 Nov the Account and
+provider-home UI-only batch.
 
 **Next (plan from the 2026-11-07 gap inventory, approved):** 8 Nov working hours (W1a api
 and store, W1b screen); 9 Nov job timeline; 10 Nov notifications; 11 Nov the Account and

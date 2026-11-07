@@ -17,18 +17,20 @@ import { tradeIcon } from '@/lib/tradeIcons';
 import { categoriesStore } from '@/stores/CategoriesStore';
 import { districtStore } from '@/stores/DistrictStore';
 import { intakeStore } from '@/stores/IntakeStore';
+import { notificationsStore } from '@/stores/NotificationsStore';
 import { theme } from '@/theme/theme';
 
 const COLUMNS = 3;
 
 // Figma node 32:5579 ("Home"): the blue header with the district and a field
 // that opens intake, the banner, then the trades grid. A tile opens that
-// trade's provider list. The bell (notifications, C3) and the upcoming-task
-// card (My jobs, C1-7) are not built yet.
+// trade's provider list. The bell opens notifications, with a dot while any is
+// unread. The upcoming-task card (My jobs, C1-7) is not built yet.
 export const CustomerHomeScreen = observer(function CustomerHomeScreen() {
   useFocusEffect(
     useCallback(() => {
       categoriesStore.load();
+      void notificationsStore.load();
       // Light icons on the blue header, only while Home is showing.
       setStatusBarStyle('light');
       return () => setStatusBarStyle('dark');
@@ -55,6 +57,10 @@ export const CustomerHomeScreen = observer(function CustomerHomeScreen() {
             // A booked session is frozen; the next problem starts a new one.
             if (intakeStore.isBooked) intakeStore.startNew();
             router.push('/intake');
+          }}
+          bell={{
+            hasUnread: notificationsStore.hasUnread,
+            onPress: () => router.push('/notifications'),
           }}
         />
 

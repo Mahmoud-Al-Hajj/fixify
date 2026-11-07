@@ -21,6 +21,7 @@ import { JobCard } from '@/screens/shared/JobCard';
 import { authStore } from '@/stores/AuthStore';
 import { availabilityStore } from '@/stores/AvailabilityStore';
 import { jobsStore, type JobGroupKey } from '@/stores/JobsStore';
+import { notificationsStore } from '@/stores/NotificationsStore';
 import { theme } from '@/theme/theme';
 
 const ROLE = REQUEST_ACTOR_ROLE.PROVIDER;
@@ -34,6 +35,7 @@ const GROUP_TITLES: Record<JobGroupKey, string> = {
 function reload(): void {
   jobsStore.load(ROLE);
   availabilityStore.load();
+  void notificationsStore.load();
 }
 
 // Whether customers can book the provider, and the one way to change it.
@@ -123,8 +125,9 @@ const Footer = observer(function Footer() {
 // The provider's home. No provider design exists, so it borrows the
 // customer's: Home's blue band with their name and counts first ("Home
 // (1).png"), then their jobs as status-banded cards grouped To do / Booked /
-// Past ("Scheduled appointments with tasker.png"). Fetched again on every
-// visit and on pull. A card opens the job.
+// Past ("Scheduled appointments with tasker.png"). The band's bell opens
+// notifications. Fetched again on every visit and on pull. A card opens the
+// job.
 export const ProviderHomeScreen = observer(function ProviderHomeScreen() {
   useFocusEffect(
     useCallback(() => {
@@ -143,6 +146,10 @@ export const ProviderHomeScreen = observer(function ProviderHomeScreen() {
     <HeaderBand
       title={authStore.user?.fullName ?? ''}
       subtitle="Your jobs"
+      bell={{
+        hasUnread: notificationsStore.hasUnread,
+        onPress: () => router.push('/activity'),
+      }}
       stats={
         hasJobs
           ? [
