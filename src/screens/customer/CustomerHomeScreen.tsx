@@ -49,7 +49,7 @@ export const CustomerHomeScreen = observer(function CustomerHomeScreen() {
           }
           onLocationPress={() => router.push('/district')}
           title="I need help with"
-          fieldPlaceholder="What do you need help with"
+          fieldPlaceholder="Describe the problem or add a photo"
           fieldAccessibilityLabel="Describe a problem"
           onFieldPress={() => {
             // A booked session is frozen; the next problem starts a new one.

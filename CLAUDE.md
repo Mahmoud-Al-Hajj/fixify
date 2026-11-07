@@ -112,6 +112,11 @@ component takes an open `style` prop, which our primitives forbid; 5.x is unveri
 RN 0.86 and 6.x is an alpha with breaking changes. Primitives stay custom. A targeted
 library for one hard component (date picker, bottom sheet) needs its own decision.
 
+`@likashefqet/react-native-image-zoom` 4.3.0 was adopted in U10c (2026-11-07) for the
+full-screen photo viewer (`ui/PhotoViewer`): pinch and double-tap zoom on the UI thread over
+the Reanimated and Gesture Handler already installed. `react-native-awesome-gallery` needs
+Reanimated 3, and `react-native-image-viewing` was last published in 2022.
+
 Android only, light theme only.
 
 ## Structure

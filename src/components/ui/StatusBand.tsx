@@ -16,8 +16,11 @@ export interface StatusBandProps {
 // gray when ended).
 export function StatusBand({ label, color, background }: StatusBandProps) {
   return (
-    // The fill is per status, so it can't live in the stylesheet.
-    <View style={[styles.band, { backgroundColor: resolveColor(background) }]}>
+    // The fill is per status, so it can't live in the stylesheet. A change of
+    // label is read out.
+    <View
+      accessibilityLiveRegion="polite"
+      style={[styles.band, { backgroundColor: resolveColor(background) }]}>
       <Typography variant="captionM" color={color} align="center">
         {label}
       </Typography>

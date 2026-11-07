@@ -57,7 +57,7 @@ export function HeroHeader({
           accessibilityLabel={fieldAccessibilityLabel}
           style={({ pressed }) => [styles.field, pressed && styles.pressed]}>
           {/* Darker than the design's placeholder gray, which fails AA on white. */}
-          <Icon name="search-outline" size="lg" color="textMuted.default" />
+          <Icon name="sparkles-outline" size="lg" color="textMuted.default" />
           <Typography variant="captionL" color="textMuted.default">
             {fieldPlaceholder}
           </Typography>

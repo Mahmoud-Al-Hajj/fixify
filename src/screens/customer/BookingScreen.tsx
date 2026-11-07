@@ -8,6 +8,7 @@ import { Card } from '@/components/ui/Card';
 import { Chip } from '@/components/ui/Chip';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { FormScrollView } from '@/components/ui/FormScrollView';
+import { IconBadge } from '@/components/ui/IconBadge';
 import { Screen } from '@/components/ui/Screen';
 import { TextInput } from '@/components/ui/TextInput';
 import { Typography } from '@/components/ui/Typography';
@@ -41,17 +42,46 @@ export const BookingScreen = observer(function BookingScreen() {
     );
   }
 
-  if (store.created !== null) {
+  const { created } = store;
+  if (created !== null) {
     return (
       <Screen edges={['right', 'bottom', 'left']}>
         <View style={styles.state}>
+          <View style={styles.centered}>
+            <IconBadge name="checkmark" tone="secondary" />
+          </View>
           <Typography variant="heading5" color="text.heading" align="center">
             Request sent
           </Typography>
           <Typography variant="bodyM" color="textMuted.default" align="center">
             Request sent to {draft.providerName}. They&apos;ll reply with a quote.
           </Typography>
-          <Button label="Done" fullWidth onPress={() => router.dismissAll()} />
+          <Card variant="flat">
+            <View style={styles.summary}>
+              {created.requestedStart !== null ? (
+                <Typography variant="bodyLMedium" color="text.heading">
+                  {formatDay(created.requestedStart)}, {formatTime(created.requestedStart)}
+                </Typography>
+              ) : null}
+              <Typography variant="bodyM" color="textMuted.default">
+                {created.addressText}
+              </Typography>
+            </View>
+          </Card>
+          <Button
+            label="See your job"
+            fullWidth
+            onPress={() => {
+              router.dismissAll();
+              router.push({ pathname: '/jobs/[id]', params: { id: created.id } });
+            }}
+          />
+          <Button
+            label="Done"
+            variant="outlinePrimary"
+            fullWidth
+            onPress={() => router.dismissAll()}
+          />
         </View>
       </Screen>
     );
@@ -129,6 +159,9 @@ const styles = StyleSheet.create({
   },
   summary: {
     gap: theme.spacing.xs,
+  },
+  centered: {
+    alignItems: 'center',
   },
   urgent: {
     flexDirection: 'row',

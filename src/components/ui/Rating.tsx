@@ -17,7 +17,7 @@ export function Rating({ average, count }: RatingProps) {
     <View style={styles.row}>
       {count > 0 && average !== null ? (
         <>
-          <Icon name="star" size="sm" color="secondary.default" />
+          <Icon name="star" size="sm" color="secondary.dark" />
           <Typography variant="captionL">{average.toFixed(1)}</Typography>
           <Typography variant="caption" color="textMuted.default">
             ({count} {count === 1 ? 'review' : 'reviews'})

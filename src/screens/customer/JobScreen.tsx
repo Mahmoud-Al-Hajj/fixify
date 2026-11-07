@@ -5,6 +5,7 @@ import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Icon } from '@/components/ui/Icon';
@@ -131,6 +132,27 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
         }>
         {store.error ? <Notice message={store.error} /> : null}
         <StatusBand label={status.label} color={status.color} background={status.background} />
+        {/* Keyed by its text, so each confirmed change fades in and is read out. */}
+        {store.headline !== null ? (
+          <View accessibilityLiveRegion="polite">
+            <Card key={store.headline} variant="flat">
+              <View style={styles.section}>
+                <Typography variant="bodyLMedium" color="text.heading">
+                  {store.headline}
+                </Typography>
+                {store.canReview ? (
+                  <Button
+                    label="Leave a review"
+                    fullWidth
+                    onPress={() =>
+                      router.push({ pathname: '/review/[id]', params: { id: job.id } })
+                    }
+                  />
+                ) : null}
+              </View>
+            </Card>
+          </View>
+        ) : null}
         {quoteFirst ? quote : null}
         {quoteFirst ? actionNotice : null}
 
@@ -197,20 +219,6 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
         ) : null}
 
         {quoteFirst ? null : actionNotice}
-
-        {store.canReview ? (
-          <Button
-            label="Leave a review"
-            variant="outlinePrimary"
-            fullWidth
-            onPress={() => router.push({ pathname: '/review/[id]', params: { id: job.id } })}
-          />
-        ) : null}
-        {job.hasReview ? (
-          <Typography variant="bodyM" color="textMuted.default">
-            You reviewed this job. Thank you!
-          </Typography>
-        ) : null}
 
         <View style={styles.section}>
           <Button

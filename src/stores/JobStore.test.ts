@@ -13,6 +13,7 @@ import {
   type ServiceRequest,
 } from '@/api/requests';
 import { ApiError } from '@/lib/apiClient';
+import { formatDay, formatTime } from '@/lib/dateTime';
 import type { RequestStatus } from '@/lib/enums';
 import { openDialer } from '@/lib/phone';
 import { authStore } from '@/stores/AuthStore';
@@ -269,6 +270,42 @@ test.each<[RequestStatus, boolean, boolean]>([
   const store = await opened(details({ status, priceStatus: 'accepted', hasReview }));
 
   expect(store.canReview).toBe(expected);
+});
+
+const booked = `Booked for ${formatDay(visit.scheduledStart)}, ${formatTime(visit.scheduledStart)}.`;
+
+test.each<[string, Partial<RequestDetails>, string | null]>([
+  [
+    'waiting for a quote',
+    { priceStatus: 'none' },
+    "Sent to Nour Khalil. They'll reply with a price.",
+  ],
+  ['a quote to answer', {}, null],
+  ['a declined quote', { priceStatus: 'declined' }, null],
+  ['booked', { status: 'scheduled', priceStatus: 'accepted', visits: [visit] }, booked],
+  ['booked, no visit yet', { status: 'scheduled', priceStatus: 'accepted' }, null],
+  ['in progress', { status: 'in_progress', priceStatus: 'accepted' }, 'Nour Khalil is on the job.'],
+  [
+    'a new price to answer',
+    { status: 'in_progress', priceStatus: 'proposed', revisedPrice: '55.00' },
+    null,
+  ],
+  [
+    'completed',
+    { status: 'completed', priceStatus: 'accepted' },
+    'Job done. How did Nour Khalil do?',
+  ],
+  [
+    'completed and reviewed',
+    { status: 'completed', priceStatus: 'accepted', hasReview: true },
+    "Thanks. Your review is on Nour Khalil's profile, tied to this job.",
+  ],
+  ['cancelled', { status: 'cancelled', priceStatus: 'none' }, null],
+  ['declined by the provider', { status: 'rejected', priceStatus: 'none' }, null],
+])('headline, %s', async (_name, overrides, expected) => {
+  const store = await opened(details(overrides));
+
+  expect(store.headline).toBe(expected);
 });
 
 test('accept shows what the refetch returns, not the action response', async () => {

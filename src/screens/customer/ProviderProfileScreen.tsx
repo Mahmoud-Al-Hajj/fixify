@@ -168,16 +168,21 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
               Times for a job of {formatDuration(fixedDuration)}
             </Typography>
           ) : (
-            <View style={styles.wrap}>
-              {SLOT_DURATIONS.map((minutes) => (
-                <Chip
-                  key={minutes}
-                  label={formatDuration(minutes)}
-                  selected={store.durationMinutes === minutes}
-                  selection="single"
-                  onPress={() => store.setDuration(minutes)}
-                />
-              ))}
+            <View style={styles.section}>
+              <Typography variant="bodyM" color="textMuted.default">
+                How long is the job?
+              </Typography>
+              <View style={styles.wrap}>
+                {SLOT_DURATIONS.map((minutes) => (
+                  <Chip
+                    key={minutes}
+                    label={formatDuration(minutes)}
+                    selected={store.durationMinutes === minutes}
+                    selection="single"
+                    onPress={() => store.setDuration(minutes)}
+                  />
+                ))}
+              </View>
             </View>
           )}
           {store.notAccepting ? (

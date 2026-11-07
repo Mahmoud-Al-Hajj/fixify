@@ -1,4 +1,4 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router, Stack, useFocusEffect } from 'expo-router';
 import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -58,6 +58,9 @@ export const QuoteFormScreen = observer(function QuoteFormScreen({ jobId }: Quot
   );
 
   const store = quoteFormStore;
+  const title = (
+    <Stack.Screen options={{ title: isRevision ? 'Revise the price' : 'Send a quote' }} />
+  );
 
   if (jobId === null) {
     return (
@@ -73,6 +76,7 @@ export const QuoteFormScreen = observer(function QuoteFormScreen({ jobId }: Quot
   if (store.jobId !== jobId) {
     return (
       <Screen edges={['right', 'bottom', 'left']} background="surface.background">
+        {title}
         <View style={styles.state}>
           <Spinner accessibilityLabel="Opening the quote" />
         </View>
@@ -87,6 +91,7 @@ export const QuoteFormScreen = observer(function QuoteFormScreen({ jobId }: Quot
 
   return (
     <Screen edges={['right', 'bottom', 'left']} background="surface.background">
+      {title}
       <FormScrollView>
         {job !== null ? (
           <Card variant="flat">
@@ -137,7 +142,6 @@ export const QuoteFormScreen = observer(function QuoteFormScreen({ jobId }: Quot
           </Typography>
           <TextInput
             label={store.isRevision ? 'New price' : 'Your price'}
-            placeholder="40.00"
             value={store.price}
             onChangeText={(text) => store.setPrice(text)}
             error={store.priceError}

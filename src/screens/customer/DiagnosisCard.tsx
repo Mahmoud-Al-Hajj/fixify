@@ -5,9 +5,10 @@ import { Card } from '@/components/ui/Card';
 import { Chip } from '@/components/ui/Chip';
 import { Notice } from '@/components/ui/Notice';
 import { Spinner } from '@/components/ui/Spinner';
+import { StatusBand } from '@/components/ui/StatusBand';
 import { Typography } from '@/components/ui/Typography';
 import type { IntakeDiagnosis } from '@/api/intake';
-import { confidenceLabel } from '@/lib/confidence';
+import { confidenceLabel, confidenceTone } from '@/lib/confidence';
 import { formatDuration } from '@/lib/dateTime';
 import { CONFIDENCE } from '@/lib/enums';
 import type { AnalysisView } from '@/stores/IntakeStore';
@@ -112,7 +113,7 @@ export function DiagnosisCard({
 
   if (view === 'pending') {
     return (
-      <Card>
+      <Card key="pending">
         <View style={styles.section}>
           <Typography variant="heading7Bold" color="text.heading">
             Looking at your problem…
@@ -129,24 +130,28 @@ export function DiagnosisCard({
 
   if (view === 'done' && diagnosis !== null) {
     return (
-      <Card>
+      <Card key="done">
         <View style={styles.section}>
-          {/* A suggestion, never a settled fact (CLAUDE.md "AI intake in the UI"). */}
-          <Typography variant="captionM" color="secondary.ink">
-            AI suggestion, the provider confirms on site
-          </Typography>
-          <Typography variant="heading6" color="text.heading">
-            {diagnosis.title}
-          </Typography>
+          {/* Read out when it arrives. A suggestion, never a settled fact
+              (CLAUDE.md "AI intake in the UI"). */}
+          <View accessibilityLiveRegion="polite" style={styles.facts}>
+            <Typography variant="captionM" color="secondary.ink">
+              AI suggestion, the provider confirms on site
+            </Typography>
+            <Typography variant="heading6" color="text.heading">
+              {diagnosis.title}
+            </Typography>
+          </View>
+          <StatusBand
+            label={`Confidence: ${confidenceLabel(diagnosis.confidence)}`}
+            {...confidenceTone(diagnosis.confidence)}
+          />
           <View style={styles.facts}>
             <Typography variant="bodyM" color="text.secondary">
               Trade: {diagnosis.category}
             </Typography>
             <Typography variant="bodyM" color="text.secondary">
               About {formatDuration(diagnosis.durationMinutes)}
-            </Typography>
-            <Typography variant="bodyM" color="text.secondary">
-              Confidence: {confidenceLabel(diagnosis.confidence)}
             </Typography>
           </View>
           <Typography variant="bodyM" color="text.primary">
@@ -171,7 +176,7 @@ export function DiagnosisCard({
 
   if (view === 'noTrade' && diagnosis !== null) {
     return (
-      <Card>
+      <Card key="noTrade">
         <View style={styles.section}>
           <Typography variant="heading7Bold" color="text.heading">
             This doesn&apos;t match a trade we cover.
@@ -188,7 +193,7 @@ export function DiagnosisCard({
   }
 
   return (
-    <Card>
+    <Card key="failed">
       <View style={styles.section}>
         <Typography variant="heading7Bold" color="text.heading">
           We couldn&apos;t diagnose this.

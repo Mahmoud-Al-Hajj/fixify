@@ -36,10 +36,11 @@ function reload(): void {
 }
 
 // Whether customers can book the provider, and the one way to change it.
-// Shown once the server has said which it is.
+// Shown once the server has said which it is; a spinner until the first answer.
 const Availability = observer(function Availability() {
   const store = availabilityStore;
   if (store.isAccepting === null) {
+    if (store.isLoading) return <Spinner accessibilityLabel="Loading your availability" />;
     return store.error ? <Notice message={store.error} /> : null;
   }
   const accepting = store.isAccepting;

@@ -1,11 +1,13 @@
 import { Image } from 'expo-image';
-import { StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { PhotoViewer, type PhotoSource } from './PhotoViewer';
 import { theme } from '@/theme/theme';
 
 export interface PhotoGridPhoto {
   key: string;
-  source: { uri: string; headers?: Record<string, string> };
+  source: PhotoSource;
 }
 
 export interface PhotoGridProps {
@@ -13,19 +15,22 @@ export interface PhotoGridProps {
 }
 
 // Photo thumbnails that wrap onto new rows: a chat message's photos, and a
-// job's before and after photos.
+// job's before and after photos. Tapping one opens it full screen. Which one
+// is open is view state only, so it stays here rather than in a store.
 export function PhotoGrid({ photos }: PhotoGridProps) {
+  const [open, setOpen] = useState<PhotoSource | null>(null);
   return (
     <View style={styles.grid}>
       {photos.map((photo, index) => (
-        <Image
+        <Pressable
           key={photo.key}
-          source={photo.source}
-          style={styles.photo}
-          contentFit="cover"
-          accessibilityLabel={`Photo ${index + 1} of ${photos.length}`}
-        />
+          onPress={() => setOpen(photo.source)}
+          accessibilityRole="imagebutton"
+          accessibilityLabel={`Photo ${index + 1} of ${photos.length}. Open full screen`}>
+          <Image source={photo.source} style={styles.photo} contentFit="cover" />
+        </Pressable>
       ))}
+      <PhotoViewer source={open} onClose={() => setOpen(null)} />
     </View>
   );
 }

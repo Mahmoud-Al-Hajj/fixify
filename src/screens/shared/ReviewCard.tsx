@@ -21,7 +21,8 @@ export function ReviewCard({ review }: ReviewCardProps) {
         <View style={styles.spread}>
           <Stars value={review.rating} size="sm" />
           <Typography variant="captionS" color="textMuted.default">
-            {formatDate(review.createdAt)}
+            {/* Every review comes from a completed job (CLAUDE.md, the central rule). */}
+            Completed job · {formatDate(review.createdAt)}
           </Typography>
         </View>
         {review.comment ? (

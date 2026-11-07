@@ -79,6 +79,8 @@ const PhotosSection = observer(function PhotosSection() {
           photosByKind={photos.photosByKind}
           photoSource={(url) => photos.photoSource(url)}
         />
+      ) : photos.isLoading ? (
+        <Spinner accessibilityLabel="Loading the job's photos" />
       ) : (
         <Typography variant="bodyM" color="textMuted.default">
           {photos.error ?? 'No photos yet. Show the customer the job before and after.'}

@@ -10,7 +10,14 @@ import {
   type RequestDetails,
 } from '@/api/requests';
 import { ApiError, toUserMessage } from '@/lib/apiClient';
-import { CONFLICT_CODE, PRICE_STATUS, REQUEST_STATUS, type RequestStatus } from '@/lib/enums';
+import { formatDay, formatTime } from '@/lib/dateTime';
+import {
+  CONFLICT_CODE,
+  PRICE_STATUS,
+  REQUEST_STATUS,
+  VISIT_STATUS,
+  type RequestStatus,
+} from '@/lib/enums';
 import { openDialer } from '@/lib/phone';
 import { DEFAULT_JOB_MINUTES } from '@/lib/sessionBooking';
 import { authStore } from '@/stores/AuthStore';
@@ -122,6 +129,34 @@ export class JobStore {
   // One review per completed job (fixify-server src/models-db/reviews.ts:55-75).
   get canReview(): boolean {
     return this.job?.status === REQUEST_STATUS.COMPLETED && !this.job.hasReview;
+  }
+
+  // What happens next, in one line, from the job the server last returned, so
+  // it changes only once the server confirms. Null where the quote card or
+  // the status band already says it.
+  get headline(): string | null {
+    const { job } = this;
+    if (job === null || this.canRespondToQuote) return null;
+    const name = job.otherPartyName;
+    switch (job.status) {
+      case REQUEST_STATUS.PENDING:
+        return job.priceStatus === PRICE_STATUS.NONE
+          ? `Sent to ${name}. They'll reply with a price.`
+          : null;
+      case REQUEST_STATUS.SCHEDULED: {
+        const visit = job.visits.find((v) => v.status === VISIT_STATUS.SCHEDULED);
+        if (visit === undefined) return null;
+        return `Booked for ${formatDay(visit.scheduledStart)}, ${formatTime(visit.scheduledStart)}.`;
+      }
+      case REQUEST_STATUS.IN_PROGRESS:
+        return `${name} is on the job.`;
+      case REQUEST_STATUS.COMPLETED:
+        return job.hasReview
+          ? `Thanks. Your review is on ${name}'s profile, tied to this job.`
+          : `Job done. How did ${name} do?`;
+      default:
+        return null;
+    }
   }
 
   // How long the visit at a new time would be: the server checks this length

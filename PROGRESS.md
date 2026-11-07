@@ -55,11 +55,11 @@ runbook in `Fixify-deploy.md`, `6d42cef`.
 | C2-3 send a quote: `quotePriceProblem`, `proposeQuote`, `QuoteFormStore`, the `/quote/<id>` form with the job and the AI's suggested parts, a Price section and a "Send a quote" footer on the job (built with the `fixify-cd` session, merged here) | done; checked on the phone (2026-11-07) | `7989765` |
 | C2-4 start, complete, mark paid: the API calls, `confirmAction`, `ProviderJobStore` `start` / `complete` / `markPaid`, the job's footer button following the job (Send a quote, Start job, Mark as complete after a confirm, Mark as paid (cash)), "Paid in cash" with the date in the Price section | done — jest, and start → complete → mark paid with each early or repeated call refused, over the API on `fixify_verify`; checked on the phone (2026-11-07) | `7c874e1` |
 | C2-5a `MyReviewsStore` (the provider's own rating and recent reviews from `GET /providers/:id`), `screens/shared/ReviewCard` taken out of the profile | done — jest, and the provider reading their own profile over the API on `fixify_verify` | `7a8f033` |
-| C2-5b the `/reviews` screen (average, stars, cards, "most recent" note) and "Your reviews" on the provider home | done; phone check pending | `e0011e3` |
-| C2-6 revised quote mid-job: `reason` on `proposeQuote`, `revisionReason` on the job (server `305b1b3`), `canRevise` / `revisionSent`, the quote form's revision mode ("Why the price changed", "Send new price"), "Revise the price" and "New price sent" in the provider's Price section, the reason on the customer's revised quote card | done — jest, and the revision flow over the API on `fixify_verify`; phone check pending. Live needs server `305b1b3` deployed | `23d92f4` |
-| C2-7 pause and resume new jobs: `updateOwnProvider` (`PATCH /providers/me`), `AvailabilityStore` (read from the provider's own profile, never optimistic), the availability card at the top of the provider home | done — jest, and pause → slots refused → resume over the API on `fixify_verify`; phone check pending | C2-7 commit |
-| C2-8a job photos data layer: `PHOTO_KIND`, `listRequestPhotos` / `addRequestPhotos` (multipart) / `requestPhotoSource`, `JobPhotosStore` (pick, compress, one upload per batch, capped at 5 and at 30 per job), `ProviderJobStore.canAddPhotos` | done — jest, and an upload and list over the API on `fixify_verify` | C2-8a commit |
-| C2-8b `ui/PhotoGrid` (from `ChatBubble`), `screens/shared/JobPhotoGroups`, `choosePhotoSource` in `lib/confirm`, a Photos section on the provider's job (Add before / Add after, camera or library) and on the customer's job (read-only) | done; phone check pending | C2-8b commit |
+| C2-5b the `/reviews` screen (average, stars, cards, "most recent" note) and "Your reviews" on the provider home | done; checked on the phone (2026-11-07) | `e0011e3` |
+| C2-6 revised quote mid-job: `reason` on `proposeQuote`, `revisionReason` on the job (server `305b1b3`), `canRevise` / `revisionSent`, the quote form's revision mode ("Why the price changed", "Send new price"), "Revise the price" and "New price sent" in the provider's Price section, the reason on the customer's revised quote card | done — jest, and the revision flow over the API on `fixify_verify`; checked on the phone (2026-11-07). Live needs server `305b1b3` deployed | `23d92f4` |
+| C2-7 pause and resume new jobs: `updateOwnProvider` (`PATCH /providers/me`), `AvailabilityStore` (read from the provider's own profile, never optimistic), the availability card at the top of the provider home | done — jest, and pause → slots refused → resume over the API on `fixify_verify`; checked on the phone (2026-11-07) | `d06d216` |
+| C2-8a job photos data layer: `PHOTO_KIND`, `listRequestPhotos` / `addRequestPhotos` (multipart) / `requestPhotoSource`, `JobPhotosStore` (pick, compress, one upload per batch, capped at 5 and at 30 per job), `ProviderJobStore.canAddPhotos` | done — jest, and an upload and list over the API on `fixify_verify` | `d06d216` |
+| C2-8b `ui/PhotoGrid` (from `ChatBubble`), `screens/shared/JobPhotoGroups`, `choosePhotoSource` in `lib/confirm`, a Photos section on the provider's job (Add before / Add after, camera or library) and on the customer's job (read-only) | done; checked on the phone (2026-11-07) | `d06d216` |
 
 ## UI pass (approved 2026-11-05, outside the numbered steps)
 
@@ -80,14 +80,16 @@ The customer screens restyled to the Figma frames, one commit each.
 | U7 Home search field text and icon on `textMuted.default` (6.64:1, was `textMuted.disabled` at 1.59:1), the Blocker from the 2026-11-07 critique (`.impeccable/critique/`) | done; checked on the phone (2026-11-07) | `8549438` |
 | U8 AA batch from the same critique: secondary text on `textMuted.default` (was `textMuted.subtle`, 4.23:1) on job cards, provider cards, ratings, booking, review dates, input helper text and chat times; the `ProfileHeader` subtitle on `secondary.ink` (was `secondary.dark`, 4.17:1) | done; checked on the phone (2026-11-07) | `21639da` |
 | U6 slot taken on accept: "Pick another time" → the provider's slots → `POST /requests/:id/requested-start` → accept again (T4), keeping the request; replaces the "Cancel this request" message, since cancel and rebook fails for a session booking (`SESSION_ALREADY_BOOKED`). The profile opens in a "pick a new time" mode at the job's length, with "Use this time" (started in `fixify-cd`, finished here) | done — jest, and the endpoint over the API on `fixify_verify`; checked on the phone (2026-11-07) | `83318c3` |
-| U9 the rest of the 2026-11-07 critique's Shoulds (`.impeccable/critique/`): `minHeight` on the banner and the Home field; wrapping auth link rows; a scrolling onboarding slide; bookable times as wrapped chips; "AI suggestion" on the customer's diagnosis; fuller TalkBack labels on provider and job cards, `DetailRow` read as one item, "Step n of 3"; Account on the `HeaderBand`; a back arrow on the auth forms; outline buttons edged in `textMuted.faint` (3.39:1); "provider" for "Tasker" in all copy; `progressHeight` token | done; phone check pending | `18357fe` |
+| U9 the rest of the 2026-11-07 critique's Shoulds (`.impeccable/critique/`): `minHeight` on the banner and the Home field; wrapping auth link rows; a scrolling onboarding slide; bookable times as wrapped chips; "AI suggestion" on the customer's diagnosis; fuller TalkBack labels on provider and job cards, `DetailRow` read as one item, "Step n of 3"; Account on the `HeaderBand`; a back arrow on the auth forms; outline buttons edged in `textMuted.faint` (3.39:1); "provider" for "Tasker" in all copy; `progressHeight` token | done; checked on the phone (2026-11-07) | `18357fe` |
+| U10b peak moments and the critique's P2s (2026-11-07 demo-path critique, `impeccable` with the `mobile-app-ui-design` lens): `JobStore.headline` in a card under the job's status ("Booked for …", "Job done. How did … do?", the thank-you once reviewed) with "Leave a review" in it; the booking confirmation with the time, address and "See your job"; the diagnosis card fades in per state, with confidence as a band; status bands and the diagnosis read out by TalkBack; the Home field's sparkle icon and "Describe the problem or add a photo"; stars on `secondary.dark` (3:1); "Completed job" on review cards; "How long is the job?" over the duration chips; "Revise the price" as the revision form's title, no invented price placeholder; spinners while availability and job photos first load | done — jest; phone check pending | this commit |
+| U10c full-screen photo viewer: `@likashefqet/react-native-image-zoom` (CLAUDE.md "Stack"), `ui/PhotoViewer` (Modal, pinch and double-tap zoom, close or back), every `PhotoGrid` thumbnail opens it (job photos on both sides, chat photos, the provider's view of the customer's photos) | done; phone check pending (the library is unverified on RN 0.86 until then) | this commit |
 
 Phone checks: Mahmoud tested the app on 2026-11-07, against live `fixify`, and confirmed the
 steps above; its test data is cleaned in D.
 
 ## Where the last session stopped (2026-11-07)
 
-**Next:** a phone pass over the pending checks on the demo path. D1 is done: the app icon and
+**Next:** the phone check of U10b and U10c, then D. D1 is done: the app icon and
 the "Fixify" launcher name, and a release APK built and not installed (`Fixify-deploy.md`,
 "Release APK"). The dev client on the phone keeps the old icon until it is rebuilt.
 
@@ -150,6 +152,14 @@ the "Fixify" launcher name, and a release APK built and not installed (`Fixify-d
   on their own job.
 - `Link` `muted` (`textMuted.subtle`) is under 4.5:1 on white and the gray page.
 - C2 beyond the minimal set: working hours.
+- From the 2026-11-07 demo-path critique (P3): one section-title style on both job screens;
+  the profile's duplicate "Customer Ratings" block; `DetailRow` values at `bodyM`; a
+  next-step line on the provider's job.
+- A Call button for the provider: the server sends only `providerPhone`, so it needs a
+  `customerPhone` (server change).
+- From the C2-7/C2-8 simplify pass: `JobPhotosStore.canAdd` instead of the screen's `busy`;
+  one shared camera-denied message (`IntakeStore`, `JobPhotosStore`); one shared photo-source
+  helper (`requestPhotoSource`, `intakePhotoSource`).
 - Onboarding step-3 image without chat bubbles.
 - A UI pass over every screen, beyond the 2026-11-07 critique's fixes (asked 2026-11-07).
 - The booking address picked as a pin on a map (like Google Maps) instead of typed (asked

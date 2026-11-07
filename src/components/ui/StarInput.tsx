@@ -34,7 +34,7 @@ export function StarInput({ value, onChange, error }: StarInputProps) {
               <Icon
                 name={filled ? 'star' : 'star-outline'}
                 size="xl"
-                color={filled ? 'secondary.default' : 'textMuted.faint'}
+                color={filled ? 'secondary.dark' : 'textMuted.faint'}
               />
             </Pressable>
           );

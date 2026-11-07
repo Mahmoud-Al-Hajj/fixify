@@ -16,9 +16,11 @@ const ICON: Record<StarFill, IconName> = {
   empty: 'star-outline',
 };
 
+// secondary.dark, not the design's secondary.default (2.85:1): filled stars
+// carry the rating, so they need 3:1 on white.
 const COLOR: Record<StarFill, ColorPath> = {
-  full: 'secondary.default',
-  half: 'secondary.default',
+  full: 'secondary.dark',
+  half: 'secondary.dark',
   empty: 'textMuted.disabled',
 };
 
