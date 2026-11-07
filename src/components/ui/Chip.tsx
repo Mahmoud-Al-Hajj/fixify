@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet } from 'react-native';
 
-import { Typography } from './Typography';
 import { theme } from '@/theme/theme';
+import { Typography } from './Typography';
 
 export interface ChipProps {
   label: string;

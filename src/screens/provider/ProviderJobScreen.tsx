@@ -17,12 +17,14 @@ import { Spinner } from '@/components/ui/Spinner';
 import { StatusBand } from '@/components/ui/StatusBand';
 import { Typography } from '@/components/ui/Typography';
 import { confidenceLabel } from '@/lib/confidence';
-import { confirmAction, confirmDestructive } from '@/lib/confirm';
+import { choosePhotoSource, confirmAction, confirmDestructive } from '@/lib/confirm';
 import { formatDate, formatDay, formatDuration, formatTime } from '@/lib/dateTime';
-import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
+import { PHOTO_KIND, REQUEST_ACTOR_ROLE } from '@/lib/enums';
 import { jobStatusView, visitStatusLabel } from '@/lib/jobStatus';
 import { formatPrice } from '@/lib/price';
 import { DetailRow } from '@/screens/shared/DetailRow';
+import { JobPhotoGroups } from '@/screens/shared/JobPhotoGroups';
+import { jobPhotosStore } from '@/stores/JobPhotosStore';
 import { providerJobStore, REQUEST_NOT_FOUND_MESSAGE } from '@/stores/ProviderJobStore';
 import { theme } from '@/theme/theme';
 
@@ -51,6 +53,59 @@ function confirmComplete(): void {
     onConfirm: () => providerJobStore.complete(),
   });
 }
+
+const ADD_PHOTO_KINDS = [
+  { kind: PHOTO_KIND.BEFORE, name: 'before' },
+  { kind: PHOTO_KIND.AFTER, name: 'after' },
+] as const;
+
+function addPhotos({ kind, name }: (typeof ADD_PHOTO_KINDS)[number]): void {
+  choosePhotoSource({
+    title: `Add ${name} photos`,
+    onCamera: () => jobPhotosStore.addFromCamera(kind),
+    onLibrary: () => jobPhotosStore.addFromLibrary(kind),
+  });
+}
+
+// The provider's before and after photos of the job, and adding more: one
+// batch at a time, with one sending state.
+const PhotosSection = observer(function PhotosSection() {
+  const photos = jobPhotosStore;
+  const busy = photos.sendingKind !== null || photos.batchLimit === 0;
+  return (
+    <Section title="Photos">
+      {photos.photos.length > 0 ? (
+        <JobPhotoGroups
+          photosByKind={photos.photosByKind}
+          photoSource={(url) => photos.photoSource(url)}
+        />
+      ) : (
+        <Typography variant="bodyM" color="textMuted.default">
+          {photos.error ?? 'No photos yet. Show the customer the job before and after.'}
+        </Typography>
+      )}
+      <View style={styles.photoActions}>
+        {ADD_PHOTO_KINDS.map((add) => (
+          <View key={add.kind} style={styles.grow}>
+            <Button
+              label={`Add ${add.name}`}
+              variant="outlinePrimary"
+              fullWidth
+              loading={photos.sendingKind === add.kind}
+              disabled={busy}
+              onPress={() => addPhotos(add)}
+            />
+          </View>
+        ))}
+      </View>
+      {photos.sendError ? (
+        <Typography variant="bodyM" color="status.error">
+          {photos.sendError}
+        </Typography>
+      ) : null}
+    </Section>
+  );
+});
 
 interface FooterActionProps {
   jobId: string;
@@ -145,6 +200,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
     useCallback(() => {
       if (jobId !== null) {
         providerJobStore.open(jobId);
+        jobPhotosStore.open(jobId);
       }
     }, [jobId]),
   );
@@ -189,7 +245,13 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={
-          <RefreshControl refreshing={store.isLoading} onRefresh={() => store.refresh()} />
+          <RefreshControl
+            refreshing={store.isLoading}
+            onRefresh={() => {
+              store.refresh();
+              jobPhotosStore.load();
+            }}
+          />
         }>
         {store.error ? <Notice message={store.error} /> : null}
 
@@ -268,6 +330,8 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
           </Section>
         ) : null}
 
+        {store.canAddPhotos ? <PhotosSection /> : null}
+
         {priceSummary !== null ? (
           <Section title="Price">
             <View style={styles.spread}>
@@ -340,6 +404,10 @@ const styles = StyleSheet.create({
   },
   grow: {
     flex: 1,
+  },
+  photoActions: {
+    flexDirection: 'row',
+    gap: theme.spacing.sm,
   },
   actions: {
     alignItems: 'center',

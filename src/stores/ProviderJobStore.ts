@@ -145,6 +145,17 @@ export class ProviderJobStore {
     return job?.status === REQUEST_STATUS.COMPLETED && job.paidAt === null;
   }
 
+  // Job photos, from booking until after the job is done (fixify-server
+  // src/libraries/request-photos.ts:36-42).
+  get canAddPhotos(): boolean {
+    const status = this.job?.status;
+    return (
+      status === REQUEST_STATUS.SCHEDULED ||
+      status === REQUEST_STATUS.IN_PROGRESS ||
+      status === REQUEST_STATUS.COMPLETED
+    );
+  }
+
   // A new price for extra work found mid-job, with a reason: only while in
   // progress on an agreed price (fixify-server src/libraries/quote-rules.ts:36-40).
   get canRevise(): boolean {

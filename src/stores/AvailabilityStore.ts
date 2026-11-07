@@ -1,0 +1,91 @@
+import { makeAutoObservable, runInAction } from 'mobx';
+
+import { getProvider, updateOwnProvider } from '@/api/providers';
+import { toUserMessage } from '@/lib/apiClient';
+import { authStore } from '@/stores/AuthStore';
+
+// Whether the signed-in provider takes new jobs. Read from their own profile
+// (GET /providers/:id; a provider's id is their user id) on every visit to the
+// provider home, and changed with PATCH /providers/me. Never optimistic: the
+// switch shows what the server answered. Paused, customers can't see the
+// provider's times or book them; jobs already booked go on. User-scoped, so
+// it is cleared on sign-out.
+export class AvailabilityStore {
+  isAccepting: boolean | null = null;
+  isLoading = false;
+  error: string | null = null;
+  isSaving = false;
+  saveError: string | null = null;
+  // Only the newest load or save may write its result.
+  private loadSeq = 0;
+  private saveSeq = 0;
+
+  constructor() {
+    makeAutoObservable<this, 'loadSeq' | 'saveSeq'>(this, { loadSeq: false, saveSeq: false });
+  }
+
+  async load(): Promise<void> {
+    const id = authStore.user?.id;
+    if (id === undefined) return;
+    const seq = ++this.loadSeq;
+    this.isLoading = true;
+    this.error = null;
+    try {
+      const { provider } = await getProvider(id);
+      if (seq !== this.loadSeq) return;
+      runInAction(() => {
+        this.isAccepting = provider.isAccepting;
+      });
+    } catch (err) {
+      if (seq !== this.loadSeq) return;
+      runInAction(() => {
+        this.error = toUserMessage(err);
+      });
+    } finally {
+      if (seq === this.loadSeq) {
+        runInAction(() => {
+          this.isLoading = false;
+        });
+      }
+    }
+  }
+
+  // Sent once, never retried; a tap while saving sends nothing.
+  async setAccepting(next: boolean): Promise<void> {
+    if (this.isSaving) return;
+    const seq = ++this.saveSeq;
+    this.isSaving = true;
+    this.saveError = null;
+    try {
+      const { provider } = await updateOwnProvider({ isAccepting: next });
+      if (seq !== this.saveSeq) return;
+      runInAction(() => {
+        this.isAccepting = provider.isAccepting;
+      });
+    } catch (err) {
+      if (seq !== this.saveSeq) return;
+      runInAction(() => {
+        this.saveError = toUserMessage(err);
+      });
+    } finally {
+      if (seq === this.saveSeq) {
+        runInAction(() => {
+          this.isSaving = false;
+        });
+      }
+    }
+  }
+
+  reset(): void {
+    this.loadSeq++;
+    this.saveSeq++;
+    this.isAccepting = null;
+    this.isLoading = false;
+    this.error = null;
+    this.isSaving = false;
+    this.saveError = null;
+  }
+}
+
+export const availabilityStore = new AvailabilityStore();
+authStore.onSignOut(() => availabilityStore.reset());

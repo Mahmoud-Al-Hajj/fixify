@@ -5,6 +5,7 @@ import { useCallback } from 'react';
 import { SectionList, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Icon } from '@/components/ui/Icon';
@@ -17,6 +18,7 @@ import { Typography } from '@/components/ui/Typography';
 import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
 import { JobCard } from '@/screens/shared/JobCard';
 import { authStore } from '@/stores/AuthStore';
+import { availabilityStore } from '@/stores/AvailabilityStore';
 import { jobsStore, type JobGroupKey } from '@/stores/JobsStore';
 import { theme } from '@/theme/theme';
 
@@ -30,7 +32,39 @@ const GROUP_TITLES: Record<JobGroupKey, string> = {
 
 function reload(): void {
   jobsStore.load(ROLE);
+  availabilityStore.load();
 }
+
+// Whether customers can book the provider, and the one way to change it.
+// Shown once the server has said which it is.
+const Availability = observer(function Availability() {
+  const store = availabilityStore;
+  if (store.isAccepting === null) {
+    return store.error ? <Notice message={store.error} /> : null;
+  }
+  const accepting = store.isAccepting;
+  return (
+    <Card variant="flat">
+      <View style={styles.availability}>
+        <Typography variant="bodyM" color="text.heading">
+          {accepting ? "You're taking new jobs" : "Paused: customers can't book you"}
+        </Typography>
+        <Button
+          label={accepting ? 'Pause new jobs' : 'Take new jobs again'}
+          variant={accepting ? 'outline' : 'primary'}
+          fullWidth
+          loading={store.isSaving}
+          onPress={() => store.setAccepting(!accepting)}
+        />
+        {store.saveError ? (
+          <Typography variant="bodyM" color="status.error">
+            {store.saveError}
+          </Typography>
+        ) : null}
+      </View>
+    </Card>
+  );
+});
 
 // Module-level, so the memoised cards get the same callback every render.
 function openJob(jobId: string): void {
@@ -124,7 +158,12 @@ export const ProviderHomeScreen = observer(function ProviderHomeScreen() {
         contentContainerStyle={styles.list}
         refreshing={store.isLoading}
         onRefresh={reload}
-        ListHeaderComponent={store.error ? <Notice message={store.error} /> : null}
+        ListHeaderComponent={
+          <View style={styles.header}>
+            <Availability />
+            {store.error ? <Notice message={store.error} /> : null}
+          </View>
+        }
         ListEmptyComponent={
           <View style={styles.empty}>
             <EmptyState
@@ -156,6 +195,12 @@ const styles = StyleSheet.create({
   },
   empty: {
     paddingTop: theme.spacing.xl,
+  },
+  header: {
+    gap: theme.spacing.sm,
+  },
+  availability: {
+    gap: theme.spacing.sm,
   },
   footer: {
     alignItems: 'center',

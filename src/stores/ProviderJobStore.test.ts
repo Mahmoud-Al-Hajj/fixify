@@ -447,6 +447,22 @@ test.each<[RequestStatus, PriceStatus, string | null, boolean, string | null]>([
   },
 );
 
+test.each<[RequestStatus, boolean]>([
+  ['pending', false],
+  ['scheduled', true],
+  ['in_progress', true],
+  ['completed', true],
+  ['cancelled', false],
+  ['rejected', false],
+])('a %s job takes photos: %s', async (status, expected) => {
+  getRequestMock.mockResolvedValue({ request: { ...job, status } });
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect(store.canAddPhotos).toBe(expected);
+});
+
 test('sign-out during a load drops it', async () => {
   const late = deferred<IssueCardResponse>();
   getIssueCardMock.mockReturnValueOnce(late.promise);

@@ -115,6 +115,15 @@ export const CONFLICT_CODE = {
 
 export type ConflictCode = (typeof CONFLICT_CODE)[keyof typeof CONFLICT_CODE];
 
+// fixify-server src/constants/photo-kind.ts. What a provider's job photo shows.
+export const PHOTO_KIND = {
+  BEFORE: 'before',
+  AFTER: 'after',
+  EXTRA: 'extra',
+} as const;
+
+export type PhotoKind = (typeof PHOTO_KIND)[keyof typeof PHOTO_KIND];
+
 // Whether a value the server sent is in one of the vocabularies above. One
 // that isn't is a bug to surface, never a value to render.
 export function isEnumValue<T extends string>(

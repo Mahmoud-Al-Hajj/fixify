@@ -1,19 +1,14 @@
-import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
 
+import { PhotoGrid, type PhotoGridPhoto } from './PhotoGrid';
 import { Typography } from './Typography';
 import { theme } from '@/theme/theme';
-
-export interface ChatBubblePhoto {
-  key: string;
-  source: { uri: string; headers?: Record<string, string> };
-}
 
 export interface ChatBubbleProps {
   // end: the person using the app; start: the other side of the conversation.
   side: 'start' | 'end';
   text: string | null;
-  photos: readonly ChatBubblePhoto[];
+  photos: readonly PhotoGridPhoto[];
   // Already formatted for display.
   time: string;
 }
@@ -23,19 +18,7 @@ export function ChatBubble({ side, text, photos, time }: ChatBubbleProps) {
   const isEnd = side === 'end';
   return (
     <View style={[styles.bubble, isEnd ? styles.end : styles.start]}>
-      {photos.length > 0 ? (
-        <View style={styles.photos}>
-          {photos.map((photo, index) => (
-            <Image
-              key={photo.key}
-              source={photo.source}
-              style={styles.photo}
-              contentFit="cover"
-              accessibilityLabel={`Photo ${index + 1} of ${photos.length}`}
-            />
-          ))}
-        </View>
-      ) : null}
+      {photos.length > 0 ? <PhotoGrid photos={photos} /> : null}
       {text !== null ? (
         <Typography variant="bodyM" color={isEnd ? 'text.inverse' : 'text.primary'}>
           {text}
@@ -66,15 +49,5 @@ const styles = StyleSheet.create({
   start: {
     alignSelf: 'flex-start',
     backgroundColor: theme.colors.surface.subtle,
-  },
-  photos: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: theme.spacing.xs,
-  },
-  photo: {
-    width: theme.photoThumbnail,
-    height: theme.photoThumbnail,
-    borderRadius: theme.radii.sm,
   },
 });

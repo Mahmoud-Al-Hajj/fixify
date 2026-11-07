@@ -125,6 +125,18 @@ export function getProvider(id: string): Promise<ProviderDetailsResponse> {
   return apiRequest<ProviderDetailsResponse>(`/providers/${encodeURIComponent(id)}`);
 }
 
+// PATCH /providers/me: src/routes/providers.schema.ts:39-46. Strict, at least
+// one field; the client only changes whether the provider takes new jobs.
+export interface UpdateOwnProviderBody {
+  isAccepting: boolean;
+}
+
+// PATCH /providers/me — the signed-in provider. Answers with their profile in
+// the GET /providers/:id shape (src/controllers/providers.ts:77-87).
+export function updateOwnProvider(body: UpdateOwnProviderBody): Promise<ProviderDetailsResponse> {
+  return apiRequest<ProviderDetailsResponse>('/providers/me', { method: 'PATCH', body });
+}
+
 // GET /providers/:id/slots — authenticated. Query mirrors
 // providerSlotsQuerySchema (src/routes/providers.schema.ts:11-16,34): a whole
 // number of minutes, 15–1440. A 409 when the provider isn't accepting

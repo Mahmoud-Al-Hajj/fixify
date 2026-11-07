@@ -4,6 +4,7 @@ import { apiRequest } from '@/lib/apiClient';
 
 import {
   acceptQuote,
+  addRequestPhotos,
   cancelRequest,
   completeRequest,
   createRequest,
@@ -11,6 +12,7 @@ import {
   declineQuote,
   getIssueCard,
   getRequest,
+  listRequestPhotos,
   listRequests,
   markRequestPaid,
   proposeQuote,
@@ -117,4 +119,27 @@ test('createReview posts the rating and the comment', async () => {
     method: 'POST',
     body: { rating: 4, comment: null },
   });
+});
+
+test('addRequestPhotos sends the kind and each photo as multipart, with the upload timeout', async () => {
+  const append = jest.spyOn(FormData.prototype, 'append');
+
+  await addRequestPhotos(REQUEST_ID, 'before', ['file:///a.jpg', 'file:///b.jpg']);
+
+  const [path, options] = apiRequestMock.mock.calls[0];
+  expect(path).toBe(`/requests/${REQUEST_ID}/photos`);
+  expect(options).toMatchObject({ method: 'POST', timeoutMs: 60_000 });
+  expect(options?.body).toBeInstanceOf(FormData);
+  expect(append.mock.calls).toEqual([
+    ['kind', 'before'],
+    ['photos', { uri: 'file:///a.jpg', name: 'photo-1.jpg', type: 'image/jpeg' }],
+    ['photos', { uri: 'file:///b.jpg', name: 'photo-2.jpg', type: 'image/jpeg' }],
+  ]);
+  append.mockRestore();
+});
+
+test("listRequestPhotos reads the job's photos", async () => {
+  await listRequestPhotos(REQUEST_ID);
+
+  expect(apiRequestMock).toHaveBeenCalledWith(`/requests/${REQUEST_ID}/photos`);
 });

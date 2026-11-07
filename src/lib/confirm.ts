@@ -36,3 +36,24 @@ export function confirmDestructive(options: ConfirmOptions): void {
 export function confirmAction(options: ConfirmOptions): void {
   ask(options, 'default');
 }
+
+export interface PhotoSourceOptions {
+  title: string;
+  onCamera: () => void;
+  onLibrary: () => void;
+}
+
+// Where new photos come from: the camera or the library. Dismissing the
+// dialog adds nothing.
+export function choosePhotoSource({ title, onCamera, onLibrary }: PhotoSourceOptions): void {
+  Alert.alert(
+    title,
+    undefined,
+    [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Take a photo', onPress: onCamera },
+      { text: 'Choose from library', onPress: onLibrary },
+    ],
+    { cancelable: true },
+  );
+}

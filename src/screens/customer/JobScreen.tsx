@@ -19,6 +19,8 @@ import { formatDate, formatDay, formatTime } from '@/lib/dateTime';
 import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
 import { jobStatusView, visitStatusLabel } from '@/lib/jobStatus';
 import { DetailRow } from '@/screens/shared/DetailRow';
+import { JobPhotoGroups } from '@/screens/shared/JobPhotoGroups';
+import { jobPhotosStore } from '@/stores/JobPhotosStore';
 import { JOB_NOT_FOUND_MESSAGE, jobStore } from '@/stores/JobStore';
 import { theme } from '@/theme/theme';
 
@@ -48,6 +50,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
     useCallback(() => {
       if (jobId !== null) {
         jobStore.open(jobId);
+        jobPhotosStore.open(jobId);
       }
     }, [jobId]),
   );
@@ -118,7 +121,13 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={
-          <RefreshControl refreshing={store.isLoading} onRefresh={() => store.refresh()} />
+          <RefreshControl
+            refreshing={store.isLoading}
+            onRefresh={() => {
+              store.refresh();
+              jobPhotosStore.load();
+            }}
+          />
         }>
         {store.error ? <Notice message={store.error} /> : null}
         <StatusBand label={status.label} color={status.color} background={status.background} />
@@ -166,6 +175,19 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
                 value={visitStatusLabel(visit.status)}
               />
             ))}
+          </View>
+        ) : null}
+
+        {/* The provider's before and after photos, once there are any. */}
+        {jobPhotosStore.photos.length > 0 ? (
+          <View style={styles.section}>
+            <Typography variant="heading7Bold" color="text.heading">
+              Photos
+            </Typography>
+            <JobPhotoGroups
+              photosByKind={jobPhotosStore.photosByKind}
+              photoSource={(url) => jobPhotosStore.photoSource(url)}
+            />
           </View>
         ) : null}
 

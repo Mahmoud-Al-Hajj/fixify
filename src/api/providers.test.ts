@@ -3,7 +3,7 @@ import { beforeEach, expect, jest, test } from '@jest/globals';
 import { apiRequest } from '@/lib/apiClient';
 import { PROVIDER_SORT } from '@/lib/enums';
 
-import { getProvider, listProviders, listProviderSlots } from './providers';
+import { getProvider, listProviders, listProviderSlots, updateOwnProvider } from './providers';
 
 jest.mock('@/lib/apiClient', () => ({ apiRequest: jest.fn() }));
 
@@ -47,6 +47,15 @@ test('listProviderSlots asks for slots of the given length', async () => {
   expect(apiRequestMock).toHaveBeenCalledWith(
     `/providers/${PROVIDER_ID}/slots?durationMinutes=180`,
   );
+});
+
+test('updateOwnProvider patches only whether the provider takes new jobs', async () => {
+  await updateOwnProvider({ isAccepting: false });
+
+  expect(apiRequestMock).toHaveBeenCalledWith('/providers/me', {
+    method: 'PATCH',
+    body: { isAccepting: false },
+  });
 });
 
 test('an id is encoded into the path', async () => {

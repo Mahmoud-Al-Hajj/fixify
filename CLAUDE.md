@@ -79,8 +79,8 @@ timeline, and doubles as the notification feed.
 
 **Intake session — the problem the customer described, before any job exists.** Its
 messages carry the customer's text and photos, and it holds the AI diagnosis. Customer
-photos exist only here. The provider's before/after job photos are Later: the server has no
-endpoint for them.
+photos exist only here. The provider's job photos (before, after, extra) belong to the
+request (`/requests/:id/photos`), added by the provider and seen by both sides.
 
 **Review — one per completed request.**
 
@@ -505,19 +505,19 @@ src/app/
     book.tsx           "/book" — book the time chosen on a profile
     intake.tsx         "/intake" — describe the problem in text and photos
     jobs/
-      [id].tsx         "/jobs/<id>" — one job: status, visits, quote, call, cancel,
-                       leave a review once completed
+      [id].tsx         "/jobs/<id>" — one job: status, visits, the provider's photos,
+                       quote, call, cancel, leave a review once completed
     review/
       [id].tsx         "/review/<id>" — the customer's review of one job: stars, comment
   (provider)/          guard: AuthStore.isProvider
     _layout.tsx        Stack (native header for pushed screens)
-    dashboard.tsx      "/dashboard" — provider inbox: their jobs, newest first; their
-                       reviews; log out
+    dashboard.tsx      "/dashboard" — provider inbox: pause or resume new jobs; their
+                       jobs, newest first; their reviews; log out
     reviews.tsx        "/reviews" — the provider's own rating and most recent reviews
     requests/
       [id].tsx         "/requests/<id>" — one job: the customer, the problem, the AI's
-                       diagnosis, photos, visits, price, send a quote, decline,
-                       start, complete, mark paid
+                       diagnosis, photos, visits, job photos (add before/after), price,
+                       send a quote, decline, start, complete, mark paid
     quote/
       [id].tsx         "/quote/<id>" — the provider's price for one job (a form): a
                        first quote, or a revised one mid-job with a reason

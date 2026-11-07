@@ -56,7 +56,10 @@ runbook in `Fixify-deploy.md`, `6d42cef`.
 | C2-4 start, complete, mark paid: the API calls, `confirmAction`, `ProviderJobStore` `start` / `complete` / `markPaid`, the job's footer button following the job (Send a quote, Start job, Mark as complete after a confirm, Mark as paid (cash)), "Paid in cash" with the date in the Price section | done — jest, and start → complete → mark paid with each early or repeated call refused, over the API on `fixify_verify`; checked on the phone (2026-11-07) | `7c874e1` |
 | C2-5a `MyReviewsStore` (the provider's own rating and recent reviews from `GET /providers/:id`), `screens/shared/ReviewCard` taken out of the profile | done — jest, and the provider reading their own profile over the API on `fixify_verify` | `7a8f033` |
 | C2-5b the `/reviews` screen (average, stars, cards, "most recent" note) and "Your reviews" on the provider home | done; phone check pending | `e0011e3` |
-| C2-6 revised quote mid-job: `reason` on `proposeQuote`, `revisionReason` on the job (server `305b1b3`), `canRevise` / `revisionSent`, the quote form's revision mode ("Why the price changed", "Send new price"), "Revise the price" and "New price sent" in the provider's Price section, the reason on the customer's revised quote card | done — jest, and the revision flow over the API on `fixify_verify`; phone check pending. Live needs server `305b1b3` deployed | C2-6 commit |
+| C2-6 revised quote mid-job: `reason` on `proposeQuote`, `revisionReason` on the job (server `305b1b3`), `canRevise` / `revisionSent`, the quote form's revision mode ("Why the price changed", "Send new price"), "Revise the price" and "New price sent" in the provider's Price section, the reason on the customer's revised quote card | done — jest, and the revision flow over the API on `fixify_verify`; phone check pending. Live needs server `305b1b3` deployed | `23d92f4` |
+| C2-7 pause and resume new jobs: `updateOwnProvider` (`PATCH /providers/me`), `AvailabilityStore` (read from the provider's own profile, never optimistic), the availability card at the top of the provider home | done — jest, and pause → slots refused → resume over the API on `fixify_verify`; phone check pending | C2-7 commit |
+| C2-8a job photos data layer: `PHOTO_KIND`, `listRequestPhotos` / `addRequestPhotos` (multipart) / `requestPhotoSource`, `JobPhotosStore` (pick, compress, one upload per batch, capped at 5 and at 30 per job), `ProviderJobStore.canAddPhotos` | done — jest, and an upload and list over the API on `fixify_verify` | C2-8a commit |
+| C2-8b `ui/PhotoGrid` (from `ChatBubble`), `screens/shared/JobPhotoGroups`, `choosePhotoSource` in `lib/confirm`, a Photos section on the provider's job (Add before / Add after, camera or library) and on the customer's job (read-only) | done; phone check pending | C2-8b commit |
 
 ## UI pass (approved 2026-11-05, outside the numbered steps)
 
@@ -77,7 +80,7 @@ The customer screens restyled to the Figma frames, one commit each.
 | U7 Home search field text and icon on `textMuted.default` (6.64:1, was `textMuted.disabled` at 1.59:1), the Blocker from the 2026-11-07 critique (`.impeccable/critique/`) | done; checked on the phone (2026-11-07) | `8549438` |
 | U8 AA batch from the same critique: secondary text on `textMuted.default` (was `textMuted.subtle`, 4.23:1) on job cards, provider cards, ratings, booking, review dates, input helper text and chat times; the `ProfileHeader` subtitle on `secondary.ink` (was `secondary.dark`, 4.17:1) | done; checked on the phone (2026-11-07) | `21639da` |
 | U6 slot taken on accept: "Pick another time" → the provider's slots → `POST /requests/:id/requested-start` → accept again (T4), keeping the request; replaces the "Cancel this request" message, since cancel and rebook fails for a session booking (`SESSION_ALREADY_BOOKED`). The profile opens in a "pick a new time" mode at the job's length, with "Use this time" (started in `fixify-cd`, finished here) | done — jest, and the endpoint over the API on `fixify_verify`; checked on the phone (2026-11-07) | `83318c3` |
-| U9 the rest of the 2026-11-07 critique's Shoulds (`.impeccable/critique/`): `minHeight` on the banner and the Home field; wrapping auth link rows; a scrolling onboarding slide; bookable times as wrapped chips; "AI suggestion" on the customer's diagnosis; fuller TalkBack labels on provider and job cards, `DetailRow` read as one item, "Step n of 3"; Account on the `HeaderBand`; a back arrow on the auth forms; outline buttons edged in `textMuted.faint` (3.39:1); "provider" for "Tasker" in all copy; `progressHeight` token | done; phone check pending | U9 commit |
+| U9 the rest of the 2026-11-07 critique's Shoulds (`.impeccable/critique/`): `minHeight` on the banner and the Home field; wrapping auth link rows; a scrolling onboarding slide; bookable times as wrapped chips; "AI suggestion" on the customer's diagnosis; fuller TalkBack labels on provider and job cards, `DetailRow` read as one item, "Step n of 3"; Account on the `HeaderBand`; a back arrow on the auth forms; outline buttons edged in `textMuted.faint` (3.39:1); "provider" for "Tasker" in all copy; `progressHeight` token | done; phone check pending | `18357fe` |
 
 Phone checks: Mahmoud tested the app on 2026-11-07, against live `fixify`, and confirmed the
 steps above; its test data is cleaned in D.
@@ -137,8 +140,6 @@ the "Fixify" launcher name, and a release APK built and not installed (`Fixify-d
 
 ## Later
 
-- The provider's before/after job photos: the server has no endpoint for them (CLAUDE.md
-  "The domain model", Intake session).
 - C1-8 — Reschedule + Add to calendar (needs `expo-calendar`: ask before installing).
 - C3 — Job timeline + notification centre.
 - U3 — booking summary and order confirmation.

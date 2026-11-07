@@ -1,8 +1,9 @@
 import type { IntakeDiagnosis, IntakeMessage } from '@/api/intake';
-import { apiRequest } from '@/lib/apiClient';
+import { apiRequest, authorizedImageSource } from '@/lib/apiClient';
 import type {
   AiStatus,
   ItemSource,
+  PhotoKind,
   PriceStatus,
   RequestActorRole,
   RequestStatus,
@@ -325,4 +326,57 @@ export function createReview(id: string, body: CreateReviewBody): Promise<Create
     method: 'POST',
     body,
   });
+}
+
+// Up to five photos on a slow connection take longer than the default timeout.
+const PHOTO_UPLOAD_TIMEOUT_MS = 60_000;
+
+// One of the provider's job photos: src/controllers/requests.ts:372-379. url
+// is the photo's own path, read with the token (requestPhotoSource);
+// createdAt is wall-clock.
+export interface RequestPhoto {
+  id: string;
+  kind: PhotoKind;
+  url: string;
+  createdAt: string;
+}
+
+// src/controllers/requests.ts:394-396 (201) and :409-411 (200).
+export interface RequestPhotosResponse {
+  photos: RequestPhoto[];
+}
+
+// GET /requests/:id/photos — either party (src/controllers/requests.ts:399-412).
+export function listRequestPhotos(id: string): Promise<RequestPhotosResponse> {
+  return apiRequest<RequestPhotosResponse>(`/requests/${encodeURIComponent(id)}/photos`);
+}
+
+// POST /requests/:id/photos — the assigned provider, as multipart: kind
+// (src/routes/requests.schema.ts:202-205) and 1–5 JPEG or PNG
+// "photos", 5 MB each (src/middlewares/upload.ts:6-7,15-16). Only while
+// scheduled, in progress or completed (src/libraries/request-photos.ts:38-42),
+// 409 otherwise; 400 past 30 photos on the job (:34,77-80).
+export function addRequestPhotos(
+  id: string,
+  kind: PhotoKind,
+  photoUris: readonly string[],
+): Promise<RequestPhotosResponse> {
+  const form = new FormData();
+  form.append('kind', kind);
+  photoUris.forEach((uri, index) => {
+    // React Native sends { uri, name, type } as a file part.
+    form.append('photos', { uri, name: `photo-${index + 1}.jpg`, type: 'image/jpeg' });
+  });
+  return apiRequest<RequestPhotosResponse>(`/requests/${encodeURIComponent(id)}/photos`, {
+    method: 'POST',
+    body: form,
+    timeoutMs: PHOTO_UPLOAD_TIMEOUT_MS,
+  });
+}
+
+// GET /requests/:id/photos/:photoId — the image, for either party
+// (src/controllers/requests.ts:414-). An image source for a photo's url,
+// carrying the token.
+export function requestPhotoSource(url: string): { uri: string; headers: Record<string, string> } {
+  return authorizedImageSource(url);
 }
