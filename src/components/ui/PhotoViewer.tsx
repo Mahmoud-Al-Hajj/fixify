@@ -1,4 +1,5 @@
-import { ImageZoom } from '@likashefqet/react-native-image-zoom';
+import { Zoomable } from '@likashefqet/react-native-image-zoom';
+import { Image } from 'expo-image';
 import { Modal, Pressable, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -30,13 +31,16 @@ export function PhotoViewer({ source, onClose }: PhotoViewerProps) {
       onRequestClose={onClose}>
       <GestureHandlerRootView style={styles.page}>
         {source !== null ? (
-          <ImageZoom
-            source={source}
-            style={styles.photo}
-            resizeMode="contain"
-            isDoubleTapEnabled
-            accessibilityLabel="Photo, full screen. Pinch or double-tap to zoom"
-          />
+          // expo-image, as the thumbnails: the library's own ImageZoom loads
+          // through RN's Image, which showed nothing for these photos.
+          <Zoomable isDoubleTapEnabled>
+            <Image
+              source={source}
+              style={styles.photo}
+              contentFit="contain"
+              accessibilityLabel="Photo, full screen. Pinch or double-tap to zoom"
+            />
+          </Zoomable>
         ) : null}
         {/* Over the photo, top right; the inset is per device. */}
         <Pressable
