@@ -11,6 +11,8 @@ export interface QuoteCardProps {
   price: string;
   // A new price proposed mid-job rather than the first quote.
   isRevision: boolean;
+  // Why the provider revised the price, as they wrote it; null when none.
+  reason: string | null;
   // Whether the price waits on the customer; otherwise it is agreed.
   canRespond: boolean;
   // The time accepting a first quote books, as the server sent it; null when
@@ -32,12 +34,12 @@ function firstQuoteHint(requestedStart: string | null): string {
   return `Accept to book ${formatDay(requestedStart)}, ${formatTime(requestedStart)}, or decline the quote.`;
 }
 
-// The job's price: a quote to answer, a revised one mid-job, or the agreed
-// one. One card for all three; a revision's reason is not on the request yet
-// (PROGRESS.md, Later).
+// The job's price: a quote to answer, a revised one mid-job with the
+// provider's reason, or the agreed one. One card for all three.
 export function QuoteCard({
   price,
   isRevision,
+  reason,
   canRespond,
   requestedStart,
   busy,
@@ -61,6 +63,11 @@ export function QuoteCard({
         </View>
         {canRespond ? (
           <>
+            {isRevision && reason !== null ? (
+              <Typography variant="bodyM" color="text.heading">
+                {reason}
+              </Typography>
+            ) : null}
             {slotTakenMessage !== null ? (
               <Typography variant="bodyM" color="status.error">
                 {slotTakenMessage}

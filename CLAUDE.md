@@ -519,7 +519,8 @@ src/app/
                        diagnosis, photos, visits, price, send a quote, decline,
                        start, complete, mark paid
     quote/
-      [id].tsx         "/quote/<id>" — the provider's price for one job (a form)
+      [id].tsx         "/quote/<id>" — the provider's price for one job (a form): a
+                       first quote, or a revised one mid-job with a reason
 ```
 
 Parenthesised groups do not appear in the URL. Update this tree when routes change rather

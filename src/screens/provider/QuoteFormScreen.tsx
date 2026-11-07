@@ -45,12 +45,16 @@ function partLabel({ name, quantity, unit }: RequestItem): string {
 // and one button. The parts the AI suggested are shown for reference with
 // their estimated unit prices, never added up.
 export const QuoteFormScreen = observer(function QuoteFormScreen({ jobId }: QuoteFormScreenProps) {
+  // A revision when the job this was opened from is under way on an agreed
+  // price; the server needs a reason for it.
+  const isRevision = providerJobStore.jobId === jobId && providerJobStore.canRevise;
+
   useFocusEffect(
     useCallback(() => {
       if (jobId !== null) {
-        quoteFormStore.open(jobId);
+        quoteFormStore.open(jobId, isRevision);
       }
-    }, [jobId]),
+    }, [jobId, isRevision]),
   );
 
   const store = quoteFormStore;
@@ -127,10 +131,12 @@ export const QuoteFormScreen = observer(function QuoteFormScreen({ jobId }: Quot
 
         <View style={styles.section}>
           <Typography variant="bodyM" color="textMuted.default">
-            The customer accepts or declines this price. Accepting books the time they asked for.
+            {store.isRevision
+              ? 'The customer accepts or declines the new price. Declining keeps the agreed price.'
+              : 'The customer accepts or declines this price. Accepting books the time they asked for.'}
           </Typography>
           <TextInput
-            label="Your price"
+            label={store.isRevision ? 'New price' : 'Your price'}
             placeholder="40.00"
             value={store.price}
             onChangeText={(text) => store.setPrice(text)}
@@ -138,9 +144,24 @@ export const QuoteFormScreen = observer(function QuoteFormScreen({ jobId }: Quot
             helperText="In US dollars, paid in cash"
             keyboardType="decimal-pad"
           />
+          {store.isRevision ? (
+            <TextInput
+              label="Why the price changed"
+              value={store.reason}
+              onChangeText={(text) => store.setReason(text)}
+              error={store.reasonError}
+              helperText="The customer reads this with the new price"
+              multiline
+            />
+          ) : null}
         </View>
         {store.error ? <Notice message={store.error} /> : null}
-        <Button label="Send quote" fullWidth loading={store.isSubmitting} onPress={send} />
+        <Button
+          label={store.isRevision ? 'Send new price' : 'Send quote'}
+          fullWidth
+          loading={store.isSubmitting}
+          onPress={send}
+        />
       </FormScrollView>
     </Screen>
   );

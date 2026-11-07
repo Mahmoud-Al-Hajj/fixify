@@ -145,6 +145,21 @@ export class ProviderJobStore {
     return job?.status === REQUEST_STATUS.COMPLETED && job.paidAt === null;
   }
 
+  // A new price for extra work found mid-job, with a reason: only while in
+  // progress on an agreed price (fixify-server src/libraries/quote-rules.ts:36-40).
+  get canRevise(): boolean {
+    const { job } = this;
+    return job?.status === REQUEST_STATUS.IN_PROGRESS && job.priceStatus === PRICE_STATUS.ACCEPTED;
+  }
+
+  // The revised price waiting on the customer, for display only; null with none.
+  get revisionSent(): string | null {
+    const { job } = this;
+    return job?.status === REQUEST_STATUS.IN_PROGRESS && job.priceStatus === PRICE_STATUS.PROPOSED
+      ? job.revisedPrice
+      : null;
+  }
+
   get quoteButtonLabel(): string {
     return this.job?.priceStatus === PRICE_STATUS.DECLINED ? 'Send a new quote' : 'Send a quote';
   }

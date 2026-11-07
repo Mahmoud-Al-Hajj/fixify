@@ -89,6 +89,15 @@ test('proposeQuote posts the price as the provider typed it', async () => {
   });
 });
 
+test('a revised quote posts its reason with the price', async () => {
+  await proposeQuote(REQUEST_ID, { price: '60', reason: 'The pipe behind the wall is cracked' });
+
+  expect(apiRequestMock).toHaveBeenCalledWith(`/requests/${REQUEST_ID}/quote`, {
+    method: 'POST',
+    body: { price: '60', reason: 'The pipe behind the wall is cracked' },
+  });
+});
+
 test('start, complete and mark paid post with no body', async () => {
   await startRequest(REQUEST_ID);
   await completeRequest(REQUEST_ID);

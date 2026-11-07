@@ -112,11 +112,15 @@ export interface ListRequestsResponse {
   requests: ListedRequest[];
 }
 
-// GET /requests/:id: src/controllers/requests.ts:66-83. Visits in start order
-// (src/models-db/visits.ts:65).
+// GET /requests/:id: src/controllers/requests.ts:66-83,220-233. Visits in start
+// order (src/models-db/visits.ts:65). revisionReason is the provider's reason
+// while a revised quote waits on the customer (in progress, proposed, a
+// revised price), null otherwise (src/libraries/requests.ts:300-321). Only this
+// read has it: never the list or an action's response.
 export interface RequestDetails extends ServiceRequest, RequestNames {
   visits: RequestVisit[];
   hasReview: boolean;
+  revisionReason: string | null;
 }
 
 // fixify-server src/controllers/requests.ts:216-226.
@@ -185,17 +189,19 @@ export function changeRequestedStart(
 
 // POST /requests/:id/quote: fixify-server src/routes/requests.schema.ts:112-122.
 // price is the text the provider typed, checked by lib/price's
-// quotePriceProblem and never parsed. A reason belongs only to a revised quote
-// mid-job, which the client doesn't send yet.
+// quotePriceProblem and never parsed. reason, trimmed and 1–500 characters,
+// is required for a revised quote mid-job and a 400 on a first quote (:120-121).
 export interface ProposeQuoteBody {
   price: string;
+  reason?: string;
 }
 
 // POST /requests/:id/quote — the assigned provider; a first quote while pending
-// with no quote or a declined one (src/libraries/quote-rules.ts:16-25). 409
-// INVALID_TRANSITION for any other state (:43-60), 409 CONFLICT when another
-// action got there first (src/libraries/quotes.ts:80-82). Answers with the
-// bare request (src/controllers/requests.ts:163-176).
+// with no quote or a declined one (src/libraries/quote-rules.ts:16-25), or a
+// revised one while in progress with an agreed price (:36-40). 409
+// INVALID_TRANSITION for any other state, 409 CONFLICT when another action got
+// there first (src/libraries/quotes.ts:80-82). Answers with the bare request
+// (src/controllers/requests.ts:169-182), without the revision's reason.
 export function proposeQuote(id: string, body: ProposeQuoteBody): Promise<RequestActionResponse> {
   return apiRequest<RequestActionResponse>(`/requests/${encodeURIComponent(id)}/quote`, {
     method: 'POST',

@@ -4,7 +4,14 @@ import { proposeQuote, type RequestActionResponse } from '@/api/requests';
 import { ApiError } from '@/lib/apiClient';
 import { authStore } from '@/stores/AuthStore';
 
-import { QUOTE_NOT_SENT_MESSAGE, QuoteFormStore, quoteFormStore } from './QuoteFormStore';
+import {
+  QUOTE_NOT_SENT_MESSAGE,
+  QuoteFormStore,
+  quoteFormStore,
+  REASON_MISSING_MESSAGE,
+  REASON_TOO_LONG_MESSAGE,
+  REVISION_REASON_MAX,
+} from './QuoteFormStore';
 
 jest.mock('@/api/requests', () => ({ proposeQuote: jest.fn() }));
 // Only the sign-out hook is used; the real store would restore a session.
@@ -50,9 +57,9 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
-function openedWith(price: string): QuoteFormStore {
+function openedWith(price: string, isRevision = false): QuoteFormStore {
   const store = new QuoteFormStore();
-  store.open('r-1');
+  store.open('r-1', isRevision);
   store.setPrice(price);
   return store;
 }
@@ -110,17 +117,53 @@ test('a second tap while sending sends nothing', async () => {
 test('another job starts from an empty field; the same job keeps it', () => {
   const store = openedWith('40');
 
-  store.open('r-1');
+  store.open('r-1', false);
   expect(store.price).toBe('40');
 
-  store.open('r-2');
+  store.open('r-2', false);
   expect(store.price).toBe('');
+});
+
+test('a revision sends its reason, trimmed, and clears both fields', async () => {
+  const store = openedWith('60', true);
+  store.setReason('  The pipe behind the wall is cracked ');
+
+  await expect(store.submit()).resolves.toBe(true);
+
+  expect(proposeQuoteMock).toHaveBeenCalledWith('r-1', {
+    price: '60',
+    reason: 'The pipe behind the wall is cracked',
+  });
+  expect(store.reason).toBe('');
+});
+
+test('a revision without a reason, or with one over the limit, sends nothing', async () => {
+  const store = openedWith('60', true);
+  expect(store.reasonError).toBeUndefined();
+
+  await expect(store.submit()).resolves.toBe(false);
+  expect(store.reasonError).toBe(REASON_MISSING_MESSAGE);
+
+  store.setReason('a'.repeat(REVISION_REASON_MAX + 1));
+  await expect(store.submit()).resolves.toBe(false);
+  expect(store.reasonError).toBe(REASON_TOO_LONG_MESSAGE);
+  expect(proposeQuoteMock).not.toHaveBeenCalled();
+});
+
+test('a first quote never asks for or sends a reason', async () => {
+  const store = openedWith('40');
+  store.setReason('left over');
+
+  await store.submit();
+
+  expect(store.reasonError).toBeUndefined();
+  expect(proposeQuoteMock).toHaveBeenCalledWith('r-1', { price: '40' });
 });
 
 test('sign-out while sending drops the answer', async () => {
   const answer = deferred<RequestActionResponse>();
   proposeQuoteMock.mockReturnValue(answer.promise);
-  quoteFormStore.open('r-1');
+  quoteFormStore.open('r-1', false);
   quoteFormStore.setPrice('40');
   const sending = quoteFormStore.submit();
 

@@ -94,6 +94,7 @@ function details(overrides: Partial<RequestDetails> = {}): RequestDetails {
     otherPartyName: 'Nour Khalil',
     visits: [],
     hasReview: false,
+    revisionReason: null,
     ...overrides,
   };
 }

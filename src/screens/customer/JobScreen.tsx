@@ -90,6 +90,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
       <QuoteCard
         price={price}
         isRevision={store.isRevisedQuote}
+        reason={job.revisionReason}
         canRespond={quoteFirst}
         requestedStart={job.requestedStart}
         busy={quoteBusy}

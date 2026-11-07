@@ -278,8 +278,19 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
                 {formatPrice(priceSummary.price)}
               </Typography>
             </View>
+            {store.revisionSent !== null ? (
+              <DetailRow label="New price sent" value={formatPrice(store.revisionSent)} />
+            ) : null}
             {job.paidAt !== null ? (
               <DetailRow label="Paid in cash" value={formatDate(job.paidAt)} />
+            ) : null}
+            {/* Extra work found mid-job; Mark as complete stays the main action. */}
+            {store.canRevise ? (
+              <Link
+                label="Revise the price"
+                disabled={store.actionInFlight !== null}
+                onPress={() => router.push({ pathname: '/quote/[id]', params: { id: job.id } })}
+              />
             ) : null}
           </Section>
         ) : null}

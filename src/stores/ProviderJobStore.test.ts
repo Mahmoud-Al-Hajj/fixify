@@ -75,6 +75,7 @@ const job: RequestDetails = {
   otherPartyName: 'Rana Khoury',
   visits: [],
   hasReview: false,
+  revisionReason: null,
 };
 
 const diagnosis: IntakeDiagnosis = {
@@ -424,6 +425,27 @@ test('a tap on mark paid while starting sends nothing', async () => {
   expect(markRequestPaidMock).not.toHaveBeenCalled();
   expect(store.actionInFlight).toBe('start');
 });
+
+test.each<[RequestStatus, PriceStatus, string | null, boolean, string | null]>([
+  ['in_progress', 'accepted', null, true, null],
+  ['in_progress', 'proposed', '60.00', false, '60.00'],
+  ['scheduled', 'accepted', null, false, null],
+  ['pending', 'proposed', null, false, null],
+  ['completed', 'accepted', null, false, null],
+])(
+  '%s with a %s quote, revised %p: can revise %s, revision sent %p',
+  async (status, priceStatus, revisedPrice, canRevise, sent) => {
+    getRequestMock.mockResolvedValue({
+      request: { ...job, status, priceStatus, price: '40.00', revisedPrice },
+    });
+    const store = new ProviderJobStore();
+
+    await store.open('r-1');
+
+    expect(store.canRevise).toBe(canRevise);
+    expect(store.revisionSent).toBe(sent);
+  },
+);
 
 test('sign-out during a load drops it', async () => {
   const late = deferred<IssueCardResponse>();
