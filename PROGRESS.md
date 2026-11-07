@@ -16,7 +16,7 @@ under **Later**.
 | C0 | Auth + app shell | done — last step C0-4 `09686af` |
 | C1 | A customer can describe a problem, get a diagnosis, book, track, and review, with the provider driven by API calls on `fixify_verify` | in progress — C1-1 … C1-7 and C1-9 committed; C1-8 cut to Later |
 | C2 | A provider can do their side in the app: working hours, quote, start/complete, mark paid, ratings | minimal set done (C2-1 … C2-4): inbox, job brief + reject, quote, start/complete, mark paid |
-| C3 | Job timeline + notification centre | cut to Later |
+| C3 | Job timeline + notification centre | back in scope 2026-11-07 (gap inventory): timeline 9 Nov, notifications 10 Nov, refetch on focus and pull only |
 | D  | Before the demo: `npm run smoke` passes on the server, live `fixify` clean | in progress — production server up on HTTPS; D1 app icon done and the release APK build checked (final build 12 Nov); smoke passed on `fixify_verify` (2026-11-07, 65 steps); cleaning live `fixify` dropped |
 
 ## C1 steps
@@ -85,14 +85,17 @@ The customer screens restyled to the Figma frames, one commit each.
 | U10c full-screen photo viewer: `@likashefqet/react-native-image-zoom` (CLAUDE.md "Stack"), `ui/PhotoViewer` (Modal, pinch and double-tap zoom, close or back), every `PhotoGrid` thumbnail opens it (job photos on both sides, chat photos, the provider's view of the customer's photos) | done; checked on the phone (2026-11-07). The photo is `expo-image` inside the library's `Zoomable`: its own `ImageZoom` loads through RN's `Image`, which showed nothing for these photos | `067cbe8`, fix `8b1b915` |
 | U11 job photos as a full-width grid (2026-11-07 `impeccable layout` evaluation): `PhotoGrid` `fill` (default), 3 square tiles per row (`PHOTO_COLUMNS`, a constant in the component, decided 2026-11-07) spanning the column, gap `spacing.sm`, a short last row kept on the columns; `inline` keeps the 72dp thumbnails (gap now `spacing.sm`) for chat bubbles | done; checked on the phone (2026-11-07) | `0b15a2c` |
 | U12 the critique's consistency leftovers: section titles on the provider's job screen at `heading7Bold`, as the customer's (which follows its Figma frame), and its diagnosis title at `heading6`, as the customer's diagnosis card; `DetailRow` values at `bodyM` over `bodyS` labels; `lib/confidence` reuses `jobStatus`'s tones. The profile's "Customer Ratings" block stays: it and the header's rating are both in node 24:6002 | done; checked on the phone (2026-11-07) | `1cd7cb2` |
-| U13 small leftovers: `JobPhotosStore.canAdd` (the screen and `send()` read one rule); a `SectionTitle` on the provider's job screen for `Section` and "From the customer". Not done, on purpose: one shared camera-denied message (`lib/photos` is mocked by a factory in both stores' tests, so the constant would need copying into both mocks) and one shared photo-source helper (each `api/` file wraps its own resource) | done — jest; phone check pending | U13 commit |
+| U13 small leftovers: `JobPhotosStore.canAdd` (the screen and `send()` read one rule); a `SectionTitle` on the provider's job screen for `Section` and "From the customer". Not done, on purpose: one shared camera-denied message (`lib/photos` is mocked by a factory in both stores' tests, so the constant would need copying into both mocks) and one shared photo-source helper (each `api/` file wraps its own resource) | done — jest; phone check pending | `786902e` |
+| W1a working hours, data: `replaceOwnAvailability` (`PUT /providers/me/availability`); `AvailabilityStore.workingHours` from the same profile load, `setWorkingHours` after a save (drops a load sent before it); `lib/workingHours` (30-minute steps 06:00–22:00, Mon-first weekdays, `hoursSummary`); `WorkingHoursFormStore` (chosen days, one window for all, End only after Start and moved on when Start passes it, one window per day sent, never optimistic) | done — jest; the endpoint is exercised by `npm run smoke` (2026-11-07, passed) | W1a commit |
 
 Phone checks: Mahmoud tested the app on 2026-11-07, against live `fixify`, and confirmed the
 steps above; its test data is cleaned in D.
 
 ## Where the last session stopped (2026-11-07)
 
-**Next:** U11's phone check, then the final release APK on 12 Nov. D so far: `npm run smoke`
+**Next (plan from the 2026-11-07 gap inventory, approved):** 8 Nov working hours (W1a api
+and store, W1b screen); 9 Nov job timeline; 10 Nov notifications; 11 Nov the Account and
+provider-home UI-only batch; provider cancel if ahead; 12 Nov the final release APK. D so far: `npm run smoke`
 on `fixify_verify` passed all 65 steps (2026-11-07, AI off). Cleaning live `fixify` is dropped
 (Mahmoud, 2026-11-07). D1 is done: the app icon and
 the "Fixify" launcher name, and a release APK built and not installed (`Fixify-deploy.md`,
@@ -148,7 +151,6 @@ the "Fixify" launcher name, and a release APK built and not installed (`Fixify-d
 ## Later
 
 - C1-8 — Reschedule + Add to calendar (needs `expo-calendar`: ask before installing).
-- C3 — Job timeline + notification centre.
 - U3 — booking summary and order confirmation.
 - Job screen, from the U5 critique: sections grouped in cards, with "Paid in cash" in the price
   card; a next-step line under the status; visit dates in the value column; the pull spinner
@@ -156,7 +158,6 @@ the "Fixify" launcher name, and a release APK built and not installed (`Fixify-d
   as the header title; Call on cancelled and declined jobs; the customer's photos and diagnosis
   on their own job.
 - `Link` `muted` (`textMuted.subtle`) is under 4.5:1 on white and the gray page.
-- C2 beyond the minimal set: working hours.
 - From the 2026-11-07 demo-path critique (P3): a next-step line on the provider's job.
 - A Call button for the provider: the server sends only `providerPhone`, so it needs a
   `customerPhone` (server change).

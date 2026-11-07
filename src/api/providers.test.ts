@@ -3,7 +3,13 @@ import { beforeEach, expect, jest, test } from '@jest/globals';
 import { apiRequest } from '@/lib/apiClient';
 import { PROVIDER_SORT } from '@/lib/enums';
 
-import { getProvider, listProviders, listProviderSlots, updateOwnProvider } from './providers';
+import {
+  getProvider,
+  listProviders,
+  listProviderSlots,
+  replaceOwnAvailability,
+  updateOwnProvider,
+} from './providers';
 
 jest.mock('@/lib/apiClient', () => ({ apiRequest: jest.fn() }));
 
@@ -55,6 +61,17 @@ test('updateOwnProvider patches only whether the provider takes new jobs', async
   expect(apiRequestMock).toHaveBeenCalledWith('/providers/me', {
     method: 'PATCH',
     body: { isAccepting: false },
+  });
+});
+
+test('replaceOwnAvailability puts the whole week', async () => {
+  const availability = [{ weekday: 1, startTime: '09:00', endTime: '17:30' }];
+
+  await replaceOwnAvailability({ availability });
+
+  expect(apiRequestMock).toHaveBeenCalledWith('/providers/me/availability', {
+    method: 'PUT',
+    body: { availability },
   });
 });
 

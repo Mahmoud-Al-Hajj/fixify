@@ -68,6 +68,22 @@ test('load reads whether the provider takes new jobs from their own profile', as
 
   expect(getProviderMock).toHaveBeenCalledWith('p-1');
   expect(store.isAccepting).toBe(true);
+  expect(store.workingHours).toEqual([]);
+  expect(store.isLoading).toBe(false);
+});
+
+test('saved hours replace the loaded ones, and a load sent before the save is dropped', async () => {
+  const pending = deferred<ProviderDetailsResponse>();
+  getProviderMock.mockReturnValue(pending.promise);
+  const store = new AvailabilityStore();
+  const saved = [{ weekday: 1, startTime: '09:00', endTime: '17:00' }];
+
+  const load = store.load();
+  store.setWorkingHours(saved);
+  pending.resolve({ provider });
+  await load;
+
+  expect(store.workingHours).toEqual(saved);
   expect(store.isLoading).toBe(false);
 });
 

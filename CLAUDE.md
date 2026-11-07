@@ -208,6 +208,12 @@ server code that is already documented, unless the step depends on something und
 **Commits.** One commit per step by default. Split a step into a/b only when the plan
 estimate is over ~400 code lines.
 
+**UI-only batches.** A UI-only item changes layout, copy and tokens only: no store, `api/`,
+`lib/enums.ts` or other logic change. Several UI-only screens can share one plan (still
+approved before building) and are built as one step and one commit; Mahmoud's phone check
+before the commit is the stop point. If a batch turns out to need logic, that part becomes
+a logic item. Logic items keep the full flow: plan → OK → build → stop before committing.
+
 **Approval.** The plan waits for approval ("Then stop. Wait for confirmation", Phase 2).
 Build only what was approved ("Build exactly what was confirmed in Phase 2", Phase 3).
 
@@ -556,7 +562,9 @@ distinct paths — the customer side owns `/`, `/jobs`, `/account`, `/district`,
 
 ## Working from Figma
 
-- Always name the specific node being matched. Never work from a whole page or file.
+- Always name the specific node being matched. Never work from a whole page or file. A
+  screen with no frame of its own (the provider side, Account) names the PNG it borrows
+  from instead, and skips the diff table.
 - Before writing a screen, state the spacing and type values being targeted, mapped to
   token names.
 - If a Figma value has no token, list it. Do not hardcode it and do not invent a token.

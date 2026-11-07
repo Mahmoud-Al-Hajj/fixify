@@ -137,6 +137,29 @@ export function updateOwnProvider(body: UpdateOwnProviderBody): Promise<Provider
   return apiRequest<ProviderDetailsResponse>('/providers/me', { method: 'PATCH', body });
 }
 
+// PUT /providers/me/availability: src/routes/providers.schema.ts:81-100. The
+// whole week at once: at most 21 windows, "HH:MM", each ending after it starts;
+// an empty list clears the hours. Overlapping windows on one day are a 400
+// (src/libraries/providers.ts:222-232).
+export interface ReplaceOwnAvailabilityBody {
+  availability: WeeklyHours[];
+}
+
+// Answers with the hours as stored, sorted by weekday and start
+// (src/controllers/providers.ts:103-115, src/libraries/providers.ts:214-238).
+export interface ReplaceOwnAvailabilityResponse {
+  availability: WeeklyHours[];
+}
+
+export function replaceOwnAvailability(
+  body: ReplaceOwnAvailabilityBody,
+): Promise<ReplaceOwnAvailabilityResponse> {
+  return apiRequest<ReplaceOwnAvailabilityResponse>('/providers/me/availability', {
+    method: 'PUT',
+    body,
+  });
+}
+
 // GET /providers/:id/slots — authenticated. Query mirrors
 // providerSlotsQuerySchema (src/routes/providers.schema.ts:11-16,34): a whole
 // number of minutes, 15–1440. A 409 when the provider isn't accepting

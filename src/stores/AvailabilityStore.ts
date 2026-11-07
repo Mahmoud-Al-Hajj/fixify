@@ -1,17 +1,20 @@
 import { makeAutoObservable, runInAction } from 'mobx';
 
-import { getProvider, updateOwnProvider } from '@/api/providers';
+import { getProvider, updateOwnProvider, type WeeklyHours } from '@/api/providers';
 import { toUserMessage } from '@/lib/apiClient';
 import { authStore } from '@/stores/AuthStore';
 
-// Whether the signed-in provider takes new jobs. Read from their own profile
-// (GET /providers/:id; a provider's id is their user id) on every visit to the
-// provider home, and changed with PATCH /providers/me. Never optimistic: the
-// switch shows what the server answered. Paused, customers can't see the
-// provider's times or book them; jobs already booked go on. User-scoped, so
-// it is cleared on sign-out.
+// Whether the signed-in provider takes new jobs, and their weekly working
+// hours. Read from their own profile (GET /providers/:id; a provider's id is
+// their user id) on every visit to the provider home, and changed with PATCH
+// /providers/me. Never optimistic: the switch shows what the server answered.
+// Paused, customers can't see the provider's times or book them; jobs already
+// booked go on. The hours are changed by WorkingHoursFormStore. User-scoped,
+// so it is cleared on sign-out.
 export class AvailabilityStore {
   isAccepting: boolean | null = null;
+  // Null until the first load answers.
+  workingHours: WeeklyHours[] | null = null;
   isLoading = false;
   error: string | null = null;
   isSaving = false;
@@ -35,6 +38,7 @@ export class AvailabilityStore {
       if (seq !== this.loadSeq) return;
       runInAction(() => {
         this.isAccepting = provider.isAccepting;
+        this.workingHours = provider.availability;
       });
     } catch (err) {
       if (seq !== this.loadSeq) return;
@@ -61,6 +65,7 @@ export class AvailabilityStore {
       if (seq !== this.saveSeq) return;
       runInAction(() => {
         this.isAccepting = provider.isAccepting;
+        this.workingHours = provider.availability;
       });
     } catch (err) {
       if (seq !== this.saveSeq) return;
@@ -76,10 +81,19 @@ export class AvailabilityStore {
     }
   }
 
+  // The hours the server stored after a save. A load already in flight was
+  // sent before the save, so its answer is dropped.
+  setWorkingHours(hours: WeeklyHours[]): void {
+    this.loadSeq++;
+    this.isLoading = false;
+    this.workingHours = hours;
+  }
+
   reset(): void {
     this.loadSeq++;
     this.saveSeq++;
     this.isAccepting = null;
+    this.workingHours = null;
     this.isLoading = false;
     this.error = null;
     this.isSaving = false;
