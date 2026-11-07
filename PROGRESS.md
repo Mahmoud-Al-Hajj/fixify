@@ -54,6 +54,8 @@ runbook in `Fixify-deploy.md`, `6d42cef`.
 | C2-2b provider job screen: brief, diagnosis, photos, decline | done; checked on the phone (2026-11-07) | `fb94d88` |
 | C2-3 send a quote: `quotePriceProblem`, `proposeQuote`, `QuoteFormStore`, the `/quote/<id>` form with the job and the AI's suggested parts, a Price section and a "Send a quote" footer on the job (built with the `fixify-cd` session, merged here) | done; checked on the phone (2026-11-07) | `7989765` |
 | C2-4 start, complete, mark paid: the API calls, `confirmAction`, `ProviderJobStore` `start` / `complete` / `markPaid`, the job's footer button following the job (Send a quote, Start job, Mark as complete after a confirm, Mark as paid (cash)), "Paid in cash" with the date in the Price section | done — jest, and start → complete → mark paid with each early or repeated call refused, over the API on `fixify_verify`; checked on the phone (2026-11-07) | `7c874e1` |
+| C2-5a `MyReviewsStore` (the provider's own rating and recent reviews from `GET /providers/:id`), `screens/shared/ReviewCard` taken out of the profile | done — jest, and the provider reading their own profile over the API on `fixify_verify` | `7a8f033` |
+| C2-5b the `/reviews` screen (average, stars, cards, "most recent" note) and "Your reviews" on the provider home | done; phone check pending | C2-5b commit |
 
 ## UI pass (approved 2026-11-05, outside the numbered steps)
 
@@ -147,8 +149,8 @@ the "Fixify" launcher name, and a release APK built and not installed (`Fixify-d
 - `Link` `muted` (`textMuted.subtle`) is under 4.5:1 on white and the gray page.
 - The revised quote's reason: it is only in the job event's payload (`fixify-server
   src/libraries/quotes.ts:156`), so it needs a server field or the C3 timeline.
-- C2 beyond the minimal set: working hours, ratings, and a revised quote mid-job (a new price
-  with a reason, `POST /requests/:id/quote` while in progress).
+- C2 beyond the minimal set: working hours, and a revised quote mid-job (a new price with a
+  reason, `POST /requests/:id/quote` while in progress).
 - Onboarding step-3 image without chat bubbles.
 - A UI pass over every screen, beyond the 2026-11-07 critique's fixes (asked 2026-11-07).
 - The booking address picked as a pin on a map (like Google Maps) instead of typed (asked

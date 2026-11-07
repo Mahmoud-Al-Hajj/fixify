@@ -4,8 +4,10 @@ import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
 import { SectionList, StyleSheet, View } from 'react-native';
 
+import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
+import { Icon } from '@/components/ui/Icon';
 import { Link } from '@/components/ui/Link';
 import { Notice } from '@/components/ui/Notice';
 import { HeaderBand } from '@/components/ui/HeaderBand';
@@ -36,9 +38,17 @@ function openJob(jobId: string): void {
 }
 
 // Log out stays reachable in every state, including a failed first load.
-const LogOut = observer(function LogOut() {
+// Below the jobs: the provider's own reviews, then Log out.
+const Footer = observer(function Footer() {
   return (
     <View style={styles.footer}>
+      <Button
+        label="Your reviews"
+        variant="outlinePrimary"
+        leftIcon={<Icon name="star-outline" color="primary.default" />}
+        fullWidth
+        onPress={() => router.push('/reviews')}
+      />
       {authStore.error ? <Notice message={authStore.error} /> : null}
       <Link label="Log out" variant="muted" onPress={() => authStore.logout()} />
     </View>
@@ -91,7 +101,7 @@ export const ProviderHomeScreen = observer(function ProviderHomeScreen() {
             <Spinner accessibilityLabel="Loading your jobs" />
           )}
         </View>
-        <LogOut />
+        <Footer />
       </Screen>
     );
   }
@@ -123,7 +133,7 @@ export const ProviderHomeScreen = observer(function ProviderHomeScreen() {
             />
           </View>
         }
-        ListFooterComponent={<LogOut />}
+        ListFooterComponent={<Footer />}
       />
     </Screen>
   );

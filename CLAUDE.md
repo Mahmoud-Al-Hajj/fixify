@@ -511,7 +511,9 @@ src/app/
       [id].tsx         "/review/<id>" — the customer's review of one job: stars, comment
   (provider)/          guard: AuthStore.isProvider
     _layout.tsx        Stack (native header for pushed screens)
-    dashboard.tsx      "/dashboard" — provider inbox: their jobs, newest first; log out
+    dashboard.tsx      "/dashboard" — provider inbox: their jobs, newest first; their
+                       reviews; log out
+    reviews.tsx        "/reviews" — the provider's own rating and most recent reviews
     requests/
       [id].tsx         "/requests/<id>" — one job: the customer, the problem, the AI's
                        diagnosis, photos, visits, price, send a quote, decline,
