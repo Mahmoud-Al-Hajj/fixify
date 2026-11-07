@@ -1,6 +1,11 @@
 import { makeAutoObservable, runInAction } from 'mobx';
 
-import { getProvider, updateOwnProvider, type WeeklyHours } from '@/api/providers';
+import {
+  getProvider,
+  updateOwnProvider,
+  type ProviderDetails,
+  type WeeklyHours,
+} from '@/api/providers';
 import { toUserMessage } from '@/lib/apiClient';
 import { authStore } from '@/stores/AuthStore';
 
@@ -9,9 +14,13 @@ import { authStore } from '@/stores/AuthStore';
 // their user id) on every visit to the provider home, and changed with PATCH
 // /providers/me. Never optimistic: the switch shows what the server answered.
 // Paused, customers can't see the provider's times or book them; jobs already
-// booked go on. The hours are changed by WorkingHoursFormStore. User-scoped,
-// so it is cleared on sign-out.
+// booked go on. The hours are changed by WorkingHoursFormStore. The whole
+// profile is kept too, for the provider's own profile screen. User-scoped, so
+// it is cleared on sign-out.
 export class AvailabilityStore {
+  // The provider's own profile as last answered; null until the first load.
+  // Its availability is not read: workingHours is the current copy.
+  profile: ProviderDetails | null = null;
   isAccepting: boolean | null = null;
   // Null until the first load answers.
   workingHours: WeeklyHours[] | null = null;
@@ -37,6 +46,7 @@ export class AvailabilityStore {
       const { provider } = await getProvider(id);
       if (seq !== this.loadSeq) return;
       runInAction(() => {
+        this.profile = provider;
         this.isAccepting = provider.isAccepting;
         this.workingHours = provider.availability;
       });
@@ -64,6 +74,7 @@ export class AvailabilityStore {
       const { provider } = await updateOwnProvider({ isAccepting: next });
       if (seq !== this.saveSeq) return;
       runInAction(() => {
+        this.profile = provider;
         this.isAccepting = provider.isAccepting;
         this.workingHours = provider.availability;
       });
@@ -92,6 +103,7 @@ export class AvailabilityStore {
   reset(): void {
     this.loadSeq++;
     this.saveSeq++;
+    this.profile = null;
     this.isAccepting = null;
     this.workingHours = null;
     this.isLoading = false;

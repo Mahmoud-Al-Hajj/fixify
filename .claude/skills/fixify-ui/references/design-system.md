@@ -66,7 +66,7 @@ set `fontWeight` on text, or Android draws a fake bold. Anything outside `Typogr
 styles text (header titles, inputs) uses `resolveFontFamily(variant)`.
 
 Type (`Typography variant=`): `display` 30/800 (the Account name), `overline` 13/700 shown in
-capitals (section labels over a `ListGroup`; write the copy in sentence case), `heading2` 24/600 (screen titles), `heading4` 19/600 (big
+capitals with `letterSpacings.overline` 1 (section labels over a `ListGroup`; write the copy in sentence case), `heading2` 24/600 (screen titles), `heading4` 19/600 (big
 figures), `heading6Semibold` 17/600 (section titles, prices), `heading7Bold` 15/700 (card
 titles, names), `bodyLMedium` 15/500, `bodyL` 15, `bodyM` 14 (body), `bodyS` 12 (detail rows),
 `captionL` 14/500, `captionM` 12/500 (status labels, stat labels), `caption` 12 (metadata),
@@ -90,7 +90,11 @@ Screens import UI only from here. Primitives take no `style` prop.
 | `StatusBand` | `label`, `color`, `background` | A tinted status strip at the top of a card; both colors from `lib/jobStatus.ts` |
 | `IconBadge` | `name`, `tone` (`primary`, `secondary`) | An icon in a tinted circle: a card's mark (a job's trade icon) |
 | `Icon` | `name: IconName`, `size?`, `color?` | Decorative glyphs (Ionicons); add a name to the union when needed |
-| `Avatar` | `name`, `size`, `variant?` (`subtle` gray, `filled` blue with white initials) | Initials beside a person's name |
+| `Avatar` | `name`, `size`, `variant?` (`subtle` gray, `filled` blue with white initials, `inverse` white with `primary.ink` initials), `shape?` (`circle`, `rounded` = `radii.lg`) | Initials beside a person's name |
+| `BrandCard` | `children`, `footer?` | One object on the deep brand surface (`primary.ink`, `radii.xl`): the provider's profile card. Text on it is `text.inverse` / `primary.tint`; the footer sits below a `primary.deep` hairline |
+| `Tag` | `label` | Display-only outlined pill on the brand card (a trade) |
+| `StatusStamp` | `tone` (`open`, `closed`), `label` | A saved status in a tinted pill: `secondary.tint` + dot when open, `surface.subtle` when closed |
+| `SwitchRow` | `label`, `supporting?`, `value`, `disabled?`, `onValueChange` | An on/off setting as one row of a `ListGroup`; the whole row is the switch. `value` is the saved value: never optimistic, disabled while saving |
 | `ListGroup` | `children` (ListRows) | Related rows in one white group: hairline edge, `radii.lg`, no shadow, dividers inset to the text. Use instead of a card per row |
 | `ListRow` | `title`, `supporting?`, `leadingIcon`, `actionLabel?`, `tone?` (`default`, `destructive`), `onPress?` + `accessibilityLabel` | One row of a `ListGroup`, ≥56 tall; a pressable row ripples (`surface.subtle`) |
 | `ProfileHeader` | `name`, `subtitle`, `stats: {value,label,icon?}[]` | A person's summary card with figures |

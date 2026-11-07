@@ -168,6 +168,13 @@ export const theme = {
     buttonLMedium: 20,
   },
 
+  // Extra space between letters, for the variants that have it. The overline's
+  // capitals are spaced, as in "C · Now" and "P2 · Pro badge" (approved
+  // 2026-11-07).
+  letterSpacings: {
+    overline: 1,
+  },
+
   // Estimated from the 1x PNG exports (C1-1), not measured in Figma.
   iconSizes: {
     sm: 16,

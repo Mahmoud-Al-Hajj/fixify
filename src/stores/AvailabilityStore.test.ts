@@ -67,9 +67,20 @@ test('load reads whether the provider takes new jobs from their own profile', as
   await store.load();
 
   expect(getProviderMock).toHaveBeenCalledWith('p-1');
+  expect(store.profile).toEqual(provider);
   expect(store.isAccepting).toBe(true);
   expect(store.workingHours).toEqual([]);
   expect(store.isLoading).toBe(false);
+});
+
+test('a failed first load keeps no profile and shows the error', async () => {
+  getProviderMock.mockRejectedValue(new ApiError(500, 'INTERNAL', 'Something went wrong.'));
+  const store = new AvailabilityStore();
+
+  await store.load();
+
+  expect(store.profile).toBeNull();
+  expect(store.error).not.toBeNull();
 });
 
 test('saved hours replace the loaded ones, and a load sent before the save is dropped', async () => {
@@ -96,7 +107,19 @@ test("pausing shows the server's answer, not the value sent", async () => {
 
   expect(updateOwnProviderMock).toHaveBeenCalledWith({ isAccepting: false });
   expect(store.isAccepting).toBe(true);
+  expect(store.profile?.isAccepting).toBe(true);
   expect(store.isSaving).toBe(false);
+});
+
+test("a save replaces the profile with the server's answer", async () => {
+  const store = new AvailabilityStore();
+  await store.load();
+  const answered = { ...provider, isAccepting: false, bio: 'Licensed electrician.' };
+  updateOwnProviderMock.mockResolvedValue({ provider: answered });
+
+  await store.setAccepting(false);
+
+  expect(store.profile).toEqual(answered);
 });
 
 test('a failed save keeps the old value, shows the error, and is not retried', async () => {
@@ -145,4 +168,13 @@ test('sign-out while saving drops the answer', async () => {
 
   expect(availabilityStore.isAccepting).toBeNull();
   expect(availabilityStore.isSaving).toBe(false);
+});
+
+test('sign-out clears the profile', async () => {
+  await availabilityStore.load();
+  expect(availabilityStore.profile).not.toBeNull();
+
+  signOut();
+
+  expect(availabilityStore.profile).toBeNull();
 });

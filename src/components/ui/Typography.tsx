@@ -16,6 +16,8 @@ export interface TypographyProps {
 // readers read words, not letters.
 const UPPERCASE: ReadonlySet<FontSizeToken> = new Set(['overline']);
 
+const LETTER_SPACINGS: Partial<Record<FontSizeToken, number>> = theme.letterSpacings;
+
 export function Typography({
   variant,
   color = 'text.primary',
@@ -33,6 +35,7 @@ export function Typography({
     color: resolveColor(color),
     textAlign: align,
     textTransform: UPPERCASE.has(variant) ? 'uppercase' : 'none',
+    letterSpacing: LETTER_SPACINGS[variant] ?? 0,
   };
 
   return (

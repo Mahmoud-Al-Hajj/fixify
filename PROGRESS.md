@@ -102,8 +102,8 @@ steps above; its test data is cleaned in D.
 |---|---|---|
 | D-P1 profile fixes (approved 2026-11-07): `ProfileHeader` and `HeaderBand` stats wrap at a large font scale; on the public profile, the searched trade's rate in brand blue, a long trade name wraps, the Call error as a `Notice` | built; phone check pending | `21a67a0` |
 | D-C1 customer Account, direction "C · Personal hub": no band, the name in `display` (30/800, `Inter_800ExtraBold` loaded) beside a filled `xlm` 56 `Avatar`, "Details" (`overline`, 13/700 in capitals) over one `ui/ListGroup` of `ui/ListRow`s (email, phone, search district opening the picker), Log out in its own group behind `lib/confirm` ("Log out?", Log out / Stay); `listRowMinHeight` 56; rows ripple in `surface.subtle` | done; Mahmoud: matches "C · Now" on the phone (2026-11-07) | `f2a6ff0` |
-| D-C2 customer tab bar to "C · Now": white bar with a hairline above, icon over label, the chosen tab in brand blue with a `tabIndicator` 64×32 `primary.tint` pill that grows in while the old one fades (reanimated, `lib/motion` `TAB_INDICATOR`, instant with reduce motion), the rest `textMuted.default`, a ripple per tab; `tabBarItem` removed. The Account district row shows the district over "Search district", as in the PNG | built; phone check pending | — |
-| D-P2 the provider's own profile: `AvailabilityStore.profile`; `/profile` (`ProviderAccountScreen`: header, trades and rates, About, Contact, Log out); "Your profile" replaces Log out on the home | planned | — |
+| D-C2 customer tab bar to "C · Now": white bar with a hairline above, icon over label, the chosen tab in brand blue with a `tabIndicator` 64×32 `primary.tint` pill that grows in while the old one fades (reanimated, `lib/motion` `TAB_INDICATOR`, instant with reduce motion), the rest `textMuted.default`, a ripple per tab; `tabBarItem` removed. The Account district row shows the district over "Search district", as in the PNG | built; phone check pending | `3a4bbf3` |
+| D-P2 the provider's own profile to "P2 · Pro badge" (one commit, approved 2026-11-07): `AvailabilityStore.profile` (set by load and save, cleared on sign-out); `screens/shared/confirmLogout`; `/profile` ("Your profile", `ProviderAccountScreen`): a `ui/BrandCard` ("Fixify profile" overline, a `ui/StatusStamp` Open for jobs / Closed from the saved value, a rounded `inverse` 56 `Avatar`, the name in `display`, the area, the trades as `ui/Tag`s, then Rating / Reviews / Experience with "New" and "<1 yr"), a non-optimistic `ui/SwitchRow` "Taking new jobs" (disabled while saving, a `Notice` on failure), About when set, email and phone, Log out behind the confirm; letter-spaced overlines; "Your profile" replaces Log out on the home. Not built: the rates tiles (Later), the preview row and the decorative ring | built; phone check pending | — |
 
 ## Where the last session stopped (2026-11-07)
 
@@ -187,7 +187,8 @@ the "Fixify" launcher name, and a release APK built and not installed (`Fixify-d
 - A Call button for the provider: the server sends only `providerPhone`, so it needs a
   `customerPhone` (server change).
 - Onboarding step-3 image without chat bubbles.
-- `details()` moved out of `customer/ProviderCard` once the provider's own profile uses it.
+- D-P2e: the provider profile's RATES tiles ("P2 · Pro badge"): two columns of trade and base
+  rate, one column at a large font scale, "No rate set" muted (no screen edits rates).
 - The Jobs tab's blue band follows whatever Home's redesign decides about the band (Account
   dropped it in D-C1).
 - A UI pass over every screen, beyond the 2026-11-07 critique's fixes (asked 2026-11-07).

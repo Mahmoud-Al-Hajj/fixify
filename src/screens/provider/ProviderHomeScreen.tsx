@@ -9,7 +9,6 @@ import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Icon } from '@/components/ui/Icon';
-import { Link } from '@/components/ui/Link';
 import { Notice } from '@/components/ui/Notice';
 import { HeaderBand } from '@/components/ui/HeaderBand';
 import { Screen } from '@/components/ui/Screen';
@@ -104,8 +103,9 @@ function openJob(jobId: string): void {
   router.push({ pathname: '/requests/[id]', params: { id: jobId } });
 }
 
-// Log out stays reachable in every state, including a failed first load.
-// Below the jobs: the provider's own reviews, then Log out.
+// Below the jobs: the provider's own reviews, then their profile, which holds
+// Log out. Shown in every state, including a failed first load, so Log out
+// stays reachable.
 const Footer = observer(function Footer() {
   return (
     <View style={styles.footer}>
@@ -116,8 +116,14 @@ const Footer = observer(function Footer() {
         fullWidth
         onPress={() => router.push('/reviews')}
       />
+      <Button
+        label="Your profile"
+        variant="outlinePrimary"
+        leftIcon={<Icon name="person-outline" color="primary.default" />}
+        fullWidth
+        onPress={() => router.push('/profile')}
+      />
       {authStore.error ? <Notice message={authStore.error} /> : null}
-      <Link label="Log out" variant="muted" onPress={() => authStore.logout()} />
     </View>
   );
 });

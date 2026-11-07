@@ -8,20 +8,10 @@ import { ListRow } from '@/components/ui/ListRow';
 import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
 import { Typography } from '@/components/ui/Typography';
-import { confirmDestructive } from '@/lib/confirm';
+import { confirmLogout } from '@/screens/shared/confirmLogout';
 import { authStore } from '@/stores/AuthStore';
 import { districtStore } from '@/stores/DistrictStore';
 import { theme } from '@/theme/theme';
-
-function confirmLogout(): void {
-  confirmDestructive({
-    title: 'Log out?',
-    message: "You'll need to sign in again to see your jobs.",
-    confirmLabel: 'Log out',
-    keepLabel: 'Stay',
-    onConfirm: () => authStore.logout(),
-  });
-}
 
 // Direction "C · Personal hub" (Mahmoud's design canvas, "C · Now"): no band,
 // the name as the page's heading beside a filled avatar, then the details as
