@@ -17,7 +17,7 @@ under **Later**.
 | C1 | A customer can describe a problem, get a diagnosis, book, track, and review, with the provider driven by API calls on `fixify_verify` | in progress — C1-1 … C1-7 and C1-9 committed; C1-8 cut to Later |
 | C2 | A provider can do their side in the app: working hours, quote, start/complete, mark paid, ratings | minimal set done (C2-1 … C2-4): inbox, job brief + reject, quote, start/complete, mark paid |
 | C3 | Job timeline + notification centre | cut to Later |
-| D  | Before the demo: `npm run smoke` passes on the server, live `fixify` clean | in progress — production server up on HTTPS; smoke run and clean live `fixify` not done |
+| D  | Before the demo: `npm run smoke` passes on the server, live `fixify` clean | in progress — production server up on HTTPS; D1 app icon done and the release APK build checked (final build 12 Nov); smoke run and clean live `fixify` not done |
 
 ## C1 steps
 
@@ -80,9 +80,9 @@ confirmed on the phone.
 
 ## Where the last session stopped (2026-11-07)
 
-**Next:** a phone pass over the pending checks on the demo path. In parallel, a second session
-may take D1 (app icon and a release APK), touching only `app.json`, the icon images,
-`android/` and `Fixify-deploy.md`.
+**Next:** a phone pass over the pending checks on the demo path. D1 is done: the app icon and
+the "Fixify" launcher name, and a release APK built and not installed (`Fixify-deploy.md`,
+"Release APK"). The dev client on the phone keeps the old icon until it is rebuilt.
 
 **Open items, not yet investigated:**
 
@@ -127,6 +127,9 @@ may take D1 (app icon and a release APK), touching only `app.json`, the icon ima
   mark paid if time remains.
 - **D (12 Nov):** release APK (the production API is HTTPS, so no cleartext setting), app icon,
   server smoke, pending phone checks.
+  - D1: app icon (the wordmark's X-with-check in white on `primary.default`), launcher name
+    "Fixify", release APK build checked. The APK is rebuilt on 12 Nov, after the phone fixes,
+    and installed only when Mahmoud says.
 
 ## Later
 

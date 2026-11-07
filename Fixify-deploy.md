@@ -37,6 +37,27 @@ Set up 2026-11-05. Runbook for the production API server.
 - Use `tmux new -s work` / `tmux attach -t work` for long commands (SSH drops kill running commands)
 - Laptop mysqldump path: "/c/Program Files/MySQL/MySQL Server 9.1/bin/mysqldump.exe"
 
+## Release APK (client, on the laptop)
+
+The demo build of the client, talking to this server. Built in the client repo
+(`Desktop/fixify`).
+
+- API: a release build reads `.env` only (`EXPO_PUBLIC_API_URL=https://fixify-api.duckdns.org`,
+  `EXPO_PUBLIC_USE_RN_FETCH=1`). `.env.development.local` (localhost) is for dev builds and is
+  never bundled. The API is HTTPS, so the app needs no cleartext setting.
+- Build:
+  - `npx expo prebuild --platform android --no-install` after any `app.json` or icon change
+    (`android/` is gitignored and regenerated; prebuild may clear it first).
+  - `cd android && ./gradlew assembleRelease`
+  - Output: `android/app/build/outputs/apk/release/app-release.apk`
+- Signing: release uses the template debug key (`android/app/debug.keystore`), the same key and
+  package (`com.mahjooj.fixify`) as the dev client. Installing it replaces the dev client on the
+  phone; `npm run android` brings the dev client back.
+- Install only when Mahmoud says: `adb install -r android/app/build/outputs/apk/release/app-release.apk`.
+- It uses live `fixify` data: no test taps without Mahmoud's OK.
+- The JS is bundled at build time, so rebuild after the last client commit (12 Nov) before
+  installing.
+
 ## Known risks / open items
 
 - Idle reclaim: Oracle may reclaim Always Free instances idle for 7 days (CPU/network p95 < 20%). Keep off-box backups.

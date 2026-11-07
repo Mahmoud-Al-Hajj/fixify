@@ -638,7 +638,7 @@ If it disagrees with `git log`, git wins: fix the file and say so.
 | C1 | A customer can describe a problem, get a diagnosis, book, track, and review, with the provider driven by API calls on `fixify_verify` | C1-1 … C1-9 |
 | C2 | A provider can do their side in the app: working hours, quote, start/complete, mark paid, ratings | defined when C1 is done |
 | C3 | Job timeline + notification centre | defined when C2 is done |
-| D  | Demo-ready: release APK with cleartext HTTP, app icon, onboarding image, `npm run smoke` passes, live `fixify` clean | from "Before the demo" |
+| D  | Demo-ready: release APK on the HTTPS API (no cleartext), app icon, `npm run smoke` passes, live `fixify` clean | from "Before the demo" |
 
 Only the current phase's steps are in scope. Anything else gets one line under **Later** in PROGRESS.md and is not built.
 
