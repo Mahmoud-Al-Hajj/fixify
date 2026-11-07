@@ -65,7 +65,7 @@ export const BookingScreen = observer(function BookingScreen() {
             <Typography variant="heading6" color="text.heading">
               {draft.providerName}
             </Typography>
-            <Typography variant="caption" color="textMuted.subtle">
+            <Typography variant="caption" color="textMuted.default">
               {draft.categoryName}
             </Typography>
             <Typography variant="bodyM">

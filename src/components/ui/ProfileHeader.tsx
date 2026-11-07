@@ -30,7 +30,7 @@ export function ProfileHeader({ name, subtitle, stats }: ProfileHeaderProps) {
             {name}
           </Typography>
           {subtitle ? (
-            <Typography variant="captionL" color="secondary.dark" align="center">
+            <Typography variant="captionL" color="secondary.ink" align="center">
               {subtitle}
             </Typography>
           ) : null}

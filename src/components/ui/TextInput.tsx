@@ -89,7 +89,7 @@ export function TextInput({
           {error}
         </Typography>
       ) : helperText ? (
-        <Typography variant="captionS" color="textMuted.subtle">
+        <Typography variant="captionS" color="textMuted.default">
           {helperText}
         </Typography>
       ) : null}

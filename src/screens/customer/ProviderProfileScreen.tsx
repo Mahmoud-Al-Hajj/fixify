@@ -239,7 +239,7 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
                   <View style={styles.reviews}>
                     <View style={styles.spread}>
                       <Stars value={review.rating} size="sm" />
-                      <Typography variant="captionS" color="textMuted.subtle">
+                      <Typography variant="captionS" color="textMuted.default">
                         {formatDate(review.createdAt)}
                       </Typography>
                     </View>

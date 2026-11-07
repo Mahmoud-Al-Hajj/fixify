@@ -70,6 +70,7 @@ The customer screens restyled to the Figma frames, one commit each.
 | L3 motion and brand header: `lib/motion` (press springs on `Card` and `Button`, cards fade up on first appearance), `HeaderBand` with counts on My jobs and the provider home | done; phone check pending | `6d1912f` |
 | U5 job screen, from the critique (`.impeccable/critique/`): a quote waiting on the customer leads, under the status, and names the time it books; WCAG AA text (PRODUCT.md): `secondary.ink` for the active status band, `DetailRow` labels and outline buttons on `textMuted.default` | done; phone check pending | `94a93ad` |
 | U7 Home search field text and icon on `textMuted.default` (6.64:1, was `textMuted.disabled` at 1.59:1), the Blocker from the 2026-11-07 critique (`.impeccable/critique/`) | done; phone check pending | U7 commit |
+| U8 AA batch from the same critique: secondary text on `textMuted.default` (was `textMuted.subtle`, 4.23:1) on job cards, provider cards, ratings, booking, review dates, input helper text and chat times; the `ProfileHeader` subtitle on `secondary.ink` (was `secondary.dark`, 4.17:1) | done; phone check pending | U8 commit |
 | U6 slot taken on accept: "Pick another time" → the provider's slots → `POST /requests/:id/requested-start` → accept again (T4), keeping the request; replaces the "Cancel this request" message, since cancel and rebook fails for a session booking (`SESSION_ALREADY_BOOKED`) | not started | — |
 
 Phone checks for U1a … U2b: Mahmoud ran the app after U1a; U1b, U2a and U2b are not yet

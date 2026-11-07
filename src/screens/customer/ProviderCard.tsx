@@ -49,14 +49,14 @@ export const ProviderCard = memo(function ProviderCard({ provider, onPress }: Pr
               {fullName}
             </Typography>
             {subtitle ? (
-              <Typography variant="caption" color="textMuted.subtle">
+              <Typography variant="caption" color="textMuted.default">
                 {subtitle}
               </Typography>
             ) : null}
           </View>
           {baseRate !== null ? (
             <View style={styles.price}>
-              <Typography variant="caption" color="textMuted.subtle" align="right">
+              <Typography variant="caption" color="textMuted.default" align="right">
                 from
               </Typography>
               <Typography variant="heading7Bold" color="text.heading" align="right">

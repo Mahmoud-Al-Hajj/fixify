@@ -44,13 +44,13 @@ export const JobCard = memo(function JobCard({ job, role, onPress }: JobCardProp
             <>
               <View style={styles.row}>
                 <Icon name="calendar-outline" size="sm" color="textMuted.subtle" />
-                <Typography variant="caption" color="textMuted.subtle">
+                <Typography variant="caption" color="textMuted.default">
                   {formatDay(start)}
                 </Typography>
               </View>
               <View style={styles.row}>
                 <Icon name="time-outline" size="sm" color="textMuted.subtle" />
-                <Typography variant="caption" color="textMuted.subtle">
+                <Typography variant="caption" color="textMuted.default">
                   {formatTime(start)}
                 </Typography>
               </View>

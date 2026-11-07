@@ -43,7 +43,7 @@ export function ChatBubble({ side, text, photos, time }: ChatBubbleProps) {
       ) : null}
       <Typography
         variant="captionS"
-        color={isEnd ? 'text.inverse' : 'textMuted.subtle'}
+        color={isEnd ? 'text.inverse' : 'textMuted.default'}
         align="right">
         {time}
       </Typography>

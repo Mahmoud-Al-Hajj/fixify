@@ -19,12 +19,12 @@ export function Rating({ average, count }: RatingProps) {
         <>
           <Icon name="star" size="sm" color="secondary.default" />
           <Typography variant="captionL">{average.toFixed(1)}</Typography>
-          <Typography variant="caption" color="textMuted.subtle">
+          <Typography variant="caption" color="textMuted.default">
             ({count} {count === 1 ? 'review' : 'reviews'})
           </Typography>
         </>
       ) : (
-        <Typography variant="caption" color="textMuted.subtle">
+        <Typography variant="caption" color="textMuted.default">
           No reviews yet
         </Typography>
       )}
