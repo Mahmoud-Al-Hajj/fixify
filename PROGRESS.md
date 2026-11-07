@@ -151,5 +151,10 @@ the "Fixify" launcher name, and a release APK built and not installed (`Fixify-d
   with a reason, `POST /requests/:id/quote` while in progress).
 - Onboarding step-3 image without chat bubbles.
 - A UI pass over every screen, beyond the 2026-11-07 critique's fixes (asked 2026-11-07).
+- The booking address picked as a pin on a map (like Google Maps) instead of typed (asked
+  2026-11-07). It reverses CLAUDE.md's out-of-scope line ("maps … a booking address is free
+  text"), so that line changes when this is taken on. It needs a server change (coordinates on
+  a request; the server repo is read-only from here), a maps library (ask before installing)
+  and a Google Maps API key.
 
 Items rejected for good are in CLAUDE.md "Explicitly out of scope" and are not repeated here.
