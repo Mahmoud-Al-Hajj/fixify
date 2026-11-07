@@ -17,7 +17,7 @@ under **Later**.
 | C1 | A customer can describe a problem, get a diagnosis, book, track, and review, with the provider driven by API calls on `fixify_verify` | in progress — C1-1 … C1-7 and C1-9 committed; C1-8 cut to Later |
 | C2 | A provider can do their side in the app: working hours, quote, start/complete, mark paid, ratings | minimal set done (C2-1 … C2-4): inbox, job brief + reject, quote, start/complete, mark paid |
 | C3 | Job timeline + notification centre | cut to Later |
-| D  | Before the demo: `npm run smoke` passes on the server, live `fixify` clean | in progress — production server up on HTTPS; D1 app icon done and the release APK build checked (final build 12 Nov); smoke run and clean live `fixify` not done |
+| D  | Before the demo: `npm run smoke` passes on the server, live `fixify` clean | in progress — production server up on HTTPS; D1 app icon done and the release APK build checked (final build 12 Nov); smoke passed on `fixify_verify` (2026-11-07, 65 steps); cleaning live `fixify` dropped |
 
 ## C1 steps
 
@@ -82,15 +82,17 @@ The customer screens restyled to the Figma frames, one commit each.
 | U6 slot taken on accept: "Pick another time" → the provider's slots → `POST /requests/:id/requested-start` → accept again (T4), keeping the request; replaces the "Cancel this request" message, since cancel and rebook fails for a session booking (`SESSION_ALREADY_BOOKED`). The profile opens in a "pick a new time" mode at the job's length, with "Use this time" (started in `fixify-cd`, finished here) | done — jest, and the endpoint over the API on `fixify_verify`; checked on the phone (2026-11-07) | `83318c3` |
 | U9 the rest of the 2026-11-07 critique's Shoulds (`.impeccable/critique/`): `minHeight` on the banner and the Home field; wrapping auth link rows; a scrolling onboarding slide; bookable times as wrapped chips; "AI suggestion" on the customer's diagnosis; fuller TalkBack labels on provider and job cards, `DetailRow` read as one item, "Step n of 3"; Account on the `HeaderBand`; a back arrow on the auth forms; outline buttons edged in `textMuted.faint` (3.39:1); "provider" for "Tasker" in all copy; `progressHeight` token | done; checked on the phone (2026-11-07) | `18357fe` |
 | U10b peak moments and the critique's P2s (2026-11-07 demo-path critique, `impeccable` with the `mobile-app-ui-design` lens): `JobStore.headline` in a card under the job's status ("Booked for …", "Job done. How did … do?", the thank-you once reviewed) with "Leave a review" in it; the booking confirmation with the time, address and "See your job"; the diagnosis card fades in per state, with confidence as a band; status bands and the diagnosis read out by TalkBack; the Home field's sparkle icon and "Describe the problem or add a photo"; stars on `secondary.dark` (3:1); "Completed job" on review cards; "How long is the job?" over the duration chips; "Revise the price" as the revision form's title, no invented price placeholder; spinners while availability and job photos first load | done — jest; checked on the phone (2026-11-07) | `067cbe8` |
-| U10c full-screen photo viewer: `@likashefqet/react-native-image-zoom` (CLAUDE.md "Stack"), `ui/PhotoViewer` (Modal, pinch and double-tap zoom, close or back), every `PhotoGrid` thumbnail opens it (job photos on both sides, chat photos, the provider's view of the customer's photos) | done; checked on the phone (2026-11-07). The photo is `expo-image` inside the library's `Zoomable`: its own `ImageZoom` loads through RN's `Image`, which showed nothing for these photos | `067cbe8`, fix in the next commit |
+| U10c full-screen photo viewer: `@likashefqet/react-native-image-zoom` (CLAUDE.md "Stack"), `ui/PhotoViewer` (Modal, pinch and double-tap zoom, close or back), every `PhotoGrid` thumbnail opens it (job photos on both sides, chat photos, the provider's view of the customer's photos) | done; checked on the phone (2026-11-07). The photo is `expo-image` inside the library's `Zoomable`: its own `ImageZoom` loads through RN's `Image`, which showed nothing for these photos | `067cbe8`, fix `8b1b915` |
+| U11 job photos as a full-width grid (2026-11-07 `impeccable layout` evaluation): `PhotoGrid` `fill` (default), 3 square tiles per row (`PHOTO_COLUMNS`, a constant in the component, decided 2026-11-07) spanning the column, gap `spacing.sm`, a short last row kept on the columns; `inline` keeps the 72dp thumbnails (gap now `spacing.sm`) for chat bubbles | done; phone check pending | U11 commit |
 
 Phone checks: Mahmoud tested the app on 2026-11-07, against live `fixify`, and confirmed the
 steps above; its test data is cleaned in D.
 
 ## Where the last session stopped (2026-11-07)
 
-**Next:** the photo layout (Mahmoud, 2026-11-07: "the way the photos are aligned" doesn't
-fit), then D. D1 is done: the app icon and
+**Next:** U11's phone check, then the final release APK on 12 Nov. D so far: `npm run smoke`
+on `fixify_verify` passed all 65 steps (2026-11-07, AI off). Cleaning live `fixify` is dropped
+(Mahmoud, 2026-11-07). D1 is done: the app icon and
 the "Fixify" launcher name, and a release APK built and not installed (`Fixify-deploy.md`,
 "Release APK"). The dev client on the phone keeps the old icon until it is rebuilt.
 

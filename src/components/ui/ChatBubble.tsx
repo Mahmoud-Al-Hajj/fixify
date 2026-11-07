@@ -18,7 +18,7 @@ export function ChatBubble({ side, text, photos, time }: ChatBubbleProps) {
   const isEnd = side === 'end';
   return (
     <View style={[styles.bubble, isEnd ? styles.end : styles.start]}>
-      {photos.length > 0 ? <PhotoGrid photos={photos} /> : null}
+      {photos.length > 0 ? <PhotoGrid photos={photos} variant="inline" /> : null}
       {text !== null ? (
         <Typography variant="bodyM" color={isEnd ? 'text.inverse' : 'text.primary'}>
           {text}
