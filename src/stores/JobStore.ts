@@ -105,6 +105,11 @@ export class JobStore {
     return this.job?.paidAt != null;
   }
 
+  // One review per completed job (fixify-server src/models-db/reviews.ts:55-75).
+  get canReview(): boolean {
+    return this.job?.status === REQUEST_STATUS.COMPLETED && !this.job.hasReview;
+  }
+
   // Runs on every focus. Another job starts from nothing.
   open(id: string): Promise<void> {
     if (id !== this.jobId) {

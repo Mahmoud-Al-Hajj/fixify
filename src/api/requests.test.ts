@@ -7,6 +7,7 @@ import {
   cancelRequest,
   completeRequest,
   createRequest,
+  createReview,
   declineQuote,
   getIssueCard,
   getRequest,
@@ -98,4 +99,13 @@ test('start, complete and mark paid post with no body', async () => {
     [`/requests/${REQUEST_ID}/complete`, { method: 'POST' }],
     [`/requests/${REQUEST_ID}/mark-paid`, { method: 'POST' }],
   ]);
+});
+
+test('createReview posts the rating and the comment', async () => {
+  await createReview(REQUEST_ID, { rating: 4, comment: null });
+
+  expect(apiRequestMock).toHaveBeenCalledWith(`/requests/${REQUEST_ID}/review`, {
+    method: 'POST',
+    body: { rating: 4, comment: null },
+  });
 });

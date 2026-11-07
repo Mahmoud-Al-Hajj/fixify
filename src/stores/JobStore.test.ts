@@ -254,6 +254,17 @@ test('isPaid follows paidAt', async () => {
   expect(paid.isPaid).toBe(true);
 });
 
+test.each<[RequestStatus, boolean, boolean]>([
+  ['completed', false, true],
+  ['completed', true, false],
+  ['in_progress', false, false],
+  ['cancelled', false, false],
+])('a %s job, reviewed %s: can review %s', async (status, hasReview, expected) => {
+  const store = await opened(details({ status, priceStatus: 'accepted', hasReview }));
+
+  expect(store.canReview).toBe(expected);
+});
+
 test('accept shows what the refetch returns, not the action response', async () => {
   const store = await opened();
   acceptQuoteMock.mockResolvedValue(actionResponse({ status: 'scheduled', price: '99.00' }));

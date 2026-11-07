@@ -267,3 +267,35 @@ export function markRequestPaid(id: string): Promise<RequestActionResponse> {
     method: 'POST',
   });
 }
+
+// POST /requests/:id/review: src/routes/requests.schema.ts:159-162. rating is
+// a whole number 1–5; comment is trimmed, 1–1000 characters, or null.
+export interface CreateReviewBody {
+  rating: number;
+  comment: string | null;
+}
+
+// src/models-db/reviews.ts:6-12.
+export interface Review {
+  id: string;
+  requestId: string;
+  rating: number;
+  comment: string | null;
+  createdAt: string;
+}
+
+// src/controllers/requests.ts:290-302, with 201.
+export interface CreateReviewResponse {
+  review: Review;
+}
+
+// POST /requests/:id/review — the customer only, 403 for the provider
+// (src/libraries/reviews.ts:31-33). The database allows one review per
+// completed request: 409 CONFLICT before completion or once reviewed
+// (src/models-db/reviews.ts:66-73).
+export function createReview(id: string, body: CreateReviewBody): Promise<CreateReviewResponse> {
+  return apiRequest<CreateReviewResponse>(`/requests/${encodeURIComponent(id)}/review`, {
+    method: 'POST',
+    body,
+  });
+}
