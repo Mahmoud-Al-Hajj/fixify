@@ -12,6 +12,7 @@ import {
   declineQuote,
   getIssueCard,
   getRequest,
+  getRequestTimeline,
   listRequestPhotos,
   listRequests,
   markRequestPaid,
@@ -58,6 +59,12 @@ test('getRequest reads one request', async () => {
   await getRequest(REQUEST_ID);
 
   expect(apiRequestMock).toHaveBeenCalledWith(`/requests/${REQUEST_ID}`);
+});
+
+test("getRequestTimeline reads one request's events", async () => {
+  await getRequestTimeline(REQUEST_ID);
+
+  expect(apiRequestMock).toHaveBeenCalledWith(`/requests/${REQUEST_ID}/timeline`);
 });
 
 test('the quote and cancel actions post with no body', async () => {

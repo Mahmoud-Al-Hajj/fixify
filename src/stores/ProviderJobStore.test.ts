@@ -18,6 +18,7 @@ import {
 import { ApiError } from '@/lib/apiClient';
 import type { PriceStatus, RequestStatus } from '@/lib/enums';
 import { authStore } from '@/stores/AuthStore';
+import { jobTimelineStore } from '@/stores/JobTimelineStore';
 
 import { JOB_CHANGED_MESSAGE } from './JobStore';
 import { ProviderJobStore, providerJobStore, REQUEST_NOT_FOUND_MESSAGE } from './ProviderJobStore';
@@ -32,6 +33,7 @@ jest.mock('@/api/requests', () => ({
 }));
 // Only the sign-out hook is used; the real store would restore a session.
 jest.mock('@/stores/AuthStore', () => ({ authStore: { onSignOut: jest.fn() } }));
+jest.mock('@/stores/JobTimelineStore', () => ({ jobTimelineStore: { reloadFor: jest.fn() } }));
 
 const getRequestMock = jest.mocked(getRequest);
 const getIssueCardMock = jest.mocked(getIssueCard);
@@ -395,6 +397,7 @@ test.each<[string, typeof startRequestMock, (store: ProviderJobStore) => Promise
   expect(store.job).toEqual(next);
   expect(store.actionInFlight).toBeNull();
   expect(store.actionError).toBeNull();
+  expect(jobTimelineStore.reloadFor).toHaveBeenCalledWith('r-1');
 });
 
 test('a complete the server refuses says the job changed and shows the latest', async () => {

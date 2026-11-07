@@ -146,6 +146,32 @@ export function getRequest(id: string): Promise<RequestDetailsResponse> {
   return apiRequest<RequestDetailsResponse>(`/requests/${encodeURIComponent(id)}`);
 }
 
+// One event on a job, as either party sees it (fixify-server
+// src/libraries/event-entries.ts:94-120). `type` is a string, not
+// JobEventType: new types arrive without the client changing. `actor` is a
+// role, null once the acting account is deleted; `details` holds only the
+// fields whitelisted for the type (event-entries.ts:35-58), null when none.
+// Also the shape of a notification (src/libraries/notifications.ts:410-415).
+export interface EventEntry {
+  id: string;
+  type: string;
+  at: string;
+  actor: RequestActorRole | null;
+  details: Record<string, string | number | boolean> | null;
+}
+
+// src/controllers/requests.ts:358-368.
+export interface RequestTimelineResponse {
+  timeline: EventEntry[];
+}
+
+// GET /requests/:id/timeline — either party; oldest first, every event, no
+// paging (src/models-db/job-events.ts:236-251). 404 for no such request, 403
+// for someone not on it.
+export function getRequestTimeline(id: string): Promise<RequestTimelineResponse> {
+  return apiRequest<RequestTimelineResponse>(`/requests/${encodeURIComponent(id)}/timeline`);
+}
+
 // POST /requests/:id/quote/accept — customer only. Answers a proposed quote
 // while pending (and creates the first visit) or a revised one while in
 // progress (src/libraries/quote-rules.ts:11-41). 409 CONFLICT when the slot

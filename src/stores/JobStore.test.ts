@@ -17,6 +17,7 @@ import { formatDay, formatTime } from '@/lib/dateTime';
 import type { RequestStatus } from '@/lib/enums';
 import { openDialer } from '@/lib/phone';
 import { authStore } from '@/stores/AuthStore';
+import { jobTimelineStore } from '@/stores/JobTimelineStore';
 
 import {
   JOB_CHANGED_MESSAGE,
@@ -38,6 +39,7 @@ jest.mock('@/api/requests', () => ({
 }));
 // Only the sign-out hook is used; the real store would restore a session.
 jest.mock('@/stores/AuthStore', () => ({ authStore: { onSignOut: jest.fn() } }));
+jest.mock('@/stores/JobTimelineStore', () => ({ jobTimelineStore: { reloadFor: jest.fn() } }));
 
 const getRequestMock = jest.mocked(getRequest);
 const acceptQuoteMock = jest.mocked(acceptQuote);
@@ -320,6 +322,7 @@ test('accept shows what the refetch returns, not the action response', async () 
   expect(store.job).toEqual(scheduled);
   expect(store.actionError).toBeNull();
   expect(store.actionInFlight).toBeNull();
+  expect(jobTimelineStore.reloadFor).toHaveBeenCalledWith('r-1');
 });
 
 test('nothing changes on screen until the server answers', async () => {

@@ -22,6 +22,7 @@ import { openDialer } from '@/lib/phone';
 import { DEFAULT_JOB_MINUTES } from '@/lib/sessionBooking';
 import { authStore } from '@/stores/AuthStore';
 import { isWellFormedRequest, isWellFormedVisit } from '@/stores/JobsStore';
+import { jobTimelineStore } from '@/stores/JobTimelineStore';
 
 export const SLOT_TAKEN_MESSAGE = 'This time was just taken. Pick another time, then accept again.';
 export const JOB_CHANGED_MESSAGE = "This job changed. Here's the latest.";
@@ -287,6 +288,7 @@ export class JobStore {
     if (id !== this.jobId) return false;
     await this.refresh();
     if (id !== this.jobId) return false;
+    jobTimelineStore.reloadFor(id);
     runInAction(() => {
       this.actionInFlight = null;
     });

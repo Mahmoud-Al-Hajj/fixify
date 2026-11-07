@@ -29,6 +29,7 @@ import { isPrice } from '@/lib/price';
 import { authStore } from '@/stores/AuthStore';
 import { JOB_CHANGED_MESSAGE } from '@/stores/JobStore';
 import { isWellFormedRequest, isWellFormedVisit } from '@/stores/JobsStore';
+import { jobTimelineStore } from '@/stores/JobTimelineStore';
 
 export const REQUEST_NOT_FOUND_MESSAGE = "This request couldn't be found.";
 
@@ -304,6 +305,7 @@ export class ProviderJobStore {
     if (id !== this.jobId) return;
     await this.refresh();
     if (id !== this.jobId) return;
+    jobTimelineStore.reloadFor(id);
     runInAction(() => {
       this.actionInFlight = null;
     });
