@@ -1,0 +1,47 @@
+import { StyleSheet, View } from 'react-native';
+
+import type { PublicReview } from '@/api/providers';
+import { Card } from '@/components/ui/Card';
+import { Stars } from '@/components/ui/Stars';
+import { Typography } from '@/components/ui/Typography';
+import { formatDate } from '@/lib/dateTime';
+import { theme } from '@/theme/theme';
+
+export interface ReviewCardProps {
+  review: PublicReview;
+}
+
+// One customer review: its stars and date, then the comment when there is
+// one (node 24:6002, review cards, without reviewer names, which the server
+// doesn't send). On a provider's profile and on the provider's own reviews.
+export function ReviewCard({ review }: ReviewCardProps) {
+  return (
+    <Card variant="flat">
+      <View style={styles.body}>
+        <View style={styles.spread}>
+          <Stars value={review.rating} size="sm" />
+          <Typography variant="captionS" color="textMuted.default">
+            {formatDate(review.createdAt)}
+          </Typography>
+        </View>
+        {review.comment ? (
+          <Typography variant="bodyM" color="text.heading">
+            {review.comment}
+          </Typography>
+        ) : null}
+      </View>
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  body: {
+    gap: theme.spacing.md,
+  },
+  spread: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: theme.spacing.md,
+  },
+});

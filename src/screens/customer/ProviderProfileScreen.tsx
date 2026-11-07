@@ -4,7 +4,6 @@ import { useCallback } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
 import { Chip } from '@/components/ui/Chip';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -14,9 +13,10 @@ import { Screen } from '@/components/ui/Screen';
 import { Spinner } from '@/components/ui/Spinner';
 import { Stars } from '@/components/ui/Stars';
 import { Typography } from '@/components/ui/Typography';
-import { formatDate, formatDay, formatDuration, formatTime } from '@/lib/dateTime';
+import { formatDay, formatDuration, formatTime } from '@/lib/dateTime';
 import { formatPrice } from '@/lib/price';
 import type { SessionBooking } from '@/lib/sessionBooking';
+import { ReviewCard } from '@/screens/shared/ReviewCard';
 import { bookingFormStore } from '@/stores/BookingFormStore';
 import { jobStore } from '@/stores/JobStore';
 import {
@@ -252,21 +252,7 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
           ) : (
             <View style={styles.section}>
               {profile.reviews.map((review) => (
-                <Card key={review.id} variant="flat">
-                  <View style={styles.reviews}>
-                    <View style={styles.spread}>
-                      <Stars value={review.rating} size="sm" />
-                      <Typography variant="captionS" color="textMuted.default">
-                        {formatDate(review.createdAt)}
-                      </Typography>
-                    </View>
-                    {review.comment ? (
-                      <Typography variant="bodyM" color="text.heading">
-                        {review.comment}
-                      </Typography>
-                    ) : null}
-                  </View>
-                </Card>
+                <ReviewCard key={review.id} review={review} />
               ))}
             </View>
           )}
