@@ -56,8 +56,9 @@ export function HeroHeader({
           accessibilityRole="button"
           accessibilityLabel={fieldAccessibilityLabel}
           style={({ pressed }) => [styles.field, pressed && styles.pressed]}>
-          <Icon name="search-outline" size="lg" color="textMuted.disabled" />
-          <Typography variant="captionL" color="textMuted.disabled">
+          {/* Darker than the design's placeholder gray, which fails AA on white. */}
+          <Icon name="search-outline" size="lg" color="textMuted.default" />
+          <Typography variant="captionL" color="textMuted.default">
             {fieldPlaceholder}
           </Typography>
         </Pressable>
