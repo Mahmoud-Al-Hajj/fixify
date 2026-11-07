@@ -18,7 +18,7 @@ export function DetailRow({ label, value }: DetailRowProps) {
         {label}
       </Typography>
       <View style={styles.value}>
-        <Typography variant="bodyS" color="text.heading" align="right">
+        <Typography variant="bodyM" color="text.heading" align="right">
           {value}
         </Typography>
       </View>

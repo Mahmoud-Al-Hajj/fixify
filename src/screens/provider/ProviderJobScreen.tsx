@@ -175,11 +175,12 @@ interface SectionProps {
   children: ReactNode;
 }
 
-// A titled white card: how the screen groups what belongs together.
+// A titled white card: how the screen groups what belongs together. Titled as
+// the customer's job screen, which follows its Figma frame.
 function Section({ title, children }: SectionProps) {
   return (
     <View style={styles.section}>
-      <Typography variant="heading6Semibold" color="text.heading">
+      <Typography variant="heading7Bold" color="text.heading">
         {title}
       </Typography>
       <Card variant="flat">
@@ -287,7 +288,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
                 ? 'AI suggestion, arrived after booking'
                 : 'AI suggestion, check it on site'}
             </Typography>
-            <Typography variant="heading7Bold" color="text.heading">
+            <Typography variant="heading6" color="text.heading">
               {diagnosis.title}
             </Typography>
             <DetailRow label="Confidence" value={confidenceLabel(diagnosis.confidence)} />
@@ -302,7 +303,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
 
         {customerMessages.length > 0 ? (
           <View style={styles.section}>
-            <Typography variant="heading6Semibold" color="text.heading">
+            <Typography variant="heading7Bold" color="text.heading">
               From the customer
             </Typography>
             {customerMessages.map((message) => (

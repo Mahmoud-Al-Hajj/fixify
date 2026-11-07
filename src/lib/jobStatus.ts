@@ -16,23 +16,22 @@ import type { ColorPath } from '@/theme/types';
 // "quoted" status. A request doesn't say who cancelled it, so neither does
 // the label.
 
-export interface JobStatusView {
-  label: string;
+export interface Tone {
   color: ColorPath;
   background: ColorPath;
 }
 
-interface Tone {
-  color: ColorPath;
-  background: ColorPath;
+export interface JobStatusView extends Tone {
+  label: string;
 }
 
 // Still moving, finished, or ended without being done: green, blue and gray,
 // as the status bands in "Scheduled appointments with tasker.png". The green
 // text is a shade darker than the design's so it passes WCAG AA on its tint.
-const ACTIVE: Tone = { color: 'secondary.ink', background: 'secondary.tint' };
-const COMPLETED: Tone = { color: 'primary.default', background: 'primary.tint' };
-const ENDED: Tone = { color: 'textMuted.default', background: 'surface.subtle' };
+// Also the diagnosis card's confidence band (lib/confidence).
+export const ACTIVE: Tone = { color: 'secondary.ink', background: 'secondary.tint' };
+export const COMPLETED: Tone = { color: 'primary.default', background: 'primary.tint' };
+export const ENDED: Tone = { color: 'textMuted.default', background: 'surface.subtle' };
 
 function view(label: string, tone: Tone): JobStatusView {
   return { label, ...tone };
