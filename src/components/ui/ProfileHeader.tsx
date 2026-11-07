@@ -76,10 +76,13 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
     gap: theme.spacing.xs,
   },
+  // Wraps rather than overflowing at a large font scale.
   stats: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'center',
-    gap: theme.spacing.xl,
+    columnGap: theme.spacing.xl,
+    rowGap: theme.spacing.md,
   },
   stat: {
     gap: theme.spacing.xs,

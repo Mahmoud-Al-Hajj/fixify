@@ -8,6 +8,7 @@ import { Chip } from '@/components/ui/Chip';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Icon } from '@/components/ui/Icon';
+import { Notice } from '@/components/ui/Notice';
 import { ProfileHeader, type ProfileStat } from '@/components/ui/ProfileHeader';
 import { Screen } from '@/components/ui/Screen';
 import { Spinner } from '@/components/ui/Spinner';
@@ -125,11 +126,7 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
             fullWidth
             onPress={() => store.call()}
           />
-          {store.callError ? (
-            <Typography variant="bodyM" color="status.error">
-              {store.callError}
-            </Typography>
-          ) : null}
+          {store.callError ? <Notice message={store.callError} /> : null}
         </View>
 
         {profile.bio ? (
@@ -149,9 +146,14 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
           </Typography>
           {profile.categories.map((category) => (
             <View key={category.id} style={styles.spread}>
-              <Typography variant="bodyM">{category.name}</Typography>
+              <View style={styles.shrink}>
+                <Typography variant="bodyM">{category.name}</Typography>
+              </View>
               {category.baseRate !== null ? (
-                <Typography variant="bodyM" color="textMuted.default">
+                // The trade the customer searched stands out in brand blue.
+                <Typography
+                  variant="bodyM"
+                  color={category.id === categoryId ? 'primary.default' : 'textMuted.default'}>
                   from {formatPrice(category.baseRate)}
                 </Typography>
               ) : null}
@@ -340,6 +342,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     gap: theme.spacing.md,
+  },
+  // A long trade name wraps rather than pushing its price off screen.
+  shrink: {
+    flexShrink: 1,
   },
   wrap: {
     flexDirection: 'row',

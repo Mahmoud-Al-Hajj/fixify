@@ -96,6 +96,15 @@ The customer screens restyled to the Figma frames, one commit each.
 Phone checks: Mahmoud tested the app on 2026-11-07, against live `fixify`, and confirmed the
 steps above; its test data is cleaned in D.
 
+## D steps (before the demo)
+
+| Step | Status | Commit |
+|---|---|---|
+| D-P1 profile fixes (approved 2026-11-07): `ProfileHeader` and `HeaderBand` stats wrap at a large font scale; on the public profile, the searched trade's rate in brand blue, a long trade name wraps, the Call error as a `Notice` | built; phone check pending | — |
+| D-C1 customer Account, direction "C · Personal hub": no band, the name as the heading with a filled 56 avatar, "Details" in one `ui/ListGroup` of `ui/ListRow`s (email, phone, search district opening the picker), Log out in its own group behind `lib/confirm`; tokens `display`, `overline`, avatar 56, list row 56, tab indicator, ripple | planned | — |
+| D-C2 customer tab bar: labels under icons, muted inactive icons, a 64×32 tinted indicator sliding between tabs (reanimated, `lib/motion`, instant with reduce motion), ripple. Waits for the "C · Now" PNG | planned | — |
+| D-P2 the provider's own profile: `AvailabilityStore.profile`; `/profile` (`ProviderAccountScreen`: header, trades and rates, About, Contact, Log out); "Your profile" replaces Log out on the home | planned | — |
+
 ## Where the last session stopped (2026-11-07)
 
 **Handoff (2026-11-07):** T1c is committed (`f74ddb3`); its simplify pass never finished.
@@ -178,6 +187,9 @@ the "Fixify" launcher name, and a release APK built and not installed (`Fixify-d
 - A Call button for the provider: the server sends only `providerPhone`, so it needs a
   `customerPhone` (server change).
 - Onboarding step-3 image without chat bubbles.
+- `details()` moved out of `customer/ProviderCard` once the provider's own profile uses it.
+- The Jobs tab's blue band follows whatever Home's redesign decides about the band (Account
+  dropped it in D-C1).
 - A UI pass over every screen, beyond the 2026-11-07 critique's fixes (asked 2026-11-07).
 - The booking address picked as a pin on a map (like Google Maps) instead of typed (asked
   2026-11-07). It reverses CLAUDE.md's out-of-scope line ("maps … a booking address is free
