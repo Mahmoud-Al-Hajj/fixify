@@ -19,6 +19,7 @@ export type IconName =
   | 'camera-outline'
   | 'send'
   | 'close'
+  | 'chevron-forward'
   | 'search-outline'
   // One per trade (lib/tradeIcons.ts), construct-outline for any other.
   | 'flash-outline'

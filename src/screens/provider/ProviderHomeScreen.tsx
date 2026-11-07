@@ -16,6 +16,7 @@ import { Screen } from '@/components/ui/Screen';
 import { Spinner } from '@/components/ui/Spinner';
 import { Typography } from '@/components/ui/Typography';
 import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
+import { hoursSummary } from '@/lib/workingHours';
 import { JobCard } from '@/screens/shared/JobCard';
 import { authStore } from '@/stores/AuthStore';
 import { availabilityStore } from '@/stores/AvailabilityStore';
@@ -62,6 +63,35 @@ const Availability = observer(function Availability() {
             {store.saveError}
           </Typography>
         ) : null}
+      </View>
+    </Card>
+  );
+});
+
+// The provider's weekly hours, which decide the times customers can book.
+// Shown once the profile has loaded; Availability above covers loading and
+// errors. Pressing it opens the form.
+const WorkingHours = observer(function WorkingHours() {
+  const hours = availabilityStore.workingHours;
+  if (hours === null) return null;
+  const summary = hoursSummary(hours);
+  return (
+    <Card
+      variant="flat"
+      onPress={() => router.push('/hours')}
+      accessibilityLabel={`Working hours: ${summary}. Change`}>
+      <View style={styles.hours}>
+        <View style={styles.grow}>
+          <Typography variant="bodyM" color="text.heading">
+            Working hours
+          </Typography>
+          <Typography
+            variant="bodyM"
+            color={hours.length === 0 ? 'status.error' : 'textMuted.default'}>
+            {summary}
+          </Typography>
+        </View>
+        <Icon name="chevron-forward" color="textMuted.default" />
       </View>
     </Card>
   );
@@ -162,6 +192,7 @@ export const ProviderHomeScreen = observer(function ProviderHomeScreen() {
         ListHeaderComponent={
           <View style={styles.header}>
             <Availability />
+            <WorkingHours />
             {store.error ? <Notice message={store.error} /> : null}
           </View>
         }
@@ -202,6 +233,15 @@ const styles = StyleSheet.create({
   },
   availability: {
     gap: theme.spacing.sm,
+  },
+  hours: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+  },
+  grow: {
+    flex: 1,
+    gap: theme.spacing.xs,
   },
   footer: {
     alignItems: 'center',

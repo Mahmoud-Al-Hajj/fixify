@@ -86,7 +86,8 @@ The customer screens restyled to the Figma frames, one commit each.
 | U11 job photos as a full-width grid (2026-11-07 `impeccable layout` evaluation): `PhotoGrid` `fill` (default), 3 square tiles per row (`PHOTO_COLUMNS`, a constant in the component, decided 2026-11-07) spanning the column, gap `spacing.sm`, a short last row kept on the columns; `inline` keeps the 72dp thumbnails (gap now `spacing.sm`) for chat bubbles | done; checked on the phone (2026-11-07) | `0b15a2c` |
 | U12 the critique's consistency leftovers: section titles on the provider's job screen at `heading7Bold`, as the customer's (which follows its Figma frame), and its diagnosis title at `heading6`, as the customer's diagnosis card; `DetailRow` values at `bodyM` over `bodyS` labels; `lib/confidence` reuses `jobStatus`'s tones. The profile's "Customer Ratings" block stays: it and the header's rating are both in node 24:6002 | done; checked on the phone (2026-11-07) | `1cd7cb2` |
 | U13 small leftovers: `JobPhotosStore.canAdd` (the screen and `send()` read one rule); a `SectionTitle` on the provider's job screen for `Section` and "From the customer". Not done, on purpose: one shared camera-denied message (`lib/photos` is mocked by a factory in both stores' tests, so the constant would need copying into both mocks) and one shared photo-source helper (each `api/` file wraps its own resource) | done — jest; phone check pending | `786902e` |
-| W1a working hours, data: `replaceOwnAvailability` (`PUT /providers/me/availability`); `AvailabilityStore.workingHours` from the same profile load, `setWorkingHours` after a save (drops a load sent before it); `lib/workingHours` (30-minute steps 06:00–22:00, Mon-first weekdays, `hoursSummary`); `WorkingHoursFormStore` (chosen days, one window for all, End only after Start and moved on when Start passes it, one window per day sent, never optimistic) | done — jest; the endpoint is exercised by `npm run smoke` (2026-11-07, passed) | W1a commit |
+| W1a working hours, data: `replaceOwnAvailability` (`PUT /providers/me/availability`); `AvailabilityStore.workingHours` from the same profile load, `setWorkingHours` after a save (drops a load sent before it); `lib/workingHours` (30-minute steps 06:00–22:00, Mon-first weekdays, `hoursSummary`); `WorkingHoursFormStore` (chosen days, one window for all, End only after Start and moved on when Start passes it, one window per day sent, never optimistic) | done — jest; the endpoint is exercised by `npm run smoke` (2026-11-07, passed) | `2cf1ec7` |
+| W1b working hours, screens: `/hours` (day chips Mon–Sun, Start and End rows, the mixed-hours and no-days notes, Save and its error, back on success) and `/hours-time?field=start\|end` (a `SelectRow` list as the district picker, opening at the current time, End only after Start); a Working hours card on the provider home ("Mon–Fri, 9:00–17:00", or "Not set: customers can't book you"); `chevron-forward` in `ui/Icon` | done; phone check pending | W1b commit |
 
 Phone checks: Mahmoud tested the app on 2026-11-07, against live `fixify`, and confirmed the
 steps above; its test data is cleaned in D.
@@ -159,6 +160,9 @@ the "Fixify" launcher name, and a release APK built and not installed (`Fixify-d
   on their own job.
 - `Link` `muted` (`textMuted.subtle`) is under 4.5:1 on white and the gray page.
 - From the 2026-11-07 demo-path critique (P3): a next-step line on the provider's job.
+- From the W1b simplify pass: a `ui/` navigation row (a pressable card with a chevron), now
+  built twice (the home's Working hours card, the hours form's Start and End rows); store
+  accessors by field for the hours time list, so the screen stops branching on Start/End.
 - A Call button for the provider: the server sends only `providerPhone`, so it needs a
   `customerPhone` (server change).
 - Onboarding step-3 image without chat bubbles.

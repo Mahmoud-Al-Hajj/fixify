@@ -47,7 +47,7 @@ function daysLabel(weekdays: ReadonlySet<number>): string {
 
 // One line for the provider home: "Mon–Fri, 9:00–17:00".
 export function hoursSummary(hours: readonly WeeklyHours[]): string {
-  if (hours.length === 0) return 'Not set';
+  if (hours.length === 0) return "Not set: customers can't book you";
   if (!isOneWindowEveryDay(hours)) return 'Different hours by day';
   const { startTime, endTime } = hours[0];
   const days = daysLabel(new Set(hours.map((h) => h.weekday)));

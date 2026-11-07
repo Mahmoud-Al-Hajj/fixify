@@ -20,7 +20,7 @@ test('a label drops the leading zero', () => {
 });
 
 test.each([
-  [[], 'Not set'],
+  [[], "Not set: customers can't book you"],
   [[1, 2, 3, 4, 5].map((d) => day(d)), 'Mon–Fri, 9:00–17:00'],
   [[6, 0].map((d) => day(d, '10:00', '14:30')), 'Sat, Sun, 10:00–14:30'],
   [[1, 3, 6].map((d) => day(d)), 'Mon, Wed, Sat, 9:00–17:00'],
