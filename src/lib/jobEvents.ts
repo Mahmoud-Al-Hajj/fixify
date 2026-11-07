@@ -1,0 +1,119 @@
+import type { EventEntry } from '@/api/requests';
+import { formatSlotStart, isWallClock } from '@/lib/dateTime';
+import { JOB_EVENT_TYPE, PHOTO_KIND, type RequestActorRole } from '@/lib/enums';
+import { formatPrice, isPrice } from '@/lib/price';
+
+// The one place a job event becomes words: the timeline on both job screens,
+// and the notification feed. `details` holds only the fields the server
+// whitelists per type (fixify-server src/libraries/event-entries.ts:35-58); a
+// field that is missing or malformed leaves the text without it. An unknown
+// type reads "Job updated", never a blank row. Prices are shown as sent,
+// never derived (fixify-server CLAUDE.md: the agreed price is the request's).
+
+export interface EventLine {
+  text: string;
+  // "You" for the viewer's own actions, the other party's name otherwise;
+  // null once the acting account is gone.
+  who: string | null;
+}
+
+function text(details: EventEntry['details'], key: string): string | null {
+  const value = details?.[key];
+  return typeof value === 'string' ? value : null;
+}
+
+function price(details: EventEntry['details'], key: string): string | null {
+  const value = text(details, key);
+  return value !== null && isPrice(value) ? formatPrice(value) : null;
+}
+
+function time(details: EventEntry['details'], key: string): string | null {
+  const value = text(details, key);
+  return value !== null && isWallClock(value) ? formatSlotStart(value) : null;
+}
+
+// "Paid in cash: $40.00", or the bare text without the value.
+function withValue(label: string, value: string | null, separator = ': ', bare = label): string {
+  return value === null ? bare : `${label}${separator}${value}`;
+}
+
+const PHOTO_WORDS: Record<string, string> = {
+  [PHOTO_KIND.BEFORE]: 'before ',
+  [PHOTO_KIND.AFTER]: 'after ',
+};
+
+function photosText(details: EventEntry['details']): string {
+  const count = details?.count;
+  if (typeof count !== 'number') return 'Photos added';
+  const kind = PHOTO_WORDS[text(details, 'kind') ?? ''] ?? '';
+  return `${count} ${kind}photo${count === 1 ? '' : 's'} added`;
+}
+
+function quoteText(details: EventEntry['details']): string {
+  const revised = price(details, 'revisedPrice');
+  if (revised === null) return withValue('Quote', price(details, 'price'), ': ', 'Quote sent');
+  const reason = text(details, 'reason');
+  return reason ? `New price: ${revised} · ${reason}` : `New price: ${revised}`;
+}
+
+function eventText({ type, details }: EventEntry): string {
+  switch (type) {
+    case JOB_EVENT_TYPE.REQUEST_CREATED:
+      return 'Request sent';
+    case JOB_EVENT_TYPE.QUOTE_PROPOSED:
+      return quoteText(details);
+    case JOB_EVENT_TYPE.QUOTE_ACCEPTED:
+      return withValue('Price accepted', price(details, 'price'));
+    case JOB_EVENT_TYPE.QUOTE_DECLINED:
+      return withValue(
+        'New price declined',
+        price(details, 'declinedPrice'),
+        ': ',
+        'Price declined',
+      );
+    case JOB_EVENT_TYPE.REQUESTED_START_CHANGED:
+      return withValue('Time changed', time(details, 'to'), ' to ');
+    case JOB_EVENT_TYPE.REQUEST_STARTED:
+      return 'Job started';
+    case JOB_EVENT_TYPE.REQUEST_COMPLETED:
+      return 'Job completed';
+    case JOB_EVENT_TYPE.REQUEST_PAID:
+      return withValue('Paid in cash', price(details, 'price'));
+    case JOB_EVENT_TYPE.REQUEST_REJECTED:
+      return 'Job declined';
+    case JOB_EVENT_TYPE.REQUEST_CANCELLED:
+      return 'Job cancelled';
+    case JOB_EVENT_TYPE.REVIEW_CREATED:
+      return 'Review left';
+    case JOB_EVENT_TYPE.PHOTOS_ADDED:
+      return photosText(details);
+    case JOB_EVENT_TYPE.VISIT_ADDED:
+      return withValue(
+        'Follow-up visit',
+        time(details, 'scheduledStart'),
+        ': ',
+        'Follow-up visit added',
+      );
+    case JOB_EVENT_TYPE.VISIT_RESCHEDULED:
+      return withValue('Visit moved', time(details, 'to'), ' to ');
+    case JOB_EVENT_TYPE.VISIT_RESCHEDULE_PROPOSED:
+      return withValue('New time proposed', time(details, 'proposedStart'));
+    case JOB_EVENT_TYPE.VISIT_RESCHEDULE_DECLINED:
+      return 'New time declined';
+    case JOB_EVENT_TYPE.VISIT_RESCHEDULE_WITHDRAWN:
+      return 'New time withdrawn';
+    case JOB_EVENT_TYPE.REQUEST_ITEMS_UPDATED:
+      return 'Parts list updated';
+    default:
+      return 'Job updated';
+  }
+}
+
+export function eventLine(
+  entry: EventEntry,
+  viewerRole: RequestActorRole,
+  otherPartyName: string,
+): EventLine {
+  const who = entry.actor === null ? null : entry.actor === viewerRole ? 'You' : otherPartyName;
+  return { text: eventText(entry), who };
+}

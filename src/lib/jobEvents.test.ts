@@ -1,0 +1,88 @@
+import { expect, test } from '@jest/globals';
+
+import type { EventEntry } from '@/api/requests';
+import { formatSlotStart } from '@/lib/dateTime';
+
+import { eventLine } from './jobEvents';
+
+const AT = '2026-11-09T10:00:00.000';
+
+function entry(type: string, details: EventEntry['details'] = null): EventEntry {
+  return { id: 'e1', type, at: '2026-11-07T10:15:00.000', actor: 'provider', details };
+}
+
+const textOf = (e: EventEntry) => eventLine(e, 'customer', 'Nour Khalil').text;
+
+test.each<[string, EventEntry, string]>([
+  ['request sent', entry('request_created'), 'Request sent'],
+  ['a first quote', entry('quote_proposed', { price: '40.00' }), 'Quote: $40.00'],
+  [
+    'a revised quote with its reason',
+    entry('quote_proposed', { revisedPrice: '1250.00', reason: 'A second leak' }),
+    'New price: $1,250.00 · A second leak',
+  ],
+  ['an accepted price', entry('quote_accepted', { price: '40.00' }), 'Price accepted: $40.00'],
+  ['a declined first quote', entry('quote_declined'), 'Price declined'],
+  [
+    'a declined revision',
+    entry('quote_declined', { declinedPrice: '55.00' }),
+    'New price declined: $55.00',
+  ],
+  [
+    'a new requested time',
+    entry('requested_start_changed', { from: AT, to: AT }),
+    `Time changed to ${formatSlotStart(AT)}`,
+  ],
+  ['started', entry('request_started', { visitId: 'v1' }), 'Job started'],
+  ['completed', entry('request_completed'), 'Job completed'],
+  ['paid', entry('request_paid', { price: '40.00' }), 'Paid in cash: $40.00'],
+  ['declined', entry('request_rejected'), 'Job declined'],
+  ['cancelled', entry('request_cancelled', { from: 'pending' }), 'Job cancelled'],
+  ['reviewed', entry('review_created', { reviewId: 'r1' }), 'Review left'],
+  [
+    'three before photos',
+    entry('photos_added', { kind: 'before', count: 3 }),
+    '3 before photos added',
+  ],
+  ['one extra photo', entry('photos_added', { kind: 'extra', count: 1 }), '1 photo added'],
+  [
+    'a follow-up visit',
+    entry('visit_added', { scheduledStart: AT }),
+    `Follow-up visit: ${formatSlotStart(AT)}`,
+  ],
+  [
+    'a moved visit',
+    entry('visit_rescheduled', { to: AT }),
+    `Visit moved to ${formatSlotStart(AT)}`,
+  ],
+  [
+    'a proposed time',
+    entry('visit_reschedule_proposed', { proposedStart: AT }),
+    `New time proposed: ${formatSlotStart(AT)}`,
+  ],
+  ['a declined time', entry('visit_reschedule_declined'), 'New time declined'],
+  ['a withdrawn time', entry('visit_reschedule_withdrawn'), 'New time withdrawn'],
+  [
+    'parts',
+    entry('request_items_updated', { added: 1, updated: 0, removed: 0 }),
+    'Parts list updated',
+  ],
+  ['an unknown type', entry('something_new', { anything: true }), 'Job updated'],
+  // A missing or malformed value is left out.
+  ['a quote with no price', entry('quote_proposed'), 'Quote sent'],
+  ['a malformed price', entry('request_paid', { price: '40' }), 'Paid in cash'],
+  ['a malformed time', entry('visit_rescheduled', { to: 'tomorrow' }), 'Visit moved'],
+  ['a count that is not a number', entry('photos_added', { count: '3' }), 'Photos added'],
+])('%s', (_, e, expected) => {
+  expect(textOf(e)).toBe(expected);
+});
+
+test('who: you, the other party, or nobody once the account is gone', () => {
+  const mine = { ...entry('quote_accepted'), actor: 'customer' as const };
+  const theirs = entry('quote_proposed');
+  const gone = { ...entry('request_cancelled'), actor: null };
+
+  expect(eventLine(mine, 'customer', 'Nour Khalil').who).toBe('You');
+  expect(eventLine(theirs, 'customer', 'Nour Khalil').who).toBe('Nour Khalil');
+  expect(eventLine(gone, 'customer', 'Nour Khalil').who).toBeNull();
+});
