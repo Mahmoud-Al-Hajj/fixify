@@ -8,7 +8,7 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
 import { Spinner } from '@/components/ui/Spinner';
-import { Stars } from '@/components/ui/Stars';
+import { RatingSummary } from '@/components/ui/RatingSummary';
 import { Typography } from '@/components/ui/Typography';
 import { ReviewCard } from '@/screens/shared/ReviewCard';
 import { myReviewsStore, REVIEW_LIST_LIMIT } from '@/stores/MyReviewsStore';
@@ -64,17 +64,7 @@ export const ReviewsScreen = observer(function ReviewsScreen() {
           />
         ) : (
           <>
-            <View style={styles.summary}>
-              <Typography variant="heading4" color="text.heading">
-                {rating.average.toFixed(1)}
-              </Typography>
-              <View style={styles.group}>
-                <Stars value={rating.average} size="lg" />
-                <Typography variant="bodyS" color="textMuted.strong">
-                  Based on {rating.count} {rating.count === 1 ? 'rating' : 'ratings'}
-                </Typography>
-              </View>
-            </View>
+            <RatingSummary average={rating.average} count={rating.count} />
 
             <View style={styles.list}>
               {store.reviews.map((review) => (
@@ -106,14 +96,6 @@ const styles = StyleSheet.create({
   content: {
     padding: theme.spacing.lg,
     gap: theme.spacing.lg,
-  },
-  summary: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.md,
-  },
-  group: {
-    gap: theme.spacing.xs,
   },
   list: {
     gap: theme.spacing.sm,

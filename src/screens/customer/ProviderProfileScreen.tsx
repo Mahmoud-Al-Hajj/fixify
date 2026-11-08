@@ -12,7 +12,7 @@ import { Notice } from '@/components/ui/Notice';
 import { ProfileHeader, type ProfileStat } from '@/components/ui/ProfileHeader';
 import { Screen } from '@/components/ui/Screen';
 import { Spinner } from '@/components/ui/Spinner';
-import { Stars } from '@/components/ui/Stars';
+import { RatingSummary } from '@/components/ui/RatingSummary';
 import { Typography } from '@/components/ui/Typography';
 import { formatDay, formatDuration, formatTime } from '@/lib/dateTime';
 import { formatPrice } from '@/lib/price';
@@ -236,17 +236,7 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
             <Typography variant="heading6Semibold" color="text.heading">
               Customer Ratings
             </Typography>
-            <View style={styles.summary}>
-              <Typography variant="heading4" color="text.heading">
-                {average.toFixed(1)}
-              </Typography>
-              <View style={styles.group}>
-                <Stars value={average} size="lg" />
-                <Typography variant="bodyS" color="textMuted.strong">
-                  Based on {count} {count === 1 ? 'rating' : 'ratings'}
-                </Typography>
-              </View>
-            </View>
+            <RatingSummary average={average} count={count} />
           </View>
         ) : null}
 
@@ -322,11 +312,6 @@ const styles = StyleSheet.create({
     gap: theme.spacing.sm,
   },
   ratings: {
-    gap: theme.spacing.md,
-  },
-  summary: {
-    flexDirection: 'row',
-    alignItems: 'center',
     gap: theme.spacing.md,
   },
   reviews: {
