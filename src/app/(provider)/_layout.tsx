@@ -27,6 +27,7 @@ export default function ProviderLayout() {
       <Stack.Screen name="parts/[id]" options={{ headerShown: true, title: 'Parts list' }} />
       <Stack.Screen name="hours" options={{ headerShown: true, title: 'Working hours' }} />
       <Stack.Screen name="hours-time" options={{ headerShown: true, title: 'Pick a time' }} />
+      <Stack.Screen name="trades" options={{ headerShown: true, title: 'Trades and rates' }} />
       <Stack.Screen name="area" options={{ headerShown: true, title: 'Your district' }} />
       <Stack.Screen name="activity" options={{ headerShown: true, title: 'Notifications' }} />
     </Stack>

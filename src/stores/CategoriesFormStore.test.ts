@@ -9,6 +9,7 @@ import {
 import { ApiError } from '@/lib/apiClient';
 import { authStore } from '@/stores/AuthStore';
 import { availabilityStore } from '@/stores/AvailabilityStore';
+import { categoriesStore } from '@/stores/CategoriesStore';
 
 import { CategoriesFormStore, categoriesFormStore, NO_TRADE_MESSAGE } from './CategoriesFormStore';
 
@@ -76,6 +77,21 @@ test('the form opens on the stored trades and rates, a missing rate blank', () =
   expect(store.rateOf(1)).toBe('');
   expect(store.isSelected(2)).toBe(true);
   expect(store.isSelected(9)).toBe(false);
+});
+
+test('the ticked trades come in the catalogue order', () => {
+  runInAction(() => {
+    categoriesStore.categories = [
+      { id: 1, name: 'Electrical' },
+      { id: 2, name: 'Plumbing' },
+      { id: 3, name: 'Appliances' },
+    ];
+  });
+  const store = opened([plumbing]);
+
+  store.toggle(1);
+
+  expect(store.selectedCategories.map(({ id }) => id)).toEqual([1, 2]);
 });
 
 test('opening again drops edits and shown problems', () => {

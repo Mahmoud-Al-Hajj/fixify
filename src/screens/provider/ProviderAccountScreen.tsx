@@ -68,14 +68,12 @@ const AcceptingSwitch = observer(function AcceptingSwitch() {
   );
 });
 
-// The base rate for each trade, one row each. Display only: no screen edits a
-// rate, so a trade without one just says so.
+// The base rate for each trade, one row each, and the way to change them.
 function RateRows({ categories }: { categories: OfferedCategory[] }) {
-  if (categories.length === 0) return null;
   return (
     <View style={styles.section}>
       <Typography variant="overline" color="textMuted.default">
-        Rates
+        Trades and rates
       </Typography>
       <ListGroup>
         {categories.map(({ id, name, baseRate }) =>
@@ -97,6 +95,12 @@ function RateRows({ categories }: { categories: OfferedCategory[] }) {
             />
           ),
         )}
+        <ListRow
+          leadingIcon="construct-outline"
+          title="Edit trades and rates"
+          accessibilityLabel="Edit trades and rates"
+          onPress={() => router.push('/trades')}
+        />
       </ListGroup>
     </View>
   );

@@ -1,10 +1,12 @@
 import { makeAutoObservable, runInAction } from 'mobx';
 
+import type { Category } from '@/api/categories';
 import { replaceOwnCategories } from '@/api/providers';
 import { toUserMessage } from '@/lib/apiClient';
 import { ratePriceProblem } from '@/lib/price';
 import { authStore } from '@/stores/AuthStore';
 import { availabilityStore } from '@/stores/AvailabilityStore';
+import { categoriesStore } from '@/stores/CategoriesStore';
 
 export const NO_TRADE_MESSAGE = 'Choose at least one trade';
 
@@ -25,6 +27,11 @@ export class CategoriesFormStore {
 
   constructor() {
     makeAutoObservable<this, 'submitSeq'>(this, { submitSeq: false });
+  }
+
+  // The ticked trades, in the catalogue's order.
+  get selectedCategories(): Category[] {
+    return categoriesStore.categories.filter(({ id }) => this.isSelected(id));
   }
 
   get selectionError(): string | null {
