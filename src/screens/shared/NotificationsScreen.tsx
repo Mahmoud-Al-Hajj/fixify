@@ -8,6 +8,7 @@ import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Icon } from '@/components/ui/Icon';
+import { LoadState } from '@/components/ui/LoadState';
 import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
 import { Spinner } from '@/components/ui/Spinner';
@@ -43,13 +44,13 @@ export const NotificationsScreen = observer(function NotificationsScreen({
   if (!store.hasLoaded) {
     return (
       <Screen edges={['right', 'bottom', 'left']} background="surface.background">
-        <View style={styles.state}>
+        <LoadState>
           {store.error ? (
             <ErrorState message={store.error} onRetry={reload} retrying={store.isLoading} />
           ) : (
             <Spinner accessibilityLabel="Loading notifications" />
           )}
-        </View>
+        </LoadState>
       </Screen>
     );
   }
@@ -117,11 +118,6 @@ function NotificationCard({ row, onPress }: { row: NotificationRow; onPress: () 
 }
 
 const styles = StyleSheet.create({
-  state: {
-    flex: 1,
-    justifyContent: 'center',
-    padding: theme.spacing.lg,
-  },
   content: {
     padding: theme.spacing.lg,
     gap: theme.spacing.md,

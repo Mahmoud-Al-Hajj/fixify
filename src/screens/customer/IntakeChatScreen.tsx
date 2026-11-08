@@ -8,6 +8,7 @@ import { ChatBubble } from '@/components/ui/ChatBubble';
 import { ChatComposer } from '@/components/ui/ChatComposer';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
+import { LoadState } from '@/components/ui/LoadState';
 import { Screen } from '@/components/ui/Screen';
 import { Spinner } from '@/components/ui/Spinner';
 import { Typography } from '@/components/ui/Typography';
@@ -49,21 +50,21 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
   return (
     <Screen edges={['right', 'bottom', 'left']}>
       {store.sessionId === null ? (
-        <View style={styles.state}>
+        <LoadState>
           <EmptyState message="Tell us what's wrong. Photos help us understand the problem." />
-        </View>
+        </LoadState>
       ) : store.loadError ? (
-        <View style={styles.state}>
+        <LoadState>
           <ErrorState
             message={store.loadError}
             onRetry={() => store.load()}
             retrying={store.isLoading}
           />
-        </View>
+        </LoadState>
       ) : !store.hasLoaded ? (
-        <View style={styles.state}>
+        <LoadState>
           <Spinner accessibilityLabel="Loading your conversation" />
-        </View>
+        </LoadState>
       ) : (
         <FlatList
           inverted
@@ -143,11 +144,6 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
 });
 
 const styles = StyleSheet.create({
-  state: {
-    flex: 1,
-    justifyContent: 'center',
-    padding: theme.spacing.lg,
-  },
   list: {
     padding: theme.spacing.md,
     gap: theme.spacing.sm,

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Icon } from '@/components/ui/Icon';
+import { LoadState } from '@/components/ui/LoadState';
 import { Notice } from '@/components/ui/Notice';
 import { ProfileHeader, type ProfileStat } from '@/components/ui/ProfileHeader';
 import { Screen } from '@/components/ui/Screen';
@@ -78,7 +79,7 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
   if (providerId === null || (isCurrent && store.error) || profile === null) {
     return (
       <Screen edges={['right', 'bottom', 'left']} background="surface.background">
-        <View style={styles.state}>
+        <LoadState>
           {providerId === null ? (
             <EmptyState message={PROVIDER_NOT_FOUND_MESSAGE} />
           ) : isCurrent && store.error ? (
@@ -90,7 +91,7 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
           ) : (
             <Spinner accessibilityLabel="Loading profile" />
           )}
-        </View>
+        </LoadState>
       </Screen>
     );
   }
@@ -267,11 +268,6 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
 });
 
 const styles = StyleSheet.create({
-  state: {
-    flex: 1,
-    justifyContent: 'center',
-    padding: theme.spacing.lg,
-  },
   content: {
     padding: theme.spacing.lg,
     gap: theme.spacing.lg,

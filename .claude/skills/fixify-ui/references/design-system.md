@@ -102,6 +102,7 @@ Screens import UI only from here. Primitives take no `style` prop.
 | `MetaRow` | `icon`, `text` | A small muted icon before a caption: date, time, next slot |
 | `Rating` / `Stars` | `average`, `count` / `value`, `size` | Ratings |
 | `RatingSummary` | `average`, `count` | A provider's overall rating ("Customer Ratings", node 24:6002): the average in `heading4`, `lg` stars and "Based on N ratings" beside it; one screen-reader stop. Only when there is a rating |
+| `LoadState` | `children` | Centres a `Spinner`, `ErrorState` or `EmptyState` in the space the screen has left |
 | `Chip` | `label`, `selected`, `onPress`, `selection?` | Filters, single/multi choice |
 | `SelectRow` | `label`, `selected`, `onPress` | One option in a list |
 | `TextInput` | `value`, `onChangeText`, `label?`, `error?`, `helperText?`, … | Form fields, inside `FormScrollView` |

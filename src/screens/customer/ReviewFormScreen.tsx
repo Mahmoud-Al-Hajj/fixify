@@ -6,6 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { FormScrollView } from '@/components/ui/FormScrollView';
+import { LoadState } from '@/components/ui/LoadState';
 import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
 import { Spinner } from '@/components/ui/Spinner';
@@ -47,9 +48,9 @@ export const ReviewFormScreen = observer(function ReviewFormScreen({
   if (jobId === null) {
     return (
       <Screen edges={['right', 'bottom', 'left']}>
-        <View style={styles.state}>
+        <LoadState>
           <EmptyState message={JOB_NOT_FOUND_MESSAGE} />
-        </View>
+        </LoadState>
       </Screen>
     );
   }
@@ -58,9 +59,9 @@ export const ReviewFormScreen = observer(function ReviewFormScreen({
   if (store.jobId !== jobId) {
     return (
       <Screen edges={['right', 'bottom', 'left']}>
-        <View style={styles.state}>
+        <LoadState>
           <Spinner accessibilityLabel="Opening the review" />
-        </View>
+        </LoadState>
       </Screen>
     );
   }
@@ -100,11 +101,6 @@ export const ReviewFormScreen = observer(function ReviewFormScreen({
 });
 
 const styles = StyleSheet.create({
-  state: {
-    flex: 1,
-    justifyContent: 'center',
-    padding: theme.spacing.lg,
-  },
   section: {
     gap: theme.spacing.sm,
   },

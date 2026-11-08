@@ -6,6 +6,7 @@ import { FlatList, StyleSheet, View } from 'react-native';
 import { Chip } from '@/components/ui/Chip';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
+import { LoadState } from '@/components/ui/LoadState';
 import { Screen } from '@/components/ui/Screen';
 import { Spinner } from '@/components/ui/Spinner';
 import { Typography } from '@/components/ui/Typography';
@@ -83,9 +84,9 @@ export const ProviderListScreen = observer(function ProviderListScreen({
     return (
       <Screen edges={['right', 'bottom', 'left']} background="surface.background">
         <Stack.Screen options={{ title }} />
-        <View style={styles.state}>
+        <LoadState>
           <EmptyState message="This trade couldn't be found." />
-        </View>
+        </LoadState>
       </Screen>
     );
   }
@@ -106,19 +107,19 @@ export const ProviderListScreen = observer(function ProviderListScreen({
       </View>
 
       {isCurrent && store.error ? (
-        <View style={styles.state}>
+        <LoadState>
           <ErrorState
             message={store.error}
             onRetry={() => store.refresh()}
             retrying={store.isLoading}
           />
-        </View>
+        </LoadState>
       ) : !isCurrent || !store.hasLoaded ? (
-        <View style={styles.state}>
+        <LoadState>
           <Spinner accessibilityLabel="Loading providers" />
-        </View>
+        </LoadState>
       ) : store.isEmpty ? (
-        <View style={styles.state}>
+        <LoadState>
           <EmptyState
             message={
               store.area
@@ -126,7 +127,7 @@ export const ProviderListScreen = observer(function ProviderListScreen({
                 : 'No one offers this trade right now.'
             }
           />
-        </View>
+        </LoadState>
       ) : (
         <FlatList
           data={store.providers}
@@ -153,11 +154,6 @@ const styles = StyleSheet.create({
     gap: theme.spacing.sm,
     paddingHorizontal: theme.spacing.lg,
     paddingTop: theme.spacing.md,
-  },
-  state: {
-    flex: 1,
-    justifyContent: 'center',
-    padding: theme.spacing.lg,
   },
   list: {
     padding: theme.spacing.lg,

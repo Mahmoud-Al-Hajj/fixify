@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Icon } from '@/components/ui/Icon';
+import { LoadState } from '@/components/ui/LoadState';
 import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
 import { Spinner } from '@/components/ui/Spinner';
@@ -67,7 +68,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
   if (jobId === null || job === null) {
     return (
       <Screen edges={['right', 'bottom', 'left']} background="surface.background">
-        <View style={styles.state}>
+        <LoadState>
           {jobId === null ? (
             <EmptyState message={JOB_NOT_FOUND_MESSAGE} />
           ) : isCurrent && store.error ? (
@@ -79,7 +80,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
           ) : (
             <Spinner accessibilityLabel="Loading the job" />
           )}
-        </View>
+        </LoadState>
       </Screen>
     );
   }
@@ -264,11 +265,6 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
 });
 
 const styles = StyleSheet.create({
-  state: {
-    flex: 1,
-    justifyContent: 'center',
-    padding: theme.spacing.lg,
-  },
   content: {
     padding: theme.spacing.lg,
     gap: theme.spacing.lg,

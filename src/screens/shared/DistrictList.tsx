@@ -1,12 +1,12 @@
 import { observer } from 'mobx-react-lite';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { FlatList } from 'react-native';
 
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
+import { LoadState } from '@/components/ui/LoadState';
 import { SelectRow } from '@/components/ui/SelectRow';
 import { Spinner } from '@/components/ui/Spinner';
 import { districtStore } from '@/stores/DistrictStore';
-import { theme } from '@/theme/theme';
 
 interface DistrictListProps {
   selected: string | null;
@@ -21,27 +21,27 @@ export const DistrictList = observer(function DistrictList({
 }: DistrictListProps) {
   if (districtStore.error) {
     return (
-      <View style={styles.state}>
+      <LoadState>
         <ErrorState
           message={districtStore.error}
           onRetry={() => districtStore.load()}
           retrying={districtStore.isLoading}
         />
-      </View>
+      </LoadState>
     );
   }
   if (!districtStore.hasLoaded) {
     return (
-      <View style={styles.state}>
+      <LoadState>
         <Spinner accessibilityLabel="Loading districts" />
-      </View>
+      </LoadState>
     );
   }
   if (districtStore.isEmpty) {
     return (
-      <View style={styles.state}>
+      <LoadState>
         <EmptyState message="No districts are available right now." />
-      </View>
+      </LoadState>
     );
   }
   return (
@@ -54,12 +54,4 @@ export const DistrictList = observer(function DistrictList({
       )}
     />
   );
-});
-
-const styles = StyleSheet.create({
-  state: {
-    flex: 1,
-    justifyContent: 'center',
-    padding: theme.spacing.lg,
-  },
 });

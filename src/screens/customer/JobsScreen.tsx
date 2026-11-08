@@ -7,6 +7,7 @@ import { FlatList, StyleSheet, View } from 'react-native';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { HeaderBand } from '@/components/ui/HeaderBand';
+import { LoadState } from '@/components/ui/LoadState';
 import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
 import { Spinner } from '@/components/ui/Spinner';
@@ -56,17 +57,17 @@ export const JobsScreen = observer(function JobsScreen() {
       <HeaderBand title="My jobs" />
 
       {!hasJobs && store.error ? (
-        <View style={styles.state}>
+        <LoadState>
           <ErrorState message={store.error} onRetry={reload} retrying={store.isLoading} />
-        </View>
+        </LoadState>
       ) : !hasJobs ? (
-        <View style={styles.state}>
+        <LoadState>
           <Spinner accessibilityLabel="Loading your jobs" />
-        </View>
+        </LoadState>
       ) : store.isEmpty ? (
-        <View style={styles.state}>
+        <LoadState>
           <EmptyState icon="clipboard-outline" message="No jobs yet. Book a provider from Home." />
-        </View>
+        </LoadState>
       ) : (
         <>
           <View style={styles.header}>
@@ -96,11 +97,6 @@ export const JobsScreen = observer(function JobsScreen() {
 });
 
 const styles = StyleSheet.create({
-  state: {
-    flex: 1,
-    justifyContent: 'center',
-    padding: theme.spacing.lg,
-  },
   list: {
     padding: theme.spacing.lg,
     gap: theme.spacing.sm,
