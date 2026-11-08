@@ -8,7 +8,7 @@ import { ListRow } from '@/components/ui/ListRow';
 import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
 import { Typography } from '@/components/ui/Typography';
-import { confirmLogout } from '@/screens/shared/confirmLogout';
+import { EditDetailsRow, EmailRow, LogOutGroup, PhoneRow } from '@/screens/shared/AccountRows';
 import { authStore } from '@/stores/AuthStore';
 import { districtStore } from '@/stores/DistrictStore';
 import { theme } from '@/theme/theme';
@@ -54,16 +54,8 @@ export const AccountScreen = observer(function AccountScreen() {
                 Details
               </Typography>
               <ListGroup>
-                <ListRow
-                  leadingIcon="mail-outline"
-                  title={user.email}
-                  accessibilityLabel={`Email: ${user.email}`}
-                />
-                <ListRow
-                  leadingIcon="call-outline"
-                  title={user.phone}
-                  accessibilityLabel={`Phone: ${user.phone}`}
-                />
+                <EmailRow email={user.email} />
+                <PhoneRow phone={user.phone} />
                 {districtStore.isHydrated ? (
                   <ListRow
                     leadingIcon="location-outline"
@@ -78,26 +70,13 @@ export const AccountScreen = observer(function AccountScreen() {
                     onPress={() => router.push('/district')}
                   />
                 ) : null}
-                <ListRow
-                  leadingIcon="create-outline"
-                  title="Edit name and phone"
-                  accessibilityLabel="Edit name and phone"
-                  onPress={() => router.push('/edit-details')}
-                />
+                <EditDetailsRow href="/edit-details" />
               </ListGroup>
             </View>
           </>
         ) : null}
 
-        <ListGroup>
-          <ListRow
-            leadingIcon="log-out-outline"
-            title="Log out"
-            tone="destructive"
-            accessibilityLabel="Log out"
-            onPress={confirmLogout}
-          />
-        </ListGroup>
+        <LogOutGroup />
       </ScrollView>
     </Screen>
   );

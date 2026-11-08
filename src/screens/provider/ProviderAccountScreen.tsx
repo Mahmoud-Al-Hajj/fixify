@@ -18,7 +18,7 @@ import { providerDetails } from '@/lib/providerText';
 import { formatRating, ratedAverage } from '@/lib/stars';
 import { tradeIcon } from '@/lib/tradeIcons';
 import { hoursSummary } from '@/lib/workingHours';
-import { confirmLogout } from '@/screens/shared/confirmLogout';
+import { EditDetailsRow, EmailRow, LogOutGroup, PhoneRow } from '@/screens/shared/AccountRows';
 import { authStore } from '@/stores/AuthStore';
 import { availabilityStore } from '@/stores/AvailabilityStore';
 import { theme } from '@/theme/theme';
@@ -106,21 +106,6 @@ function RateRows({ categories }: { categories: OfferedCategory[] }) {
   );
 }
 
-// Log out is reachable in every state, including a failed first load.
-function LogOut() {
-  return (
-    <ListGroup>
-      <ListRow
-        leadingIcon="log-out-outline"
-        title="Log out"
-        tone="destructive"
-        accessibilityLabel="Log out"
-        onPress={confirmLogout}
-      />
-    </ListGroup>
-  );
-}
-
 // The provider's own profile, pushed from their home under the native header
 // "Your profile", opening on the card customers see (borrows "Tasker's
 // Profile.png", node 24:6002). Read from their own GET /providers/:id through
@@ -143,7 +128,7 @@ export const ProviderAccountScreen = observer(function ProviderAccountScreen() {
           )}
         </View>
         <View style={styles.stateFooter}>
-          <LogOut />
+          <LogOutGroup />
         </View>
       </Screen>
     );
@@ -199,27 +184,14 @@ export const ProviderAccountScreen = observer(function ProviderAccountScreen() {
 
         {user ? (
           <ListGroup>
-            <ListRow
-              leadingIcon="mail-outline"
-              title={user.email}
-              accessibilityLabel={`Email: ${user.email}`}
-            />
-            <ListRow
-              leadingIcon="call-outline"
-              title={user.phone}
-              accessibilityLabel={`Phone: ${user.phone}`}
-            />
-            <ListRow
-              leadingIcon="create-outline"
-              title="Edit name and phone"
-              accessibilityLabel="Edit name and phone"
-              onPress={() => router.push('/edit-profile')}
-            />
+            <EmailRow email={user.email} />
+            <PhoneRow phone={user.phone} />
+            <EditDetailsRow href="/edit-profile" />
           </ListGroup>
         ) : null}
 
         {authStore.error ? <Notice message={authStore.error} /> : null}
-        <LogOut />
+        <LogOutGroup />
       </ScrollView>
     </Screen>
   );
