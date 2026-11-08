@@ -1,6 +1,14 @@
 import { expect, test } from '@jest/globals';
 
-import { formatPrice, isPrice, quotePriceProblem } from './price';
+import { formatPrice, isPrice, partPriceProblem, quotePriceProblem } from './price';
+
+test.each(['', '   ', '0', '0.00', '12.5', ' 12.50 '])('a part price of %p is fine', (text) => {
+  expect(partPriceProblem(text)).toBeUndefined();
+});
+
+test.each(['abc', '12.345', '-1', '123456789'])('a part price of %p is refused', (text) => {
+  expect(partPriceProblem(text)).toBe('Enter a price like 40 or 40.50');
+});
 
 test.each([
   ['55.50', '$55.50'],

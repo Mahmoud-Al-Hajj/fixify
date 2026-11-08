@@ -350,6 +350,37 @@ export function addFollowUpVisit(
   });
 }
 
+// PUT /requests/:id/items: src/routes/requests.schema.ts:127-156. Up to 50.
+// A blank unit or price is null, never "".
+export interface SaveRequestItem {
+  id?: string;
+  name: string;
+  quantity: number;
+  unit: string | null;
+  estimatedUnitPrice: string | null;
+}
+
+export interface SaveRequestItemsBody {
+  items: SaveRequestItem[];
+}
+
+export interface SaveRequestItemsResponse {
+  items: RequestItem[];
+}
+
+// PUT /requests/:id/items — the assigned provider, while the job is pending,
+// scheduled or in progress (src/libraries/requests.ts:395-424). The whole list:
+// an item with an id is kept, one without is added, one left out is removed.
+export function saveRequestItems(
+  id: string,
+  body: SaveRequestItemsBody,
+): Promise<SaveRequestItemsResponse> {
+  return apiRequest<SaveRequestItemsResponse>(`/requests/${encodeURIComponent(id)}/items`, {
+    method: 'PUT',
+    body,
+  });
+}
+
 // POST /requests/:id/review: src/routes/requests.schema.ts:159-162. rating is
 // a whole number 1–5; comment is trimmed, 1–1000 characters, or null.
 export interface CreateReviewBody {

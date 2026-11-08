@@ -21,6 +21,13 @@ export function quotePriceProblem(text: string): string | undefined {
   return undefined;
 }
 
+// A part's estimated price as typed: optional, and unlike a quote it may be
+// zero (fixify-server src/routes/requests.schema.ts:137-145).
+export function partPriceProblem(text: string): string | undefined {
+  const price = text.trim();
+  return price === '' || QUOTE_PRICE.test(price) ? undefined : 'Enter a price like 40 or 40.50';
+}
+
 // The one place a price becomes display text: "1250.00" -> "$1,250.00".
 export function formatPrice(value: string): string {
   const match = PRICE.exec(value);

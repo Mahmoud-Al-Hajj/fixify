@@ -9,6 +9,7 @@ import {
   completeRequest,
   createRequest,
   createReview,
+  saveRequestItems,
   declineQuote,
   getIssueCard,
   getRequest,
@@ -87,6 +88,19 @@ test("the provider reads a request's issue card and can reject it", async () => 
     [`/requests/${REQUEST_ID}/issue-card`],
     [`/requests/${REQUEST_ID}/reject`, { method: 'POST' }],
   ]);
+});
+
+test('saveRequestItems puts the whole list', async () => {
+  const body = {
+    items: [{ name: 'Hose clamp', quantity: 1, unit: null, estimatedUnitPrice: null }],
+  };
+
+  await saveRequestItems(REQUEST_ID, body);
+
+  expect(apiRequestMock).toHaveBeenCalledWith(`/requests/${REQUEST_ID}/items`, {
+    method: 'PUT',
+    body,
+  });
 });
 
 test('proposeQuote posts the price as the provider typed it', async () => {

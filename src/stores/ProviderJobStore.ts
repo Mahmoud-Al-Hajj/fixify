@@ -12,6 +12,7 @@ import {
   type IssueCard,
   type RequestActionResponse,
   type RequestDetails,
+  type RequestItem,
 } from '@/api/requests';
 import { ApiError, toUserMessage } from '@/lib/apiClient';
 import { isWallClock } from '@/lib/dateTime';
@@ -43,6 +44,14 @@ type ProviderJobAction = 'reject' | 'cancel' | 'start' | 'complete' | 'markPaid'
 // The provider may cancel only once the job is booked; a pending one is
 // declined instead (fixify-server src/libraries/request-state-machine.ts:17-38).
 const PROVIDER_CANCELLABLE: ReadonlySet<RequestStatus> = new Set<RequestStatus>([
+  REQUEST_STATUS.SCHEDULED,
+  REQUEST_STATUS.IN_PROGRESS,
+]);
+
+// The parts list can change until the job closes (fixify-server
+// src/libraries/requests.ts:395-399).
+const PARTS_EDITABLE: ReadonlySet<RequestStatus> = new Set<RequestStatus>([
+  REQUEST_STATUS.PENDING,
   REQUEST_STATUS.SCHEDULED,
   REQUEST_STATUS.IN_PROGRESS,
 ]);
@@ -239,6 +248,14 @@ export class ProviderJobStore {
     }
     const label = job.status === REQUEST_STATUS.PENDING ? 'Quote sent' : 'Agreed price';
     return { label, price: job.price };
+  }
+
+  get canEditParts(): boolean {
+    return this.job !== null && PARTS_EDITABLE.has(this.job.status);
+  }
+
+  get parts(): RequestItem[] {
+    return this.brief?.items ?? [];
   }
 
   // What the customer wrote and photographed, without the AI's replies.
