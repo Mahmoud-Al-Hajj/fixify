@@ -1,3 +1,5 @@
+import { positiveIntParam, uuidParam } from './routeParams';
+
 // Booking from an intake session: which session, and the job length the
 // provider list and profile ask for times for. It travels in route params
 // from the intake screen through the list and profile to the booking, so the
@@ -24,7 +26,6 @@ export const DEFAULT_JOB_MINUTES = 60;
 // Slot lengths the server accepts: src/routes/providers.schema.ts:11-16.
 const MIN_MINUTES = 15;
 const MAX_MINUTES = 1440;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function toSessionBookingParams(
   session: SessionBooking | null,
@@ -44,9 +45,9 @@ export function fromSessionBookingParams({
   durationMinutes,
   isUrgent,
 }: SessionBookingParams): SessionBooking | null {
-  if (intakeSessionId === undefined || durationMinutes === undefined) return null;
-  if (!UUID.test(intakeSessionId) || !/^[1-9]\d*$/.test(durationMinutes)) return null;
-  const minutes = Number(durationMinutes);
+  const sessionId = uuidParam(intakeSessionId);
+  const minutes = positiveIntParam(durationMinutes);
+  if (sessionId === null || minutes === null) return null;
   if (minutes < MIN_MINUTES || minutes > MAX_MINUTES) return null;
-  return { intakeSessionId, durationMinutes: minutes, isUrgent: isUrgent === 'true' };
+  return { intakeSessionId: sessionId, durationMinutes: minutes, isUrgent: isUrgent === 'true' };
 }
