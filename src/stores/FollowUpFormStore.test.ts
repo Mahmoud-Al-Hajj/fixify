@@ -83,6 +83,21 @@ test('a failed load is an error, and no time stays chosen', async () => {
   expect(store.selectedSlot).toBeNull();
 });
 
+test.each<[string, ApiError, boolean]>([
+  ['paused', new ApiError(409, 'CONFLICT', 'Not accepting'), true],
+  ['failed', new ApiError(0, 'NETWORK_ERROR', 'Could not reach'), false],
+])('a reload that %s offers no times, though the old list stays', async (_name, error, paused) => {
+  const store = await openedWithChoice();
+  expect(store.hasTimes).toBe(true);
+  listSlotsMock.mockRejectedValue(error);
+
+  await store.loadSlots();
+
+  expect(store.notAccepting).toBe(paused);
+  expect(store.slots).not.toEqual([]);
+  expect(store.hasTimes).toBe(false);
+});
+
 test('a malformed time is an error, never rendered', async () => {
   listSlotsMock.mockResolvedValue({ slots: [{ ...morning, start: '2026-11-10T09:00Z' }] });
   const store = new FollowUpFormStore();

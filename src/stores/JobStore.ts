@@ -158,8 +158,13 @@ export class JobStore {
         if (visit === undefined) return null;
         return `Booked for ${formatDay(visit.scheduledStart)}, ${formatTime(visit.scheduledStart)}.`;
       }
-      case REQUEST_STATUS.IN_PROGRESS:
-        return `${name} is on the job.`;
+      case REQUEST_STATUS.IN_PROGRESS: {
+        const next = job.visits.find((v) => v.status === VISIT_STATUS.SCHEDULED);
+        if (next === undefined || job.visits.some((v) => v.status === VISIT_STATUS.IN_PROGRESS)) {
+          return `${name} is on the job.`;
+        }
+        return `Next visit: ${formatDay(next.scheduledStart)}, ${formatTime(next.scheduledStart)}.`;
+      }
       case REQUEST_STATUS.COMPLETED:
         return job.hasReview
           ? `Thanks. Your review is on ${name}'s profile, tied to this job.`

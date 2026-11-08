@@ -20,6 +20,10 @@ export default function ProviderLayout() {
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="requests/[id]" options={{ headerShown: true, title: 'Job' }} />
       <Stack.Screen name="quote/[id]" options={{ headerShown: true, title: 'Send a quote' }} />
+      <Stack.Screen
+        name="follow-up/[id]"
+        options={{ headerShown: true, title: 'Follow-up visit' }}
+      />
       <Stack.Screen name="hours" options={{ headerShown: true, title: 'Working hours' }} />
       <Stack.Screen name="hours-time" options={{ headerShown: true, title: 'Pick a time' }} />
       <Stack.Screen name="area" options={{ headerShown: true, title: 'Your district' }} />

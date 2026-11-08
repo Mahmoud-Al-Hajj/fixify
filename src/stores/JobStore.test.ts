@@ -288,6 +288,20 @@ test.each<[string, Partial<RequestDetails>, string | null]>([
   ['booked, no visit yet', { status: 'scheduled', priceStatus: 'accepted' }, null],
   ['in progress', { status: 'in_progress', priceStatus: 'accepted' }, 'Nour Khalil is on the job.'],
   [
+    'between visits',
+    { status: 'in_progress', priceStatus: 'accepted', visits: [visit] },
+    `Next visit: ${formatDay(visit.scheduledStart)}, ${formatTime(visit.scheduledStart)}.`,
+  ],
+  [
+    'a visit running',
+    {
+      status: 'in_progress',
+      priceStatus: 'accepted',
+      visits: [visit, { ...visit, status: 'in_progress' }],
+    },
+    'Nour Khalil is on the job.',
+  ],
+  [
     'a new price to answer',
     { status: 'in_progress', priceStatus: 'proposed', revisedPrice: '55.00' },
     null,

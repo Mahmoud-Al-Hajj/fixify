@@ -472,6 +472,20 @@ test.each<[VisitStatus[], [boolean, boolean, boolean]]>([
   expect([store.canStart, store.canComplete, store.canAddFollowUp]).toEqual(expected);
 });
 
+test.each<[RequestStatus, string]>([
+  ['scheduled', 'Start job'],
+  ['in_progress', 'Start next visit'],
+])('a %s job starts with "%s"', async (status, expected) => {
+  getRequestMock.mockResolvedValue({
+    request: { ...job, status, priceStatus: 'accepted', visits: [visit('scheduled')] },
+  });
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect(store.startLabel).toBe(expected);
+});
+
 test.each<RequestStatus>(['pending', 'scheduled', 'completed', 'cancelled'])(
   'a %s job takes no follow-up, even with a visit running',
   async (status) => {

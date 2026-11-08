@@ -66,6 +66,11 @@ export class FollowUpFormStore {
     return this.slotsLoaded && this.slots.length === 0;
   }
 
+  // A failed reload keeps the old list in `slots`; none of it can be booked.
+  get hasTimes(): boolean {
+    return !this.notAccepting && this.loadError === null && this.slots.length > 0;
+  }
+
   get selectedSlot(): Slot | null {
     return this.slots.find(({ start }) => start === this.selectedStart) ?? null;
   }

@@ -148,7 +148,7 @@ function nextStepButton(jobId: string): ReactNode {
   if (store.canStart) {
     return (
       <Button
-        label="Start job"
+        label={store.startLabel}
         fullWidth
         disabled={busy}
         loading={store.actionInFlight === 'start'}
@@ -349,6 +349,13 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
                 value={visitStatusLabel(visit.status)}
               />
             ))}
+            {store.canAddFollowUp ? (
+              <Link
+                label="Add a follow-up visit"
+                disabled={store.actionInFlight !== null}
+                onPress={() => router.push({ pathname: '/follow-up/[id]', params: { id: job.id } })}
+              />
+            ) : null}
           </Section>
         ) : null}
 

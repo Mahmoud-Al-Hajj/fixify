@@ -170,6 +170,10 @@ export class ProviderJobStore {
     );
   }
 
+  get startLabel(): string {
+    return this.job?.status === REQUEST_STATUS.IN_PROGRESS ? 'Start next visit' : 'Start job';
+  }
+
   // A visit under way and no follow-up booked, unless a revised quote still
   // waits on the customer (fixify-server src/libraries/requests.ts:711-726).
   get canComplete(): boolean {

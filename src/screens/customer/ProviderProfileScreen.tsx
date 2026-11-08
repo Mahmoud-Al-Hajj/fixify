@@ -4,7 +4,6 @@ import { useCallback } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
-import { Chip } from '@/components/ui/Chip';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Icon } from '@/components/ui/Icon';
@@ -14,18 +13,15 @@ import { Screen } from '@/components/ui/Screen';
 import { Spinner } from '@/components/ui/Spinner';
 import { RatingSummary } from '@/components/ui/RatingSummary';
 import { Typography } from '@/components/ui/Typography';
-import { formatDay, formatDuration, formatTime } from '@/lib/dateTime';
+import { formatDuration } from '@/lib/dateTime';
 import { formatPrice } from '@/lib/price';
 import { formatRating, ratedAverage } from '@/lib/stars';
 import type { SessionBooking } from '@/lib/sessionBooking';
 import { ReviewCard } from '@/screens/shared/ReviewCard';
+import { DurationChips, SlotDayList } from '@/screens/shared/SlotPicker';
 import { bookingFormStore } from '@/stores/BookingFormStore';
 import { jobStore } from '@/stores/JobStore';
-import {
-  PROVIDER_NOT_FOUND_MESSAGE,
-  providerProfileStore,
-  SLOT_DURATIONS,
-} from '@/stores/ProviderProfileStore';
+import { PROVIDER_NOT_FOUND_MESSAGE, providerProfileStore } from '@/stores/ProviderProfileStore';
 import { theme } from '@/theme/theme';
 
 import { details } from './ProviderCard';
@@ -177,17 +173,10 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
               <Typography variant="bodyM" color="textMuted.default">
                 How long is the job?
               </Typography>
-              <View style={styles.wrap}>
-                {SLOT_DURATIONS.map((minutes) => (
-                  <Chip
-                    key={minutes}
-                    label={formatDuration(minutes)}
-                    selected={store.durationMinutes === minutes}
-                    selection="single"
-                    onPress={() => store.setDuration(minutes)}
-                  />
-                ))}
-              </View>
+              <DurationChips
+                selected={store.durationMinutes}
+                onSelect={(minutes) => store.setDuration(minutes)}
+              />
             </View>
           )}
           {store.notAccepting ? (
@@ -205,32 +194,12 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
               message={`No free time in the next 7 days for a job of ${formatDuration(store.durationMinutes)}.`}
             />
           ) : (
-            store.slotsByDay.map((day) => (
-              <View key={day.date} style={styles.group}>
-                <Typography variant="captionL" color="text.heading">
-                  {formatDay(day.slots[0].start)}
-                </Typography>
-                {/* Times can be chosen only where they can be booked. */}
-                <View style={styles.wrap}>
-                  {day.slots.map((slot) => {
-                    const label = `${formatTime(slot.start)} – ${formatTime(slot.end)}`;
-                    return canBook ? (
-                      <Chip
-                        key={slot.start}
-                        label={label}
-                        selected={store.selectedSlotStart === slot.start}
-                        selection="single"
-                        onPress={() => store.selectSlot(slot.start)}
-                      />
-                    ) : (
-                      <Typography key={slot.start} variant="bodyM" color="text.secondary">
-                        {label}
-                      </Typography>
-                    );
-                  })}
-                </View>
-              </View>
-            ))
+            // Times can be chosen only where they can be booked.
+            <SlotDayList
+              days={store.slotsByDay}
+              selectedStart={store.selectedSlotStart}
+              onSelect={canBook ? (start) => store.selectSlot(start) : null}
+            />
           )}
         </View>
 
@@ -308,9 +277,6 @@ const styles = StyleSheet.create({
     padding: theme.spacing.lg,
     gap: theme.spacing.lg,
   },
-  group: {
-    gap: theme.spacing.xs,
-  },
   section: {
     gap: theme.spacing.sm,
   },
@@ -334,10 +300,5 @@ const styles = StyleSheet.create({
   // A long trade name wraps rather than pushing its price off screen.
   shrink: {
     flexShrink: 1,
-  },
-  wrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: theme.spacing.sm,
   },
 });
