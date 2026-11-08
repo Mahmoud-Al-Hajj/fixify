@@ -103,7 +103,7 @@ Screens import UI only from here. Primitives take no `style` prop.
 | `Rating` / `Stars` | `average`, `count` / `value`, `size` | Ratings |
 | `RatingSummary` | `average`, `count` | A provider's overall rating ("Customer Ratings", node 24:6002): the average in `heading4`, `lg` stars and "Based on N ratings" beside it; one screen-reader stop. Only when there is a rating |
 | `LoadState` | `children` | Centres a `Spinner`, `ErrorState` or `EmptyState` in the space the screen has left |
-| `Section` | `title`, `children`, `variant?` (`plain`, `card`) | A `heading7Bold` title over its content; `card` puts the content in a flat `Card` |
+| `Section` | `title`, `children`, `variant?` (`plain`, `card`), `titleVariant?` (`default`, `large`, `overline`) | A title over its content; `card` puts the content in a flat `Card` |
 | `Chip` | `label`, `selected`, `onPress`, `selection?` | Filters, single/multi choice |
 | `SelectRow` | `label`, `selected`, `onPress` | One option in a list |
 | `TextInput` | `value`, `onChangeText`, `label?`, `error?`, `helperText?`, … | Form fields, inside `FormScrollView` |

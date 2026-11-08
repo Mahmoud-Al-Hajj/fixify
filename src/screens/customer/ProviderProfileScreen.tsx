@@ -11,6 +11,7 @@ import { LoadState } from '@/components/ui/LoadState';
 import { Notice } from '@/components/ui/Notice';
 import { ProfileHeader, type ProfileStat } from '@/components/ui/ProfileHeader';
 import { Screen } from '@/components/ui/Screen';
+import { Section } from '@/components/ui/Section';
 import { Spinner } from '@/components/ui/Spinner';
 import { RatingSummary } from '@/components/ui/RatingSummary';
 import { Typography } from '@/components/ui/Typography';
@@ -129,20 +130,14 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
         </View>
 
         {profile.bio ? (
-          <View style={styles.section}>
-            <Typography variant="heading6Semibold" color="text.heading">
-              Experience & Specialities
-            </Typography>
+          <Section title="Experience & Specialities" titleVariant="large">
             <Typography variant="bodyM" color="text.heading">
               {profile.bio}
             </Typography>
-          </View>
+          </Section>
         ) : null}
 
-        <View style={styles.section}>
-          <Typography variant="heading6Semibold" color="text.heading">
-            Trades
-          </Typography>
+        <Section title="Trades" titleVariant="large">
           {profile.categories.map((category) => (
             <View key={category.id} style={styles.spread}>
               <View style={styles.shrink}>
@@ -158,12 +153,9 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
               ) : null}
             </View>
           ))}
-        </View>
+        </Section>
 
-        <View style={styles.section}>
-          <Typography variant="heading6Semibold" color="text.heading">
-            Available times
-          </Typography>
+        <Section title="Available times" titleVariant="large">
           {fixedDuration !== null ? (
             <Typography variant="bodyM" color="textMuted.default">
               Times for a job of {formatDuration(fixedDuration)}
@@ -201,7 +193,7 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
               onSelect={canBook ? (start) => store.selectSlot(start) : null}
             />
           )}
-        </View>
+        </Section>
 
         {hasRating ? (
           <View style={styles.ratings}>

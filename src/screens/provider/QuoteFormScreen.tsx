@@ -11,6 +11,7 @@ import { IconBadge } from '@/components/ui/IconBadge';
 import { LoadState } from '@/components/ui/LoadState';
 import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
+import { Section } from '@/components/ui/Section';
 import { Spinner } from '@/components/ui/Spinner';
 import { TextInput } from '@/components/ui/TextInput';
 import { Typography } from '@/components/ui/Typography';
@@ -105,16 +106,9 @@ export const QuoteFormScreen = observer(function QuoteFormScreen({ jobId }: Quot
         ) : null}
 
         {items.length > 0 ? (
-          <View style={styles.section}>
-            <Typography variant="heading6Semibold" color="text.heading">
-              Parts
-            </Typography>
-            <Card variant="flat">
-              <View style={styles.section}>
-                <PartRows items={items} />
-              </View>
-            </Card>
-          </View>
+          <Section title="Parts" titleVariant="large" variant="card">
+            <PartRows items={items} />
+          </Section>
         ) : null}
 
         <View style={styles.section}>

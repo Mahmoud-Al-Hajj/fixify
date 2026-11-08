@@ -12,6 +12,7 @@ import { FormScrollView } from '@/components/ui/FormScrollView';
 import { LoadState } from '@/components/ui/LoadState';
 import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
+import { Section } from '@/components/ui/Section';
 import { Spinner } from '@/components/ui/Spinner';
 import { TextInput } from '@/components/ui/TextInput';
 import { Typography } from '@/components/ui/Typography';
@@ -77,10 +78,7 @@ export const CategoriesFormScreen = observer(function CategoriesFormScreen() {
             Customers find you under the trades you pick. Jobs already booked aren&apos;t affected.
           </Typography>
 
-          <View style={styles.section}>
-            <Typography variant="heading7Bold" color="text.heading">
-              Trades you offer
-            </Typography>
+          <Section title="Trades you offer">
             <View style={styles.chips}>
               {categoriesStore.categories.map(({ id, name }) => (
                 <Chip
@@ -97,13 +95,10 @@ export const CategoriesFormScreen = observer(function CategoriesFormScreen() {
                 {store.selectionError}
               </Typography>
             ) : null}
-          </View>
+          </Section>
 
           {store.selectedCategories.length > 0 ? (
-            <View style={styles.section}>
-              <Typography variant="heading7Bold" color="text.heading">
-                Callout rates
-              </Typography>
+            <Section title="Callout rates">
               {store.selectedCategories.map(({ id, name }) => (
                 <Card key={id} variant="flat">
                   <TextInput
@@ -117,7 +112,7 @@ export const CategoriesFormScreen = observer(function CategoriesFormScreen() {
                   />
                 </Card>
               ))}
-            </View>
+            </Section>
           ) : null}
 
           {store.error ? <Notice message={store.error} /> : null}
@@ -133,9 +128,6 @@ const styles = StyleSheet.create({
   content: {
     paddingVertical: theme.spacing.lg,
     gap: theme.spacing.lg,
-  },
-  section: {
-    gap: theme.spacing.sm,
   },
   chips: {
     flexDirection: 'row',

@@ -9,6 +9,7 @@ import { Chip } from '@/components/ui/Chip';
 import { Icon } from '@/components/ui/Icon';
 import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
+import { Section } from '@/components/ui/Section';
 import { Typography } from '@/components/ui/Typography';
 import { timeLabel, WEEKDAYS } from '@/lib/workingHours';
 import { workingHoursFormStore } from '@/stores/WorkingHoursFormStore';
@@ -68,10 +69,7 @@ export const WorkingHoursScreen = observer(function WorkingHoursScreen() {
             : ''}
         </Typography>
 
-        <View style={styles.section}>
-          <Typography variant="heading7Bold" color="text.heading">
-            Days you work
-          </Typography>
+        <Section title="Days you work">
           <View style={styles.days}>
             {WEEKDAYS.map(({ weekday, label }) => (
               <Chip
@@ -87,15 +85,12 @@ export const WorkingHoursScreen = observer(function WorkingHoursScreen() {
               With no days, customers can&apos;t book you.
             </Typography>
           ) : null}
-        </View>
+        </Section>
 
-        <View style={styles.section}>
-          <Typography variant="heading7Bold" color="text.heading">
-            Hours
-          </Typography>
+        <Section title="Hours">
           <TimeRow field="start" label="Start" time={store.startTime} />
           <TimeRow field="end" label="End" time={store.endTime} />
-        </View>
+        </Section>
 
         {store.error ? <Notice message={store.error} /> : null}
         <Button label="Save hours" fullWidth loading={store.isSubmitting} onPress={save} />
@@ -108,9 +103,6 @@ const styles = StyleSheet.create({
   content: {
     padding: theme.spacing.lg,
     gap: theme.spacing.lg,
-  },
-  section: {
-    gap: theme.spacing.sm,
   },
   days: {
     flexDirection: 'row',

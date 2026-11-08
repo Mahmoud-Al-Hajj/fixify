@@ -7,6 +7,7 @@ import { ListGroup } from '@/components/ui/ListGroup';
 import { ListRow } from '@/components/ui/ListRow';
 import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
+import { Section } from '@/components/ui/Section';
 import { Typography } from '@/components/ui/Typography';
 import { EditDetailsRow, EmailRow, LogOutGroup, PhoneRow } from '@/screens/shared/AccountRows';
 import { authStore } from '@/stores/AuthStore';
@@ -49,10 +50,7 @@ export const AccountScreen = observer(function AccountScreen() {
               <Avatar name={user.fullName} size="xlm" variant="filled" />
             </View>
 
-            <View style={styles.section}>
-              <Typography variant="overline" color="textMuted.default">
-                Details
-              </Typography>
+            <Section title="Details" titleVariant="overline">
               <ListGroup>
                 <EmailRow email={user.email} />
                 <PhoneRow phone={user.phone} />
@@ -72,7 +70,7 @@ export const AccountScreen = observer(function AccountScreen() {
                 ) : null}
                 <EditDetailsRow href="/edit-details" />
               </ListGroup>
-            </View>
+            </Section>
           </>
         ) : null}
 
@@ -97,8 +95,5 @@ const styles = StyleSheet.create({
   names: {
     flex: 1,
     gap: theme.spacing.xs,
-  },
-  section: {
-    gap: theme.spacing.sm,
   },
 });

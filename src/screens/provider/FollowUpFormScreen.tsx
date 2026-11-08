@@ -9,6 +9,7 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { LoadState } from '@/components/ui/LoadState';
 import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
+import { Section } from '@/components/ui/Section';
 import { Spinner } from '@/components/ui/Spinner';
 import { Typography } from '@/components/ui/Typography';
 import { formatDuration } from '@/lib/dateTime';
@@ -77,10 +78,7 @@ export const FollowUpFormScreen = observer(function FollowUpFormScreen({
             onRefresh={() => store.loadSlots()}
           />
         }>
-        <View style={styles.section}>
-          <Typography variant="heading6Semibold" color="text.heading">
-            Next visit
-          </Typography>
+        <Section title="Next visit" titleVariant="large">
           <Typography variant="bodyM" color="textMuted.default">
             Booking this finishes the current visit. You&apos;ll start the new one when you come
             back.
@@ -92,12 +90,9 @@ export const FollowUpFormScreen = observer(function FollowUpFormScreen({
             selected={store.durationMinutes}
             onSelect={(minutes) => store.setDuration(minutes)}
           />
-        </View>
+        </Section>
 
-        <View style={styles.section}>
-          <Typography variant="heading6Semibold" color="text.heading">
-            Available times
-          </Typography>
+        <Section title="Available times" titleVariant="large">
           {store.loadError ? (
             <ErrorState
               message={store.loadError}
@@ -117,7 +112,7 @@ export const FollowUpFormScreen = observer(function FollowUpFormScreen({
               onSelect={(start) => store.selectSlot(start)}
             />
           )}
-        </View>
+        </Section>
       </ScrollView>
 
       {/* Outside hasTimes: a refused booking can leave no times to pick. */}
@@ -143,9 +138,6 @@ const styles = StyleSheet.create({
   content: {
     padding: theme.spacing.lg,
     gap: theme.spacing.lg,
-  },
-  section: {
-    gap: theme.spacing.sm,
   },
   footer: {
     paddingHorizontal: theme.spacing.lg,

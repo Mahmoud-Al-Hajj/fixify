@@ -11,6 +11,7 @@ import { LoadState } from '@/components/ui/LoadState';
 import { Notice } from '@/components/ui/Notice';
 import { ProfileHeader, type ProfileStat } from '@/components/ui/ProfileHeader';
 import { Screen } from '@/components/ui/Screen';
+import { Section } from '@/components/ui/Section';
 import { Spinner } from '@/components/ui/Spinner';
 import { SwitchRow } from '@/components/ui/SwitchRow';
 import { Typography } from '@/components/ui/Typography';
@@ -72,10 +73,7 @@ const AcceptingSwitch = observer(function AcceptingSwitch() {
 // The base rate for each trade, one row each, and the way to change them.
 function RateRows({ categories }: { categories: OfferedCategory[] }) {
   return (
-    <View style={styles.section}>
-      <Typography variant="overline" color="textMuted.default">
-        Trades and rates
-      </Typography>
+    <Section title="Trades and rates" titleVariant="overline">
       <ListGroup>
         {categories.map(({ id, name, baseRate }) =>
           baseRate === null ? (
@@ -103,7 +101,7 @@ function RateRows({ categories }: { categories: OfferedCategory[] }) {
           onPress={() => router.push('/trades')}
         />
       </ListGroup>
-    </View>
+    </Section>
   );
 }
 
@@ -173,14 +171,11 @@ export const ProviderAccountScreen = observer(function ProviderAccountScreen() {
         <RateRows categories={profile.categories} />
 
         {profile.bio ? (
-          <View style={styles.section}>
-            <Typography variant="overline" color="textMuted.default">
-              About
-            </Typography>
+          <Section title="About" titleVariant="overline">
             <Typography variant="bodyM" color="text.heading">
               {profile.bio}
             </Typography>
-          </View>
+          </Section>
         ) : null}
 
         {user ? (
