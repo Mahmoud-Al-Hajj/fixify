@@ -10,7 +10,7 @@ import type { ColorPath } from '@/theme/types';
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 export type ButtonVariant =
-  'primary' | 'secondary' | 'outline' | 'outlinePrimary' | 'inverse' | 'ghost';
+  'primary' | 'secondary' | 'outline' | 'outlinePrimary' | 'destructive' | 'inverse' | 'ghost';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 export interface ButtonProps {
@@ -31,6 +31,7 @@ const TEXT_COLOR: Record<ButtonVariant, ColorPath> = {
   secondary: 'text.primary',
   outline: 'textMuted.default',
   outlinePrimary: 'primary.default',
+  destructive: 'status.error',
   inverse: 'text.inverse',
   ghost: 'primary.default',
 };
@@ -115,6 +116,13 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
     borderWidth: 1,
     borderColor: theme.colors.primary.default,
+  },
+  // Outlined, not filled: it ends something (a job, a request) and sits
+  // under the screen's main action; a confirm follows every press.
+  destructive: {
+    backgroundColor: theme.colors.surface.default,
+    borderWidth: 1,
+    borderColor: theme.colors.status.error,
   },
   inverse: {
     backgroundColor: theme.colors.surface.inverse,

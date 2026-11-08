@@ -9,7 +9,6 @@ import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Icon } from '@/components/ui/Icon';
-import { Link } from '@/components/ui/Link';
 import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
 import { Spinner } from '@/components/ui/Spinner';
@@ -252,9 +251,12 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
             </Typography>
           ) : null}
           {store.canCancel ? (
-            <Link
-              label={actionInFlight === 'cancel' ? 'Cancelling…' : 'Cancel this job'}
+            <Button
+              label="Cancel this job"
               variant="destructive"
+              leftIcon={<Icon name="close" color="status.error" />}
+              fullWidth
+              loading={actionInFlight === 'cancel'}
               disabled={actionInFlight !== null}
               onPress={confirmCancel}
             />

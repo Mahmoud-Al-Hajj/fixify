@@ -2,6 +2,7 @@ import { makeAutoObservable, runInAction } from 'mobx';
 
 import { intakePhotoSource, type IntakeDiagnosis, type IntakeMessage } from '@/api/intake';
 import {
+  cancelRequest,
   completeRequest,
   getIssueCard,
   getRequest,
@@ -25,6 +26,7 @@ import {
   REQUEST_ACTOR_ROLE,
   REQUEST_STATUS,
   SERVICE_TYPE,
+  type RequestStatus,
 } from '@/lib/enums';
 import { timelineItems, type TimelineRow } from '@/lib/jobEvents';
 import { isPrice } from '@/lib/price';
@@ -35,7 +37,14 @@ import { jobTimelineStore } from '@/stores/JobTimelineStore';
 
 export const REQUEST_NOT_FOUND_MESSAGE = "This request couldn't be found.";
 
-type ProviderJobAction = 'reject' | 'start' | 'complete' | 'markPaid';
+type ProviderJobAction = 'reject' | 'cancel' | 'start' | 'complete' | 'markPaid';
+
+// The provider may cancel only once the job is booked; a pending one is
+// declined instead (fixify-server src/libraries/request-state-machine.ts:17-38).
+const PROVIDER_CANCELLABLE: ReadonlySet<RequestStatus> = new Set<RequestStatus>([
+  REQUEST_STATUS.SCHEDULED,
+  REQUEST_STATUS.IN_PROGRESS,
+]);
 
 function isWellFormedDiagnosis(diagnosis: IntakeDiagnosis): boolean {
   return (
@@ -123,6 +132,10 @@ export class ProviderJobStore {
   // (fixify-server src/libraries/request-state-machine.ts:13-39).
   get canReject(): boolean {
     return this.job?.status === REQUEST_STATUS.PENDING;
+  }
+
+  get canCancel(): boolean {
+    return this.job !== null && PROVIDER_CANCELLABLE.has(this.job.status);
   }
 
   // A first quote, or a new one after the customer declined
@@ -263,6 +276,10 @@ export class ProviderJobStore {
 
   reject(): Promise<void> {
     return this.act('reject', rejectRequest);
+  }
+
+  cancel(): Promise<void> {
+    return this.act('cancel', cancelRequest);
   }
 
   start(): Promise<void> {

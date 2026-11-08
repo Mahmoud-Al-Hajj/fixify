@@ -45,6 +45,16 @@ function confirmDecline(): void {
   });
 }
 
+function confirmCancel(): void {
+  confirmDestructive({
+    title: 'Cancel this job?',
+    message: 'The customer will see that you cancelled.',
+    confirmLabel: 'Cancel job',
+    keepLabel: 'Keep job',
+    onConfirm: () => providerJobStore.cancel(),
+  });
+}
+
 // Completing can't be undone, and it opens the job to the customer's review.
 function confirmComplete(): void {
   confirmAction({
@@ -383,14 +393,26 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
         )}
 
         {store.canReject ? (
-          <View style={styles.actions}>
-            <Link
-              label={store.actionInFlight === 'reject' ? 'Declining…' : 'Decline this request'}
-              variant="destructive"
-              disabled={store.actionInFlight !== null}
-              onPress={confirmDecline}
-            />
-          </View>
+          <Button
+            label="Decline this request"
+            variant="destructive"
+            leftIcon={<Icon name="close" color="status.error" />}
+            fullWidth
+            loading={store.actionInFlight === 'reject'}
+            disabled={store.actionInFlight !== null}
+            onPress={confirmDecline}
+          />
+        ) : null}
+        {store.canCancel ? (
+          <Button
+            label="Cancel this job"
+            variant="destructive"
+            leftIcon={<Icon name="close" color="status.error" />}
+            fullWidth
+            loading={store.actionInFlight === 'cancel'}
+            disabled={store.actionInFlight !== null}
+            onPress={confirmCancel}
+          />
         ) : null}
       </ScrollView>
 
@@ -429,9 +451,6 @@ const styles = StyleSheet.create({
   photoActions: {
     flexDirection: 'row',
     gap: theme.spacing.sm,
-  },
-  actions: {
-    alignItems: 'center',
   },
   spread: {
     flexDirection: 'row',

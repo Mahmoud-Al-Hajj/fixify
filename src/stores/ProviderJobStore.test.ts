@@ -2,6 +2,7 @@ import { beforeEach, expect, jest, test } from '@jest/globals';
 
 import type { IntakeDiagnosis, IntakeMessage } from '@/api/intake';
 import {
+  cancelRequest,
   completeRequest,
   getIssueCard,
   getRequest,
@@ -24,6 +25,7 @@ import { JOB_CHANGED_MESSAGE } from './JobStore';
 import { ProviderJobStore, providerJobStore, REQUEST_NOT_FOUND_MESSAGE } from './ProviderJobStore';
 
 jest.mock('@/api/requests', () => ({
+  cancelRequest: jest.fn(),
   getRequest: jest.fn(),
   getIssueCard: jest.fn(),
   rejectRequest: jest.fn(),
@@ -35,6 +37,7 @@ jest.mock('@/api/requests', () => ({
 jest.mock('@/stores/AuthStore', () => ({ authStore: { onSignOut: jest.fn() } }));
 jest.mock('@/stores/JobTimelineStore', () => ({ jobTimelineStore: { reloadFor: jest.fn() } }));
 
+const cancelRequestMock = jest.mocked(cancelRequest);
 const getRequestMock = jest.mocked(getRequest);
 const getIssueCardMock = jest.mocked(getIssueCard);
 const rejectRequestMock = jest.mocked(rejectRequest);
@@ -308,6 +311,55 @@ test('a stale reject says the job changed and shows the latest, without retrying
   expect(store.actionError).toBe(JOB_CHANGED_MESSAGE);
   expect(store.job).toEqual(cancelled);
   expect(rejectRequestMock).toHaveBeenCalledTimes(1);
+});
+
+test.each<[RequestStatus, boolean]>([
+  ['pending', false],
+  ['scheduled', true],
+  ['in_progress', true],
+  ['completed', false],
+  ['rejected', false],
+  ['cancelled', false],
+])('a %s job can be cancelled by the provider: %s', async (status, expected) => {
+  getRequestMock.mockResolvedValue({ request: { ...job, status } });
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect(store.canCancel).toBe(expected);
+});
+
+test('cancel shows what the refetch returns', async () => {
+  getRequestMock.mockResolvedValue({ request: { ...job, status: 'scheduled' } });
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+  cancelRequestMock.mockResolvedValue({ request: { ...bareRequest, status: 'cancelled' } });
+  const cancelled = { ...job, status: 'cancelled' as const };
+  getRequestMock.mockResolvedValueOnce({ request: cancelled });
+
+  await store.cancel();
+
+  expect(cancelRequestMock).toHaveBeenCalledWith('r-1');
+  expect(store.job).toEqual(cancelled);
+  expect(store.actionInFlight).toBeNull();
+  expect(store.actionError).toBeNull();
+});
+
+test('a stale cancel says the job changed and shows the latest, without retrying', async () => {
+  getRequestMock.mockResolvedValue({ request: { ...job, status: 'scheduled' } });
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+  cancelRequestMock.mockRejectedValue(
+    new ApiError(409, 'INVALID_TRANSITION', "Cannot move from 'completed' to 'cancelled'"),
+  );
+  const completed = { ...job, status: 'completed' as const };
+  getRequestMock.mockResolvedValueOnce({ request: completed });
+
+  await store.cancel();
+
+  expect(store.actionError).toBe(JOB_CHANGED_MESSAGE);
+  expect(store.job).toEqual(completed);
+  expect(cancelRequestMock).toHaveBeenCalledTimes(1);
 });
 
 test('a second tap while declining sends nothing', async () => {

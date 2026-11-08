@@ -237,7 +237,8 @@ export function proposeQuote(id: string, body: ProposeQuoteBody): Promise<Reques
 }
 
 // POST /requests/:id/cancel — the customer may cancel while pending,
-// scheduled or in progress (src/libraries/request-state-machine.ts:13-39).
+// scheduled or in progress, the provider while scheduled or in progress
+// (src/libraries/request-state-machine.ts:13-39).
 export function cancelRequest(id: string): Promise<RequestActionResponse> {
   return apiRequest<RequestActionResponse>(`/requests/${encodeURIComponent(id)}/cancel`, {
     method: 'POST',
