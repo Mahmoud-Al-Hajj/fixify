@@ -48,7 +48,7 @@ export const BookingScreen = observer(function BookingScreen() {
       <Screen edges={['right', 'bottom', 'left']}>
         <View style={styles.state}>
           <View style={styles.centered}>
-            <IconBadge name="checkmark" tone="secondary" />
+            <IconBadge name="checkmark" tone="secondary" popIn />
           </View>
           <Typography variant="heading5" color="text.heading" align="center">
             Request sent

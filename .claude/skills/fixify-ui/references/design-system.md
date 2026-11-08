@@ -88,7 +88,7 @@ Screens import UI only from here. Primitives take no `style` prop.
 | `Link` | `label`, `onPress`, `variant?` (`default`, `muted`, `destructive`), `disabled?` | Inline, minor or destructive actions |
 | `Card` | `variant?` (`default` bordered, `tile`, `flat`), `onPress?` + `accessibilityLabel` | Grouping; `flat` on gray pages |
 | `StatusBand` | `label`, `color`, `background` | A tinted status strip at the top of a card; both colors from `lib/jobStatus.ts` |
-| `IconBadge` | `name`, `tone` (`primary`, `secondary`) | An icon in a tinted circle: a card's mark (a job's trade icon) |
+| `IconBadge` | `name`, `tone` (`primary`, `secondary`), `popIn?` | An icon in a tinted circle: a card's mark (a job's trade icon); `popIn` for a confirmed success (`lib/motion` `SUCCESS_ENTERING`) |
 | `Icon` | `name: IconName`, `size?`, `color?` | Decorative glyphs (Ionicons); add a name to the union when needed |
 | `Avatar` | `name`, `size`, `variant?` (`subtle` gray, `filled` blue with white initials) | Initials beside a person's name |
 | `StatusStamp` | `tone` (`open`, `closed`), `label` | A saved status in a tinted pill: `secondary.tint` + dot when open, `surface.subtle` when closed |
@@ -117,6 +117,7 @@ Screens import UI only from here. Primitives take no `style` prop.
 
 Motion (`lib/motion.ts`, reanimated): every `Card` fades up into place when it first appears,
 and pressable `Card`s and every `Button` sink to `PRESS_SCALE` on a spring under the finger.
+An `IconBadge` with `popIn` pops into place, only for a success the server has confirmed.
 Use those primitives and you get the motion; don't animate in a screen. Shared values are
 read and written with `.get()` / `.set()`, never `.value`, which the React Compiler lint
 rejects.
