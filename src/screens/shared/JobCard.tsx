@@ -4,8 +4,8 @@ import { StyleSheet, View } from 'react-native';
 import type { ListedRequest } from '@/api/requests';
 import { Avatar } from '@/components/ui/Avatar';
 import { Card } from '@/components/ui/Card';
-import { Icon } from '@/components/ui/Icon';
 import { IconBadge } from '@/components/ui/IconBadge';
+import { MetaRow } from '@/components/ui/MetaRow';
 import { StatusBand } from '@/components/ui/StatusBand';
 import { Typography } from '@/components/ui/Typography';
 import { formatDay, formatTime } from '@/lib/dateTime';
@@ -42,18 +42,8 @@ export const JobCard = memo(function JobCard({ job, role, onPress }: JobCardProp
           </Typography>
           {start !== null ? (
             <>
-              <View style={styles.row}>
-                <Icon name="calendar-outline" size="sm" color="textMuted.subtle" />
-                <Typography variant="caption" color="textMuted.default">
-                  {formatDay(start)}
-                </Typography>
-              </View>
-              <View style={styles.row}>
-                <Icon name="time-outline" size="sm" color="textMuted.subtle" />
-                <Typography variant="caption" color="textMuted.default">
-                  {formatTime(start)}
-                </Typography>
-              </View>
+              <MetaRow icon="calendar-outline" text={formatDay(start)} />
+              <MetaRow icon="time-outline" text={formatTime(start)} />
             </>
           ) : null}
         </View>
@@ -90,11 +80,6 @@ const styles = StyleSheet.create({
   },
   details: {
     flex: 1,
-    gap: theme.spacing.xs,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
     gap: theme.spacing.xs,
   },
   provider: {

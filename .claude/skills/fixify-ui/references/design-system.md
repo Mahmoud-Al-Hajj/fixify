@@ -99,6 +99,7 @@ Screens import UI only from here. Primitives take no `style` prop.
 | `HeroHeader` | `location`, `title`, `fieldPlaceholder`, `onFieldPress`, … | Customer Home's blue band only (its props are Home-specific) |
 | `HeaderBand` | `title`, `subtitle?`, `bell?` | The blue band on any other main screen (My jobs, provider home): a title, an optional subtitle and the notifications bell. Figures go elsewhere (the Jobs counts are on `SegmentTabs`). Runs under the status bar: leave out the `top` edge and set light status bar icons on focus |
 | `Banner` | `text`, `image` | Promo card with a photo |
+| `MetaRow` | `icon`, `text` | A small muted icon before a caption: date, time, next slot |
 | `Rating` / `Stars` | `average`, `count` / `value`, `size` | Ratings |
 | `RatingSummary` | `average`, `count` | A provider's overall rating ("Customer Ratings", node 24:6002): the average in `heading4`, `lg` stars and "Based on N ratings" beside it; one screen-reader stop. Only when there is a rating |
 | `Chip` | `label`, `selected`, `onPress`, `selection?` | Filters, single/multi choice |

@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import type { ProviderSearchResult } from '@/api/providers';
 import { Avatar } from '@/components/ui/Avatar';
 import { Card } from '@/components/ui/Card';
-import { Icon } from '@/components/ui/Icon';
+import { MetaRow } from '@/components/ui/MetaRow';
 import { Rating } from '@/components/ui/Rating';
 import { Typography } from '@/components/ui/Typography';
 import { formatSlotStart } from '@/lib/dateTime';
@@ -72,14 +72,14 @@ export const ProviderCard = memo(function ProviderCard({ provider, onPress }: Pr
 
         <Rating average={rating.average} count={rating.count} />
 
-        <View style={styles.row}>
-          <Icon name="time-outline" size="sm" color="textMuted.subtle" />
-          <Typography variant="caption" color="textMuted.default">
-            {earliestSlot !== null
+        <MetaRow
+          icon="time-outline"
+          text={
+            earliestSlot !== null
               ? `Next available ${formatSlotStart(earliestSlot)}`
-              : 'No free time in the next 7 days'}
-          </Typography>
-        </View>
+              : 'No free time in the next 7 days'
+          }
+        />
       </View>
     </Card>
   );
@@ -100,10 +100,5 @@ const styles = StyleSheet.create({
   },
   price: {
     alignItems: 'flex-end',
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.xs,
   },
 });
