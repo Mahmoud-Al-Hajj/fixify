@@ -117,11 +117,13 @@ export interface ListRequestsResponse {
 // order (src/models-db/visits.ts:65). revisionReason is the provider's reason
 // while a revised quote waits on the customer (in progress, proposed, a
 // revised price), null otherwise (src/libraries/requests.ts:300-321). Only this
-// read has it: never the list or an action's response.
+// read has it: never the list or an action's response. items is the job's parts
+// list for either party, empty when there are none (:323-324).
 export interface RequestDetails extends ServiceRequest, RequestNames {
   visits: RequestVisit[];
   hasReview: boolean;
   revisionReason: string | null;
+  items: RequestItem[];
 }
 
 // fixify-server src/controllers/requests.ts:216-226.

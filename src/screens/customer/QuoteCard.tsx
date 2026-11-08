@@ -1,10 +1,12 @@
 import { StyleSheet, View } from 'react-native';
 
+import type { RequestItem } from '@/api/requests';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Typography } from '@/components/ui/Typography';
 import { formatDay, formatTime } from '@/lib/dateTime';
 import { formatPrice } from '@/lib/price';
+import { partLabel } from '@/screens/shared/PartRows';
 import { theme } from '@/theme/theme';
 
 export interface QuoteCardProps {
@@ -13,6 +15,9 @@ export interface QuoteCardProps {
   isRevision: boolean;
   // Why the provider revised the price, as they wrote it; null when none.
   reason: string | null;
+  // The job's parts, shown by name and quantity only; the estimated prices
+  // needn't add up to the quote. Left out when empty.
+  parts: RequestItem[];
   // Whether the price waits on the customer; otherwise it is agreed.
   canRespond: boolean;
   // The time accepting a first quote books, as the server sent it; null when
@@ -40,6 +45,7 @@ export function QuoteCard({
   price,
   isRevision,
   reason,
+  parts,
   canRespond,
   requestedStart,
   busy,
@@ -61,6 +67,18 @@ export function QuoteCard({
             {formatPrice(price)}
           </Typography>
         </View>
+        {parts.length > 0 ? (
+          <View style={styles.parts}>
+            <Typography variant="captionM" color="textMuted.default">
+              Parts for this job
+            </Typography>
+            {parts.map((part) => (
+              <Typography key={part.id} variant="bodyM" color="text.heading">
+                {partLabel(part)}
+              </Typography>
+            ))}
+          </View>
+        ) : null}
         {canRespond ? (
           <>
             {isRevision && reason !== null ? (
@@ -125,6 +143,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     gap: theme.spacing.md,
+  },
+  parts: {
+    gap: theme.spacing.xs,
   },
   actions: {
     flexDirection: 'row',

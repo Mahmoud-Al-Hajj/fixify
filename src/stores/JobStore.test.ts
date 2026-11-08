@@ -98,6 +98,7 @@ function details(overrides: Partial<RequestDetails> = {}): RequestDetails {
     visits: [],
     hasReview: false,
     revisionReason: null,
+    items: [],
     ...overrides,
   };
 }
@@ -202,6 +203,23 @@ test('a proposed quote on a pending job can be answered', async () => {
   expect(store.canRespondToQuote).toBe(true);
   expect(store.isRevisedQuote).toBe(false);
   expect(store.quotedPrice).toBe('40.00');
+});
+
+test('the parts are the ones the server sent, and none before a job loads', async () => {
+  const items = [
+    {
+      id: 'i1',
+      name: 'Trap washer',
+      quantity: 2,
+      unit: 'piece',
+      estimatedUnitPrice: '5.00',
+      source: 'provider' as const,
+    },
+  ];
+  const store = await opened(details({ items }));
+
+  expect(store.parts).toEqual(items);
+  expect(new JobStore().parts).toEqual([]);
 });
 
 test('a revised quote mid-job shows the revised price', async () => {

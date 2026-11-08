@@ -8,6 +8,7 @@ import {
   getRequest,
   type RequestActionResponse,
   type RequestDetails,
+  type RequestItem,
 } from '@/api/requests';
 import { ApiError, toUserMessage } from '@/lib/apiClient';
 import { formatDay, formatTime } from '@/lib/dateTime';
@@ -119,6 +120,10 @@ export class JobStore {
     return job.priceStatus === PRICE_STATUS.PROPOSED || job.priceStatus === PRICE_STATUS.ACCEPTED
       ? job.price
       : null;
+  }
+
+  get parts(): RequestItem[] {
+    return this.job?.items ?? [];
   }
 
   get canCancel(): boolean {

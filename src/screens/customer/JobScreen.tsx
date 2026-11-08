@@ -97,6 +97,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
         price={price}
         isRevision={store.isRevisedQuote}
         reason={job.revisionReason}
+        parts={store.parts}
         canRespond={quoteFirst}
         requestedStart={job.requestedStart}
         busy={quoteBusy}

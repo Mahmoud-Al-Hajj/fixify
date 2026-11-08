@@ -7,7 +7,7 @@ export interface PartRowsProps {
 }
 
 // "Trap washer × 2 piece": the part and how many.
-function partLabel({ name, quantity, unit }: RequestItem): string {
+export function partLabel({ name, quantity, unit }: RequestItem): string {
   return `${name} × ${quantity}${unit ? ` ${unit}` : ''}`;
 }
 

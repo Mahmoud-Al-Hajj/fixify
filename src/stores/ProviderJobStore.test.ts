@@ -82,6 +82,7 @@ const job: RequestDetails = {
   visits: [],
   hasReview: false,
   revisionReason: null,
+  items: [],
 };
 
 function visit(status: VisitStatus): RequestVisit {
