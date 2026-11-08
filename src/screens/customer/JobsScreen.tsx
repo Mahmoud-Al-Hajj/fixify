@@ -11,11 +11,18 @@ import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
 import { Spinner } from '@/components/ui/Spinner';
 import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
-import { jobsStore } from '@/stores/JobsStore';
+import { jobsStore, type JobGroupKey } from '@/stores/JobsStore';
 import { JobCard } from '@/screens/shared/JobCard';
+import { JobTabs } from '@/screens/shared/JobTabs';
 import { theme } from '@/theme/theme';
 
 const ROLE = REQUEST_ACTOR_ROLE.CUSTOMER;
+
+const EMPTY_MESSAGES: Record<JobGroupKey, string> = {
+  toDo: 'Nothing waiting on a provider.',
+  booked: 'Nothing booked yet.',
+  past: 'No past jobs yet.',
+};
 
 function reload(): void {
   jobsStore.load(ROLE);
@@ -27,9 +34,9 @@ function openJob(jobId: string): void {
 }
 
 // The customer's jobs, newest first, from "Scheduled appointments with
-// tasker.png" as one list: the status band says where each one stands. Home's
-// blue band ("Home (1).png") carries the title and the counts. Fetched again
-// on every visit and on pull.
+// tasker.png"): Waiting / Booked / Past tabs, which carry the counts, over the
+// list, the status band on each card saying where it stands. Home's blue band
+// ("Home (1).png") carries the title. Fetched again on every visit and on pull.
 export const JobsScreen = observer(function JobsScreen() {
   useFocusEffect(
     useCallback(() => {
@@ -43,22 +50,10 @@ export const JobsScreen = observer(function JobsScreen() {
   const store = jobsStore;
   // Until load() runs on focus, the store may still hold the other side.
   const hasJobs = store.role === ROLE && store.hasLoaded;
-  const { counts } = store;
 
   return (
     <Screen edges={['right', 'left']} background="surface.background">
-      <HeaderBand
-        title="My jobs"
-        stats={
-          hasJobs
-            ? [
-                { value: String(counts.toDo), label: 'Waiting' },
-                { value: String(counts.booked), label: 'Booked' },
-                { value: String(counts.completed), label: 'Completed' },
-              ]
-            : []
-        }
-      />
+      <HeaderBand title="My jobs" />
 
       {!hasJobs && store.error ? (
         <View style={styles.state}>
@@ -73,15 +68,28 @@ export const JobsScreen = observer(function JobsScreen() {
           <EmptyState icon="clipboard-outline" message="No jobs yet. Book a provider from Home." />
         </View>
       ) : (
-        <FlatList
-          data={store.requests}
-          keyExtractor={(job) => job.id}
-          renderItem={({ item }) => <JobCard job={item} role={ROLE} onPress={openJob} />}
-          contentContainerStyle={styles.list}
-          refreshing={store.isLoading}
-          onRefresh={reload}
-          ListHeaderComponent={store.error ? <Notice message={store.error} /> : null}
-        />
+        <>
+          <View style={styles.header}>
+            {store.error ? <Notice message={store.error} /> : null}
+            <JobTabs toDoLabel="Waiting" />
+          </View>
+          <FlatList
+            data={store.selectedJobs}
+            keyExtractor={(job) => job.id}
+            renderItem={({ item }) => <JobCard job={item} role={ROLE} onPress={openJob} />}
+            contentContainerStyle={styles.list}
+            refreshing={store.isLoading}
+            onRefresh={reload}
+            ListEmptyComponent={
+              <View style={styles.empty}>
+                <EmptyState
+                  icon="clipboard-outline"
+                  message={EMPTY_MESSAGES[store.selectedGroup]}
+                />
+              </View>
+            }
+          />
+        </>
       )}
     </Screen>
   );
@@ -96,5 +104,14 @@ const styles = StyleSheet.create({
   list: {
     padding: theme.spacing.lg,
     gap: theme.spacing.sm,
+  },
+  // Fixed above the list, so the tabs stay in reach while it scrolls.
+  header: {
+    gap: theme.spacing.sm,
+    paddingTop: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.lg,
+  },
+  empty: {
+    paddingTop: theme.spacing.xl,
   },
 });

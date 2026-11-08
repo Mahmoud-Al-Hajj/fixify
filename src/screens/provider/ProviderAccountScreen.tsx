@@ -221,6 +221,20 @@ export const ProviderAccountScreen = observer(function ProviderAccountScreen() {
 
         <ProfileCard profile={profile} />
         <AcceptingSwitch />
+
+        {store.workingHours !== null ? (
+          <ListGroup>
+            <ListRow
+              leadingIcon="time-outline"
+              title="Working hours"
+              supporting={hoursSummary(store.workingHours)}
+              actionLabel="Change"
+              accessibilityLabel={`Working hours: ${hoursSummary(store.workingHours)}. Change`}
+              onPress={() => router.push('/hours')}
+            />
+          </ListGroup>
+        ) : null}
+
         <RateRows categories={profile.categories} />
 
         {profile.bio ? (
@@ -245,19 +259,6 @@ export const ProviderAccountScreen = observer(function ProviderAccountScreen() {
               leadingIcon="call-outline"
               title={user.phone}
               accessibilityLabel={`Phone: ${user.phone}`}
-            />
-          </ListGroup>
-        ) : null}
-
-        {store.workingHours !== null ? (
-          <ListGroup>
-            <ListRow
-              leadingIcon="time-outline"
-              title="Working hours"
-              supporting={hoursSummary(store.workingHours)}
-              actionLabel="Change"
-              accessibilityLabel={`Working hours: ${hoursSummary(store.workingHours)}. Change`}
-              onPress={() => router.push('/hours')}
             />
           </ListGroup>
         ) : null}

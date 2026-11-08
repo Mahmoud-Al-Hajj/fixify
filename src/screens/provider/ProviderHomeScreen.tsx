@@ -2,7 +2,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
 import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
-import { SectionList, StyleSheet, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -16,6 +16,7 @@ import { StatusStamp } from '@/components/ui/StatusStamp';
 import { Typography } from '@/components/ui/Typography';
 import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
 import { JobCard } from '@/screens/shared/JobCard';
+import { JobTabs } from '@/screens/shared/JobTabs';
 import { authStore } from '@/stores/AuthStore';
 import { availabilityStore } from '@/stores/AvailabilityStore';
 import { jobsStore, type JobGroupKey } from '@/stores/JobsStore';
@@ -24,10 +25,10 @@ import { theme } from '@/theme/theme';
 
 const ROLE = REQUEST_ACTOR_ROLE.PROVIDER;
 
-const GROUP_TITLES: Record<JobGroupKey, string> = {
-  toDo: 'To do',
-  booked: 'Booked',
-  past: 'Past',
+const EMPTY_MESSAGES: Record<JobGroupKey, string> = {
+  toDo: 'No new requests. Customers who book you will show up here.',
+  booked: 'Nothing booked yet.',
+  past: 'No past jobs yet.',
 };
 
 function reload(): void {
@@ -70,9 +71,9 @@ function openJob(jobId: string): void {
 }
 
 // The provider's home. No provider design exists, so it borrows the
-// customer's: Home's blue band with their name and counts first ("Home
-// (1).png"), then their jobs as status-banded cards grouped To do / Booked /
-// Past ("Scheduled appointments with tasker.png"). The band's bell opens
+// customer's: Home's blue band with their name first ("Home (1).png"), then
+// their jobs as status-banded cards under To do / Booked / Past tabs, which
+// carry the counts ("Scheduled appointments with tasker.png"). The band's bell opens
 // notifications. Fetched again on every visit and on pull. A card opens the
 // job.
 export const ProviderHomeScreen = observer(function ProviderHomeScreen() {
@@ -88,7 +89,6 @@ export const ProviderHomeScreen = observer(function ProviderHomeScreen() {
   const store = jobsStore;
   // Until load() runs on focus, the store may still hold the other side.
   const hasJobs = store.role === ROLE && store.hasLoaded;
-  const { counts } = store;
   const band = (
     <HeaderBand
       title={authStore.user?.fullName ?? ''}
@@ -97,15 +97,6 @@ export const ProviderHomeScreen = observer(function ProviderHomeScreen() {
         hasUnread: notificationsStore.hasUnread,
         onPress: () => router.push('/activity'),
       }}
-      stats={
-        hasJobs
-          ? [
-              { value: String(counts.toDo), label: 'To do' },
-              { value: String(counts.booked), label: 'Booked' },
-              { value: String(counts.completed), label: 'Completed' },
-            ]
-          : []
-      }
     />
   );
 
@@ -127,33 +118,21 @@ export const ProviderHomeScreen = observer(function ProviderHomeScreen() {
   return (
     <Screen edges={['right', 'left']} background="surface.background">
       {band}
-      <SectionList
-        sections={store.groups}
+      <View style={styles.header}>
+        <PausedNotice />
+        {store.error ? <Notice message={store.error} /> : null}
+        <JobTabs toDoLabel="To do" />
+      </View>
+      <FlatList
+        data={store.selectedJobs}
         keyExtractor={(job) => job.id}
         renderItem={({ item }) => <JobCard job={item} role={ROLE} onPress={openJob} />}
-        renderSectionHeader={({ section }) => (
-          <View style={styles.sectionTitle}>
-            <Typography variant="heading6Semibold" color="text.heading">
-              {GROUP_TITLES[section.key]}
-            </Typography>
-          </View>
-        )}
-        stickySectionHeadersEnabled={false}
         contentContainerStyle={styles.list}
         refreshing={store.isLoading}
         onRefresh={reload}
-        ListHeaderComponent={
-          <View style={styles.header}>
-            <PausedNotice />
-            {store.error ? <Notice message={store.error} /> : null}
-          </View>
-        }
         ListEmptyComponent={
           <View style={styles.empty}>
-            <EmptyState
-              icon="clipboard-outline"
-              message="No requests yet. Customers who book you will show up here."
-            />
+            <EmptyState icon="clipboard-outline" message={EMPTY_MESSAGES[store.selectedGroup]} />
           </View>
         }
       />
@@ -171,16 +150,14 @@ const styles = StyleSheet.create({
     padding: theme.spacing.lg,
     gap: theme.spacing.sm,
   },
-  // With the list's own gap, puts a section's title spacing.lg below the
-  // card above it.
-  sectionTitle: {
-    paddingTop: theme.spacing.md,
-  },
   empty: {
     paddingTop: theme.spacing.xl,
   },
+  // Fixed above the list, so the tabs stay in reach while it scrolls.
   header: {
     gap: theme.spacing.sm,
+    paddingTop: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.lg,
   },
   paused: {
     flexDirection: 'row',

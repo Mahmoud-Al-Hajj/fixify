@@ -76,18 +76,9 @@ const GROUP_OF: Record<RequestStatus, JobGroupKey> = {
   [REQUEST_STATUS.CANCELLED]: 'past',
 };
 
-const GROUP_ORDER: readonly JobGroupKey[] = ['toDo', 'booked', 'past'];
-
-// Shaped for SectionList: `data` holds the group's jobs, newest first.
-export interface JobGroup {
-  key: JobGroupKey;
-  data: ListedRequest[];
-}
-
 export interface JobCounts {
   toDo: number;
   booked: number;
-  completed: number;
 }
 
 // The signed-in user's jobs from one side, newest first: the customer's Jobs
@@ -99,6 +90,8 @@ export class JobsStore {
   isLoading = false;
   hasLoaded = false;
   error: string | null = null;
+  // The jobs tab showing; it always opens on To do.
+  selectedGroup: JobGroupKey = 'toDo';
   // Only the newest load may write its result.
   private loadSeq = 0;
 
@@ -111,13 +104,14 @@ export class JobsStore {
     return this.hasLoaded && this.requests.length === 0;
   }
 
-  // The jobs in their groups, in a fixed order; a group with no jobs is left
-  // out.
-  get groups(): JobGroup[] {
-    return GROUP_ORDER.map((key) => ({
-      key,
-      data: this.requests.filter((job) => GROUP_OF[job.status] === key),
-    })).filter((group) => group.data.length > 0);
+  // The jobs in the group whose tab is chosen, newest first.
+  get selectedJobs(): ListedRequest[] {
+    return this.requests.filter((job) => GROUP_OF[job.status] === this.selectedGroup);
+  }
+
+  // The chosen tab stays chosen across visits and reloads, until sign-out.
+  setSelectedGroup(group: JobGroupKey): void {
+    this.selectedGroup = group;
   }
 
   get counts(): JobCounts {
@@ -126,7 +120,6 @@ export class JobsStore {
     return {
       toDo: count((job) => GROUP_OF[job.status] === 'toDo'),
       booked: count((job) => GROUP_OF[job.status] === 'booked'),
-      completed: count((job) => job.status === REQUEST_STATUS.COMPLETED),
     };
   }
 
@@ -170,6 +163,7 @@ export class JobsStore {
     this.clearRequests();
     this.isLoading = false;
     this.error = null;
+    this.selectedGroup = 'toDo';
   }
 
   private clearRequests(): void {

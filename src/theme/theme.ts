@@ -217,6 +217,10 @@ export const theme = {
     height: 32,
   },
 
+  // The bar under the chosen top tab, as Material 3's secondary tabs (2dp;
+  // approved 2026-11-08, N2).
+  tabUnderline: 2,
+
   // The square a photo thumbnail fills, in the chat composer and bubbles.
   // A product decision (C1-5); no design exists for the chat.
   photoThumbnail: 72,

@@ -209,7 +209,7 @@ test('a visit proposed by either party is well formed', async () => {
   expect(store.requests).toEqual([moving]);
 });
 
-test('groups put to-do, then booked, then past jobs, each newest first', async () => {
+test('the chosen tab holds its group of jobs, each newest first', async () => {
   const started = listed({ id: 'r-3', status: 'in_progress' });
   const done = listed({ id: 'r-4', status: 'completed', completedAt: '2026-11-05T12:00:00.000' });
   const refused = listed({ id: 'r-5', status: 'rejected', nextVisit: null });
@@ -221,23 +221,36 @@ test('groups put to-do, then booked, then past jobs, each newest first', async (
 
   await store.load('provider');
 
-  expect(store.groups).toEqual([
-    { key: 'toDo', data: [pending] },
-    { key: 'booked', data: [scheduled, started] },
-    { key: 'past', data: [done, refused, dropped] },
-  ]);
-  expect(store.counts).toEqual({ toDo: 1, booked: 2, completed: 1 });
+  expect(store.selectedGroup).toBe('toDo');
+  expect(store.selectedJobs).toEqual([pending]);
+  store.setSelectedGroup('booked');
+  expect(store.selectedJobs).toEqual([scheduled, started]);
+  store.setSelectedGroup('past');
+  expect(store.selectedJobs).toEqual([done, refused, dropped]);
+  expect(store.counts).toEqual({ toDo: 1, booked: 2 });
 });
 
-test('a group with no jobs is left out, and nothing loaded counts zero', async () => {
+test('an empty tab holds no jobs, and nothing loaded counts zero', async () => {
   const store = new JobsStore();
-  expect(store.groups).toEqual([]);
-  expect(store.counts).toEqual({ toDo: 0, booked: 0, completed: 0 });
+  expect(store.selectedJobs).toEqual([]);
+  expect(store.counts).toEqual({ toDo: 0, booked: 0 });
 
-  listRequestsMock.mockResolvedValue({ requests: [pending] });
+  listRequestsMock.mockResolvedValue({ requests: [scheduled] });
   await store.load('provider');
 
-  expect(store.groups).toEqual([{ key: 'toDo', data: [pending] }]);
+  expect(store.selectedJobs).toEqual([]);
+});
+
+test('the chosen tab survives a reload and goes back to To do on sign-out', async () => {
+  listRequestsMock.mockResolvedValue({ requests: [pending, scheduled] });
+  await jobsStore.load('provider');
+  jobsStore.setSelectedGroup('booked');
+
+  await jobsStore.load('provider');
+  expect(jobsStore.selectedJobs).toEqual([scheduled]);
+
+  signOut();
+  expect(jobsStore.selectedGroup).toBe('toDo');
 });
 
 test('sign-out clears the jobs and drops a load in flight', async () => {
