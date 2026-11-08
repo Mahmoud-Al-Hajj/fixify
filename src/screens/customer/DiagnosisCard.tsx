@@ -11,6 +11,7 @@ import type { IntakeDiagnosis } from '@/api/intake';
 import { confidenceLabel, confidenceTone } from '@/lib/confidence';
 import { formatDuration } from '@/lib/dateTime';
 import { CONFIDENCE } from '@/lib/enums';
+import { DetailRow } from '@/screens/shared/DetailRow';
 import type { AnalysisView } from '@/stores/IntakeStore';
 import { theme } from '@/theme/theme';
 
@@ -153,11 +154,30 @@ export function DiagnosisCard({
             <Typography variant="bodyM" color="text.secondary">
               About {formatDuration(diagnosis.durationMinutes)}
             </Typography>
+            {diagnosis.isUrgent ? (
+              <Typography variant="bodyM" color="status.error">
+                Urgent: book the earliest time you can
+              </Typography>
+            ) : null}
           </View>
           <Typography variant="bodyM" color="text.primary">
             {diagnosis.explanation}
           </Typography>
           {diagnosis.safetyNote !== null ? <Notice message={diagnosis.safetyNote} /> : null}
+          {diagnosis.suggestedParts.length > 0 ? (
+            <View style={styles.facts}>
+              <Typography variant="captionM" color="textMuted.default">
+                Parts it may need
+              </Typography>
+              {diagnosis.suggestedParts.map(({ name, quantity, unit }, index) => (
+                <DetailRow
+                  key={`${name}-${index}`}
+                  label={name}
+                  value={unit !== null ? `${quantity} ${unit}` : String(quantity)}
+                />
+              ))}
+            </View>
+          ) : null}
           {diagnosis.confidence === CONFIDENCE.LOW ? (
             <Typography variant="caption" color="textMuted.default">
               Not sure? Add a photo or more detail, then diagnose again.

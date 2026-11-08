@@ -43,6 +43,7 @@ export const ProviderListScreen = observer(function ProviderListScreen({
   // Primitives, so the callbacks below stay stable across renders.
   const intakeSessionId = session?.intakeSessionId ?? null;
   const durationMinutes = session?.durationMinutes ?? null;
+  const isUrgent = session?.isUrgent ?? false;
 
   useFocusEffect(
     useCallback(() => {
@@ -59,7 +60,7 @@ export const ProviderListScreen = observer(function ProviderListScreen({
       if (categoryId === null) return;
       const booking =
         intakeSessionId !== null && durationMinutes !== null
-          ? { intakeSessionId, durationMinutes }
+          ? { intakeSessionId, durationMinutes, isUrgent }
           : null;
       router.push({
         pathname: '/providers/[id]',
@@ -70,7 +71,7 @@ export const ProviderListScreen = observer(function ProviderListScreen({
         },
       });
     },
-    [categoryId, intakeSessionId, durationMinutes],
+    [categoryId, intakeSessionId, durationMinutes, isUrgent],
   );
 
   const title = categoryId === null ? '' : (categoriesStore.find(categoryId)?.name ?? '');

@@ -287,7 +287,7 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
               onPress={() => {
                 const draft = store.bookingDraft(categoryId, intakeSessionId);
                 if (draft === null) return;
-                bookingFormStore.begin(draft);
+                bookingFormStore.begin(draft, session?.isUrgent ?? false);
                 router.push('/book');
               }}
             />

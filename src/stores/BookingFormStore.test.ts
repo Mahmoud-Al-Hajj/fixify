@@ -259,6 +259,36 @@ test('after a booking, the next one starts empty', async () => {
   expect(store.isUrgent).toBe(false);
 });
 
+test('a new session presets its suggested urgency', () => {
+  const store = new BookingFormStore();
+
+  store.begin({ ...draft, intakeSessionId: 'session-1' }, true);
+
+  expect(store.isUrgent).toBe(true);
+});
+
+test('unticking Urgent survives choosing another time in the same session', () => {
+  const store = new BookingFormStore();
+  store.begin({ ...draft, intakeSessionId: 'session-1' }, true);
+  store.toggleUrgent();
+
+  store.begin({ ...draft, intakeSessionId: 'session-1', start: '2026-10-20T14:00:00.000' }, true);
+
+  expect(store.isUrgent).toBe(false);
+});
+
+test('another session replaces the urgency; a plain search keeps what was chosen', () => {
+  const store = new BookingFormStore();
+  store.begin({ ...draft, intakeSessionId: 'session-1' }, true);
+
+  store.begin({ ...draft, intakeSessionId: 'session-2' }, false);
+  expect(store.isUrgent).toBe(false);
+
+  store.toggleUrgent();
+  store.begin(draft);
+  expect(store.isUrgent).toBe(true);
+});
+
 test('leaving keeps the form until a booking went through, then clears it', async () => {
   const store = filledStore();
 

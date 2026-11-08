@@ -5,12 +5,16 @@
 export interface SessionBooking {
   intakeSessionId: string;
   durationMinutes: number;
+  // The diagnosis called it urgent and the customer kept its trade; presets
+  // Urgent at booking.
+  isUrgent: boolean;
 }
 
 // A type, not an interface: expo-router's route params need an index signature.
 export type SessionBookingParams = {
   intakeSessionId?: string;
   durationMinutes?: string;
+  isUrgent?: string;
 };
 
 // The length when the customer didn't keep the diagnosed trade: the server's
@@ -29,17 +33,20 @@ export function toSessionBookingParams(
   return {
     intakeSessionId: session.intakeSessionId,
     durationMinutes: String(session.durationMinutes),
+    isUrgent: String(session.isUrgent),
   };
 }
 
-// Null unless both params are present and well formed.
+// Null unless the session and length are present and well formed. Anything but
+// "true" is not urgent.
 export function fromSessionBookingParams({
   intakeSessionId,
   durationMinutes,
+  isUrgent,
 }: SessionBookingParams): SessionBooking | null {
   if (intakeSessionId === undefined || durationMinutes === undefined) return null;
   if (!UUID.test(intakeSessionId) || !/^[1-9]\d*$/.test(durationMinutes)) return null;
   const minutes = Number(durationMinutes);
   if (minutes < MIN_MINUTES || minutes > MAX_MINUTES) return null;
-  return { intakeSessionId, durationMinutes: minutes };
+  return { intakeSessionId, durationMinutes: minutes, isUrgent: isUrgent === 'true' };
 }

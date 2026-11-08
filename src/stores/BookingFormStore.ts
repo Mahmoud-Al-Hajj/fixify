@@ -92,8 +92,13 @@ export class BookingFormStore {
 
   // Starts booking a time from the profile. Choosing another time keeps what
   // the customer typed; after a booking went through, the next starts empty.
-  begin(draft: BookingDraft): void {
+  // A session's suggested urgency applies once, when that session first
+  // arrives, so unticking Urgent survives choosing another time.
+  begin(draft: BookingDraft, suggestedUrgent = false): void {
     if (this.created !== null) this.clearForm();
+    const isNewSession =
+      draft.intakeSessionId !== null && draft.intakeSessionId !== this.draft?.intakeSessionId;
+    if (isNewSession) this.isUrgent = suggestedUrgent;
     this.draft = draft;
     this.error = null;
     this.showErrors = false;

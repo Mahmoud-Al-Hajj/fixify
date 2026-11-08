@@ -556,8 +556,28 @@ test('keeping the diagnosed trade books its length; another trade books 60 minut
   );
 
   expect(store.diagnosedTrade).toBe(2);
-  expect(store.bookingFor(2)).toEqual({ intakeSessionId: 's-1', durationMinutes: 90 });
-  expect(store.bookingFor(5)).toEqual({ intakeSessionId: 's-1', durationMinutes: 60 });
+  expect(store.bookingFor(2)).toEqual({
+    intakeSessionId: 's-1',
+    durationMinutes: 90,
+    isUrgent: false,
+  });
+  expect(store.bookingFor(5)).toEqual({
+    intakeSessionId: 's-1',
+    durationMinutes: 60,
+    isUrgent: false,
+  });
+});
+
+test('an urgent diagnosis presets urgency only while its trade is kept', async () => {
+  const store = await focusedStore(
+    session([message(1, 'Water under the sink'), aiMessage(2)], {
+      aiStatus: 'done',
+      diagnosis: { ...diagnosis, isUrgent: true },
+    }),
+  );
+
+  expect(store.bookingFor(2)?.isUrgent).toBe(true);
+  expect(store.bookingFor(5)?.isUrgent).toBe(false);
 });
 
 test('a diagnosis with no trade suggests none and books 60 minutes', async () => {
@@ -570,7 +590,11 @@ test('a diagnosis with no trade suggests none and books 60 minutes', async () =>
 
   expect(store.analysisView).toBe('noTrade');
   expect(store.diagnosedTrade).toBeNull();
-  expect(store.bookingFor(2)).toEqual({ intakeSessionId: 's-1', durationMinutes: 60 });
+  expect(store.bookingFor(2)).toEqual({
+    intakeSessionId: 's-1',
+    durationMinutes: 60,
+    isUrgent: false,
+  });
 });
 
 test('no trade can be chosen before the customer has written, or once booked', async () => {

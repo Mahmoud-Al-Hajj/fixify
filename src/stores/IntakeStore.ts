@@ -210,6 +210,7 @@ export class IntakeStore {
     return {
       intakeSessionId: this.sessionId,
       durationMinutes: kept ? diagnosis.durationMinutes : DEFAULT_JOB_MINUTES,
+      isUrgent: kept && diagnosis.isUrgent,
     };
   }
 
