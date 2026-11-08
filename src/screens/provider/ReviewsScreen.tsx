@@ -5,6 +5,7 @@ import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
+import { LoadState } from '@/components/ui/LoadState';
 import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
 import { Spinner } from '@/components/ui/Spinner';
@@ -36,13 +37,13 @@ export const ReviewsScreen = observer(function ReviewsScreen() {
             Your reviews
           </Typography>
         </View>
-        <View style={styles.state}>
+        <LoadState>
           {store.error ? (
             <ErrorState message={store.error} onRetry={reload} retrying={store.isLoading} />
           ) : (
             <Spinner accessibilityLabel="Loading your reviews" />
           )}
-        </View>
+        </LoadState>
       </Screen>
     );
   }
@@ -85,11 +86,6 @@ export const ReviewsScreen = observer(function ReviewsScreen() {
 });
 
 const styles = StyleSheet.create({
-  state: {
-    flex: 1,
-    justifyContent: 'center',
-    padding: theme.spacing.lg,
-  },
   title: {
     padding: theme.spacing.lg,
   },

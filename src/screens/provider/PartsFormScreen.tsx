@@ -8,6 +8,7 @@ import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { FormScrollView } from '@/components/ui/FormScrollView';
 import { Link } from '@/components/ui/Link';
+import { LoadState } from '@/components/ui/LoadState';
 import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
 import { Spinner } from '@/components/ui/Spinner';
@@ -109,13 +110,13 @@ export const PartsFormScreen = observer(function PartsFormScreen({ jobId }: Part
   if (!isHeld || store.jobId !== jobId) {
     return (
       <Screen edges={['right', 'bottom', 'left']} background="surface.background">
-        <View style={styles.state}>
+        <LoadState>
           {!isHeld ? (
             <EmptyState message={REQUEST_NOT_FOUND_MESSAGE} />
           ) : (
             <Spinner accessibilityLabel="Opening the parts list" />
           )}
-        </View>
+        </LoadState>
       </Screen>
     );
   }
@@ -150,11 +151,6 @@ export const PartsFormScreen = observer(function PartsFormScreen({ jobId }: Part
 });
 
 const styles = StyleSheet.create({
-  state: {
-    flex: 1,
-    justifyContent: 'center',
-    padding: theme.spacing.lg,
-  },
   // FormScrollView has no vertical padding, and a long list would meet the header.
   content: {
     paddingVertical: theme.spacing.lg,

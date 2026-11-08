@@ -8,6 +8,7 @@ import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Icon } from '@/components/ui/Icon';
+import { LoadState } from '@/components/ui/LoadState';
 import { Notice } from '@/components/ui/Notice';
 import { HeaderBand } from '@/components/ui/HeaderBand';
 import { Screen } from '@/components/ui/Screen';
@@ -127,13 +128,13 @@ export const ProviderHomeScreen = observer(function ProviderHomeScreen() {
     return (
       <Screen edges={['right', 'left']} background="surface.background">
         {band}
-        <View style={styles.state}>
+        <LoadState>
           {store.error ? (
             <ErrorState message={store.error} onRetry={reload} retrying={store.isLoading} />
           ) : (
             <Spinner accessibilityLabel="Loading your jobs" />
           )}
-        </View>
+        </LoadState>
       </Screen>
     );
   }
@@ -165,11 +166,6 @@ export const ProviderHomeScreen = observer(function ProviderHomeScreen() {
 });
 
 const styles = StyleSheet.create({
-  state: {
-    flex: 1,
-    justifyContent: 'center',
-    padding: theme.spacing.lg,
-  },
   list: {
     padding: theme.spacing.lg,
     gap: theme.spacing.sm,

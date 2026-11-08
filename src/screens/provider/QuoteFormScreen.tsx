@@ -8,6 +8,7 @@ import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { FormScrollView } from '@/components/ui/FormScrollView';
 import { IconBadge } from '@/components/ui/IconBadge';
+import { LoadState } from '@/components/ui/LoadState';
 import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
 import { Spinner } from '@/components/ui/Spinner';
@@ -57,9 +58,9 @@ export const QuoteFormScreen = observer(function QuoteFormScreen({ jobId }: Quot
   if (jobId === null) {
     return (
       <Screen edges={['right', 'bottom', 'left']} background="surface.background">
-        <View style={styles.state}>
+        <LoadState>
           <EmptyState message={REQUEST_NOT_FOUND_MESSAGE} />
-        </View>
+        </LoadState>
       </Screen>
     );
   }
@@ -69,9 +70,9 @@ export const QuoteFormScreen = observer(function QuoteFormScreen({ jobId }: Quot
     return (
       <Screen edges={['right', 'bottom', 'left']} background="surface.background">
         {title}
-        <View style={styles.state}>
+        <LoadState>
           <Spinner accessibilityLabel="Opening the quote" />
-        </View>
+        </LoadState>
       </Screen>
     );
   }
@@ -154,11 +155,6 @@ export const QuoteFormScreen = observer(function QuoteFormScreen({ jobId }: Quot
 });
 
 const styles = StyleSheet.create({
-  state: {
-    flex: 1,
-    justifyContent: 'center',
-    padding: theme.spacing.lg,
-  },
   job: {
     flexDirection: 'row',
     alignItems: 'center',

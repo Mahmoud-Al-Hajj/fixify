@@ -1,14 +1,14 @@
 import { router, Stack } from 'expo-router';
 import { observer } from 'mobx-react-lite';
 import { useRef } from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { FlatList } from 'react-native';
 
 import { EmptyState } from '@/components/ui/EmptyState';
+import { LoadState } from '@/components/ui/LoadState';
 import { Screen } from '@/components/ui/Screen';
 import { SelectRow } from '@/components/ui/SelectRow';
 import { timeLabel } from '@/lib/workingHours';
 import { workingHoursFormStore } from '@/stores/WorkingHoursFormStore';
-import { theme } from '@/theme/theme';
 
 export interface WorkingHoursTimeScreenProps {
   // Null when the route's field isn't start or end.
@@ -27,9 +27,9 @@ export const WorkingHoursTimeScreen = observer(function WorkingHoursTimeScreen({
   if (field === null) {
     return (
       <Screen edges={['right', 'bottom', 'left']}>
-        <View style={styles.state}>
+        <LoadState>
           <EmptyState message="Pick a start or end time on the working hours screen." />
-        </View>
+        </LoadState>
       </Screen>
     );
   }
@@ -67,12 +67,4 @@ export const WorkingHoursTimeScreen = observer(function WorkingHoursTimeScreen({
       />
     </Screen>
   );
-});
-
-const styles = StyleSheet.create({
-  state: {
-    flex: 1,
-    justifyContent: 'center',
-    padding: theme.spacing.lg,
-  },
 });

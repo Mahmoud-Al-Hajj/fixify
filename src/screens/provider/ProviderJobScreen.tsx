@@ -10,6 +10,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Icon } from '@/components/ui/Icon';
 import { Link } from '@/components/ui/Link';
+import { LoadState } from '@/components/ui/LoadState';
 import { Notice } from '@/components/ui/Notice';
 import { ProfileHeader, type ProfileStat } from '@/components/ui/ProfileHeader';
 import { Screen } from '@/components/ui/Screen';
@@ -237,7 +238,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
   if (jobId === null || job === null) {
     return (
       <Screen edges={['right', 'bottom', 'left']} background="surface.background">
-        <View style={styles.state}>
+        <LoadState>
           {jobId === null ? (
             <EmptyState message={REQUEST_NOT_FOUND_MESSAGE} />
           ) : isCurrent && store.error ? (
@@ -249,7 +250,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
           ) : (
             <Spinner accessibilityLabel="Loading the job" />
           )}
-        </View>
+        </LoadState>
       </Screen>
     );
   }
@@ -445,11 +446,6 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
 });
 
 const styles = StyleSheet.create({
-  state: {
-    flex: 1,
-    justifyContent: 'center',
-    padding: theme.spacing.lg,
-  },
   content: {
     padding: theme.spacing.lg,
     gap: theme.spacing.lg,

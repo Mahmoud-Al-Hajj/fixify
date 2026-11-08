@@ -6,6 +6,7 @@ import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
+import { LoadState } from '@/components/ui/LoadState';
 import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
 import { Spinner } from '@/components/ui/Spinner';
@@ -53,7 +54,7 @@ export const FollowUpFormScreen = observer(function FollowUpFormScreen({
   if (jobId === null || providerId === null || store.jobId !== jobId || store.notAccepting) {
     return (
       <Screen edges={['right', 'bottom', 'left']} background="surface.background">
-        <View style={styles.state}>
+        <LoadState>
           {jobId === null || providerId === null ? (
             <EmptyState message={REQUEST_NOT_FOUND_MESSAGE} />
           ) : store.jobId !== jobId ? (
@@ -61,7 +62,7 @@ export const FollowUpFormScreen = observer(function FollowUpFormScreen({
           ) : (
             <EmptyState message="You've paused new jobs. Turn availability back on in Account to book a follow-up." />
           )}
-        </View>
+        </LoadState>
       </Screen>
     );
   }
@@ -139,11 +140,6 @@ export const FollowUpFormScreen = observer(function FollowUpFormScreen({
 });
 
 const styles = StyleSheet.create({
-  state: {
-    flex: 1,
-    justifyContent: 'center',
-    padding: theme.spacing.lg,
-  },
   content: {
     padding: theme.spacing.lg,
     gap: theme.spacing.lg,

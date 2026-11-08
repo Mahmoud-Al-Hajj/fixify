@@ -9,6 +9,7 @@ import { Chip } from '@/components/ui/Chip';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { FormScrollView } from '@/components/ui/FormScrollView';
+import { LoadState } from '@/components/ui/LoadState';
 import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
 import { Spinner } from '@/components/ui/Spinner';
@@ -63,7 +64,7 @@ export const CategoriesFormScreen = observer(function CategoriesFormScreen() {
   if (blocked !== null) {
     return (
       <Screen edges={['right', 'bottom', 'left']} background="surface.background">
-        <View style={styles.state}>{blocked}</View>
+        <LoadState>{blocked}</LoadState>
       </Screen>
     );
   }
@@ -128,11 +129,6 @@ export const CategoriesFormScreen = observer(function CategoriesFormScreen() {
 });
 
 const styles = StyleSheet.create({
-  state: {
-    flex: 1,
-    justifyContent: 'center',
-    padding: theme.spacing.lg,
-  },
   // FormScrollView has no vertical padding, and a long list would meet the header.
   content: {
     paddingVertical: theme.spacing.lg,

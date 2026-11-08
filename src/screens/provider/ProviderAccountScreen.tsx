@@ -7,6 +7,7 @@ import type { OfferedCategory, ProviderDetails } from '@/api/providers';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { ListGroup } from '@/components/ui/ListGroup';
 import { ListRow } from '@/components/ui/ListRow';
+import { LoadState } from '@/components/ui/LoadState';
 import { Notice } from '@/components/ui/Notice';
 import { ProfileHeader, type ProfileStat } from '@/components/ui/ProfileHeader';
 import { Screen } from '@/components/ui/Screen';
@@ -120,13 +121,13 @@ export const ProviderAccountScreen = observer(function ProviderAccountScreen() {
   if (profile === null) {
     return (
       <Screen edges={['top', 'right', 'left']} background="surface.background">
-        <View style={styles.state}>
+        <LoadState>
           {store.error ? (
             <ErrorState message={store.error} onRetry={reload} retrying={store.isLoading} />
           ) : (
             <Spinner accessibilityLabel="Loading your profile" />
           )}
-        </View>
+        </LoadState>
         <View style={styles.stateFooter}>
           <LogOutGroup />
         </View>
@@ -198,11 +199,6 @@ export const ProviderAccountScreen = observer(function ProviderAccountScreen() {
 });
 
 const styles = StyleSheet.create({
-  state: {
-    flex: 1,
-    justifyContent: 'center',
-    padding: theme.spacing.lg,
-  },
   stateFooter: {
     padding: theme.spacing.lg,
   },
