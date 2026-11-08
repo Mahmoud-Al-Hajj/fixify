@@ -157,7 +157,7 @@ export const ProviderAccountScreen = observer(function ProviderAccountScreen() {
         {store.error ? <Notice message={store.error} /> : null}
 
         <ProfileHeader
-          name={profile.fullName}
+          name={user?.fullName ?? profile.fullName}
           subtitle={details(profile)}
           stats={profileStats(profile)}
         />
@@ -208,6 +208,12 @@ export const ProviderAccountScreen = observer(function ProviderAccountScreen() {
               leadingIcon="call-outline"
               title={user.phone}
               accessibilityLabel={`Phone: ${user.phone}`}
+            />
+            <ListRow
+              leadingIcon="create-outline"
+              title="Edit name and phone"
+              accessibilityLabel="Edit name and phone"
+              onPress={() => router.push('/edit-profile')}
             />
           </ListGroup>
         ) : null}

@@ -29,6 +29,7 @@ export default function ProviderLayout() {
       <Stack.Screen name="hours-time" options={{ headerShown: true, title: 'Pick a time' }} />
       <Stack.Screen name="trades" options={{ headerShown: true, title: 'Trades and rates' }} />
       <Stack.Screen name="area" options={{ headerShown: true, title: 'Your district' }} />
+      <Stack.Screen name="edit-profile" options={{ headerShown: true, title: 'Your details' }} />
       <Stack.Screen name="activity" options={{ headerShown: true, title: 'Notifications' }} />
     </Stack>
   );

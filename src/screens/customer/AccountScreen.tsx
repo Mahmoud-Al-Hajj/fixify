@@ -78,6 +78,12 @@ export const AccountScreen = observer(function AccountScreen() {
                     onPress={() => router.push('/district')}
                   />
                 ) : null}
+                <ListRow
+                  leadingIcon="create-outline"
+                  title="Edit name and phone"
+                  accessibilityLabel="Edit name and phone"
+                  onPress={() => router.push('/edit-details')}
+                />
               </ListGroup>
             </View>
           </>

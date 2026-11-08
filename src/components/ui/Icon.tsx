@@ -25,6 +25,7 @@ export type IconName =
   | 'ellipse'
   | 'search-outline'
   | 'notifications-outline'
+  | 'create-outline'
   // One per trade (lib/tradeIcons.ts), construct-outline for any other.
   | 'flash-outline'
   | 'water-outline'

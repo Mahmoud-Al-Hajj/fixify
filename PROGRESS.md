@@ -131,7 +131,7 @@ moves to Later; 12 Nov stays the APK.
 | U9 provider profile card (Mahmoud, 2026-11-08; reverses D-P2 "P2 · Pro badge"): the dark "Fixify profile" card becomes the white `ProfileHeader` customers see, with rating and reviews once rated; the status stamp and trade tags go (the switch and Rates show them); `ui/BrandCard` and `ui/Tag` deleted | built; phone check pending | see `git log` |
 | G8 customer sees the parts with the quote (`GET /requests/:id` `items`, server `b071fb3`): name and quantity only in `QuoteCard`; `JobStore` `parts` | built; phone check pending | see `git log` |
 | G7a edit name and phone, logic, both roles: `updateCurrentUser` (`PATCH /users/me`), `ProfileFormStore` (sends only what changed), `fullNameProblem` and `phoneProblem` shared with signup, `AuthStore` `setUser` | built; nothing on the phone until G7b | see `git log` |
-| G7b edit name and phone, screen | to do | — |
+| G7b edit name and phone, screen: `screens/shared/EditDetailsScreen` at `/edit-details` (customer) and `/edit-profile` (provider); Edit name and phone on both Accounts; the provider's card reads the signed-in user's name | built; phone check pending | see `git log` |
 
 ## Where the last session stopped (2026-11-07)
 
