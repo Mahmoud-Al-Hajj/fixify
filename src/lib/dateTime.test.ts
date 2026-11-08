@@ -6,6 +6,7 @@ import {
   formatDuration,
   formatSlotStart,
   formatTime,
+  formatTimeRange,
   isWallClock,
   parseWallClock,
 } from './dateTime';
@@ -67,6 +68,13 @@ test.each([
   expect(() => formatDay(value, 'en-GB')).toThrow('Not a wall-clock time');
   expect(() => formatTime(value, 'en-GB')).toThrow('Not a wall-clock time');
   expect(() => formatDate(value, 'en-GB')).toThrow('Not a wall-clock time');
+  expect(() => formatTimeRange(value, value, 'en-GB')).toThrow('Not a wall-clock time');
+});
+
+test('a time range joins start and end, unshifted', () => {
+  expect(formatTimeRange('2026-10-18T14:00:00.000', '2026-10-18T15:30:00.000', 'en-GB')).toBe(
+    '14:00 – 15:30',
+  );
 });
 
 test.each([

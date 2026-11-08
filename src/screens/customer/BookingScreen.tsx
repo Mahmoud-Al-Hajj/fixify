@@ -12,7 +12,7 @@ import { IconBadge } from '@/components/ui/IconBadge';
 import { Screen } from '@/components/ui/Screen';
 import { TextInput } from '@/components/ui/TextInput';
 import { Typography } from '@/components/ui/Typography';
-import { formatDay, formatDuration, formatTime } from '@/lib/dateTime';
+import { formatDay, formatDuration, formatTime, formatTimeRange } from '@/lib/dateTime';
 import { bookingFormStore } from '@/stores/BookingFormStore';
 import { theme } from '@/theme/theme';
 
@@ -99,7 +99,7 @@ export const BookingScreen = observer(function BookingScreen() {
               {draft.categoryName}
             </Typography>
             <Typography variant="bodyM">
-              {formatDay(draft.start)}, {formatTime(draft.start)} – {formatTime(draft.end)}
+              {formatDay(draft.start)}, {formatTimeRange(draft.start, draft.end)}
             </Typography>
             <Typography variant="caption" color="textMuted.default">
               {formatDuration(draft.durationMinutes)}

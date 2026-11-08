@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import type { Slot } from '@/api/providers';
 import { Chip } from '@/components/ui/Chip';
 import { Typography } from '@/components/ui/Typography';
-import { formatDay, formatDuration, formatTime } from '@/lib/dateTime';
+import { formatDay, formatDuration, formatTimeRange } from '@/lib/dateTime';
 import { SLOT_DURATIONS, type SlotDay, type SlotDuration } from '@/stores/ProviderProfileStore';
 import { theme } from '@/theme/theme';
 
@@ -37,7 +37,7 @@ export interface SlotDayListProps {
 }
 
 function slotLabel({ start, end }: Slot): string {
-  return `${formatTime(start)} – ${formatTime(end)}`;
+  return formatTimeRange(start, end);
 }
 
 // The times the server offers, grouped by day (Figma node 24:6002).

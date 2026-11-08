@@ -17,8 +17,9 @@ import { Typography } from '@/components/ui/Typography';
 import { confirmDestructive } from '@/lib/confirm';
 import { formatDate, formatDay, formatTime } from '@/lib/dateTime';
 import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
-import { jobStatusView, visitStatusLabel } from '@/lib/jobStatus';
+import { jobStatusView } from '@/lib/jobStatus';
 import { DetailRow } from '@/screens/shared/DetailRow';
+import { VisitRows } from '@/screens/shared/VisitRows';
 import { JobPhotoGroups } from '@/screens/shared/JobPhotoGroups';
 import { JobTimeline } from '@/screens/shared/JobTimeline';
 import { jobPhotosStore } from '@/stores/JobPhotosStore';
@@ -194,13 +195,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
             <Typography variant="heading7Bold" color="text.heading">
               Visits
             </Typography>
-            {job.visits.map((visit) => (
-              <DetailRow
-                key={visit.id}
-                label={`${formatDay(visit.scheduledStart)}, ${formatTime(visit.scheduledStart)} – ${formatTime(visit.scheduledEnd)}`}
-                value={visitStatusLabel(visit.status)}
-              />
-            ))}
+            <VisitRows visits={job.visits} />
           </View>
         ) : null}
 

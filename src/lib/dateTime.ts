@@ -78,6 +78,11 @@ export function formatTime(value: string, locale?: string): string {
   return formatWallClock(value, { hour: 'numeric', minute: '2-digit' }, locale);
 }
 
+// "14:00 – 15:30": a visit or a slot, as the locale writes a time.
+export function formatTimeRange(start: string, end: string, locale?: string): string {
+  return `${formatTime(start, locale)} – ${formatTime(end, locale)}`;
+}
+
 // "18 Oct 2026": when a review was written.
 export function formatDate(value: string, locale?: string): string {
   return formatWallClock(value, { day: 'numeric', month: 'short', year: 'numeric' }, locale);

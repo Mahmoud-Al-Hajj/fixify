@@ -20,9 +20,10 @@ import { confidenceLabel } from '@/lib/confidence';
 import { choosePhotoSource, confirmAction, confirmDestructive } from '@/lib/confirm';
 import { formatDate, formatDay, formatDuration, formatTime } from '@/lib/dateTime';
 import { PHOTO_KIND, REQUEST_ACTOR_ROLE } from '@/lib/enums';
-import { jobStatusView, visitStatusLabel } from '@/lib/jobStatus';
+import { jobStatusView } from '@/lib/jobStatus';
 import { formatPrice } from '@/lib/price';
 import { DetailRow } from '@/screens/shared/DetailRow';
+import { VisitRows } from '@/screens/shared/VisitRows';
 import { JobPhotoGroups } from '@/screens/shared/JobPhotoGroups';
 import { JobTimeline } from '@/screens/shared/JobTimeline';
 import { PartRows } from '@/screens/shared/PartRows';
@@ -343,13 +344,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
 
         {job.visits.length > 0 ? (
           <Section title="Visits">
-            {job.visits.map((visit) => (
-              <DetailRow
-                key={visit.id}
-                label={`${formatDay(visit.scheduledStart)}, ${formatTime(visit.scheduledStart)} – ${formatTime(visit.scheduledEnd)}`}
-                value={visitStatusLabel(visit.status)}
-              />
-            ))}
+            <VisitRows visits={job.visits} />
             {store.canAddFollowUp ? (
               <Link
                 label="Add a follow-up visit"
