@@ -41,7 +41,7 @@ async function send(): Promise<void> {
 export const QuoteFormScreen = observer(function QuoteFormScreen({ jobId }: QuoteFormScreenProps) {
   // A revision when the job this was opened from is under way on an agreed
   // price; the server needs a reason for it.
-  const isRevision = providerJobStore.jobId === jobId && providerJobStore.canRevise;
+  const isRevision = providerJobStore.isOpen(jobId) && providerJobStore.canRevise;
 
   useFocusEffect(
     useCallback(() => {
@@ -80,8 +80,8 @@ export const QuoteFormScreen = observer(function QuoteFormScreen({ jobId }: Quot
 
   // The job screen this was opened from has already loaded the job and its
   // brief; the form works without them.
-  const job = providerJobStore.jobId === jobId ? providerJobStore.job : null;
-  const items = providerJobStore.jobId === jobId ? (providerJobStore.brief?.items ?? []) : [];
+  const job = providerJobStore.isOpen(jobId) ? providerJobStore.job : null;
+  const items = providerJobStore.isOpen(jobId) ? providerJobStore.parts : [];
 
   return (
     <Screen edges={['right', 'bottom', 'left']} background="surface.background">

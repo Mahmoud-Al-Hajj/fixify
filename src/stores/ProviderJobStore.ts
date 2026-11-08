@@ -258,6 +258,11 @@ export class ProviderJobStore {
     return this.brief?.items ?? [];
   }
 
+  // Whether the store holds this job. Until open() runs it may hold another.
+  isOpen(id: string | null): boolean {
+    return id !== null && this.jobId === id;
+  }
+
   // What the customer wrote and photographed, without the AI's replies.
   get customerMessages(): IntakeMessage[] {
     return (this.brief?.messages ?? []).filter(

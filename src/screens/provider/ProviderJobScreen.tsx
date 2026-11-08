@@ -205,7 +205,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
 
   const store = providerJobStore;
   // Until open() runs, the store may still hold the previous job.
-  const isCurrent = jobId !== null && store.jobId === jobId;
+  const isCurrent = store.isOpen(jobId);
   const job = isCurrent ? store.job : null;
 
   if (jobId === null || job === null) {

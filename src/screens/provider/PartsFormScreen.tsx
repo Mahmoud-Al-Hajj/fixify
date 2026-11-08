@@ -94,8 +94,7 @@ const PartRowCard = observer(function PartRowCard({ row }: PartRowCardProps) {
 // part as on the job screen.
 export const PartsFormScreen = observer(function PartsFormScreen({ jobId }: PartsFormScreenProps) {
   // The job screen underneath holds this job and its parts while the form is open.
-  const isHeld =
-    jobId !== null && providerJobStore.jobId === jobId && providerJobStore.brief !== null;
+  const isHeld = providerJobStore.isOpen(jobId) && providerJobStore.brief !== null;
 
   useFocusEffect(
     useCallback(() => {

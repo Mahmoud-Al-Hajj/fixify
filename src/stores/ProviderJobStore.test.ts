@@ -173,6 +173,18 @@ test('open loads the job and its brief together', async () => {
   expect(store.error).toBeNull();
 });
 
+test('isOpen is true only for the job the store holds', async () => {
+  const store = new ProviderJobStore();
+  expect(store.isOpen(null)).toBe(false);
+  expect(store.isOpen('r-1')).toBe(false);
+
+  await store.open('r-1');
+
+  expect(store.isOpen('r-1')).toBe(true);
+  expect(store.isOpen('r-2')).toBe(false);
+  expect(store.isOpen(null)).toBe(false);
+});
+
 test('if either half fails, neither is shown', async () => {
   getIssueCardMock.mockRejectedValue(new ApiError(0, 'NETWORK_ERROR', 'Could not reach'));
   const store = new ProviderJobStore();

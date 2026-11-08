@@ -37,10 +37,9 @@ export const FollowUpFormScreen = observer(function FollowUpFormScreen({
   jobId,
 }: FollowUpFormScreenProps) {
   // The job screen underneath holds this job while the form is open.
-  const providerId =
-    jobId !== null && providerJobStore.jobId === jobId
-      ? (providerJobStore.job?.providerId ?? null)
-      : null;
+  const providerId = providerJobStore.isOpen(jobId)
+    ? (providerJobStore.job?.providerId ?? null)
+    : null;
 
   useFocusEffect(
     useCallback(() => {
