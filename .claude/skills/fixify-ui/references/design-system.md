@@ -23,7 +23,7 @@ Figma file `Lh6ZmllxF1t4Sxi8aC1Prm` (the API is rate-limited at times; then use 
 | Signup + Onboarding.png | 23:641 | welcome, onboarding steps, login, signup | `(onboarding)`, `login*`, `signup*`; the token source |
 | Home (1).png | 32:5579 | blue header band with location and search field, banner, 3-column trade tiles, pill tab bar | `CustomerHomeScreen`, `HeroHeader`, `Banner`, `PillTabBar` |
 | Tasker list.png | 24:3300 | provider cards on a gray page | `ProviderListScreen`, `ProviderCard` |
-| Tasker's Profile.png | 24:6002 | profile header card with stats, ratings, reviews, fixed Book bar | `ProviderProfileScreen`, `ProfileHeader`, `Stars`, `Rating` |
+| Tasker's Profile.png | 24:6002 | profile header card with stats, ratings, reviews, fixed Book bar | `ProviderProfileScreen`, `ProviderAccountScreen` (borrowed), `ProfileHeader`, `Stars`, `Rating` |
 | Sample Booking Process.png | 26:9583 | booking summary, confirmation | `BookingScreen` (summary/confirmation cut to Later, U3) |
 | Scheduled appointments with tasker.png | — | My Tasks list (status-banded cards, empty state with icon + "Schedule a Task"), Task Info detail | `JobsScreen`, `JobCard`, `JobScreen` |
 | Final payment.png | — | invoice, leave a review, thank-you card | review is C1-9; invoice/payment out of scope |
@@ -91,8 +91,6 @@ Screens import UI only from here. Primitives take no `style` prop.
 | `IconBadge` | `name`, `tone` (`primary`, `secondary`) | An icon in a tinted circle: a card's mark (a job's trade icon) |
 | `Icon` | `name: IconName`, `size?`, `color?` | Decorative glyphs (Ionicons); add a name to the union when needed |
 | `Avatar` | `name`, `size`, `variant?` (`subtle` gray, `filled` blue with white initials, `inverse` white with `primary.ink` initials), `shape?` (`circle`, `rounded` = `radii.lg`) | Initials beside a person's name |
-| `BrandCard` | `children`, `footer?` | One object on the deep brand surface (`primary.ink`, `radii.xl`): the provider's profile card. Text on it is `text.inverse` / `primary.tint`; the footer sits below a `primary.deep` hairline |
-| `Tag` | `label` | Display-only outlined pill on the brand card (a trade) |
 | `StatusStamp` | `tone` (`open`, `closed`), `label` | A saved status in a tinted pill: `secondary.tint` + dot when open, `surface.subtle` when closed |
 | `SwitchRow` | `label`, `supporting?`, `value`, `disabled?`, `onValueChange` | An on/off setting as one row of a `ListGroup`; the whole row is the switch. `value` is the saved value: never optimistic, disabled while saving |
 | `ListGroup` | `children` (ListRows) | Related rows in one white group: hairline edge, `radii.lg`, no shadow, dividers inset to the text. Use instead of a card per row |

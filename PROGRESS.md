@@ -128,6 +128,7 @@ moves to Later; 12 Nov stays the APK.
 | G4b parts list, screen: the form at `/parts/[id]`, a Parts section on the job, `screens/shared/PartRows` shared with the quote form (its "Suggested parts" title is now "Parts") | built; phone check pending | see `git log` |
 | G5a trades and callout rates, logic: `replaceOwnCategories`, `CategoriesFormStore` (ticked trades and their rates, sent whole), `ratePriceProblem` (blank or more than zero), `AvailabilityStore` `setCategories` | built; nothing on the phone until G5b | see `git log` |
 | G5b trades and callout rates, screen | to do | — |
+| U9 provider profile card (Mahmoud, 2026-11-08; reverses D-P2 "P2 · Pro badge"): the dark "Fixify profile" card becomes the white `ProfileHeader` customers see, with rating and reviews once rated; the status stamp and trade tags go (the switch and Rates show them); `ui/BrandCard` and `ui/Tag` deleted | built; phone check pending | see `git log` |
 | G7a/b edit name and phone, both roles (`PATCH /users/me`) | to do | — |
 
 ## Where the last session stopped (2026-11-07)

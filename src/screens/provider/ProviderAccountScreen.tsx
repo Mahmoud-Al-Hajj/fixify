@@ -4,23 +4,20 @@ import { useCallback } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
 import type { OfferedCategory, ProviderDetails } from '@/api/providers';
-import { Avatar } from '@/components/ui/Avatar';
-import { BrandCard } from '@/components/ui/BrandCard';
 import { ErrorState } from '@/components/ui/ErrorState';
-import { Icon } from '@/components/ui/Icon';
 import { ListGroup } from '@/components/ui/ListGroup';
 import { ListRow } from '@/components/ui/ListRow';
 import { Notice } from '@/components/ui/Notice';
+import { ProfileHeader, type ProfileStat } from '@/components/ui/ProfileHeader';
 import { Screen } from '@/components/ui/Screen';
 import { Spinner } from '@/components/ui/Spinner';
-import { StatusStamp } from '@/components/ui/StatusStamp';
 import { SwitchRow } from '@/components/ui/SwitchRow';
-import { Tag } from '@/components/ui/Tag';
 import { Typography } from '@/components/ui/Typography';
 import { formatPrice } from '@/lib/price';
 import { formatRating, ratedAverage } from '@/lib/stars';
 import { tradeIcon } from '@/lib/tradeIcons';
 import { hoursSummary } from '@/lib/workingHours';
+import { details } from '@/screens/customer/ProviderCard';
 import { confirmLogout } from '@/screens/shared/confirmLogout';
 import { authStore } from '@/stores/AuthStore';
 import { availabilityStore } from '@/stores/AvailabilityStore';
@@ -32,84 +29,16 @@ function reload(): void {
   availabilityStore.load();
 }
 
-// "6 yrs", "1 yr", "<1 yr".
-function years(count: number): string {
-  if (count === 0) return '<1 yr';
-  return `${count} ${count === 1 ? 'yr' : 'yrs'}`;
-}
-
-interface StatProps {
-  value: string;
-  label: string;
-  star?: boolean;
-}
-
-function Stat({ value, label, star = false }: StatProps) {
-  return (
-    <View style={styles.stat}>
-      <View style={styles.figure}>
-        <Typography variant="heading2" color="text.inverse">
-          {value}
-        </Typography>
-        {star ? <Icon name="star" size="md" color="text.inverse" /> : null}
-      </View>
-      <Typography variant="captionM" color="primary.tint">
-        {label}
-      </Typography>
-    </View>
-  );
-}
-
-// The provider's card: their status, who they are, their trades, and their
-// rating, reviews and years. Display only; the switch below changes the status.
-const ProfileCard = observer(function ProfileCard({ profile }: { profile: ProviderDetails }) {
-  const { count } = profile.rating;
+// The rating and review count once there are ratings; nothing before that, as
+// customers see it.
+function profileStats(profile: ProviderDetails): ProfileStat[] {
   const average = ratedAverage(profile.rating);
-  const rated = average !== null;
-  const stats = (
-    <View style={styles.stats}>
-      <Stat value={rated ? formatRating(average) : 'New'} label="Rating" star={rated} />
-      <Stat value={String(count)} label="Reviews" />
-      {profile.yearsExperience !== null ? (
-        <Stat value={years(profile.yearsExperience)} label="Experience" />
-      ) : null}
-    </View>
-  );
-
-  return (
-    <BrandCard footer={stats}>
-      <View style={styles.cardTop}>
-        <Typography variant="overline" color="primary.tint">
-          Fixify profile
-        </Typography>
-        <StatusStamp
-          tone={profile.isAccepting ? 'open' : 'closed'}
-          label={profile.isAccepting ? 'Open for jobs' : 'Closed'}
-        />
-      </View>
-      <View style={styles.identity}>
-        <Avatar name={profile.fullName} size="xlm" variant="inverse" shape="rounded" />
-        <View style={styles.names}>
-          <Typography variant="display" color="text.inverse">
-            {profile.fullName}
-          </Typography>
-          {profile.area ? (
-            <Typography variant="bodyM" color="primary.tint">
-              {profile.area}
-            </Typography>
-          ) : null}
-        </View>
-      </View>
-      {profile.categories.length > 0 ? (
-        <View style={styles.tags}>
-          {profile.categories.map((category) => (
-            <Tag key={category.id} label={category.name} />
-          ))}
-        </View>
-      ) : null}
-    </BrandCard>
-  );
-});
+  if (average === null) return [];
+  return [
+    { value: formatRating(average), label: 'Rating', icon: 'star-outline' },
+    { value: String(profile.rating.count), label: 'Reviews' },
+  ];
+}
 
 // Taking new jobs: never optimistic. The switch shows the saved value and is
 // disabled while a change is saved; a failed save leaves it where it was.
@@ -189,8 +118,8 @@ function LogOut() {
 }
 
 // The provider's own profile, pushed from their home under the native header
-// "Your profile". Built to "P2 · Pro badge" without its preview row and
-// decorative ring. Read from their own GET /providers/:id through
+// "Your profile", opening on the card customers see (borrows "Tasker's
+// Profile.png", node 24:6002). Read from their own GET /providers/:id through
 // AvailabilityStore, on every visit and on pull.
 export const ProviderAccountScreen = observer(function ProviderAccountScreen() {
   useFocusEffect(useCallback(() => reload(), []));
@@ -223,7 +152,11 @@ export const ProviderAccountScreen = observer(function ProviderAccountScreen() {
         refreshControl={<RefreshControl refreshing={store.isLoading} onRefresh={reload} />}>
         {store.error ? <Notice message={store.error} /> : null}
 
-        <ProfileCard profile={profile} />
+        <ProfileHeader
+          name={profile.fullName}
+          subtitle={details(profile)}
+          stats={profileStats(profile)}
+        />
         <AcceptingSwitch />
 
         <ListGroup>
@@ -297,38 +230,5 @@ const styles = StyleSheet.create({
   },
   section: {
     gap: theme.spacing.sm,
-  },
-  cardTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: theme.spacing.sm,
-  },
-  identity: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.md,
-  },
-  names: {
-    flex: 1,
-    gap: theme.spacing.xs,
-  },
-  tags: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: theme.spacing.sm,
-  },
-  stats: {
-    flexDirection: 'row',
-    gap: theme.spacing.md,
-  },
-  stat: {
-    flex: 1,
-    gap: theme.spacing.xs,
-  },
-  figure: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.xs,
   },
 });
