@@ -132,6 +132,7 @@ moves to Later; 12 Nov stays the APK.
 | C4a `ui/Section`: a title over its content, plain or in a flat card, on both job screens; the provider's local `Section` and `SectionTitle` go; nothing visible changes | built; checked on the phone (2026-11-08) | see `git log` |
 | C4b `ui/Section` `titleVariant` (`default`, `large`, `overline`) on seven more screens (working hours, trades, quote, follow-up, provider profile, both Accounts); the review form, `DiagnosisCard` and the profile's Ratings and Reviews keep their own; nothing visible changes | built; checked on the phone (2026-11-08) | see `git log` |
 | C15-1 `JobStore` computeds: `isOpen(id)` replaces the "is this the open job?" check written on three screens; `quoteBusy` and `slotTakenMessage` leave the job screen; `retimeError` is now `otherActionError`, as the job screen uses it too; nothing visible changes | built; phone check pending | see `git log` |
+| C15-2 `JobsStore` `hasJobsFor(role)`: the role guard written on the customer's Jobs tab and the provider's home; nothing visible changes | built; phone check pending | see `git log` |
 | Cleanup C3 … C13, C15, C16 from the 2026-11-08 audit (Mahmoud, 2026-11-08: "do all the cleanup"), resumed 2026-11-08 and stopping the evening of 11 Nov (C10–C12 not before the APK), each planned and approved on its own: C3a/b `ui/LoadState`; C4a/b `ui/Section`; C5 `formatTimeRange` + `shared/VisitRows`; C6 `ui/MetaRow`; C7 `shared/AccountRows`; C10–C12 split ProviderJobScreen, ProviderProfileScreen, ProviderAccountScreen; C13 provider text formatters to `lib`; C15 store computeds (one store per commit); C16 `shared/JobList`. Audit proposals P1–P8 (visual or token changes) are decided one by one | to do | — |
 | G6 provider area (`PATCH /providers/me` `area`; moved ahead of G2 by Mahmoud, 2026-11-08): an app-registered provider is never found by a district search until set. District row on Your profile, picker at `/area` (`screens/shared/DistrictList` shared with the customer's picker), a "Set your district" prompt on the provider home while unset | built; checked on the phone (2026-11-08) | see `git log` |
 | G2 AI: full diagnosis (suggested parts, urgent on the customer's card; Urgent preset at booking; urgent in the provider's brief). The preset applies once per session and only when the customer kept the diagnosed trade | built; checked on the phone (2026-11-08) | see `git log` |
@@ -212,6 +213,7 @@ the "Fixify" launcher name, and a release APK built and not installed (`Fixify-d
 ## Later
 
 - C1-8 — Reschedule + Add to calendar (needs `expo-calendar`: ask before installing).
+- C15's remainder (cut 2026-11-08): before the demo C15 is `JobStore`, `JobsStore` and `ProviderJobStore`'s repeated checks; the rest of the sweep (105 items across 19 stores, many of them one-comparison checks) waits.
 - U3 — booking summary and order confirmation.
 - Job screen, from the U5 critique: sections grouped in cards, with "Paid in cash" in the price
   card; a next-step line under the status; visit dates in the value column; the pull spinner

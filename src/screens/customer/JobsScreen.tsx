@@ -49,8 +49,7 @@ export const JobsScreen = observer(function JobsScreen() {
   );
 
   const store = jobsStore;
-  // Until load() runs on focus, the store may still hold the other side.
-  const hasJobs = store.role === ROLE && store.hasLoaded;
+  const hasJobs = store.hasJobsFor(ROLE);
 
   return (
     <Screen edges={['right', 'left']} background="surface.background">

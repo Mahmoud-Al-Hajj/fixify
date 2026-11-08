@@ -111,8 +111,7 @@ export const ProviderHomeScreen = observer(function ProviderHomeScreen() {
   );
 
   const store = jobsStore;
-  // Until load() runs on focus, the store may still hold the other side.
-  const hasJobs = store.role === ROLE && store.hasLoaded;
+  const hasJobs = store.hasJobsFor(ROLE);
   const band = (
     <HeaderBand
       title={authStore.user?.fullName ?? ''}

@@ -109,6 +109,16 @@ test('the provider side is loaded with its own role', async () => {
   expect(store.role).toBe('provider');
 });
 
+test('hasJobsFor is true only for the side that has loaded', async () => {
+  const store = new JobsStore();
+  expect(store.hasJobsFor('customer')).toBe(false);
+
+  await store.load('customer');
+
+  expect(store.hasJobsFor('customer')).toBe(true);
+  expect(store.hasJobsFor('provider')).toBe(false);
+});
+
 test('isEmpty only once a load has come back with no jobs', async () => {
   const store = new JobsStore();
   expect(store.isEmpty).toBe(false);

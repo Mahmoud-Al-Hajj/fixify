@@ -99,6 +99,11 @@ export class JobsStore {
     makeAutoObservable<this, 'loadSeq'>(this, { loadSeq: false });
   }
 
+  // Until load() runs on focus, the store may still hold the other side.
+  hasJobsFor(role: RequestActorRole): boolean {
+    return this.role === role && this.hasLoaded;
+  }
+
   // Loaded and there are no jobs.
   get isEmpty(): boolean {
     return this.hasLoaded && this.requests.length === 0;
