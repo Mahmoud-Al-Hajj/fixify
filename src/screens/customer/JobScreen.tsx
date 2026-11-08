@@ -63,7 +63,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
 
   const store = jobStore;
   // Until open() runs, the store may still hold the previous job.
-  const isCurrent = jobId !== null && store.jobId === jobId;
+  const isCurrent = store.isOpen(jobId);
   const job = isCurrent ? store.job : null;
 
   if (jobId === null || job === null) {
@@ -89,8 +89,6 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
   const status = jobStatusView(job.status, job.priceStatus, REQUEST_ACTOR_ROLE.CUSTOMER);
   const price = store.quotedPrice;
   const { actionInFlight } = store;
-  const quoteBusy =
-    actionInFlight === 'accept' || actionInFlight === 'decline' ? actionInFlight : null;
   // A price waiting on the customer is the one decision here, so it leads,
   // with the answer's error under it; an agreed price stays with the record.
   const quoteFirst = store.canRespondToQuote;
@@ -103,8 +101,8 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
         parts={store.parts}
         canRespond={quoteFirst}
         requestedStart={job.requestedStart}
-        busy={quoteBusy}
-        slotTakenMessage={store.slotTaken ? store.actionError : null}
+        busy={store.quoteBusy}
+        slotTakenMessage={store.slotTakenMessage}
         onAccept={() => store.acceptQuote()}
         onDecline={() => store.declineQuote()}
         onPickTime={() =>
@@ -120,8 +118,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
       />
     ) : null;
   // The slot-taken message is in the quote card, next to its way out.
-  const actionNotice =
-    store.actionError && !store.slotTaken ? <Notice message={store.actionError} /> : null;
+  const actionNotice = store.otherActionError ? <Notice message={store.otherActionError} /> : null;
 
   return (
     <Screen edges={['right', 'bottom', 'left']} background="surface.background">

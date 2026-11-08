@@ -68,7 +68,7 @@ export const ReviewFormScreen = observer(function ReviewFormScreen({
 
   // The job screen this was opened from has already loaded the job; the form
   // works without it.
-  const providerName = jobStore.jobId === jobId ? jobStore.job?.otherPartyName : undefined;
+  const providerName = jobStore.isOpen(jobId) ? jobStore.job?.otherPartyName : undefined;
 
   return (
     <Screen edges={['right', 'bottom', 'left']}>

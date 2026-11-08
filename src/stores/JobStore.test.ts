@@ -397,10 +397,33 @@ test('a slot taken on accept says so and refetches, without retrying', async () 
 
   expect(store.actionError).toBe(SLOT_TAKEN_MESSAGE);
   expect(store.slotTaken).toBe(true);
-  expect(store.retimeError).toBeNull();
+  expect(store.slotTakenMessage).toBe(SLOT_TAKEN_MESSAGE);
+  expect(store.otherActionError).toBeNull();
   expect(acceptQuoteMock).toHaveBeenCalledTimes(1);
   expect(getRequestMock).toHaveBeenCalledTimes(2);
   expect(store.actionInFlight).toBeNull();
+});
+
+test('isOpen is true only for the job the store holds', async () => {
+  const store = await opened();
+
+  expect(store.isOpen('r-1')).toBe(true);
+  expect(store.isOpen('r-2')).toBe(false);
+  expect(store.isOpen(null)).toBe(false);
+  expect(new JobStore().isOpen(null)).toBe(false);
+});
+
+test('quoteBusy names an accept or decline in flight, never a cancel', async () => {
+  const accepting = await opened();
+  acceptQuoteMock.mockReturnValue(deferred<RequestActionResponse>().promise);
+  void accepting.acceptQuote();
+  expect(accepting.quoteBusy).toBe('accept');
+
+  const cancelling = await opened();
+  cancelRequestMock.mockReturnValue(deferred<RequestActionResponse>().promise);
+  void cancelling.cancel();
+  expect(cancelling.actionInFlight).toBe('cancel');
+  expect(cancelling.quoteBusy).toBeNull();
 });
 
 async function slotTakenStore(): Promise<JobStore> {
@@ -449,7 +472,8 @@ test.each([
 
   await expect(store.changeRequestedStart('2026-11-10T14:30:00.000')).resolves.toBe(false);
 
-  expect(store.retimeError).toBe(message);
+  expect(store.otherActionError).toBe(message);
+  expect(store.slotTakenMessage).toBeNull();
   expect(store.slotTaken).toBe(false);
   expect(changeRequestedStartMock).toHaveBeenCalledTimes(1);
 });

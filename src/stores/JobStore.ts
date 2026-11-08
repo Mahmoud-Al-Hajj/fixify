@@ -185,10 +185,25 @@ export class JobStore {
     return this.job === null ? null : (this.job.estimatedDurationMinutes ?? DEFAULT_JOB_MINUTES);
   }
 
-  // Why the new time wasn't taken, for the profile it was picked on. While the
-  // slot-taken message is up it belongs to the job screen.
-  get retimeError(): string | null {
+  // The quote answer waiting on the server, for the quote card's buttons.
+  get quoteBusy(): 'accept' | 'decline' | null {
+    const action = this.actionInFlight;
+    return action === 'accept' || action === 'decline' ? action : null;
+  }
+
+  // Shown in the quote card, next to the way out.
+  get slotTakenMessage(): string | null {
+    return this.slotTaken ? this.actionError : null;
+  }
+
+  // Any other failed action, shown on the screen it happened on.
+  get otherActionError(): string | null {
     return this.slotTaken ? null : this.actionError;
+  }
+
+  // Whether the store holds this job. Until open() runs it may hold another.
+  isOpen(id: string | null): boolean {
+    return id !== null && this.jobId === id;
   }
 
   // Runs on every focus. Another job starts from nothing.

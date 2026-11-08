@@ -59,7 +59,7 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
 }: ProviderProfileScreenProps) {
   // Only while the job store still holds that job, so a new time can never
   // reach another job, or turn into a second booking.
-  const retiming = retimeJobId !== null && jobStore.jobId === retimeJobId;
+  const retiming = jobStore.isOpen(retimeJobId);
   // Primitives, so the focus callback stays stable across renders.
   const intakeSessionId = session?.intakeSessionId ?? null;
   const fixedDuration = retiming ? jobStore.visitMinutes : (session?.durationMinutes ?? null);
@@ -234,9 +234,9 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
                   if (store.selectedSlot !== null) void retimeTo(store.selectedSlot.start);
                 }}
               />
-              {jobStore.retimeError ? (
+              {jobStore.otherActionError ? (
                 <Typography variant="bodyM" color="status.error">
-                  {jobStore.retimeError}
+                  {jobStore.otherActionError}
                 </Typography>
               ) : null}
             </>
