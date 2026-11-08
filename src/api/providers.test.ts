@@ -8,6 +8,7 @@ import {
   listProviders,
   listProviderSlots,
   replaceOwnAvailability,
+  replaceOwnCategories,
   updateOwnProvider,
 } from './providers';
 
@@ -61,6 +62,17 @@ test('updateOwnProvider patches only whether the provider takes new jobs', async
   expect(apiRequestMock).toHaveBeenCalledWith('/providers/me', {
     method: 'PATCH',
     body: { isAccepting: false },
+  });
+});
+
+test('replaceOwnCategories puts the whole set', async () => {
+  const categories = [{ categoryId: 2, baseRate: '35.00' }];
+
+  await replaceOwnCategories({ categories });
+
+  expect(apiRequestMock).toHaveBeenCalledWith('/providers/me/categories', {
+    method: 'PUT',
+    body: { categories },
   });
 });
 

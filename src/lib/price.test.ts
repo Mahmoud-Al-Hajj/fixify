@@ -1,6 +1,24 @@
 import { expect, test } from '@jest/globals';
 
-import { formatPrice, isPrice, partPriceProblem, quotePriceProblem } from './price';
+import {
+  formatPrice,
+  isPrice,
+  partPriceProblem,
+  quotePriceProblem,
+  ratePriceProblem,
+} from './price';
+
+test.each(['', '   ', '35', '35.50', ' 0.01 '])('a rate of %p is fine', (text) => {
+  expect(ratePriceProblem(text)).toBeUndefined();
+});
+
+test.each([
+  ['0', 'The price must be more than 0'],
+  ['0.00', 'The price must be more than 0'],
+  ['abc', 'Enter a price like 40 or 40.50'],
+])('a rate of %p says: %s', (text, problem) => {
+  expect(ratePriceProblem(text)).toBe(problem);
+});
 
 test.each(['', '   ', '0', '0.00', '12.5', ' 12.50 '])('a part price of %p is fine', (text) => {
   expect(partPriceProblem(text)).toBeUndefined();

@@ -136,6 +136,27 @@ export function updateOwnProvider(body: UpdateOwnProviderBody): Promise<Provider
   return apiRequest<ProviderDetailsResponse>('/providers/me', { method: 'PATCH', body });
 }
 
+// PUT /providers/me/categories: src/routes/providers.schema.ts:52-76. The whole
+// set at once: 1 to 50 trades, each once. A null rate is no rate, so a kept
+// trade must send its rate back or lose it. An unknown id is a 400.
+export interface ReplaceOwnCategoriesBody {
+  categories: { categoryId: number; baseRate: string | null }[];
+}
+
+// The trades as stored, sorted by name (src/libraries/providers.ts:191-210).
+export interface ReplaceOwnCategoriesResponse {
+  categories: OfferedCategory[];
+}
+
+export function replaceOwnCategories(
+  body: ReplaceOwnCategoriesBody,
+): Promise<ReplaceOwnCategoriesResponse> {
+  return apiRequest<ReplaceOwnCategoriesResponse>('/providers/me/categories', {
+    method: 'PUT',
+    body,
+  });
+}
+
 // PUT /providers/me/availability: src/routes/providers.schema.ts:81-100. The
 // whole week at once: at most 21 windows, "HH:MM", each ending after it starts;
 // an empty list clears the hours. Overlapping windows on one day are a 400

@@ -28,6 +28,13 @@ export function partPriceProblem(text: string): string | undefined {
   return price === '' || QUOTE_PRICE.test(price) ? undefined : 'Enter a price like 40 or 40.50';
 }
 
+// A callout rate as typed: blank means no rate, and a rate must be more than
+// zero. Stricter than the server, which accepts 0
+// (fixify-server src/routes/providers.schema.ts:57-66): "from $0.00" says nothing.
+export function ratePriceProblem(text: string): string | undefined {
+  return text.trim() === '' ? undefined : quotePriceProblem(text);
+}
+
 // The one place a price becomes display text: "1250.00" -> "$1,250.00".
 export function formatPrice(value: string): string {
   const match = PRICE.exec(value);

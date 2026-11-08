@@ -3,6 +3,7 @@ import { makeAutoObservable, runInAction } from 'mobx';
 import {
   getProvider,
   updateOwnProvider,
+  type OfferedCategory,
   type ProviderDetails,
   type WeeklyHours,
 } from '@/api/providers';
@@ -143,6 +144,14 @@ export class AvailabilityStore {
     this.loadSeq++;
     this.isLoading = false;
     this.workingHours = hours;
+  }
+
+  // The trades the server stored after a save. A load already in flight was
+  // sent before the save, so its answer is dropped.
+  setCategories(categories: OfferedCategory[]): void {
+    this.loadSeq++;
+    this.isLoading = false;
+    if (this.profile !== null) this.profile = { ...this.profile, categories };
   }
 
   reset(): void {
