@@ -12,6 +12,7 @@ import { Icon } from '@/components/ui/Icon';
 import { LoadState } from '@/components/ui/LoadState';
 import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
+import { Section } from '@/components/ui/Section';
 import { Spinner } from '@/components/ui/Spinner';
 import { StatusBand } from '@/components/ui/StatusBand';
 import { Typography } from '@/components/ui/Typography';
@@ -182,35 +183,26 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
           {job.isUrgent ? <DetailRow label="Urgency" value="Urgent" /> : null}
         </View>
 
-        <View style={styles.section}>
-          <Typography variant="heading7Bold" color="text.heading">
-            Job details
-          </Typography>
+        <Section title="Job details">
           <Typography variant="bodyM" color="text.secondary">
             {job.description}
           </Typography>
-        </View>
+        </Section>
 
         {job.visits.length > 0 ? (
-          <View style={styles.section}>
-            <Typography variant="heading7Bold" color="text.heading">
-              Visits
-            </Typography>
+          <Section title="Visits">
             <VisitRows visits={job.visits} />
-          </View>
+          </Section>
         ) : null}
 
         {/* The provider's before and after photos, once there are any. */}
         {jobPhotosStore.photos.length > 0 ? (
-          <View style={styles.section}>
-            <Typography variant="heading7Bold" color="text.heading">
-              Photos
-            </Typography>
+          <Section title="Photos">
             <JobPhotoGroups
               photosByKind={jobPhotosStore.photosByKind}
               photoSource={(url) => jobPhotosStore.photoSource(url)}
             />
-          </View>
+          </Section>
         ) : null}
 
         {quoteFirst ? null : quote}
@@ -221,16 +213,13 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
         {quoteFirst ? null : actionNotice}
 
         {jobTimelineStore.isEmpty ? null : (
-          <View style={styles.section}>
-            <Typography variant="heading7Bold" color="text.heading">
-              Timeline
-            </Typography>
+          <Section title="Timeline">
             <JobTimeline
               rows={store.timeline}
               isLoading={jobTimelineStore.isLoading}
               error={jobTimelineStore.error}
             />
-          </View>
+          </Section>
         )}
 
         <View style={styles.section}>

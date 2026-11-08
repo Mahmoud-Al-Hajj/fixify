@@ -4,7 +4,6 @@ import { useCallback, type ReactNode } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
 import { ChatBubble } from '@/components/ui/ChatBubble';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -14,6 +13,7 @@ import { LoadState } from '@/components/ui/LoadState';
 import { Notice } from '@/components/ui/Notice';
 import { ProfileHeader, type ProfileStat } from '@/components/ui/ProfileHeader';
 import { Screen } from '@/components/ui/Screen';
+import { Section } from '@/components/ui/Section';
 import { Spinner } from '@/components/ui/Spinner';
 import { StatusBand } from '@/components/ui/StatusBand';
 import { Typography } from '@/components/ui/Typography';
@@ -87,7 +87,7 @@ function addPhotos({ kind, name }: (typeof ADD_PHOTO_KINDS)[number]): void {
 const PhotosSection = observer(function PhotosSection() {
   const photos = jobPhotosStore;
   return (
-    <Section title="Photos">
+    <Section title="Photos" variant="card">
       {photos.photos.length > 0 ? (
         <JobPhotoGroups
           photosByKind={photos.photosByKind}
@@ -184,33 +184,6 @@ function nextStepButton(jobId: string): ReactNode {
   return null;
 }
 
-interface SectionProps {
-  title: string;
-  children: ReactNode;
-}
-
-// A section's title, styled as the customer's job screen, which follows its
-// Figma frame.
-function SectionTitle({ title }: { title: string }) {
-  return (
-    <Typography variant="heading7Bold" color="text.heading">
-      {title}
-    </Typography>
-  );
-}
-
-// A titled white card: how the screen groups what belongs together.
-function Section({ title, children }: SectionProps) {
-  return (
-    <View style={styles.section}>
-      <SectionTitle title={title} />
-      <Card variant="flat">
-        <View style={styles.card}>{children}</View>
-      </Card>
-    </View>
-  );
-}
-
 // A job as its provider reads it. No provider design exists, so it borrows
 // the customer's: the profile card ("Tasker's Profile.png") for who and when,
 // then Task Info's titled sections ("Scheduled appointments with tasker.png")
@@ -286,7 +259,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
           <ProfileHeader name={job.otherPartyName} subtitle={job.categoryName} stats={when} />
         </View>
 
-        <Section title="Where">
+        <Section title="Where" variant="card">
           <View style={styles.iconRow}>
             <Icon name="location-outline" size="sm" color="textMuted.subtle" />
             <View style={styles.grow}>
@@ -298,14 +271,14 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
           {job.isUrgent ? <DetailRow label="Urgency" value="Urgent" /> : null}
         </Section>
 
-        <Section title="The problem">
+        <Section title="The problem" variant="card">
           <Typography variant="bodyM" color="text.secondary">
             {job.description}
           </Typography>
         </Section>
 
         {diagnosis !== null ? (
-          <Section title="AI diagnosis">
+          <Section title="AI diagnosis" variant="card">
             <Typography variant="captionM" color="secondary.ink">
               {store.isLateDiagnosis
                 ? 'AI suggestion, arrived after booking'
@@ -326,8 +299,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
         ) : null}
 
         {customerMessages.length > 0 ? (
-          <View style={styles.section}>
-            <SectionTitle title="From the customer" />
+          <Section title="From the customer">
             {customerMessages.map((message) => (
               <ChatBubble
                 key={message.id}
@@ -340,11 +312,11 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
                 time={formatTime(message.createdAt)}
               />
             ))}
-          </View>
+          </Section>
         ) : null}
 
         {job.visits.length > 0 ? (
-          <Section title="Visits">
+          <Section title="Visits" variant="card">
             <VisitRows visits={job.visits} />
             {store.canAddFollowUp ? (
               <Link
@@ -357,7 +329,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
         ) : null}
 
         {store.canEditParts || store.parts.length > 0 ? (
-          <Section title="Parts">
+          <Section title="Parts" variant="card">
             {store.parts.length > 0 ? (
               <PartRows items={store.parts} />
             ) : (
@@ -378,7 +350,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
         {store.canAddPhotos ? <PhotosSection /> : null}
 
         {priceSummary !== null ? (
-          <Section title="Price">
+          <Section title="Price" variant="card">
             <View style={styles.spread}>
               <Typography variant="bodyM" color="textMuted.default">
                 {priceSummary.label}
@@ -407,7 +379,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
         {store.actionError ? <Notice message={store.actionError} /> : null}
 
         {jobTimelineStore.isEmpty ? null : (
-          <Section title="Timeline">
+          <Section title="Timeline" variant="card">
             <JobTimeline
               rows={store.timeline}
               isLoading={jobTimelineStore.isLoading}
@@ -451,12 +423,6 @@ const styles = StyleSheet.create({
     gap: theme.spacing.lg,
   },
   top: {
-    gap: theme.spacing.sm,
-  },
-  section: {
-    gap: theme.spacing.sm,
-  },
-  card: {
     gap: theme.spacing.sm,
   },
   iconRow: {
