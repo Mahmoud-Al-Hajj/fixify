@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import type { ProviderSearchResult, ProviderSummary } from '@/api/providers';
+import type { ProviderSearchResult } from '@/api/providers';
 import { Avatar } from '@/components/ui/Avatar';
 import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
@@ -9,25 +9,13 @@ import { Rating } from '@/components/ui/Rating';
 import { Typography } from '@/components/ui/Typography';
 import { formatSlotStart } from '@/lib/dateTime';
 import { formatPrice } from '@/lib/price';
+import { providerDetails } from '@/lib/providerText';
 import { formatRating, ratedAverage } from '@/lib/stars';
 import { theme } from '@/theme/theme';
 
 export interface ProviderCardProps {
   provider: ProviderSearchResult;
   onPress: (providerId: string) => void;
-}
-
-function experience(years: number): string {
-  if (years === 0) return 'Less than 1 year experience';
-  return `${years} ${years === 1 ? 'year' : 'years'} experience`;
-}
-
-// "Metn · 8 years experience", leaving out what the provider hasn't set.
-// Also the profile header's subtitle.
-export function details({ area, yearsExperience }: ProviderSummary): string | null {
-  const parts = [area, yearsExperience === null ? null : experience(yearsExperience)];
-  const set = parts.filter((part): part is string => part !== null);
-  return set.length > 0 ? set.join(' · ') : null;
 }
 
 // What TalkBack reads for the card: everything a sighted customer compares.
@@ -53,7 +41,7 @@ function cardLabel({ fullName, baseRate, rating, earliestSlot }: ProviderSearchR
 // in place of a photo (never set), no languages or badges.
 export const ProviderCard = memo(function ProviderCard({ provider, onPress }: ProviderCardProps) {
   const { id, fullName, baseRate, rating, earliestSlot } = provider;
-  const subtitle = details(provider);
+  const subtitle = providerDetails(provider);
 
   return (
     <Card variant="flat" onPress={() => onPress(id)} accessibilityLabel={cardLabel(provider)}>

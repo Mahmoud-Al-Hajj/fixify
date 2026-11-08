@@ -15,6 +15,7 @@ import { RatingSummary } from '@/components/ui/RatingSummary';
 import { Typography } from '@/components/ui/Typography';
 import { formatDuration } from '@/lib/dateTime';
 import { formatPrice } from '@/lib/price';
+import { providerDetails } from '@/lib/providerText';
 import { formatRating, ratedAverage } from '@/lib/stars';
 import type { SessionBooking } from '@/lib/sessionBooking';
 import { ReviewCard } from '@/screens/shared/ReviewCard';
@@ -23,8 +24,6 @@ import { bookingFormStore } from '@/stores/BookingFormStore';
 import { jobStore } from '@/stores/JobStore';
 import { PROVIDER_NOT_FOUND_MESSAGE, providerProfileStore } from '@/stores/ProviderProfileStore';
 import { theme } from '@/theme/theme';
-
-import { details } from './ProviderCard';
 
 export interface ProviderProfileScreenProps {
   // Null when the route's id isn't a provider id.
@@ -114,7 +113,7 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
         refreshControl={
           <RefreshControl refreshing={store.isLoading} onRefresh={() => store.refresh()} />
         }>
-        <ProfileHeader name={profile.fullName} subtitle={details(profile)} stats={stats} />
+        <ProfileHeader name={profile.fullName} subtitle={providerDetails(profile)} stats={stats} />
 
         <View style={styles.section}>
           <Button

@@ -14,10 +14,10 @@ import { Spinner } from '@/components/ui/Spinner';
 import { SwitchRow } from '@/components/ui/SwitchRow';
 import { Typography } from '@/components/ui/Typography';
 import { formatPrice } from '@/lib/price';
+import { providerDetails } from '@/lib/providerText';
 import { formatRating, ratedAverage } from '@/lib/stars';
 import { tradeIcon } from '@/lib/tradeIcons';
 import { hoursSummary } from '@/lib/workingHours';
-import { details } from '@/screens/customer/ProviderCard';
 import { confirmLogout } from '@/screens/shared/confirmLogout';
 import { authStore } from '@/stores/AuthStore';
 import { availabilityStore } from '@/stores/AvailabilityStore';
@@ -158,7 +158,7 @@ export const ProviderAccountScreen = observer(function ProviderAccountScreen() {
 
         <ProfileHeader
           name={user?.fullName ?? profile.fullName}
-          subtitle={details(profile)}
+          subtitle={providerDetails(profile)}
           stats={profileStats(profile)}
         />
         <AcceptingSwitch />
