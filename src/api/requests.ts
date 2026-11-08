@@ -323,6 +323,33 @@ export function markRequestPaid(id: string): Promise<RequestActionResponse> {
   });
 }
 
+// POST /requests/:id/visits: src/routes/requests.schema.ts:194-197. start is a
+// slot's start sent exactly as the server returned it; 15–1440 minutes.
+export interface AddFollowUpVisitBody {
+  start: string;
+  durationMinutes: number;
+}
+
+// src/controllers/requests.ts:73-89,343-356, with 201: no revisionReason.
+export interface AddFollowUpVisitResponse {
+  request: Omit<RequestDetails, 'revisionReason'>;
+}
+
+// POST /requests/:id/visits — the assigned provider, while in progress with one
+// visit running and no other open (src/libraries/visit-rules.ts:112-135): that
+// visit is finished and the new one booked. 400 for a start not in the future;
+// 409 CONFLICT when it overlaps another visit or another action got there
+// first, 409 INVALID_TRANSITION from any other state.
+export function addFollowUpVisit(
+  id: string,
+  body: AddFollowUpVisitBody,
+): Promise<AddFollowUpVisitResponse> {
+  return apiRequest<AddFollowUpVisitResponse>(`/requests/${encodeURIComponent(id)}/visits`, {
+    method: 'POST',
+    body,
+  });
+}
+
 // POST /requests/:id/review: src/routes/requests.schema.ts:159-162. rating is
 // a whole number 1–5; comment is trimmed, 1–1000 characters, or null.
 export interface CreateReviewBody {

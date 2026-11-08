@@ -11,7 +11,7 @@ import { authStore } from '@/stores/AuthStore';
 // (fixify-server src/constants/booking.ts:3).
 export const SLOT_DURATIONS = [60, 120, 180, 240] as const;
 export type SlotDuration = (typeof SLOT_DURATIONS)[number];
-const DEFAULT_DURATION: SlotDuration = 60;
+export const DEFAULT_DURATION: SlotDuration = 60;
 
 function isSlotDuration(minutes: number): boolean {
   return (SLOT_DURATIONS as readonly number[]).includes(minutes);
@@ -29,7 +29,7 @@ function isWellFormedProfile({ categories, reviews }: ProviderDetails): boolean 
   );
 }
 
-function isWellFormedSlot({ start, end }: Slot): boolean {
+export function isWellFormedSlot({ start, end }: Slot): boolean {
   return isWallClock(start) && isWallClock(end);
 }
 
@@ -57,6 +57,22 @@ export interface SlotDay {
   // The date part of the slots' start, "YYYY-MM-DD".
   date: string;
   slots: Slot[];
+}
+
+// Slots grouped by day, in the server's (chronological) order. The date is
+// read from the wall-clock string; nothing is converted.
+export function groupSlotsByDay(slots: readonly Slot[]): SlotDay[] {
+  const days: SlotDay[] = [];
+  for (const slot of slots) {
+    const date = slot.start.slice(0, 10);
+    const last = days[days.length - 1];
+    if (last?.date === date) {
+      last.slots.push(slot);
+    } else {
+      days.push({ date, slots: [slot] });
+    }
+  }
+  return days;
 }
 
 // One provider's public profile and the times they are free for a job of
@@ -95,20 +111,8 @@ export class ProviderProfileStore {
     return this.slotsLoaded && this.slots.length === 0;
   }
 
-  // The slots grouped by day, in the server's (chronological) order. The
-  // date is read from the wall-clock string; nothing is converted.
   get slotsByDay(): SlotDay[] {
-    const days: SlotDay[] = [];
-    for (const slot of this.slots) {
-      const date = slot.start.slice(0, 10);
-      const last = days[days.length - 1];
-      if (last?.date === date) {
-        last.slots.push(slot);
-      } else {
-        days.push({ date, slots: [slot] });
-      }
-    }
-    return days;
+    return groupSlotsByDay(this.slots);
   }
 
   // The provider's "from" price for one of their trades; null when they set

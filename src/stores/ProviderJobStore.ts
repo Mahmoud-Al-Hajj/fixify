@@ -26,6 +26,7 @@ import {
   REQUEST_ACTOR_ROLE,
   REQUEST_STATUS,
   SERVICE_TYPE,
+  VISIT_STATUS,
   type RequestStatus,
 } from '@/lib/enums';
 import { timelineItems, type TimelineRow } from '@/lib/jobEvents';
@@ -45,6 +46,15 @@ const PROVIDER_CANCELLABLE: ReadonlySet<RequestStatus> = new Set<RequestStatus>(
   REQUEST_STATUS.SCHEDULED,
   REQUEST_STATUS.IN_PROGRESS,
 ]);
+
+// One visit running and no other open: what completing and adding a follow-up
+// both need (fixify-server src/libraries/visit-rules.ts:121-131).
+function isOnlyOpenVisitRunning({ visits }: RequestDetails): boolean {
+  const open = visits.filter(
+    ({ status }) => status !== VISIT_STATUS.DONE && status !== VISIT_STATUS.CANCELLED,
+  );
+  return open.length === 1 && open[0].status === VISIT_STATUS.IN_PROGRESS;
+}
 
 function isWellFormedDiagnosis(diagnosis: IntakeDiagnosis): boolean {
   return (
@@ -148,17 +158,33 @@ export class ProviderJobStore {
     );
   }
 
-  // A booked job, its first visit due (fixify-server
-  // src/libraries/request-state-machine.ts:22-23).
+  // A booked job, its first visit due, or a job under way between visits with
+  // a follow-up booked (fixify-server src/libraries/requests.ts:635-642,671-673).
   get canStart(): boolean {
-    return this.job?.status === REQUEST_STATUS.SCHEDULED;
+    const { job } = this;
+    if (job?.status === REQUEST_STATUS.SCHEDULED) return true;
+    return (
+      job?.status === REQUEST_STATUS.IN_PROGRESS &&
+      job.visits.some(({ status }) => status === VISIT_STATUS.SCHEDULED) &&
+      !job.visits.some(({ status }) => status === VISIT_STATUS.IN_PROGRESS)
+    );
   }
 
-  // A job under way, unless a revised quote still waits on the customer
-  // (fixify-server src/libraries/requests.ts:687-691).
+  // A visit under way and no follow-up booked, unless a revised quote still
+  // waits on the customer (fixify-server src/libraries/requests.ts:711-726).
   get canComplete(): boolean {
     const { job } = this;
-    return job?.status === REQUEST_STATUS.IN_PROGRESS && job.priceStatus !== PRICE_STATUS.PROPOSED;
+    return (
+      job?.status === REQUEST_STATUS.IN_PROGRESS &&
+      job.priceStatus !== PRICE_STATUS.PROPOSED &&
+      isOnlyOpenVisitRunning(job)
+    );
+  }
+
+  // Coming back another time (fixify-server src/libraries/visit-rules.ts:112-135).
+  get canAddFollowUp(): boolean {
+    const { job } = this;
+    return job?.status === REQUEST_STATUS.IN_PROGRESS && isOnlyOpenVisitRunning(job);
   }
 
   // The cash was handed over: a completed job, once

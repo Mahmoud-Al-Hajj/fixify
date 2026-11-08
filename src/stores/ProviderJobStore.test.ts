@@ -14,10 +14,11 @@ import {
   type RequestActionResponse,
   type RequestDetails,
   type RequestDetailsResponse,
+  type RequestVisit,
   type ServiceRequest,
 } from '@/api/requests';
 import { ApiError } from '@/lib/apiClient';
-import type { PriceStatus, RequestStatus } from '@/lib/enums';
+import type { PriceStatus, RequestStatus, VisitStatus } from '@/lib/enums';
 import { authStore } from '@/stores/AuthStore';
 import { jobTimelineStore } from '@/stores/JobTimelineStore';
 
@@ -82,6 +83,18 @@ const job: RequestDetails = {
   hasReview: false,
   revisionReason: null,
 };
+
+function visit(status: VisitStatus): RequestVisit {
+  return {
+    id: `v-${status}`,
+    status,
+    scheduledStart: '2026-11-09T10:00:00.000',
+    scheduledEnd: '2026-11-09T11:00:00.000',
+    actualStart: null,
+    proposedStart: null,
+    proposedBy: null,
+  };
+}
 
 const diagnosis: IntakeDiagnosis = {
   title: 'Leaking sink trap',
@@ -417,7 +430,8 @@ test.each<[RequestStatus, PriceStatus, string | null, [boolean, boolean, boolean
 ])(
   '%s with a %s quote, paid %p: start, complete, mark paid %p',
   async (status, priceStatus, paidAt, [start, complete, markPaid]) => {
-    getRequestMock.mockResolvedValue({ request: { ...job, status, priceStatus, paidAt } });
+    const visits = status === 'in_progress' ? [visit('in_progress')] : [];
+    getRequestMock.mockResolvedValue({ request: { ...job, status, priceStatus, paidAt, visits } });
     const store = new ProviderJobStore();
 
     await store.open('r-1');
@@ -427,6 +441,48 @@ test.each<[RequestStatus, PriceStatus, string | null, [boolean, boolean, boolean
       complete,
       markPaid,
     ]);
+  },
+);
+
+test.each<[VisitStatus[], [boolean, boolean, boolean]]>([
+  [['in_progress'], [false, true, true]],
+  [
+    ['done', 'in_progress'],
+    [false, true, true],
+  ],
+  [
+    ['done', 'scheduled'],
+    [true, false, false],
+  ],
+  [
+    ['in_progress', 'scheduled'],
+    [false, false, false],
+  ],
+  [['done'], [false, false, false]],
+  [[], [false, false, false]],
+])('in progress with visits %j: start, complete, add follow-up %j', async (statuses, expected) => {
+  const visits = statuses.map(visit);
+  getRequestMock.mockResolvedValue({
+    request: { ...job, status: 'in_progress', priceStatus: 'accepted', visits },
+  });
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect([store.canStart, store.canComplete, store.canAddFollowUp]).toEqual(expected);
+});
+
+test.each<RequestStatus>(['pending', 'scheduled', 'completed', 'cancelled'])(
+  'a %s job takes no follow-up, even with a visit running',
+  async (status) => {
+    getRequestMock.mockResolvedValue({
+      request: { ...job, status, visits: [visit('in_progress')] },
+    });
+    const store = new ProviderJobStore();
+
+    await store.open('r-1');
+
+    expect(store.canAddFollowUp).toBe(false);
   },
 );
 
