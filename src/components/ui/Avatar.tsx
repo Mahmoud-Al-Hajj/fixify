@@ -7,18 +7,13 @@ import type { ColorPath, FontSizeToken } from '@/theme/types';
 export type AvatarSize = keyof typeof theme.avatarSizes;
 
 // subtle: gray, blue initials (cards and profiles). filled: blue, white
-// initials (the Account header). inverse: white, deep blue initials (on the
-// brand card).
-export type AvatarVariant = 'subtle' | 'filled' | 'inverse';
-
-// A circle, or a square with rounded corners (the provider's profile card).
-export type AvatarShape = 'circle' | 'rounded';
+// initials (the Account header).
+export type AvatarVariant = 'subtle' | 'filled';
 
 export interface AvatarProps {
   name: string;
   size: AvatarSize;
   variant?: AvatarVariant;
-  shape?: AvatarShape;
 }
 
 const TEXT_VARIANT: Record<AvatarSize, FontSizeToken> = {
@@ -31,7 +26,6 @@ const TEXT_VARIANT: Record<AvatarSize, FontSizeToken> = {
 const TEXT_COLOR: Record<AvatarVariant, ColorPath> = {
   subtle: 'primary.default',
   filled: 'text.inverse',
-  inverse: 'primary.ink',
 };
 
 // "Samuel Grant" → "SG"; a single name gives one letter.
@@ -45,10 +39,10 @@ function initials(name: string): string {
 
 // The person's initials. No one has a photo yet (the server never sets
 // avatarUrl). Decorative: the name next to it is what gets read.
-export function Avatar({ name, size, variant = 'subtle', shape = 'circle' }: AvatarProps) {
+export function Avatar({ name, size, variant = 'subtle' }: AvatarProps) {
   return (
     <View
-      style={[styles.base, styles[shape], styles[size], styles[variant]]}
+      style={[styles.base, styles[size], styles[variant]]}
       accessible={false}
       importantForAccessibility="no-hide-descendants">
       <Typography variant={TEXT_VARIANT[size]} color={TEXT_COLOR[variant]} align="center">
@@ -62,15 +56,7 @@ const styles = StyleSheet.create({
   base: {
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  circle: {
     borderRadius: theme.radii.full,
-  },
-  rounded: {
-    borderRadius: theme.radii.lg,
-  },
-  inverse: {
-    backgroundColor: theme.colors.surface.default,
   },
   subtle: {
     backgroundColor: theme.colors.surface.subtle,

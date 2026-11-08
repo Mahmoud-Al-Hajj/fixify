@@ -84,13 +84,13 @@ Screens import UI only from here. Primitives take no `style` prop.
 |---|---|---|
 | `Screen` | `edges?`, `background?: ColorPath` | Every screen's root; tab screens use edges `['top','right','left']`, pushed screens `['right','bottom','left']` |
 | `Typography` | `variant`, `color?`, `align?`, `numberOfLines?` | All text |
-| `Button` | `label`, `onPress`, `variant?` (`primary`, `secondary`, `outline`, `outlinePrimary`, `inverse`, `ghost`), `size?`, `leftIcon?`, `disabled?`, `loading?`, `fullWidth?`, `accessibilityLabel?` | Main and secondary actions |
+| `Button` | `label`, `onPress`, `variant?` (`primary`, `secondary`, `outline`, `outlinePrimary`, `destructive`, `ghost`), `size?`, `leftIcon?`, `disabled?`, `loading?`, `fullWidth?`, `accessibilityLabel?` | Main and secondary actions |
 | `Link` | `label`, `onPress`, `variant?` (`default`, `muted`, `destructive`), `disabled?` | Inline, minor or destructive actions |
 | `Card` | `variant?` (`default` bordered, `tile`, `flat`), `onPress?` + `accessibilityLabel` | Grouping; `flat` on gray pages |
 | `StatusBand` | `label`, `color`, `background` | A tinted status strip at the top of a card; both colors from `lib/jobStatus.ts` |
 | `IconBadge` | `name`, `tone` (`primary`, `secondary`) | An icon in a tinted circle: a card's mark (a job's trade icon) |
 | `Icon` | `name: IconName`, `size?`, `color?` | Decorative glyphs (Ionicons); add a name to the union when needed |
-| `Avatar` | `name`, `size`, `variant?` (`subtle` gray, `filled` blue with white initials, `inverse` white with `primary.ink` initials), `shape?` (`circle`, `rounded` = `radii.lg`) | Initials beside a person's name |
+| `Avatar` | `name`, `size`, `variant?` (`subtle` gray, `filled` blue with white initials) | Initials beside a person's name |
 | `StatusStamp` | `tone` (`open`, `closed`), `label` | A saved status in a tinted pill: `secondary.tint` + dot when open, `surface.subtle` when closed |
 | `SwitchRow` | `label`, `supporting?`, `value`, `disabled?`, `onValueChange` | An on/off setting as one row of a `ListGroup`; the whole row is the switch. `value` is the saved value: never optimistic, disabled while saving |
 | `ListGroup` | `children` (ListRows) | Related rows in one white group: hairline edge, `radii.lg`, no shadow, dividers inset to the text. Use instead of a card per row |

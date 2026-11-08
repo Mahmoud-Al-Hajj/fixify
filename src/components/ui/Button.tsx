@@ -10,7 +10,7 @@ import type { ColorPath } from '@/theme/types';
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 export type ButtonVariant =
-  'primary' | 'secondary' | 'outline' | 'outlinePrimary' | 'destructive' | 'inverse' | 'ghost';
+  'primary' | 'secondary' | 'outline' | 'outlinePrimary' | 'destructive' | 'ghost';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 export interface ButtonProps {
@@ -32,7 +32,6 @@ const TEXT_COLOR: Record<ButtonVariant, ColorPath> = {
   outline: 'textMuted.default',
   outlinePrimary: 'primary.default',
   destructive: 'status.error',
-  inverse: 'text.inverse',
   ghost: 'primary.default',
 };
 
@@ -123,9 +122,6 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.surface.default,
     borderWidth: 1,
     borderColor: theme.colors.status.error,
-  },
-  inverse: {
-    backgroundColor: theme.colors.surface.inverse,
   },
   ghost: {
     backgroundColor: 'transparent',
