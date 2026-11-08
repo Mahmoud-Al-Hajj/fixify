@@ -1,22 +1,13 @@
 import { Stack } from 'expo-router';
-import { StyleSheet } from 'react-native';
 
-import { resolveColor, resolveFontFamily, theme } from '@/theme/theme';
+import { pushedScreenOptions } from '@/screens/shared/pushedScreenOptions';
 
 // The provider's screens. Pushed screens get the native header, styled like
 // the customer side: a back button and a centred title. (tabs) is declared
 // first so the group opens on it when the sign-in guard flips.
 export default function ProviderLayout() {
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        headerTitleAlign: 'center',
-        headerShadowVisible: false,
-        headerTintColor: resolveColor('text.primary'),
-        headerStyle: styles.header,
-        headerTitleStyle: styles.title,
-      }}>
+    <Stack screenOptions={pushedScreenOptions()}>
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="requests/[id]" options={{ headerShown: true, title: 'Job' }} />
       <Stack.Screen name="quote/[id]" options={{ headerShown: true, title: 'Send a quote' }} />
@@ -34,13 +25,3 @@ export default function ProviderLayout() {
     </Stack>
   );
 }
-
-const styles = StyleSheet.create({
-  header: {
-    backgroundColor: theme.colors.surface.default,
-  },
-  title: {
-    fontFamily: resolveFontFamily('heading6'),
-    fontSize: theme.fontSizes.heading6,
-  },
-});

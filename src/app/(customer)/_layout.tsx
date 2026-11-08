@@ -1,7 +1,6 @@
 import { Stack } from 'expo-router';
-import { StyleSheet } from 'react-native';
 
-import { resolveColor, resolveFontFamily, theme } from '@/theme/theme';
+import { pushedScreenOptions } from '@/screens/shared/pushedScreenOptions';
 
 // Screens pushed over the tabs get the native header: a back button and a
 // centred title. (tabs) is declared first because declared screens come first
@@ -9,15 +8,7 @@ import { resolveColor, resolveFontFamily, theme } from '@/theme/theme';
 // unstable_settings.initialRouteName only orders the undeclared ones.
 export default function CustomerLayout() {
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        headerTitleAlign: 'center',
-        headerShadowVisible: false,
-        headerTintColor: resolveColor('text.primary'),
-        headerStyle: styles.header,
-        headerTitleStyle: styles.title,
-      }}>
+    <Stack screenOptions={pushedScreenOptions()}>
       <Stack.Screen name="(tabs)" />
       <Stack.Screen
         name="district"
@@ -34,13 +25,3 @@ export default function CustomerLayout() {
     </Stack>
   );
 }
-
-const styles = StyleSheet.create({
-  header: {
-    backgroundColor: theme.colors.surface.default,
-  },
-  title: {
-    fontFamily: resolveFontFamily('heading6'),
-    fontSize: theme.fontSizes.heading6,
-  },
-});
