@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Icon } from './Icon';
 import { Typography } from './Typography';
+import { formatRating, ratedAverage } from '@/lib/stars';
 import { theme } from '@/theme/theme';
 
 export interface RatingProps {
@@ -13,12 +14,13 @@ export interface RatingProps {
 // "★ 4.8 (12 reviews)". With no reviews there is no star, so it never reads
 // as a rating.
 export function Rating({ average, count }: RatingProps) {
+  const rated = ratedAverage({ average, count });
   return (
     <View style={styles.row}>
-      {count > 0 && average !== null ? (
+      {rated !== null ? (
         <>
           <Icon name="star" size="sm" color="secondary.dark" />
-          <Typography variant="captionL">{average.toFixed(1)}</Typography>
+          <Typography variant="captionL">{formatRating(rated)}</Typography>
           <Typography variant="caption" color="textMuted.default">
             ({count} {count === 1 ? 'review' : 'reviews'})
           </Typography>

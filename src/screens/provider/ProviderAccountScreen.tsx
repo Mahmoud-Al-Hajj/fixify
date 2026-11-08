@@ -18,6 +18,7 @@ import { SwitchRow } from '@/components/ui/SwitchRow';
 import { Tag } from '@/components/ui/Tag';
 import { Typography } from '@/components/ui/Typography';
 import { formatPrice } from '@/lib/price';
+import { formatRating, ratedAverage } from '@/lib/stars';
 import { tradeIcon } from '@/lib/tradeIcons';
 import { hoursSummary } from '@/lib/workingHours';
 import { confirmLogout } from '@/screens/shared/confirmLogout';
@@ -60,11 +61,12 @@ function Stat({ value, label, star = false }: StatProps) {
 // The provider's card: their status, who they are, their trades, and their
 // rating, reviews and years. Display only; the switch below changes the status.
 const ProfileCard = observer(function ProfileCard({ profile }: { profile: ProviderDetails }) {
-  const { average, count } = profile.rating;
-  const rated = count > 0 && average !== null;
+  const { count } = profile.rating;
+  const average = ratedAverage(profile.rating);
+  const rated = average !== null;
   const stats = (
     <View style={styles.stats}>
-      <Stat value={rated ? average.toFixed(1) : 'New'} label="Rating" star={rated} />
+      <Stat value={rated ? formatRating(average) : 'New'} label="Rating" star={rated} />
       <Stat value={String(count)} label="Reviews" />
       {profile.yearsExperience !== null ? (
         <Stat value={years(profile.yearsExperience)} label="Experience" />

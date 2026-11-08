@@ -9,6 +9,7 @@ import { Rating } from '@/components/ui/Rating';
 import { Typography } from '@/components/ui/Typography';
 import { formatSlotStart } from '@/lib/dateTime';
 import { formatPrice } from '@/lib/price';
+import { formatRating, ratedAverage } from '@/lib/stars';
 import { theme } from '@/theme/theme';
 
 export interface ProviderCardProps {
@@ -33,9 +34,10 @@ export function details({ area, yearsExperience }: ProviderSummary): string | nu
 function cardLabel({ fullName, baseRate, rating, earliestSlot }: ProviderSearchResult): string {
   const parts = [fullName];
   if (baseRate !== null) parts.push(`from ${formatPrice(baseRate)}`);
+  const average = ratedAverage(rating);
   parts.push(
-    rating.count > 0 && rating.average !== null
-      ? `rated ${rating.average.toFixed(1)} from ${rating.count} ${rating.count === 1 ? 'review' : 'reviews'}`
+    average !== null
+      ? `rated ${formatRating(average)} from ${rating.count} ${rating.count === 1 ? 'review' : 'reviews'}`
       : 'no reviews yet',
   );
   parts.push(

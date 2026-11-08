@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Stars } from './Stars';
 import { Typography } from './Typography';
-import { STAR_COUNT } from '@/lib/stars';
+import { formatRating, STAR_COUNT } from '@/lib/stars';
 import { theme } from '@/theme/theme';
 
 export interface RatingSummaryProps {
@@ -15,14 +15,15 @@ export interface RatingSummaryProps {
 // large, the stars and how many ratings it rests on beside it. Read out as one
 // stop rather than three.
 export function RatingSummary({ average, count }: RatingSummaryProps) {
+  const score = formatRating(average);
   const ratings = `${count} ${count === 1 ? 'rating' : 'ratings'}`;
   return (
     <View
       style={styles.summary}
       accessible
-      accessibilityLabel={`Rated ${average.toFixed(1)} out of ${STAR_COUNT}, based on ${ratings}`}>
+      accessibilityLabel={`Rated ${score} out of ${STAR_COUNT}, based on ${ratings}`}>
       <Typography variant="heading4" color="text.heading">
-        {average.toFixed(1)}
+        {score}
       </Typography>
       <View style={styles.group}>
         <Stars value={average} size="lg" />

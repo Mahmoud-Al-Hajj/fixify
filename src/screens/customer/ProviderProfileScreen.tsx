@@ -16,6 +16,7 @@ import { RatingSummary } from '@/components/ui/RatingSummary';
 import { Typography } from '@/components/ui/Typography';
 import { formatDay, formatDuration, formatTime } from '@/lib/dateTime';
 import { formatPrice } from '@/lib/price';
+import { formatRating, ratedAverage } from '@/lib/stars';
 import type { SessionBooking } from '@/lib/sessionBooking';
 import { ReviewCard } from '@/screens/shared/ReviewCard';
 import { bookingFormStore } from '@/stores/BookingFormStore';
@@ -102,11 +103,13 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
   const rate = categoryId === null ? null : store.rateFor(categoryId);
   // A retime link whose job is gone offers no times to pick.
   const canBook = store.canBook(categoryId) && (retimeJobId === null || retiming);
-  const { average, count } = profile.rating;
-  const hasRating = count > 0 && average !== null;
+  const { count } = profile.rating;
+  const average = ratedAverage(profile.rating);
+  const hasRating = average !== null;
   const stats: ProfileStat[] = [];
   if (rate !== null) stats.push({ value: formatPrice(rate), label: 'Starting price' });
-  if (hasRating) stats.push({ value: average.toFixed(1), label: 'Rating', icon: 'star-outline' });
+  if (hasRating)
+    stats.push({ value: formatRating(average), label: 'Rating', icon: 'star-outline' });
 
   return (
     <Screen edges={['right', 'bottom', 'left']} background="surface.background">
