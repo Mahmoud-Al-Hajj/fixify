@@ -147,6 +147,90 @@ test('a second tap while saving sends nothing', async () => {
   expect(store.isSaving).toBe(true);
 });
 
+test("a saved district is the server's answer, and setArea reports success", async () => {
+  const store = new AvailabilityStore();
+  await store.load();
+  updateOwnProviderMock.mockResolvedValue({ provider: { ...provider, area: 'Metn' } });
+
+  const saved = await store.setArea('Metn');
+
+  expect(saved).toBe(true);
+  expect(updateOwnProviderMock).toHaveBeenCalledWith({ area: 'Metn' });
+  expect(store.profile?.area).toBe('Metn');
+  expect(store.isSavingArea).toBe(false);
+});
+
+test('the district does not change until the server answers', async () => {
+  const store = new AvailabilityStore();
+  await store.load();
+  const answer = deferred<ProviderDetailsResponse>();
+  updateOwnProviderMock.mockReturnValue(answer.promise);
+
+  const saving = store.setArea('Metn');
+
+  expect(store.profile?.area).toBe('Beirut');
+  expect(store.isSavingArea).toBe(true);
+  answer.resolve({ provider: { ...provider, area: 'Metn' } });
+  await saving;
+  expect(store.profile?.area).toBe('Metn');
+});
+
+test('a failed district save keeps the old one, shows the error, and is not retried', async () => {
+  const store = new AvailabilityStore();
+  await store.load();
+  updateOwnProviderMock.mockRejectedValue(new ApiError(400, 'VALIDATION', 'Not a district.'));
+
+  const saved = await store.setArea('Nowhere');
+
+  expect(saved).toBe(false);
+  expect(store.profile?.area).toBe('Beirut');
+  expect(store.areaError).toBe('Not a district.');
+  expect(store.saveError).toBeNull();
+  expect(updateOwnProviderMock).toHaveBeenCalledTimes(1);
+
+  store.clearAreaError();
+  expect(store.areaError).toBeNull();
+});
+
+test('a second district tap while saving sends nothing', async () => {
+  const store = new AvailabilityStore();
+  updateOwnProviderMock.mockReturnValue(deferred<ProviderDetailsResponse>().promise);
+
+  void store.setArea('Metn');
+  const second = await store.setArea('Beirut');
+
+  expect(second).toBe(false);
+  expect(updateOwnProviderMock).toHaveBeenCalledTimes(1);
+});
+
+test('a load sent before a district save cannot overwrite it', async () => {
+  const pending = deferred<ProviderDetailsResponse>();
+  getProviderMock.mockReturnValue(pending.promise);
+  updateOwnProviderMock.mockResolvedValue({ provider: { ...provider, area: 'Metn' } });
+  const store = new AvailabilityStore();
+
+  const load = store.load();
+  await store.setArea('Metn');
+  pending.resolve({ provider });
+  await load;
+
+  expect(store.profile?.area).toBe('Metn');
+  expect(store.isLoading).toBe(false);
+});
+
+test('sign-out while saving a district drops the answer', async () => {
+  const answer = deferred<ProviderDetailsResponse>();
+  updateOwnProviderMock.mockReturnValue(answer.promise);
+  const saving = availabilityStore.setArea('Metn');
+
+  signOut();
+  answer.resolve({ provider: { ...provider, area: 'Metn' } });
+
+  await expect(saving).resolves.toBe(false);
+  expect(availabilityStore.profile).toBeNull();
+  expect(availabilityStore.isSavingArea).toBe(false);
+});
+
 test('signed out, nothing is fetched', async () => {
   authStore.user = null;
   const store = new AvailabilityStore();

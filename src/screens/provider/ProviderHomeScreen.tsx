@@ -65,6 +65,29 @@ const PausedNotice = observer(function PausedNotice() {
   );
 });
 
+// Shown only once the profile says no district is set: until then a customer
+// searching a district can't find this provider.
+const AreaPrompt = observer(function AreaPrompt() {
+  const profile = availabilityStore.profile;
+  if (profile === null || profile.area !== null) return null;
+  return (
+    <Card
+      variant="flat"
+      onPress={() => router.push('/area')}
+      accessibilityLabel="Set your district so customers can find you">
+      <View style={styles.paused}>
+        <Icon name="location-outline" color="primary.default" />
+        <View style={styles.grow}>
+          <Typography variant="bodyM" color="text.heading">
+            Set your district so customers can find you
+          </Typography>
+        </View>
+        <Icon name="chevron-forward" color="textMuted.default" />
+      </View>
+    </Card>
+  );
+});
+
 // Module-level, so the memoised cards get the same callback every render.
 function openJob(jobId: string): void {
   router.push({ pathname: '/requests/[id]', params: { id: jobId } });
@@ -120,6 +143,7 @@ export const ProviderHomeScreen = observer(function ProviderHomeScreen() {
       {band}
       <View style={styles.header}>
         <PausedNotice />
+        <AreaPrompt />
         {store.error ? <Notice message={store.error} /> : null}
         <JobTabs toDoLabel="To do" />
       </View>

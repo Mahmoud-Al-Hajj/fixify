@@ -9,7 +9,8 @@ const SELECTED_KEY = 'customer.district';
 
 // The customer's district: the fixed list from the server, and the one they
 // chose, kept on the device. The choice is user data, so it is cleared on
-// sign-out; the list is public and stays.
+// sign-out; the list is public and stays, and providers pick their own district
+// from it (saved on their profile, never in selected).
 export class DistrictStore {
   districts: string[] = [];
   isLoading = false;

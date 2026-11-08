@@ -120,11 +120,11 @@ moves to Later; 12 Nov stays the APK.
 | C1 `ui/RatingSummary`: the average, stars and "Based on N ratings" block, written twice (provider profile, provider Reviews), becomes one primitive, read by a screen reader as one stop ("Rated 4.5 out of 5, based on 3 ratings") | done; committed on Mahmoud's go (2026-11-08) | `c9dfad5` |
 | C2 one rating formatter: `lib/stars` `formatRating` and `ratedAverage` replace the copies of `toFixed(1)` and the "has a rating" check in `Rating`, `RatingSummary`, `ProviderCard`, `ProviderProfileScreen` and `ProviderAccountScreen`; `Stars` keeps its own spoken form | done; committed on Mahmoud's go (2026-11-08) | see `git log` |
 | Cleanup C3 … C13, C15, C16 from the 2026-11-08 audit (Mahmoud, 2026-11-08: "do all the cleanup"), before G2, each planned and approved on its own: C1 `ui/RatingSummary`; C2 `formatRating`/`isRated`; C3a/b `ui/LoadState`; C4a/b `ui/Section`; C5 `formatTimeRange` + `shared/VisitRows`; C6 `ui/MetaRow`; C7 `shared/AccountRows`; C8 `lib/routeParams`; C9 shared pushed-screen header options; C10–C12 split ProviderJobScreen, ProviderProfileScreen, ProviderAccountScreen; C13 provider text formatters to `lib`; C15 store computeds (one store per commit); C16 `shared/JobList`. Audit proposals P1–P8 (visual or token changes) are decided one by one | to do | — |
+| G6 provider area (`PATCH /providers/me` `area`; moved ahead of G2 by Mahmoud, 2026-11-08): an app-registered provider is never found by a district search until set. District row on Your profile, picker at `/area` (`screens/shared/DistrictList` shared with the customer's picker), a "Set your district" prompt on the provider home while unset | built; phone check pending | see `git log` |
 | G2 AI: full diagnosis (suggested parts, urgent on the customer's card; Urgent preset at booking; urgent in the provider's brief) | to do | — |
 | G3a/b follow-up visit (`POST /requests/:id/visits`) | to do | — |
 | G4a/b parts list editing (`PUT /requests/:id/items`) | to do | — |
 | G5a/b trades and callout rates (`PUT /providers/me/categories`) | to do | — |
-| G6 provider area (`PATCH /providers/me` `area`): an app-registered provider is never found by a district search until set | to do | — |
 | G7a/b edit name and phone, both roles (`PATCH /users/me`) | to do | — |
 
 ## Where the last session stopped (2026-11-07)

@@ -28,12 +28,19 @@ export class AvailabilityStore {
   error: string | null = null;
   isSaving = false;
   saveError: string | null = null;
+  isSavingArea = false;
+  areaError: string | null = null;
   // Only the newest load or save may write its result.
   private loadSeq = 0;
   private saveSeq = 0;
+  private areaSaveSeq = 0;
 
   constructor() {
-    makeAutoObservable<this, 'loadSeq' | 'saveSeq'>(this, { loadSeq: false, saveSeq: false });
+    makeAutoObservable<this, 'loadSeq' | 'saveSeq' | 'areaSaveSeq'>(this, {
+      loadSeq: false,
+      saveSeq: false,
+      areaSaveSeq: false,
+    });
   }
 
   async load(): Promise<void> {
@@ -92,6 +99,44 @@ export class AvailabilityStore {
     }
   }
 
+  // Sent once, never retried; a tap while saving sends nothing. True only when
+  // the server stored it. A load already in flight was sent before the save,
+  // so its answer is dropped.
+  async setArea(district: string): Promise<boolean> {
+    if (this.isSavingArea) return false;
+    const seq = ++this.areaSaveSeq;
+    this.isSavingArea = true;
+    this.areaError = null;
+    try {
+      const { provider } = await updateOwnProvider({ area: district });
+      if (seq !== this.areaSaveSeq) return false;
+      runInAction(() => {
+        this.loadSeq++;
+        this.isLoading = false;
+        this.profile = provider;
+        this.isAccepting = provider.isAccepting;
+        this.workingHours = provider.availability;
+      });
+      return true;
+    } catch (err) {
+      if (seq !== this.areaSaveSeq) return false;
+      runInAction(() => {
+        this.areaError = toUserMessage(err);
+      });
+      return false;
+    } finally {
+      if (seq === this.areaSaveSeq) {
+        runInAction(() => {
+          this.isSavingArea = false;
+        });
+      }
+    }
+  }
+
+  clearAreaError(): void {
+    this.areaError = null;
+  }
+
   // The hours the server stored after a save. A load already in flight was
   // sent before the save, so its answer is dropped.
   setWorkingHours(hours: WeeklyHours[]): void {
@@ -103,6 +148,7 @@ export class AvailabilityStore {
   reset(): void {
     this.loadSeq++;
     this.saveSeq++;
+    this.areaSaveSeq++;
     this.profile = null;
     this.isAccepting = null;
     this.workingHours = null;
@@ -110,6 +156,8 @@ export class AvailabilityStore {
     this.error = null;
     this.isSaving = false;
     this.saveError = null;
+    this.isSavingArea = false;
+    this.areaError = null;
   }
 }
 

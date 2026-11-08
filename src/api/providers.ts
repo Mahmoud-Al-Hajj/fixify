@@ -126,10 +126,9 @@ export function getProvider(id: string): Promise<ProviderDetailsResponse> {
 }
 
 // PATCH /providers/me: src/routes/providers.schema.ts:39-46. Strict, at least
-// one field; the client only changes whether the provider takes new jobs.
-export interface UpdateOwnProviderBody {
-  isAccepting: boolean;
-}
+// one field; the client changes whether the provider takes new jobs, or their
+// district (one of GET /districts).
+export type UpdateOwnProviderBody = { isAccepting: boolean } | { area: string };
 
 // PATCH /providers/me — the signed-in provider. Answers with their profile in
 // the GET /providers/:id shape (src/controllers/providers.ts:77-87).

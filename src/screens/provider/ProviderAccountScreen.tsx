@@ -26,6 +26,8 @@ import { authStore } from '@/stores/AuthStore';
 import { availabilityStore } from '@/stores/AvailabilityStore';
 import { theme } from '@/theme/theme';
 
+const NO_DISTRICT = "Not set. Customers searching a district won't find you";
+
 function reload(): void {
   availabilityStore.load();
 }
@@ -224,8 +226,16 @@ export const ProviderAccountScreen = observer(function ProviderAccountScreen() {
         <ProfileCard profile={profile} />
         <AcceptingSwitch />
 
-        {store.workingHours !== null ? (
-          <ListGroup>
+        <ListGroup>
+          <ListRow
+            leadingIcon="location-outline"
+            title="District"
+            supporting={profile.area ?? NO_DISTRICT}
+            actionLabel={profile.area ? 'Change' : 'Set'}
+            accessibilityLabel={`District: ${profile.area ?? NO_DISTRICT}. ${profile.area ? 'Change' : 'Set'}`}
+            onPress={() => router.push('/area')}
+          />
+          {store.workingHours !== null ? (
             <ListRow
               leadingIcon="time-outline"
               title="Working hours"
@@ -234,8 +244,8 @@ export const ProviderAccountScreen = observer(function ProviderAccountScreen() {
               accessibilityLabel={`Working hours: ${hoursSummary(store.workingHours)}. Change`}
               onPress={() => router.push('/hours')}
             />
-          </ListGroup>
-        ) : null}
+          ) : null}
+        </ListGroup>
 
         <RateRows categories={profile.categories} />
 
