@@ -4,7 +4,6 @@ import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
 import { SectionList, StyleSheet, View } from 'react-native';
 
-import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -13,9 +12,9 @@ import { Notice } from '@/components/ui/Notice';
 import { HeaderBand } from '@/components/ui/HeaderBand';
 import { Screen } from '@/components/ui/Screen';
 import { Spinner } from '@/components/ui/Spinner';
+import { StatusStamp } from '@/components/ui/StatusStamp';
 import { Typography } from '@/components/ui/Typography';
 import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
-import { hoursSummary } from '@/lib/workingHours';
 import { JobCard } from '@/screens/shared/JobCard';
 import { authStore } from '@/stores/AuthStore';
 import { availabilityStore } from '@/stores/AvailabilityStore';
@@ -37,59 +36,26 @@ function reload(): void {
   void notificationsStore.load();
 }
 
-// Whether customers can book the provider, and the one way to change it.
-// Shown once the server has said which it is; a spinner until the first answer.
-const Availability = observer(function Availability() {
+// A warning, shown only while the provider is paused: customers can't book
+// them. The switch lives on their profile, so pressing this opens it. Nothing
+// shows while they are taking jobs; a spinner until the first answer.
+const PausedNotice = observer(function PausedNotice() {
   const store = availabilityStore;
   if (store.isAccepting === null) {
     if (store.isLoading) return <Spinner accessibilityLabel="Loading your availability" />;
     return store.error ? <Notice message={store.error} /> : null;
   }
-  const accepting = store.isAccepting;
-  return (
-    <Card variant="flat">
-      <View style={styles.availability}>
-        <Typography variant="bodyM" color="text.heading">
-          {accepting ? "You're taking new jobs" : "Paused: customers can't book you"}
-        </Typography>
-        <Button
-          label={accepting ? 'Pause new jobs' : 'Take new jobs again'}
-          variant={accepting ? 'outline' : 'primary'}
-          fullWidth
-          loading={store.isSaving}
-          onPress={() => store.setAccepting(!accepting)}
-        />
-        {store.saveError ? (
-          <Typography variant="bodyM" color="status.error">
-            {store.saveError}
-          </Typography>
-        ) : null}
-      </View>
-    </Card>
-  );
-});
-
-// The provider's weekly hours, which decide the times customers can book.
-// Shown once the profile has loaded; Availability above covers loading and
-// errors. Pressing it opens the form.
-const WorkingHours = observer(function WorkingHours() {
-  const hours = availabilityStore.workingHours;
-  if (hours === null) return null;
-  const summary = hoursSummary(hours);
+  if (store.isAccepting) return null;
   return (
     <Card
       variant="flat"
-      onPress={() => router.push('/hours')}
-      accessibilityLabel={`Working hours: ${summary}. Change`}>
-      <View style={styles.hours}>
+      onPress={() => router.navigate('/profile')}
+      accessibilityLabel="Closed: customers can't book you. Open your profile to change it">
+      <View style={styles.paused}>
+        <StatusStamp tone="closed" label="Closed" />
         <View style={styles.grow}>
           <Typography variant="bodyM" color="text.heading">
-            Working hours
-          </Typography>
-          <Typography
-            variant="bodyM"
-            color={hours.length === 0 ? 'status.error' : 'textMuted.default'}>
-            {summary}
+            {"Customers can't book you"}
           </Typography>
         </View>
         <Icon name="chevron-forward" color="textMuted.default" />
@@ -102,31 +68,6 @@ const WorkingHours = observer(function WorkingHours() {
 function openJob(jobId: string): void {
   router.push({ pathname: '/requests/[id]', params: { id: jobId } });
 }
-
-// Below the jobs: the provider's own reviews, then their profile, which holds
-// Log out. Shown in every state, including a failed first load, so Log out
-// stays reachable.
-const Footer = observer(function Footer() {
-  return (
-    <View style={styles.footer}>
-      <Button
-        label="Your reviews"
-        variant="outlinePrimary"
-        leftIcon={<Icon name="star-outline" color="primary.default" />}
-        fullWidth
-        onPress={() => router.push('/reviews')}
-      />
-      <Button
-        label="Your profile"
-        variant="outlinePrimary"
-        leftIcon={<Icon name="person-outline" color="primary.default" />}
-        fullWidth
-        onPress={() => router.push('/profile')}
-      />
-      {authStore.error ? <Notice message={authStore.error} /> : null}
-    </View>
-  );
-});
 
 // The provider's home. No provider design exists, so it borrows the
 // customer's: Home's blue band with their name and counts first ("Home
@@ -170,7 +111,7 @@ export const ProviderHomeScreen = observer(function ProviderHomeScreen() {
 
   if (!hasJobs) {
     return (
-      <Screen edges={['right', 'bottom', 'left']} background="surface.background">
+      <Screen edges={['right', 'left']} background="surface.background">
         {band}
         <View style={styles.state}>
           {store.error ? (
@@ -179,13 +120,12 @@ export const ProviderHomeScreen = observer(function ProviderHomeScreen() {
             <Spinner accessibilityLabel="Loading your jobs" />
           )}
         </View>
-        <Footer />
       </Screen>
     );
   }
 
   return (
-    <Screen edges={['right', 'bottom', 'left']} background="surface.background">
+    <Screen edges={['right', 'left']} background="surface.background">
       {band}
       <SectionList
         sections={store.groups}
@@ -204,8 +144,7 @@ export const ProviderHomeScreen = observer(function ProviderHomeScreen() {
         onRefresh={reload}
         ListHeaderComponent={
           <View style={styles.header}>
-            <Availability />
-            <WorkingHours />
+            <PausedNotice />
             {store.error ? <Notice message={store.error} /> : null}
           </View>
         }
@@ -217,7 +156,6 @@ export const ProviderHomeScreen = observer(function ProviderHomeScreen() {
             />
           </View>
         }
-        ListFooterComponent={<Footer />}
       />
     </Screen>
   );
@@ -244,10 +182,7 @@ const styles = StyleSheet.create({
   header: {
     gap: theme.spacing.sm,
   },
-  availability: {
-    gap: theme.spacing.sm,
-  },
-  hours: {
+  paused: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: theme.spacing.sm,
@@ -255,10 +190,5 @@ const styles = StyleSheet.create({
   grow: {
     flex: 1,
     gap: theme.spacing.xs,
-  },
-  footer: {
-    alignItems: 'center',
-    gap: theme.spacing.sm,
-    paddingVertical: theme.spacing.lg,
   },
 });

@@ -13,6 +13,9 @@ export type ListRowProps = {
   // A second line under the title.
   supporting?: string;
   leadingIcon: IconName;
+  // A figure at the end of the row, e.g. "from $25.00". It never shrinks, so a
+  // long title wraps instead.
+  value?: string;
   // Trailing text naming the row's action, e.g. "Change".
   actionLabel?: string;
   tone?: ListRowTone;
@@ -27,9 +30,9 @@ const RIPPLE = { color: resolveColor('surface.subtle') };
 // an optional action word at the end. At least listRowMinHeight tall; a
 // pressable row ripples under the finger.
 export function ListRow(props: ListRowProps) {
-  const { title, supporting, leadingIcon, actionLabel, tone = 'default' } = props;
+  const { title, supporting, value, leadingIcon, actionLabel, tone = 'default' } = props;
   const destructive = tone === 'destructive';
-  const label = props.accessibilityLabel ?? [title, supporting].filter(Boolean).join(', ');
+  const label = props.accessibilityLabel ?? [title, supporting, value].filter(Boolean).join(', ');
 
   const content = (
     <>
@@ -50,6 +53,13 @@ export function ListRow(props: ListRowProps) {
           </Typography>
         ) : null}
       </View>
+      {value ? (
+        <View style={styles.value}>
+          <Typography variant="bodyL" color="text.heading">
+            {value}
+          </Typography>
+        </View>
+      ) : null}
       {actionLabel ? (
         <Typography variant="captionL" color="primary.default">
           {actionLabel}
@@ -90,5 +100,8 @@ const styles = StyleSheet.create({
   text: {
     flex: 1,
     gap: theme.spacing.xs,
+  },
+  value: {
+    flexShrink: 0,
   },
 });

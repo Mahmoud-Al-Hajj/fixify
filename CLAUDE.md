@@ -92,6 +92,7 @@ Timestamps arrive as `YYYY-MM-DDTHH:mm:ss.SSS`, no Z or offset: Beirut wall-cloc
 
 ## UI rules
 
+- **UI/UX quality is the top priority.** When a choice is between "matches the rules" and "is clearly better for the user", raise it. Don't silently pick either.
 - Screens import UI only from `src/components/ui/`, never a raw styled RN piece for something `ui/` covers, never Expo template scaffolding (`ThemedText`, `ThemedView`, template `Colors`, `collapsible`).
 - `ui/` primitives are presentational, props only, never import a store, take no arbitrary `style` prop (only `variant`, `color`, `align`), have a typed props interface (no `any`, implicit props or untyped spread), and depend only on primitives that already exist (build bottom-up). Screen-specific composition lives with the screen.
 - No hardcoded color, spacing, font size, weight or radius: tokens from `theme.ts` only. Colors are `ColorPath`, resolved through the theme's resolver, never by splitting the path. Status colors are tokens mapped in one place.
@@ -99,7 +100,20 @@ Timestamps arrive as `YYYY-MM-DDTHH:mm:ss.SSS`, no Z or offset: Beirut wall-cloc
 - Keyboard handling lives only in `ui/FormScrollView` and the intake chat composer: no `KeyboardAvoidingView`, `keyboardVerticalOffset`, `Keyboard` listeners or manual insets in a screen.
 - Touchables have `accessibilityLabel` and `accessibilityRole`; touch targets ≥ 44pt.
 - **Figma.** Name the specific node (a screen without a frame, such as the provider side or Account, names the PNG it borrows and skips the diff table). State the targeted spacing and type values as tokens before writing; list Figma values with no token. After building, give a diff table (element / Figma value / code value / token match). Fix drift in the token or primitive, never with a magic number.
-- **Design skills** (`fixify-ui`, `react-native-best-practices`) guide visual design only, inside these rules. If one recommends a library, propose it as a decision; don't install it. Plan → confirm → apply still holds.
+- **Outside references** are allowed and encouraged:
+  - Material 3 (primary, since the app targets Android), Apple HIG, WCAG 2.2, React Native and Expo docs, and established apps in the same category (booking, home services, marketplaces).
+  - **Propose before researching.** In the plan phase, list:
+    - the UX question (e.g. "how should a paused state surface on a dashboard?")
+    - the sources you'd check and why
+    - what decision the answer feeds
+  - Research only after I approve, and only what answers that question.
+  - **Report findings** as: source (link), what it recommends, how it maps to our existing tokens and primitives, and the change you propose.
+  - Apply only findings that change the decision.
+  - Borrow patterns, not designs: never copy another app's layout wholesale, its icons, illustrations, copy or branding.
+- **Design skills** (`fixify-ui`, `react-native-best-practices`) and outside references guide visual and interaction design inside these rules.
+  - A finding that needs a new token, a new primitive or a library is a decision for me: propose it, don't add or install it.
+  - If a reference shows one of these rules makes the UX worse, say so and propose changing the rule. Don't work around it.
+  - Plan → confirm → apply still holds.
 
 ## Done
 

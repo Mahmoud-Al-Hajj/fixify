@@ -1,9 +1,9 @@
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
-import type { ProviderDetails } from '@/api/providers';
+import type { OfferedCategory, ProviderDetails } from '@/api/providers';
 import { Avatar } from '@/components/ui/Avatar';
 import { BrandCard } from '@/components/ui/BrandCard';
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -17,6 +17,9 @@ import { StatusStamp } from '@/components/ui/StatusStamp';
 import { SwitchRow } from '@/components/ui/SwitchRow';
 import { Tag } from '@/components/ui/Tag';
 import { Typography } from '@/components/ui/Typography';
+import { formatPrice } from '@/lib/price';
+import { tradeIcon } from '@/lib/tradeIcons';
+import { hoursSummary } from '@/lib/workingHours';
 import { confirmLogout } from '@/screens/shared/confirmLogout';
 import { authStore } from '@/stores/AuthStore';
 import { availabilityStore } from '@/stores/AvailabilityStore';
@@ -132,6 +135,40 @@ const AcceptingSwitch = observer(function AcceptingSwitch() {
   );
 });
 
+// The base rate for each trade, one row each. Display only: no screen edits a
+// rate, so a trade without one just says so.
+function RateRows({ categories }: { categories: OfferedCategory[] }) {
+  if (categories.length === 0) return null;
+  return (
+    <View style={styles.section}>
+      <Typography variant="overline" color="textMuted.default">
+        Rates
+      </Typography>
+      <ListGroup>
+        {categories.map(({ id, name, baseRate }) =>
+          baseRate === null ? (
+            <ListRow
+              key={id}
+              leadingIcon={tradeIcon(name)}
+              title={name}
+              supporting="No rate set"
+              accessibilityLabel={`${name}, no rate set`}
+            />
+          ) : (
+            <ListRow
+              key={id}
+              leadingIcon={tradeIcon(name)}
+              title={name}
+              value={`from ${formatPrice(baseRate)}`}
+              accessibilityLabel={`${name}, from ${formatPrice(baseRate)}`}
+            />
+          ),
+        )}
+      </ListGroup>
+    </View>
+  );
+}
+
 // Log out is reachable in every state, including a failed first load.
 function LogOut() {
   return (
@@ -148,7 +185,7 @@ function LogOut() {
 }
 
 // The provider's own profile, pushed from their home under the native header
-// "Your profile". Built to "P2 · Pro badge" without its rates, preview row and
+// "Your profile". Built to "P2 · Pro badge" without its preview row and
 // decorative ring. Read from their own GET /providers/:id through
 // AvailabilityStore, on every visit and on pull.
 export const ProviderAccountScreen = observer(function ProviderAccountScreen() {
@@ -160,7 +197,7 @@ export const ProviderAccountScreen = observer(function ProviderAccountScreen() {
 
   if (profile === null) {
     return (
-      <Screen edges={['right', 'bottom', 'left']} background="surface.background">
+      <Screen edges={['top', 'right', 'left']} background="surface.background">
         <View style={styles.state}>
           {store.error ? (
             <ErrorState message={store.error} onRetry={reload} retrying={store.isLoading} />
@@ -176,7 +213,7 @@ export const ProviderAccountScreen = observer(function ProviderAccountScreen() {
   }
 
   return (
-    <Screen edges={['right', 'bottom', 'left']} background="surface.background">
+    <Screen edges={['top', 'right', 'left']} background="surface.background">
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={store.isLoading} onRefresh={reload} />}>
@@ -184,6 +221,7 @@ export const ProviderAccountScreen = observer(function ProviderAccountScreen() {
 
         <ProfileCard profile={profile} />
         <AcceptingSwitch />
+        <RateRows categories={profile.categories} />
 
         {profile.bio ? (
           <View style={styles.section}>
@@ -211,6 +249,20 @@ export const ProviderAccountScreen = observer(function ProviderAccountScreen() {
           </ListGroup>
         ) : null}
 
+        {store.workingHours !== null ? (
+          <ListGroup>
+            <ListRow
+              leadingIcon="time-outline"
+              title="Working hours"
+              supporting={hoursSummary(store.workingHours)}
+              actionLabel="Change"
+              accessibilityLabel={`Working hours: ${hoursSummary(store.workingHours)}. Change`}
+              onPress={() => router.push('/hours')}
+            />
+          </ListGroup>
+        ) : null}
+
+        {authStore.error ? <Notice message={authStore.error} /> : null}
         <LogOut />
       </ScrollView>
     </Screen>

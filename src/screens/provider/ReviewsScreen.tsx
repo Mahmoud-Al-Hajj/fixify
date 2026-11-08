@@ -30,7 +30,12 @@ export const ReviewsScreen = observer(function ReviewsScreen() {
 
   if (!store.hasLoaded || rating === null) {
     return (
-      <Screen edges={['right', 'bottom', 'left']} background="surface.background">
+      <Screen edges={['top', 'right', 'left']} background="surface.background">
+        <View style={styles.title}>
+          <Typography variant="heading4" color="text.heading">
+            Your reviews
+          </Typography>
+        </View>
         <View style={styles.state}>
           {store.error ? (
             <ErrorState message={store.error} onRetry={reload} retrying={store.isLoading} />
@@ -43,10 +48,13 @@ export const ReviewsScreen = observer(function ReviewsScreen() {
   }
 
   return (
-    <Screen edges={['right', 'bottom', 'left']} background="surface.background">
+    <Screen edges={['top', 'right', 'left']} background="surface.background">
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={store.isLoading} onRefresh={reload} />}>
+        <Typography variant="heading4" color="text.heading">
+          Your reviews
+        </Typography>
         {store.error ? <Notice message={store.error} /> : null}
 
         {store.isEmpty || rating.average === null ? (
@@ -90,6 +98,9 @@ const styles = StyleSheet.create({
   state: {
     flex: 1,
     justifyContent: 'center',
+    padding: theme.spacing.lg,
+  },
+  title: {
     padding: theme.spacing.lg,
   },
   content: {
