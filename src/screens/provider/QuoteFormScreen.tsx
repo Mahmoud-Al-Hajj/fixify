@@ -13,11 +13,9 @@ import { Screen } from '@/components/ui/Screen';
 import { Spinner } from '@/components/ui/Spinner';
 import { TextInput } from '@/components/ui/TextInput';
 import { Typography } from '@/components/ui/Typography';
-import type { RequestItem } from '@/api/requests';
 import { formatDay, formatTime } from '@/lib/dateTime';
-import { formatPrice } from '@/lib/price';
 import { tradeIcon } from '@/lib/tradeIcons';
-import { DetailRow } from '@/screens/shared/DetailRow';
+import { PartRows } from '@/screens/shared/PartRows';
 import { providerJobStore, REQUEST_NOT_FOUND_MESSAGE } from '@/stores/ProviderJobStore';
 import { quoteFormStore } from '@/stores/QuoteFormStore';
 import { theme } from '@/theme/theme';
@@ -35,15 +33,9 @@ async function send(): Promise<void> {
   }
 }
 
-// "Trap washer × 2" — the part and how many the AI suggested.
-function partLabel({ name, quantity, unit }: RequestItem): string {
-  return `${name} × ${quantity}${unit ? ` ${unit}` : ''}`;
-}
-
 // The provider's price for one job. No design exists; it borrows the booking
 // form (BookingScreen): what is being priced first, then the field, its error
-// and one button. The parts the AI suggested are shown for reference with
-// their estimated unit prices, never added up.
+// and one button. The job's parts are shown for reference.
 export const QuoteFormScreen = observer(function QuoteFormScreen({ jobId }: QuoteFormScreenProps) {
   // A revision when the job this was opened from is under way on an agreed
   // price; the server needs a reason for it.
@@ -114,21 +106,11 @@ export const QuoteFormScreen = observer(function QuoteFormScreen({ jobId }: Quot
         {items.length > 0 ? (
           <View style={styles.section}>
             <Typography variant="heading6Semibold" color="text.heading">
-              Suggested parts
+              Parts
             </Typography>
             <Card variant="flat">
               <View style={styles.section}>
-                {items.map((item) => (
-                  <DetailRow
-                    key={item.id}
-                    label={partLabel(item)}
-                    value={
-                      item.estimatedUnitPrice === null
-                        ? 'No estimate'
-                        : `${formatPrice(item.estimatedUnitPrice)} each`
-                    }
-                  />
-                ))}
+                <PartRows items={items} />
               </View>
             </Card>
           </View>

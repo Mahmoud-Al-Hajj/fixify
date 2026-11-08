@@ -125,7 +125,7 @@ moves to Later; 12 Nov stays the APK.
 | G3a follow-up visit, logic: `addFollowUpVisit`, `FollowUpFormStore` (times from `GET /providers/:id/slots`, so within working hours and 7 days; a provider who paused new jobs gets a paused state), `ProviderJobStore` `canAddFollowUp`, and `canStart` / `canComplete` now read the visits (between visits the job is in progress with none running) | built; nothing on the phone until G3b | see `git log` |
 | G3b follow-up visit, screen: the form at `/follow-up/[id]`, its link on the job, "Start next visit", the customer's next-visit headline; `screens/shared/SlotPicker` shared with the provider profile | built; phone check pending | see `git log` |
 | G4a parts list, logic: `saveRequestItems`, `partPriceProblem`, `PartsFormStore` (name, quantity, price; a kept part's unit is sent back unchanged), `ProviderJobStore` `canEditParts` and `parts` | built; nothing on the phone until G4b | see `git log` |
-| G4b parts list, screen (`PUT /requests/:id/items`) | to do | — |
+| G4b parts list, screen: the form at `/parts/[id]`, a Parts section on the job, `screens/shared/PartRows` shared with the quote form (its "Suggested parts" title is now "Parts") | built; phone check pending | see `git log` |
 | G5a/b trades and callout rates (`PUT /providers/me/categories`) | to do | — |
 | G7a/b edit name and phone, both roles (`PATCH /users/me`) | to do | — |
 

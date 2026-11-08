@@ -25,6 +25,7 @@ import { formatPrice } from '@/lib/price';
 import { DetailRow } from '@/screens/shared/DetailRow';
 import { JobPhotoGroups } from '@/screens/shared/JobPhotoGroups';
 import { JobTimeline } from '@/screens/shared/JobTimeline';
+import { PartRows } from '@/screens/shared/PartRows';
 import { jobPhotosStore } from '@/stores/JobPhotosStore';
 import { jobTimelineStore } from '@/stores/JobTimelineStore';
 import { providerJobStore, REQUEST_NOT_FOUND_MESSAGE } from '@/stores/ProviderJobStore';
@@ -354,6 +355,25 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
                 label="Add a follow-up visit"
                 disabled={store.actionInFlight !== null}
                 onPress={() => router.push({ pathname: '/follow-up/[id]', params: { id: job.id } })}
+              />
+            ) : null}
+          </Section>
+        ) : null}
+
+        {store.canEditParts || store.parts.length > 0 ? (
+          <Section title="Parts">
+            {store.parts.length > 0 ? (
+              <PartRows items={store.parts} />
+            ) : (
+              <Typography variant="bodyM" color="textMuted.default">
+                No parts listed yet.
+              </Typography>
+            )}
+            {store.canEditParts ? (
+              <Link
+                label="Edit parts list"
+                disabled={store.actionInFlight !== null}
+                onPress={() => router.push({ pathname: '/parts/[id]', params: { id: job.id } })}
               />
             ) : null}
           </Section>
