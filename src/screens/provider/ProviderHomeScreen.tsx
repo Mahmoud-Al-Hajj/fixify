@@ -2,10 +2,9 @@ import { router, useFocusEffect } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
 import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/ui/Card';
-import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Icon } from '@/components/ui/Icon';
 import { LoadState } from '@/components/ui/LoadState';
@@ -16,8 +15,7 @@ import { Spinner } from '@/components/ui/Spinner';
 import { StatusStamp } from '@/components/ui/StatusStamp';
 import { Typography } from '@/components/ui/Typography';
 import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
-import { JobCard } from '@/screens/shared/JobCard';
-import { JobTabs } from '@/screens/shared/JobTabs';
+import { JobList } from '@/screens/shared/JobList';
 import { authStore } from '@/stores/AuthStore';
 import { availabilityStore } from '@/stores/AvailabilityStore';
 import { jobsStore, type JobGroupKey } from '@/stores/JobsStore';
@@ -141,43 +139,20 @@ export const ProviderHomeScreen = observer(function ProviderHomeScreen() {
   return (
     <Screen edges={['right', 'left']} background="surface.background">
       {band}
-      <View style={styles.header}>
+      <JobList
+        role={ROLE}
+        toDoLabel="To do"
+        emptyMessages={EMPTY_MESSAGES}
+        onOpenJob={openJob}
+        onRefresh={reload}>
         <PausedNotice />
         <AreaPrompt />
-        {store.error ? <Notice message={store.error} /> : null}
-        <JobTabs toDoLabel="To do" />
-      </View>
-      <FlatList
-        data={store.selectedJobs}
-        keyExtractor={(job) => job.id}
-        renderItem={({ item }) => <JobCard job={item} role={ROLE} onPress={openJob} />}
-        contentContainerStyle={styles.list}
-        refreshing={store.isLoading}
-        onRefresh={reload}
-        ListEmptyComponent={
-          <View style={styles.empty}>
-            <EmptyState icon="clipboard-outline" message={EMPTY_MESSAGES[store.selectedGroup]} />
-          </View>
-        }
-      />
+      </JobList>
     </Screen>
   );
 });
 
 const styles = StyleSheet.create({
-  list: {
-    padding: theme.spacing.lg,
-    gap: theme.spacing.sm,
-  },
-  empty: {
-    paddingTop: theme.spacing.xl,
-  },
-  // Fixed above the list, so the tabs stay in reach while it scrolls.
-  header: {
-    gap: theme.spacing.sm,
-    paddingTop: theme.spacing.lg,
-    paddingHorizontal: theme.spacing.lg,
-  },
   paused: {
     flexDirection: 'row',
     alignItems: 'center',

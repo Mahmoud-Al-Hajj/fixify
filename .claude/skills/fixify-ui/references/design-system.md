@@ -132,6 +132,8 @@ action button; no bottom sheet.
 `src/screens/shared/JobCard.tsx` (`job`, `role`, `onPress?`) for any job list, either side.
 `src/screens/shared/JobTabs.tsx` (`toDoLabel`) for the To do or Waiting / Booked / Past tabs
 over a job list, bound to `JobsStore.selectedGroup`.
+`src/screens/shared/JobList.tsx` (`role`, `toDoLabel`, `emptyMessages`, `onOpenJob`, `onRefresh`,
+`children` above the error notice) for those tabs and the list of `JobCard`s.
 `src/screens/shared/DetailRow.tsx` (`label`, `value`): a muted label left, its value right, as
 in Task Info. `src/screens/customer/QuoteCard.tsx` for every price state of a job. Status
 wording and color come only from `src/lib/jobStatus.ts`; AI confidence words from
@@ -146,7 +148,7 @@ person and the time as the first thing on screen.
 
 **Main list screen** (`JobsScreen`, `ProviderHomeScreen`): `Screen` without the `top` edge on
 `surface.background` → `HeaderBand` (title; the provider's also has a subtitle and the bell) →
-one of: `ErrorState` (no data yet), `Spinner`, or a header fixed above the list (padding `lg`
+one of: `ErrorState` (no data yet), `Spinner`, or `JobList`: a header fixed above the list (padding `lg`
 on the top and sides, `gap: sm`: a `Notice` when a refetch failed, then `JobTabs`) and a
 `FlatList` of `JobsStore.selectedJobs` with `contentContainerStyle` padding `lg`, `gap: sm`,
 `refreshing`/`onRefresh`, and a per-tab `EmptyState` with an icon. The provider's header also

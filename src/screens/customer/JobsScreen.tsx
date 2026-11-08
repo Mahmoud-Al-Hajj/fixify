@@ -2,20 +2,16 @@ import { router, useFocusEffect } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
 import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
 
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { HeaderBand } from '@/components/ui/HeaderBand';
 import { LoadState } from '@/components/ui/LoadState';
-import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
 import { Spinner } from '@/components/ui/Spinner';
 import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
 import { jobsStore, type JobGroupKey } from '@/stores/JobsStore';
-import { JobCard } from '@/screens/shared/JobCard';
-import { JobTabs } from '@/screens/shared/JobTabs';
-import { theme } from '@/theme/theme';
+import { JobList } from '@/screens/shared/JobList';
 
 const ROLE = REQUEST_ACTOR_ROLE.CUSTOMER;
 
@@ -68,45 +64,14 @@ export const JobsScreen = observer(function JobsScreen() {
           <EmptyState icon="clipboard-outline" message="No jobs yet. Book a provider from Home." />
         </LoadState>
       ) : (
-        <>
-          <View style={styles.header}>
-            {store.error ? <Notice message={store.error} /> : null}
-            <JobTabs toDoLabel="Waiting" />
-          </View>
-          <FlatList
-            data={store.selectedJobs}
-            keyExtractor={(job) => job.id}
-            renderItem={({ item }) => <JobCard job={item} role={ROLE} onPress={openJob} />}
-            contentContainerStyle={styles.list}
-            refreshing={store.isLoading}
-            onRefresh={reload}
-            ListEmptyComponent={
-              <View style={styles.empty}>
-                <EmptyState
-                  icon="clipboard-outline"
-                  message={EMPTY_MESSAGES[store.selectedGroup]}
-                />
-              </View>
-            }
-          />
-        </>
+        <JobList
+          role={ROLE}
+          toDoLabel="Waiting"
+          emptyMessages={EMPTY_MESSAGES}
+          onOpenJob={openJob}
+          onRefresh={reload}
+        />
       )}
     </Screen>
   );
-});
-
-const styles = StyleSheet.create({
-  list: {
-    padding: theme.spacing.lg,
-    gap: theme.spacing.sm,
-  },
-  // Fixed above the list, so the tabs stay in reach while it scrolls.
-  header: {
-    gap: theme.spacing.sm,
-    paddingTop: theme.spacing.lg,
-    paddingHorizontal: theme.spacing.lg,
-  },
-  empty: {
-    paddingTop: theme.spacing.xl,
-  },
 });
