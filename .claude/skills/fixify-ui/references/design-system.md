@@ -73,7 +73,7 @@ titles, names), `bodyLMedium` 15/500, `bodyL` 15, `bodyM` 14 (body), `bodyS` 12 
 `captionS` 11 (small errors, dates on reviews).
 
 Spacing `xs 4, sm 8, md 16, lg 24, xl 32`. Radii `xs 4, sm 8, md 12, lg 16, xl 24, full`.
-Icons `sm 16, md 20, lg 24, xl 32`. Avatars `sm 30, md 40, xlm 56, lg 80`. `listRowMinHeight` 56. Shadows `sm`, `hairline`, `lg`
+Icons `sm 16, md 20, lg 24, xl 32`. Avatars `sm 30, md 40, xlm 56, lg 80`. `listRowMinHeight` 56. `tabIndicator` 64×32, `tabUnderline` 2. Shadows `sm`, `hairline`, `lg`
 become a `boxShadow` through `resolveShadow(token)`; flat cards and `ProfileHeader` carry `lg`.
 
 ## 3. Primitives (`src/components/ui/`)
@@ -99,7 +99,7 @@ Screens import UI only from here. Primitives take no `style` prop.
 | `ListRow` | `title`, `supporting?`, `leadingIcon`, `actionLabel?`, `tone?` (`default`, `destructive`), `onPress?` + `accessibilityLabel` | One row of a `ListGroup`, ≥56 tall; a pressable row ripples (`surface.subtle`) |
 | `ProfileHeader` | `name`, `subtitle`, `stats: {value,label,icon?}[]` | A person's summary card with figures |
 | `HeroHeader` | `location`, `title`, `fieldPlaceholder`, `onFieldPress`, … | Customer Home's blue band only (its props are Home-specific) |
-| `HeaderBand` | `title`, `subtitle?`, `stats?: {value,label}[]` | The blue band on any other main screen (My jobs, provider home): a title and a few figures. Runs under the status bar: leave out the `top` edge and set light status bar icons on focus |
+| `HeaderBand` | `title`, `subtitle?`, `bell?` | The blue band on any other main screen (My jobs, provider home): a title, an optional subtitle and the notifications bell. Figures go elsewhere (the Jobs counts are on `SegmentTabs`). Runs under the status bar: leave out the `top` edge and set light status bar icons on focus |
 | `Banner` | `text`, `image` | Promo card with a photo |
 | `Rating` / `Stars` | `average`, `count` / `value`, `size` | Ratings |
 | `Chip` | `label`, `selected`, `onPress`, `selection?` | Filters, single/multi choice |
@@ -111,7 +111,8 @@ Screens import UI only from here. Primitives take no `style` prop.
 | `Spinner` | `accessibilityLabel` | Loading |
 | `Notice` | `message` | A red alert box: action errors, failed refetches |
 | `ChatBubble`, `ChatComposer` | — | The intake chat only |
-| `PillTabBar` | `items` (`icon`, `label`, `focused`, …) | Customer tabs, as Material's navigation bar ("C · Now"): white bar, hairline above, icon over label; the chosen tab in `primary.default` with a `tabIndicator` 64×32 `primary.tint` pill that grows in (`lib/motion` `TAB_INDICATOR`), the rest `textMuted.default` |
+| `SegmentTabs` | `tabs` (`key`, `label`, `accessibilityLabel`), `selectedKey`, `onSelect` | Views of one list, as the "Current / Past" tabs in "Scheduled appointments with tasker.png" and Material 3's secondary tabs: equal widths over a `border.default` hairline, the chosen label in `primary.default` with a `tabUnderline` bar, the rest `textMuted.default`. Not for navigation between screens |
+| `PillTabBar` | `items` (`icon`, `label`, `focused`, …) | Both roles' bottom tabs (through `screens/shared/RoleTabBar`), as Material's navigation bar ("C · Now"): white bar, hairline above, icon over label; the chosen tab in `primary.default` with a `tabIndicator` 64×32 `primary.tint` pill that grows in (`lib/motion` `TAB_INDICATOR`), the rest `textMuted.default` |
 | `Logo`, `ProgressSteps` | — | Onboarding/auth |
 
 Motion (`lib/motion.ts`, reanimated): every `Card` fades up into place when it first appears,
@@ -121,11 +122,13 @@ read and written with `.get()` / `.set()`, never `.value`, which the React Compi
 rejects.
 
 Known gaps (each would be a planned primitive change, not a screen hack): `EmptyState` has no
-action button; no segmented tabs; no bottom sheet.
+action button; no bottom sheet.
 
 ## 4. Shared compositions
 
 `src/screens/shared/JobCard.tsx` (`job`, `role`, `onPress?`) for any job list, either side.
+`src/screens/shared/JobTabs.tsx` (`toDoLabel`) for the To do or Waiting / Booked / Past tabs
+over a job list, bound to `JobsStore.selectedGroup`.
 `src/screens/shared/DetailRow.tsx` (`label`, `value`): a muted label left, its value right, as
 in Task Info. `src/screens/customer/QuoteCard.tsx` for every price state of a job. Status
 wording and color come only from `src/lib/jobStatus.ts`; AI confidence words from
@@ -139,16 +142,14 @@ person and the time as the first thing on screen.
 ## 5. Standard layouts
 
 **Main list screen** (`JobsScreen`, `ProviderHomeScreen`): `Screen` without the `top` edge on
-`surface.background` → `HeaderBand` (title, and the `JobsStore.counts` as stats once loaded) →
-one of: `ErrorState` (no data yet), `Spinner`, `EmptyState` with an icon, or the list with
-`contentContainerStyle` padding `lg`, `gap: sm`, `refreshing`/`onRefresh`, and a `Notice` as
-list header when a refetch failed. Data loads and the status bar turns light in
-`useFocusEffect`; the cleanup turns it dark again.
-
-The provider home's list is a `SectionList` over `JobsStore.groups` with `heading6Semibold`
-titles (`paddingTop: md` on the title plus the list's `sm` gap = `lg` between sections), and
-Log out as a muted link in the footer (also shown under the loading and error states, so it
-is always reachable).
+`surface.background` → `HeaderBand` (title; the provider's also has a subtitle and the bell) →
+one of: `ErrorState` (no data yet), `Spinner`, or a header fixed above the list (padding `lg`
+on the top and sides, `gap: sm`: a `Notice` when a refetch failed, then `JobTabs`) and a
+`FlatList` of `JobsStore.selectedJobs` with `contentContainerStyle` padding `lg`, `gap: sm`,
+`refreshing`/`onRefresh`, and a per-tab `EmptyState` with an icon. The provider's header also
+holds the paused notice; the customer shows a whole-screen `EmptyState` when they have no jobs
+at all. Data loads and the status bar turns light in `useFocusEffect`; the cleanup turns it
+dark again.
 
 **Pushed detail screen** (`JobScreen`, `ProviderProfileScreen`): native header with a title
 (set in the group `_layout.tsx`), `Screen` edges `['right','bottom','left']` on

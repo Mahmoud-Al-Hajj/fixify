@@ -139,8 +139,6 @@ export const CONFLICT_CODE = {
   INVALID_TRANSITION: 'INVALID_TRANSITION',
 } as const;
 
-export type ConflictCode = (typeof CONFLICT_CODE)[keyof typeof CONFLICT_CODE];
-
 // fixify-server src/constants/photo-kind.ts. What a provider's job photo shows.
 export const PHOTO_KIND = {
   BEFORE: 'before',
