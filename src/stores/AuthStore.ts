@@ -29,9 +29,14 @@ export class AuthStore {
   signedOutNotice: string | null = null;
   // Resets of the user-scoped stores, run on every sign-out (logout or 401).
   private signOutListeners: (() => void)[] = [];
+  // Only the newest refresh may write the user; a save outdates them all.
+  private refreshSeq = 0;
 
   constructor() {
-    makeAutoObservable<this, 'signOutListeners'>(this, { signOutListeners: false });
+    makeAutoObservable<this, 'signOutListeners' | 'refreshSeq'>(this, {
+      signOutListeners: false,
+      refreshSeq: false,
+    });
     setUnauthorizedHandler(() => this.handleUnauthorized());
     this.restore();
   }
@@ -81,11 +86,20 @@ export class AuthStore {
     this.restore();
   }
 
+  // The user the server stored after a save. A refresh already in flight was
+  // sent before the save, so its answer is dropped.
+  setUser(user: User): void {
+    this.refreshSeq++;
+    this.user = user;
+  }
+
   async refreshUser(): Promise<void> {
+    const seq = ++this.refreshSeq;
     this.isRefreshing = true;
     this.error = null;
     try {
       const { user } = await getCurrentUser();
+      if (seq !== this.refreshSeq) return;
       runInAction(() => {
         this.user = user;
       });

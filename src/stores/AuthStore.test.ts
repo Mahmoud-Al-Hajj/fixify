@@ -126,6 +126,34 @@ test('retryRestore keeps restoreError until the retry settles', async () => {
   expect(store.user).toEqual(customer);
 });
 
+test('setUser replaces the signed-in user', async () => {
+  const store = await signedInStore();
+  const renamed = { ...customer, fullName: 'Dana K' };
+
+  store.setUser(renamed);
+
+  expect(store.user).toEqual(renamed);
+});
+
+test('a refresh sent before a save does not bring the old user back', async () => {
+  const store = await signedInStore();
+  const renamed = { ...customer, fullName: 'Dana K' };
+  let resolveUser: (value: { user: User }) => void = () => {};
+  getCurrentUserMock.mockReturnValue(
+    new Promise((resolve) => {
+      resolveUser = resolve;
+    }),
+  );
+
+  const refreshed = store.refreshUser();
+  store.setUser(renamed);
+  resolveUser({ user: customer });
+  await refreshed;
+
+  expect(store.user).toEqual(renamed);
+  expect(store.isRefreshing).toBe(false);
+});
+
 test('logout signs out without a notice', async () => {
   const store = await signedInStore();
 

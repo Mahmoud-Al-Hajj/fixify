@@ -19,3 +19,11 @@ export interface CurrentUserResponse {
 export function getCurrentUser(): Promise<CurrentUserResponse> {
   return apiRequest<CurrentUserResponse>('/users/me');
 }
+
+// src/routes/users.schema.ts:7-16. Strict, at least one field.
+export type UpdateCurrentUserBody = { fullName?: string; phone?: string };
+
+// PATCH /users/me — answers with the updated user.
+export function updateCurrentUser(body: UpdateCurrentUserBody): Promise<CurrentUserResponse> {
+  return apiRequest<CurrentUserResponse>('/users/me', { method: 'PATCH', body });
+}

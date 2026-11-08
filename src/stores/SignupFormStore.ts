@@ -1,15 +1,13 @@
 import { makeAutoObservable } from 'mobx';
 
 import type { RegisterBody } from '@/api/auth';
-import { emailProblem } from '@/lib/validation';
+import { emailProblem, fullNameProblem, phoneProblem } from '@/lib/validation';
 
 import { authStore } from './AuthStore';
 import { onboardingStore, type UserRole } from './OnboardingStore';
 
 // Limits mirror the server's register schema, so a request that passes here
 // isn't rejected there.
-const PHONE_PATTERN = /^[0-9+\-\s()]{6,30}$/;
-const MAX_FULL_NAME_LENGTH = 120;
 const MIN_PASSWORD_LENGTH = 8;
 const MAX_PASSWORD_LENGTH = 72;
 
@@ -125,20 +123,10 @@ export class SignupFormStore {
   // Every field's problem regardless of whether it has been touched; the
   // *Error getters below only reveal it once it has.
   get problems(): Record<Field, string | undefined> {
-    const fullName = this.fullName.trim();
-    const phone = this.phone.trim();
     return {
-      fullName: !fullName
-        ? 'Full name is required'
-        : fullName.length > MAX_FULL_NAME_LENGTH
-          ? `Full name must be ${MAX_FULL_NAME_LENGTH} characters or fewer`
-          : undefined,
+      fullName: fullNameProblem(this.fullName),
       email: emailProblem(this.email),
-      phone: !phone
-        ? 'Phone number is required'
-        : !PHONE_PATTERN.test(phone)
-          ? 'Enter a valid phone number'
-          : undefined,
+      phone: phoneProblem(this.phone),
       password: !this.password
         ? 'Password is required'
         : this.password.length < MIN_PASSWORD_LENGTH
