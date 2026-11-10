@@ -6,7 +6,6 @@ import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
-import { Icon } from '@/components/ui/Icon';
 import { LoadState } from '@/components/ui/LoadState';
 import { Notice } from '@/components/ui/Notice';
 import { ProfileHeader, type ProfileStat } from '@/components/ui/ProfileHeader';
@@ -20,6 +19,7 @@ import { formatPrice } from '@/lib/price';
 import { providerDetails } from '@/lib/providerText';
 import { formatRating, ratedAverage } from '@/lib/stars';
 import type { SessionBooking } from '@/lib/sessionBooking';
+import { CallButton } from '@/screens/shared/CallButton';
 import { ReviewCard } from '@/screens/shared/ReviewCard';
 import { DurationChips, SlotDayList } from '@/screens/shared/SlotPicker';
 import { bookingFormStore } from '@/stores/BookingFormStore';
@@ -118,15 +118,11 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
         <ProfileHeader name={profile.fullName} subtitle={providerDetails(profile)} stats={stats} />
 
         <View style={styles.section}>
-          <Button
-            label="Call"
-            accessibilityLabel={`Call ${profile.fullName}`}
-            variant="outlinePrimary"
-            leftIcon={<Icon name="call-outline" color="primary.default" />}
-            fullWidth
+          <CallButton
+            name={profile.fullName}
             onPress={() => store.call()}
+            error={store.callError}
           />
-          {store.callError ? <Notice message={store.callError} /> : null}
         </View>
 
         {profile.bio ? (
@@ -234,11 +230,7 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
                   if (store.selectedSlot !== null) void retimeTo(store.selectedSlot.start);
                 }}
               />
-              {jobStore.otherActionError ? (
-                <Typography variant="bodyM" color="status.error">
-                  {jobStore.otherActionError}
-                </Typography>
-              ) : null}
+              {jobStore.otherActionError ? <Notice message={jobStore.otherActionError} /> : null}
             </>
           ) : (
             <Button

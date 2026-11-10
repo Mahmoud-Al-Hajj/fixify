@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import type { RequestItem } from '@/api/requests';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { Notice } from '@/components/ui/Notice';
 import { Typography } from '@/components/ui/Typography';
 import { formatDay, formatTime } from '@/lib/dateTime';
 import { formatPrice } from '@/lib/price';
@@ -87,9 +88,7 @@ export function QuoteCard({
               </Typography>
             ) : null}
             {slotTakenMessage !== null ? (
-              <Typography variant="bodyM" color="status.error">
-                {slotTakenMessage}
-              </Typography>
+              <Notice message={slotTakenMessage} />
             ) : (
               <Typography variant="bodyS" color="textMuted.default">
                 {isRevision

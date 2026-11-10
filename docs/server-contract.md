@@ -19,8 +19,7 @@ them here. Before typing any endpoint, read that file and the server's `src/rout
   `POST /requests/:id/requested-start`: the time clashes with a provider's open visit or the
   customer's own pending request to them. Its message is customer-readable and shown as is;
   every other 409 there keeps the client's own copy. Quote accept and follow-up visits stay
-  `CONFLICT`. Needs the server change (not yet in `fixify-server`); until then an overlap
-  arrives as `CONFLICT`.
+  `CONFLICT`. Server `e0b81d6`, deployed to live 2026-11-10.
 - **Prices are exact decimals, delivered as strings.** Never parse a price into a float, never
   do arithmetic on it in the client. Format for display only.
 

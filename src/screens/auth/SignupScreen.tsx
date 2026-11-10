@@ -6,6 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { FormScrollView } from '@/components/ui/FormScrollView';
 import { Link } from '@/components/ui/Link';
+import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
 import { TextInput } from '@/components/ui/TextInput';
 import { Typography } from '@/components/ui/Typography';
@@ -103,11 +104,7 @@ export const SignupScreen = observer(function SignupScreen() {
             error={signupFormStore.confirmPasswordError}
           />
 
-          {authStore.error ? (
-            <Typography variant="captionS" color="status.error">
-              {authStore.error}
-            </Typography>
-          ) : null}
+          {authStore.error ? <Notice message={authStore.error} /> : null}
 
           <Button
             label={signupFormStore.needsTradesStep ? 'Continue' : 'Create account'}

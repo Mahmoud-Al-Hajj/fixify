@@ -111,7 +111,7 @@ Screens import UI only from here. Primitives take no `style` prop.
 | `EmptyState` | `message`, `icon?` | A load that returned nothing; give it an icon on a main list |
 | `ErrorState` | `message`, `onRetry`, `retrying?` | A failed load |
 | `Spinner` | `accessibilityLabel` | Loading |
-| `Notice` | `message` | A red alert box: action errors, failed refetches |
+| `Notice` | `message` | A red alert box, read out as an alert: every action error and failed load or refetch (P1). An error about one field is `captionS` in `status.error` (as `TextInput`'s own `error`), never a `Notice` |
 | `ChatBubble`, `ChatComposer` | — | The intake chat only |
 | `SegmentTabs` | `tabs` (`key`, `label`, `accessibilityLabel`), `selectedKey`, `onSelect` | Views of one list, as the "Current / Past" tabs in "Scheduled appointments with tasker.png" and Material 3's secondary tabs: equal widths over a `border.default` hairline, the chosen label in `primary.default` with a `tabUnderline` bar, the rest `textMuted.default`. Not for navigation between screens |
 | `PillTabBar` | `items` (`icon`, `label`, `focused`, …) | Both roles' bottom tabs (through `screens/shared/RoleTabBar`), as Material's navigation bar ("C · Now"): white bar, hairline above, icon over label; the chosen tab in `primary.default` with a `tabIndicator` 64×32 `primary.tint` pill that grows in (`lib/motion` `TAB_INDICATOR`), the rest `textMuted.default` |
@@ -134,6 +134,8 @@ action button; no bottom sheet.
 over a job list, bound to `JobsStore.selectedGroup`.
 `src/screens/shared/JobList.tsx` (`role`, `toDoLabel`, `emptyMessages`, `onOpenJob`, `onRefresh`,
 `children` above the error notice) for those tabs and the list of `JobCard`s.
+`src/screens/shared/CallButton.tsx` (`name`, `onPress`, `error`): the outlined Call button and
+its error `Notice`, on the customer's job and a provider's profile.
 `src/screens/shared/DetailRow.tsx` (`label`, `value`): a muted label left, its value right, as
 in Task Info. `src/screens/customer/QuoteCard.tsx` for every price state of a job. Status
 wording and color come only from `src/lib/jobStatus.ts`; AI confidence words from

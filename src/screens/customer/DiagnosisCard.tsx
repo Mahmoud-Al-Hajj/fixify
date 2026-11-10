@@ -55,15 +55,9 @@ export function DiagnosisCard({
   tradesError,
   onPickTrade,
 }: DiagnosisCardProps) {
-  const errorText = error ? (
-    <Typography variant="captionS" color="status.error">
-      {error}
-    </Typography>
-  ) : null;
+  const errorText = error ? <Notice message={error} /> : null;
   const tradeList = tradesError ? (
-    <Typography variant="captionS" color="status.error">
-      {tradesError}
-    </Typography>
+    <Notice message={tradesError} />
   ) : trades.length === 0 ? (
     <Spinner accessibilityLabel="Loading trades" />
   ) : (

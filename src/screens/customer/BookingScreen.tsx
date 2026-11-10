@@ -9,6 +9,7 @@ import { Chip } from '@/components/ui/Chip';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { FormScrollView } from '@/components/ui/FormScrollView';
 import { IconBadge } from '@/components/ui/IconBadge';
+import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
 import { TextInput } from '@/components/ui/TextInput';
 import { Typography } from '@/components/ui/Typography';
@@ -134,11 +135,7 @@ export const BookingScreen = observer(function BookingScreen() {
           />
         </View>
 
-        {store.error ? (
-          <Typography variant="bodyM" color="status.error">
-            {store.error}
-          </Typography>
-        ) : null}
+        {store.error ? <Notice message={store.error} /> : null}
         <Button
           label="Book"
           fullWidth

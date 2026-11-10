@@ -114,11 +114,7 @@ const PhotosSection = observer(function PhotosSection() {
           </View>
         ))}
       </View>
-      {photos.sendError ? (
-        <Typography variant="bodyM" color="status.error">
-          {photos.sendError}
-        </Typography>
-      ) : null}
+      {photos.sendError ? <Notice message={photos.sendError} /> : null}
     </Section>
   );
 });

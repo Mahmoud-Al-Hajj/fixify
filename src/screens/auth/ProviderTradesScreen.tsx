@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
+import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
 import { Spinner } from '@/components/ui/Spinner';
 import { Typography } from '@/components/ui/Typography';
@@ -68,11 +69,7 @@ export const ProviderTradesScreen = observer(function ProviderTradesScreen() {
               </Typography>
             ) : null}
 
-            {authStore.error ? (
-              <Typography variant="captionS" color="status.error">
-                {authStore.error}
-              </Typography>
-            ) : null}
+            {authStore.error ? <Notice message={authStore.error} /> : null}
 
             <Button
               label="Create account"

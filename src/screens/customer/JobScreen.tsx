@@ -20,6 +20,7 @@ import { confirmDestructive } from '@/lib/confirm';
 import { formatDate, formatDay, formatTime } from '@/lib/dateTime';
 import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
 import { jobStatusView } from '@/lib/jobStatus';
+import { CallButton } from '@/screens/shared/CallButton';
 import { DetailRow } from '@/screens/shared/DetailRow';
 import { VisitRows } from '@/screens/shared/VisitRows';
 import { JobPhotoGroups } from '@/screens/shared/JobPhotoGroups';
@@ -220,19 +221,11 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
         )}
 
         <View style={styles.section}>
-          <Button
-            label="Call"
-            accessibilityLabel={`Call ${job.otherPartyName}`}
-            variant="outlinePrimary"
-            leftIcon={<Icon name="call-outline" color="primary.default" />}
-            fullWidth
+          <CallButton
+            name={job.otherPartyName}
             onPress={() => store.call()}
+            error={store.callError}
           />
-          {store.callError ? (
-            <Typography variant="bodyM" color="status.error">
-              {store.callError}
-            </Typography>
-          ) : null}
           {store.canCancel ? (
             <Button
               label="Cancel this job"

@@ -91,7 +91,7 @@ export const CategoriesFormScreen = observer(function CategoriesFormScreen() {
               ))}
             </View>
             {store.selectionError ? (
-              <Typography variant="caption" color="status.error">
+              <Typography variant="captionS" color="status.error">
                 {store.selectionError}
               </Typography>
             ) : null}
