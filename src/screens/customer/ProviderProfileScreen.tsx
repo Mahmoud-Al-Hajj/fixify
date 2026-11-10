@@ -206,7 +206,7 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
         {hasRating ? (
           <View style={styles.ratings}>
             <Typography variant="heading6Semibold" color="text.heading">
-              Customer Ratings
+              Customer ratings
             </Typography>
             <RatingSummary average={average} count={count} />
           </View>
@@ -214,7 +214,7 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
 
         <View style={styles.reviews}>
           <Typography variant="heading6Semibold" color="text.heading">
-            Customer Reviews
+            Customer reviews
           </Typography>
           {profile.reviews.length === 0 ? (
             <EmptyState message="No reviews yet" />

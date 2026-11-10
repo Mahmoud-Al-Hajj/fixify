@@ -47,7 +47,7 @@ export const theme = {
     textMuted: {
       strong: '#383E43', // Neutral/800
       default: '#545E64', // Neutral/700
-      subtle: '#707D85', // Neutral/600
+      subtle: '#67737B', // Neutral/600 darkened to 4.5:1 on surface.background (V1)
       faint: '#828D94', // Neutral/500
       disabled: '#C9CED1', // Neutral/400
     },

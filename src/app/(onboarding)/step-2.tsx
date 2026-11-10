@@ -9,7 +9,7 @@ export default function Step2() {
   return (
     <OnboardingSlideScreen
       image={require('@/assets/images/Onboarding_image_2.png')}
-      title="Schedule Your Way"
+      title="Schedule your way"
       subtitle="Schedule your service at your perfect time"
       step={1}
       totalSteps={3}

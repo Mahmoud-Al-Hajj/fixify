@@ -129,8 +129,8 @@ Settled decisions:
 
 | Step | Status | Commit |
 |---|---|---|
-| V0 research doc and this section | built | see `git log` |
-| V1 `textMuted.subtle` → #67737B; 8 strings to sentence case (UI-only, ~10 lines) | to do | — |
+| V0 research doc and this section | done | `b515849` |
+| V1 `textMuted.subtle` → #67737B (no longer a Figma Neutral swatch; accepted 2026-11-10); 8 strings to sentence case | built; phone check pending | see `git log` |
 | V2a ACTION tone and `isYourTurn` in `lib/jobStatus`; `JobsStore` ordering uses it (~60 / ~60 tests) | to do | — |
 | V2b `JobCard` action line; `NextStepCard` in the ACTION tone on your turn (~70 / ~10) | to do | — |
 | V3a `PillTabBar` `badge` prop and badge tokens (~70) | to do | — |
@@ -185,7 +185,6 @@ tabs at 360dp), UX7a, UX7b, UX7c, UX8. The UX pass is built. Cleanup C10–C12 s
   card; a next-step line under the status; visit dates in the value column; `Notice` (an alert) used for "Here's the latest"; the trade
   as the header title; Call on cancelled and declined jobs; the customer's photos and diagnosis
   on their own job.
-- `Link` `muted` (`textMuted.subtle`) is under 4.5:1 on white and the gray page.
 - From the 2026-11-07 demo-path critique (P3): a next-step line on the provider's job.
 - From the W1b simplify pass: a `ui/` navigation row (a pressable card with a chevron), now
   built once (the home's Working hours card; the hours form's rows are `ListRow`s since P4); store

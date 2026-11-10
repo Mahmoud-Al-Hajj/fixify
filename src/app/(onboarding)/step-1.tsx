@@ -9,8 +9,8 @@ export default function Step1() {
   return (
     <OnboardingSlideScreen
       image={require('@/assets/images/Onboarding_image_1.png')}
-      title="Find Trusted Experts"
-      subtitle="Finding the Most Experienced and Trusted People to Help You"
+      title="Find trusted experts"
+      subtitle="Finding the most experienced and trusted people to help you"
       step={0}
       totalSteps={3}
       nextLabel="Next"

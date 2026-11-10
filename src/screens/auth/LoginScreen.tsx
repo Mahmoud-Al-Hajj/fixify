@@ -42,7 +42,7 @@ export const LoginScreen = observer(function LoginScreen() {
         </View>
 
         <View style={styles.actions}>
-          <Button label="Continue with Email" onPress={() => router.push('/signup')} fullWidth />
+          <Button label="Continue with email" onPress={() => router.push('/signup')} fullWidth />
 
           <View style={styles.loginRow}>
             <Typography variant="bodyM" color="textMuted.default">
