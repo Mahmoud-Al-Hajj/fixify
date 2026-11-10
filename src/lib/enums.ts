@@ -131,12 +131,14 @@ export const ITEM_SOURCE = {
 
 export type ItemSource = (typeof ITEM_SOURCE)[keyof typeof ITEM_SOURCE];
 
-// fixify-server src/constants/errors.ts:28-32,38-42. The two 409 codes a job
-// action can meet: another write got there first, or the move isn't allowed
-// from the state the server holds.
+// fixify-server src/constants/errors.ts:28-32,38-42. The 409 codes a job
+// action can meet: another write got there first, the move isn't allowed
+// from the state the server holds, or a proposed time overlaps a booking
+// (booking and changing a pending job's time only; needs the server change).
 export const CONFLICT_CODE = {
   CONFLICT: 'CONFLICT',
   INVALID_TRANSITION: 'INVALID_TRANSITION',
+  TIME_OVERLAP: 'TIME_OVERLAP',
 } as const;
 
 // fixify-server src/constants/photo-kind.ts. What a provider's job photo shows.

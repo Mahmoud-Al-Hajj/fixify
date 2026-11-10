@@ -3,6 +3,7 @@ import { makeAutoObservable, runInAction } from 'mobx';
 import { createRequest, type ServiceRequest } from '@/api/requests';
 import { ApiError, toUserMessage, VALIDATION_FAILED_CODE } from '@/lib/apiClient';
 import { SESSION_ALREADY_BOOKED_CODE } from '@/api/intake';
+import { CONFLICT_CODE } from '@/lib/enums';
 import { authStore } from '@/stores/AuthStore';
 import { PROVIDER_NOT_FOUND_MESSAGE, type BookingDraft } from '@/stores/ProviderProfileStore';
 
@@ -11,16 +12,18 @@ import { PROVIDER_NOT_FOUND_MESSAGE, type BookingDraft } from '@/stores/Provider
 const MAX_DESCRIPTION_LENGTH = 2000;
 const MAX_ADDRESS_LENGTH = 300;
 
-const NOT_ACCEPTING_MESSAGE = "This provider isn't taking new jobs right now.";
 // The fields are checked here first, and the profile hides booking yourself
 // and trades the provider doesn't offer, so a 400 left over means the time
 // has passed (src/libraries/requests.ts:113-115).
+const NOT_ACCEPTING_MESSAGE = "This provider isn't taking new jobs right now.";
 const STALE_MESSAGE = "We couldn't book this time. Go back and choose a time again.";
 const SESSION_BOOKED_MESSAGE = 'This problem has already been booked.';
 
 function errorMessage(err: unknown): string {
   if (err instanceof ApiError) {
     if (err.code === SESSION_ALREADY_BOOKED_CODE) return SESSION_BOOKED_MESSAGE;
+    // The server's text says whose booking the time overlaps.
+    if (err.code === CONFLICT_CODE.TIME_OVERLAP) return toUserMessage(err);
     if (err.status === 409) return NOT_ACCEPTING_MESSAGE;
     if (err.status === 404) return PROVIDER_NOT_FOUND_MESSAGE;
     if (err.code === VALIDATION_FAILED_CODE) return STALE_MESSAGE;

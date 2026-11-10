@@ -463,6 +463,18 @@ test.each([
     TIME_NOT_CHANGED_MESSAGE,
   ],
   [
+    new ApiError(409, 'CONFLICT', 'Request was changed by another action; reload it and try again'),
+    TIME_NOT_CHANGED_MESSAGE,
+  ],
+  [
+    new ApiError(
+      409,
+      'TIME_OVERLAP',
+      'That time overlaps another booking with this provider. Please choose another time.',
+    ),
+    'That time overlaps another booking with this provider. Please choose another time.',
+  ],
+  [
     new ApiError(400, 'VALIDATION_FAILED', 'requestedStart must be in the future'),
     TIME_REFUSED_MESSAGE,
   ],

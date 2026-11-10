@@ -15,6 +15,12 @@ them here. Before typing any endpoint, read that file and the server's `src/rout
 - **Accepting a quote can return a conflict.** Booking doesn't reserve the slot; accepting the
   quote does, and someone else may have taken it since. On a 409, show a clear message and
   refetch the request. This is an expected path, not an edge case.
+- **An overlapping time is `409 TIME_OVERLAP`** on `POST /requests` (also from a session) and
+  `POST /requests/:id/requested-start`: the time clashes with a provider's open visit or the
+  customer's own pending request to them. Its message is customer-readable and shown as is;
+  every other 409 there keeps the client's own copy. Quote accept and follow-up visits stay
+  `CONFLICT`. Needs the server change (not yet in `fixify-server`); until then an overlap
+  arrives as `CONFLICT`.
 - **Prices are exact decimals, delivered as strings.** Never parse a price into a float, never
   do arithmetic on it in the client. Format for display only.
 

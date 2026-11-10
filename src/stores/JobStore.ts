@@ -56,6 +56,8 @@ function actionErrorMessage(action: JobAction, err: unknown): string {
   // A slot is in the future and inside working hours when listed, so a 400 on
   // a new time means it went stale (src/libraries/requests.ts:802-813).
   if (action === 'retime' && err instanceof ApiError) {
+    // The server's text says whose booking the time overlaps.
+    if (err.code === CONFLICT_CODE.TIME_OVERLAP) return toUserMessage(err);
     if (err.status === 409) return TIME_NOT_CHANGED_MESSAGE;
     if (err.status === 400) return TIME_REFUSED_MESSAGE;
   }

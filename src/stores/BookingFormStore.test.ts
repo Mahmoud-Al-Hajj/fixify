@@ -201,6 +201,15 @@ test.each([
     "This provider isn't taking new jobs right now.",
   ],
   [
+    'a time overlapping their own request',
+    new ApiError(
+      409,
+      'TIME_OVERLAP',
+      'You already have a request with this provider at an overlapping time. Please choose another time.',
+    ),
+    'You already have a request with this provider at an overlapping time. Please choose another time.',
+  ],
+  [
     'a missing provider',
     new ApiError(404, 'NOT_FOUND', 'Provider not found'),
     "This provider couldn't be found.",
