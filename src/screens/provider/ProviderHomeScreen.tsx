@@ -31,10 +31,8 @@ const EMPTY_MESSAGES: Omit<Record<JobGroupKey, string>, 'toDo'> = {
   past: 'No past jobs yet.',
 };
 
-function reload(): void {
-  jobsStore.load(ROLE);
-  availabilityStore.load();
-  void notificationsStore.load();
+function reload(): Promise<unknown> {
+  return Promise.all([jobsStore.load(ROLE), availabilityStore.load(), notificationsStore.load()]);
 }
 
 // A warning, shown only while the provider is paused: customers can't book

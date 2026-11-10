@@ -134,8 +134,8 @@ export const ProviderListScreen = observer(function ProviderListScreen({
           keyExtractor={(provider) => provider.id}
           renderItem={({ item }) => <ProviderCard provider={item} onPress={openProfile} />}
           contentContainerStyle={styles.list}
-          refreshing={store.isLoading}
-          onRefresh={() => store.refresh()}
+          refreshing={store.pull.isPulling}
+          onRefresh={() => store.pull.run(() => store.refresh())}
           ListHeaderComponent={
             <Typography variant="caption" color="textMuted.strong">
               Results ({store.resultCount}) · {store.area ?? 'All districts'}

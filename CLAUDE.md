@@ -83,7 +83,7 @@ Timestamps arrive as `YYYY-MM-DDTHH:mm:ss.SSS`, no Z or offset: Beirut wall-cloc
 
 ## Code rules
 
-- **Layers.** `src/api/`: one file per server resource, types matching the server schema and controllers exactly; only these call `apiClient`. `src/stores/`: one MobX store per domain, owning its data, loading and error, calling `api/`. Screens and components call neither.
+- **Layers.** `src/api/`: one file per server resource, types matching the server schema and controllers exactly; only these call `apiClient`. `src/stores/`: one MobX store per domain, owning its data, loading and error, calling `api/`. Screens and components call neither. `src/helpers/`: small MobX state pieces several stores hold (e.g. `PullState`); `lib/` stays plain logic with no MobX.
 - **MobX.** All state, logic and side effects live in stores; screens are `observer`s with no `useState`. Derived data is a store `computed`, not recomputed in JSX. `runInAction` only after an `await`. Every user-scoped store registers its reset with `authStore.onSignOut(...)` (runs on logout and every 401). Every list or parameterised load has a sequence guard (`const seq = ++this.loadSeq; … if (seq !== this.loadSeq) return;`).
 - **Memoization.** The React Compiler is on (`app.json` `experiments.reactCompiler`). Manual memoization only where measurably needed: `React.memo` only for `FlatList` items; `useCallback`/`useMemo` only for values passed to a memoized child or used as effect dependencies (e.g. the `useFocusEffect` callback).
 - **Wrappers.** External systems, cross-cutting concerns and singletons get one wrapper ("what if ten files do this?"): one API client (no `fetch` elsewhere), one token-storage module, centralised date formatting, validation and error mapping, one price formatter.

@@ -87,8 +87,8 @@ Order: UX1 labels that say what happens · UX2 provider next-step line, footer e
 footer · UX3 confirm Mark paid, Start off-day, customer decline + its next step · UX4 provider
 setup (hours prompt, Working hours row always shown) · UX5 customer job screen (who/when card
 with Call first, Cancel as a destructive Link, Paid in the price card) · UX6 list triage ·
-UX7 `EmptyState` action, pull spinner only on a pull, reasons under disabled buttons · UX8
-slot picker by day. Each is planned and approved on its own. Decisions open: the
+UX7 (split 2026-11-10: 7a pull spinner only on a pull, 7b `EmptyState` action, 7c reasons
+under disabled buttons) · UX8 slot picker by day. Each is planned and approved on its own. Decisions open: the
 `textMuted.subtle` value (4.23:1 on white), a "your turn" colour, a tab badge, the onboarding
 Title Case copy, per-day hours; server asks: `customerPhone`, the customer's own diagnosis on
 the job, `hasReview` on list items.
@@ -101,12 +101,13 @@ the job, `hasReview` on list items.
 | UX4 provider setup: the home shows "Set your working hours so customers can book you" (opens Working hours) under the district card when no hours are set (`AvailabilityStore.hoursMissing`); the empty jobs copy says why nobody can book (`AvailabilityStore.bookingBlock`): "You're closed, so customers can't book you." or "Finish the steps above so customers can book you.", otherwise "Customers who book you will show up here."; the profile's Working hours row reads Set when empty, Change otherwise (it was already always shown once the profile loads) | built; phone check pending | see `git log` |
 | UX5 customer job screen: who, trade, Asked for/Time, address and urgency in one flat card with Call as its last row (Call was at the bottom of the page); Job details is a card as on the provider side; "Paid in cash" sits in the price card (`QuoteCard` `paidAt`); Cancel this job is a destructive `Link` ("Cancelling…" while sent), still confirmed, not a full-width red button. Both job screens show the asked-for time only until a visit is booked (`JobStore.askedFor`, `ProviderJobStore.askedFor`), so it never disagrees with the visits | built; phone check pending | see `git log` |
 | UX6 list triage: the provider's home has a Waiting tab ("To do · Waiting · Booked · Past") for pending jobs with a quote sent, so To do holds only what needs them (a declined quote stays in To do); the user's move first: the provider's urgent requests and the customer's quotes to review lead their first tab, Booked has jobs under way and then the soonest visit first (`JobsStore` `JOB_GROUPS`, `selectedJobs`); the provider's card shows the address and a red "Urgent" (`MetaRow` `color`), the customer's a line of their description | built; phone check pending | see `git log` |
+| UX7a the pull spinner shows only on a pull: a focus refetch no longer drops it in on every visit. `helpers/PullState` (`isPulling`, `run`) is held by each pulled store; the jobs lists, both job screens, the provider list and profile, notifications, reviews, the provider's profile and the follow-up form use it. First loads keep their `Spinner` | built; phone check pending | see `git log` |
 
 ## Where the last session stopped (2026-11-10)
 
-Last commit: see `git log` (UX3); P7 and P8 committed after P5; server `e0b81d6` deployed to
-live 2026-11-10. Phone checks pending: C15-1, C15-2, C15-3, C16, C17, P1, P2, P3, P4, P5, P7,
-UX1, UX2, UX3. Cleanup C10–C12 still to do, not before the APK. The 2026-11-07 handoff and its open items are in `docs/progress-archive.md`.
+Last commit: see `git log` (UX7a); server `e0b81d6` deployed to live 2026-11-10. Phone checks
+pending: C15-1, C15-2, C15-3, C16, C17, P1, P2, P3, P4, P5, P7, UX1–UX6 (UX6: the 4 provider
+tabs at 360dp), UX7a. Cleanup C10–C12 still to do, not before the APK. The 2026-11-07 handoff and its open items are in `docs/progress-archive.md`.
 
 ### Step definitions
 
@@ -142,8 +143,7 @@ UX1, UX2, UX3. Cleanup C10–C12 still to do, not before the APK. The 2026-11-07
 - C15's remainder (cut 2026-11-08): before the demo C15 is `JobStore`, `JobsStore` and `ProviderJobStore`'s repeated checks; the rest of the sweep (105 items across 19 stores, many of them one-comparison checks) waits.
 - U3 — booking summary and order confirmation.
 - Job screen, from the U5 critique: sections grouped in cards, with "Paid in cash" in the price
-  card; a next-step line under the status; visit dates in the value column; the pull spinner
-  showing on every focus refetch; `Notice` (an alert) used for "Here's the latest"; the trade
+  card; a next-step line under the status; visit dates in the value column; `Notice` (an alert) used for "Here's the latest"; the trade
   as the header title; Call on cancelled and declined jobs; the customer's photos and diagnosis
   on their own job.
 - `Link` `muted` (`textMuted.subtle`) is under 4.5:1 on white and the gray page.

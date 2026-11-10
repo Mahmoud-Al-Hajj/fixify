@@ -25,6 +25,11 @@ function reload(): void {
   void notificationsStore.load();
 }
 
+// Its spinner shows only on a pull, not on the refetch every visit sends.
+function pull(): Promise<void> {
+  return notificationsStore.pull.run(() => notificationsStore.load());
+}
+
 function markAllRead(): void {
   void notificationsStore.markAllRead();
 }
@@ -59,7 +64,7 @@ export const NotificationsScreen = observer(function NotificationsScreen({
     <Screen edges={['right', 'bottom', 'left']} background="surface.background">
       <ScrollView
         contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={store.isLoading} onRefresh={reload} />}>
+        refreshControl={<RefreshControl refreshing={store.pull.isPulling} onRefresh={pull} />}>
         {store.error ? <Notice message={store.error} /> : null}
         {store.markError ? <Notice message={store.markError} /> : null}
         {store.hasUnread ? (

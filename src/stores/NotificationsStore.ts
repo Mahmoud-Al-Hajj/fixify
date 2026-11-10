@@ -6,6 +6,7 @@ import {
   markNotificationsRead,
   type Notification,
 } from '@/api/notifications';
+import { PullState } from '@/helpers/PullState';
 import { toUserMessage } from '@/lib/apiClient';
 import { formatSlotStart } from '@/lib/dateTime';
 import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
@@ -31,6 +32,7 @@ export class NotificationsStore {
   unreadCount = 0;
   hasLoaded = false;
   isLoading = false;
+  readonly pull = new PullState();
   error: string | null = null;
   markError: string | null = null;
   isMarkingAll = false;

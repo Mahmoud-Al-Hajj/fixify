@@ -14,6 +14,7 @@ import {
   type RequestDetails,
   type RequestItem,
 } from '@/api/requests';
+import { PullState } from '@/helpers/PullState';
 import { ApiError, toUserMessage } from '@/lib/apiClient';
 import { formatDate, formatDay, formatTime, isOnDate, isWallClock } from '@/lib/dateTime';
 import {
@@ -123,6 +124,7 @@ export class ProviderJobStore {
   job: RequestDetails | null = null;
   brief: IssueCard | null = null;
   isLoading = false;
+  readonly pull = new PullState();
   error: string | null = null;
   // The action waiting on the server, and its refetch.
   actionInFlight: ProviderJobAction | null = null;

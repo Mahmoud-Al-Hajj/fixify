@@ -2,6 +2,7 @@ import { makeAutoObservable, runInAction } from 'mobx';
 
 import { listProviderSlots, type Slot } from '@/api/providers';
 import { addFollowUpVisit } from '@/api/requests';
+import { PullState } from '@/helpers/PullState';
 import { ApiError, toUserMessage } from '@/lib/apiClient';
 import { CONFLICT_CODE } from '@/lib/enums';
 import { authStore } from '@/stores/AuthStore';
@@ -44,6 +45,7 @@ export class FollowUpFormStore {
   slots: Slot[] = [];
   slotsLoading = false;
   slotsLoaded = false;
+  readonly pull = new PullState();
   loadError: string | null = null;
   // The server refused slots because the provider paused new jobs.
   notAccepting = false;

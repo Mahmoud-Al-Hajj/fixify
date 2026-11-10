@@ -22,8 +22,8 @@ const EMPTY_MESSAGES: Record<Exclude<JobGroupKey, 'waiting'>, string> = {
   past: 'No past jobs yet.',
 };
 
-function reload(): void {
-  jobsStore.load(ROLE);
+function reload(): Promise<void> {
+  return jobsStore.load(ROLE);
 }
 
 // Module-level, so the memoised cards get the same callback every render.

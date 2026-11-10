@@ -17,7 +17,8 @@ export interface JobListProps {
   emptyMessages: Partial<Record<JobGroupKey, string>>;
   // Module-level on the screen, so the memoised cards get the same callback.
   onOpenJob: (jobId: string) => void;
-  onRefresh: () => void;
+  // The spinner shows while this runs, only on a pull.
+  onRefresh: () => Promise<unknown>;
   // Shown above the error notice: the provider's paused and district cards.
   children?: ReactNode;
 }
@@ -45,8 +46,8 @@ export const JobList = observer(function JobList({
         keyExtractor={(job) => job.id}
         renderItem={({ item }) => <JobCard job={item} role={role} onPress={onOpenJob} />}
         contentContainerStyle={styles.list}
-        refreshing={store.isLoading}
-        onRefresh={onRefresh}
+        refreshing={store.pull.isPulling}
+        onRefresh={() => store.pull.run(onRefresh)}
         ListEmptyComponent={
           <View style={styles.empty}>
             <EmptyState

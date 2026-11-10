@@ -113,7 +113,10 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={
-          <RefreshControl refreshing={store.isLoading} onRefresh={() => store.refresh()} />
+          <RefreshControl
+            refreshing={store.pull.isPulling}
+            onRefresh={() => store.pull.run(() => store.refresh())}
+          />
         }>
         <ProfileHeader name={profile.fullName} subtitle={providerDetails(profile)} stats={stats} />
 

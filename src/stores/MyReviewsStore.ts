@@ -1,6 +1,7 @@
 import { makeAutoObservable, runInAction } from 'mobx';
 
 import { getProvider, type PublicReview, type RatingSummary } from '@/api/providers';
+import { PullState } from '@/helpers/PullState';
 import { toUserMessage } from '@/lib/apiClient';
 import { isWallClock } from '@/lib/dateTime';
 import { STAR_COUNT } from '@/lib/stars';
@@ -31,6 +32,7 @@ export class MyReviewsStore {
   reviews: PublicReview[] = [];
   hasLoaded = false;
   isLoading = false;
+  readonly pull = new PullState();
   error: string | null = null;
   // Only the newest load may write its result.
   private loadSeq = 0;

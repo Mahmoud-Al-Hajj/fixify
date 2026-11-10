@@ -10,7 +10,8 @@ import { theme } from '@/theme/theme';
 
 export interface JobsEmptyProps {
   message: string;
-  onRefresh: () => void;
+  // The spinner shows while this runs, only on a pull.
+  onRefresh: () => Promise<unknown>;
   // Shown above the error notice: the provider's paused and district cards.
   children?: ReactNode;
 }
@@ -26,7 +27,12 @@ export const JobsEmpty = observer(function JobsEmpty({
   return (
     <ScrollView
       contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={store.isLoading} onRefresh={onRefresh} />}>
+      refreshControl={
+        <RefreshControl
+          refreshing={store.pull.isPulling}
+          onRefresh={() => store.pull.run(onRefresh)}
+        />
+      }>
       {children}
       {store.error ? <Notice message={store.error} /> : null}
       <LoadState>

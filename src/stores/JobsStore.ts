@@ -6,6 +6,7 @@ import {
   type RequestVisit,
   type ServiceRequest,
 } from '@/api/requests';
+import { PullState } from '@/helpers/PullState';
 import { toUserMessage } from '@/lib/apiClient';
 import { isWallClock } from '@/lib/dateTime';
 import {
@@ -137,6 +138,7 @@ export class JobsStore {
   requests: ListedRequest[] = [];
   role: RequestActorRole | null = null;
   isLoading = false;
+  readonly pull = new PullState();
   hasLoaded = false;
   error: string | null = null;
   // The jobs tab showing; it always opens on To do.

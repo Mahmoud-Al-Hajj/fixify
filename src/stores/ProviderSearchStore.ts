@@ -1,6 +1,7 @@
 import { makeAutoObservable, runInAction } from 'mobx';
 
 import { listProviders, type ProviderSearchResult } from '@/api/providers';
+import { PullState } from '@/helpers/PullState';
 import { ApiError, toUserMessage, VALIDATION_FAILED_CODE } from '@/lib/apiClient';
 import { isWallClock } from '@/lib/dateTime';
 import { PROVIDER_SORT, type ProviderSort } from '@/lib/enums';
@@ -39,6 +40,7 @@ export class ProviderSearchStore {
   durationMinutes: number | null = null;
   sort: ProviderSort = PROVIDER_SORT.RATING;
   isLoading = false;
+  readonly pull = new PullState();
   hasLoaded = false;
   error: string | null = null;
   // Only the newest load may write its result.

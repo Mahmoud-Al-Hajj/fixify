@@ -146,12 +146,12 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
         contentContainerStyle={styles.content}
         refreshControl={
           <RefreshControl
-            refreshing={store.isLoading}
-            onRefresh={() => {
-              store.refresh();
-              jobPhotosStore.load();
-              jobTimelineStore.load();
-            }}
+            refreshing={store.pull.isPulling}
+            onRefresh={() =>
+              store.pull.run(() =>
+                Promise.all([store.refresh(), jobPhotosStore.load(), jobTimelineStore.load()]),
+              )
+            }
           />
         }>
         {store.error ? <Notice message={store.error} /> : null}

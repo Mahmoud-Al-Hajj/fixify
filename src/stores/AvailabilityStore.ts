@@ -7,6 +7,7 @@ import {
   type ProviderDetails,
   type WeeklyHours,
 } from '@/api/providers';
+import { PullState } from '@/helpers/PullState';
 import { toUserMessage } from '@/lib/apiClient';
 import { authStore } from '@/stores/AuthStore';
 
@@ -28,6 +29,7 @@ export class AvailabilityStore {
   // Null until the first load answers.
   workingHours: WeeklyHours[] | null = null;
   isLoading = false;
+  readonly pull = new PullState();
   error: string | null = null;
   isSaving = false;
   saveError: string | null = null;

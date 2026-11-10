@@ -1,6 +1,7 @@
 import { makeAutoObservable, runInAction } from 'mobx';
 
 import { getProvider, listProviderSlots, type ProviderDetails, type Slot } from '@/api/providers';
+import { PullState } from '@/helpers/PullState';
 import { ApiError, toUserMessage } from '@/lib/apiClient';
 import { isWallClock } from '@/lib/dateTime';
 import { openDialer } from '@/lib/phone';
@@ -83,6 +84,7 @@ export class ProviderProfileStore {
   providerId: string | null = null;
   profile: ProviderDetails | null = null;
   isLoading = false;
+  readonly pull = new PullState();
   error: string | null = null;
   // One of SLOT_DURATIONS, or a session's fixed length.
   durationMinutes: number = DEFAULT_DURATION;

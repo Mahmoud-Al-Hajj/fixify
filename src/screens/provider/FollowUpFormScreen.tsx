@@ -73,8 +73,8 @@ export const FollowUpFormScreen = observer(function FollowUpFormScreen({
         contentContainerStyle={styles.content}
         refreshControl={
           <RefreshControl
-            refreshing={store.slotsLoading && store.slotsLoaded}
-            onRefresh={() => store.loadSlots()}
+            refreshing={store.pull.isPulling}
+            onRefresh={() => store.pull.run(() => store.loadSlots())}
           />
         }>
         <Section title="Next visit">

@@ -19,6 +19,11 @@ function reload(): void {
   myReviewsStore.load();
 }
 
+// Its spinner shows only on a pull, not on the refetch every visit sends.
+function pull(): Promise<void> {
+  return myReviewsStore.pull.run(() => myReviewsStore.load());
+}
+
 // The provider's own reviews. No provider design exists, so it borrows the
 // customer-facing profile's Customer Ratings and review cards (node 24:6002):
 // the average and its stars first, then the most recent reviews. Fetched
@@ -52,7 +57,7 @@ export const ReviewsScreen = observer(function ReviewsScreen() {
     <Screen edges={['top', 'right', 'left']} background="surface.background">
       <ScrollView
         contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={store.isLoading} onRefresh={reload} />}>
+        refreshControl={<RefreshControl refreshing={store.pull.isPulling} onRefresh={pull} />}>
         <Typography variant="heading4" color="text.heading">
           Your reviews
         </Typography>

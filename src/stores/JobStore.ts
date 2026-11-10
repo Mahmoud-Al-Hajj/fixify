@@ -10,6 +10,7 @@ import {
   type RequestDetails,
   type RequestItem,
 } from '@/api/requests';
+import { PullState } from '@/helpers/PullState';
 import { ApiError, toUserMessage } from '@/lib/apiClient';
 import { formatDay, formatTime } from '@/lib/dateTime';
 import {
@@ -78,6 +79,7 @@ export class JobStore {
   jobId: string | null = null;
   job: RequestDetails | null = null;
   isLoading = false;
+  readonly pull = new PullState();
   error: string | null = null;
   // The action waiting on the server, and its refetch.
   actionInFlight: JobAction | null = null;

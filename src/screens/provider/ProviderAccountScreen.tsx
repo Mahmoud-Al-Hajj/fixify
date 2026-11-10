@@ -31,6 +31,11 @@ function reload(): void {
   availabilityStore.load();
 }
 
+// Its spinner shows only on a pull, not on the refetch every visit sends.
+function pull(): Promise<void> {
+  return availabilityStore.pull.run(() => availabilityStore.load());
+}
+
 // The rating and review count once there are ratings; nothing before that, as
 // customers see it.
 function profileStats(profile: ProviderDetails): ProfileStat[] {
@@ -137,7 +142,7 @@ export const ProviderAccountScreen = observer(function ProviderAccountScreen() {
     <Screen edges={['top', 'right', 'left']} background="surface.background">
       <ScrollView
         contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={store.isLoading} onRefresh={reload} />}>
+        refreshControl={<RefreshControl refreshing={store.pull.isPulling} onRefresh={pull} />}>
         {store.error ? <Notice message={store.error} /> : null}
 
         <ProfileHeader
