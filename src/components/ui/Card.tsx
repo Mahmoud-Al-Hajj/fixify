@@ -54,7 +54,7 @@ export function Card(props: CardProps) {
 const styles = StyleSheet.create({
   base: {
     backgroundColor: theme.colors.surface.default,
-    borderWidth: 1,
+    borderWidth: theme.borderWidth,
     borderColor: theme.colors.border.default,
     borderRadius: theme.radii.md,
     padding: theme.spacing.md,

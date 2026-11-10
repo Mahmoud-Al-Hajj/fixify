@@ -60,10 +60,10 @@ const styles = StyleSheet.create({
   star: {
     alignItems: 'center',
     justifyContent: 'center',
-    minWidth: 44, // iOS/Android minimum touch target — a platform constant, not a design token
-    minHeight: 44, // iOS/Android minimum touch target — a platform constant, not a design token
+    minWidth: theme.touchTarget,
+    minHeight: theme.touchTarget,
   },
   pressed: {
-    opacity: 0.8,
+    opacity: theme.opacity.pressed,
   },
 });

@@ -54,9 +54,9 @@ export function Link({
 
 const styles = StyleSheet.create({
   disabled: {
-    opacity: 0.5,
+    opacity: theme.opacity.disabled,
   },
   pressed: {
-    opacity: 0.7,
+    opacity: theme.opacity.pressed,
   },
 });

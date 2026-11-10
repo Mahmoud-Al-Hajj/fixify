@@ -200,6 +200,19 @@ export const theme = {
   // ("C · Personal hub", approved 2026-11-07).
   listRowMinHeight: 56,
 
+  // The least a touchable stands and spans: Android's 48dp is met by padding
+  // or hit slop, this is the floor (Apple HIG 44pt, WCAG 2.5.8; P2).
+  touchTarget: 44,
+
+  // A control that can't be used, and one under the finger (P2).
+  opacity: {
+    disabled: 0.5,
+    pressed: 0.8,
+  },
+
+  // The edge of an outlined control, card or input (P2).
+  borderWidth: 1,
+
   // The onboarding step bars (approved 2026-11-07, U9).
   progressHeight: 4,
 

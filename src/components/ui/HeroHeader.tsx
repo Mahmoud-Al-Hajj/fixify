@@ -101,7 +101,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexShrink: 1,
     gap: theme.spacing.xs,
-    minHeight: 44, // minimum touch target — a platform constant, not a design token
+    minHeight: theme.touchTarget,
   },
   search: {
     gap: theme.spacing.sm,
@@ -113,11 +113,11 @@ const styles = StyleSheet.create({
     minHeight: theme.fieldHeight,
     paddingHorizontal: theme.spacing.md,
     borderRadius: theme.radii.full,
-    borderWidth: 1,
+    borderWidth: theme.borderWidth,
     borderColor: theme.colors.surface.subtle,
     backgroundColor: theme.colors.surface.default,
   },
   pressed: {
-    opacity: 0.8,
+    opacity: theme.opacity.pressed,
   },
 });

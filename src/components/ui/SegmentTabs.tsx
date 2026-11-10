@@ -56,7 +56,7 @@ const styles = StyleSheet.create({
   },
   tab: {
     flex: 1,
-    minHeight: 44, // iOS/Android minimum touch target — a platform constant, not a design token
+    minHeight: theme.touchTarget,
     justifyContent: 'flex-end',
     gap: theme.spacing.sm,
     paddingTop: theme.spacing.sm,

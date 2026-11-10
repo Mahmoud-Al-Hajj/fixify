@@ -1,5 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { theme } from '@/theme/theme';
+
 import { Icon } from './Icon';
 
 export interface NotificationBellProps {
@@ -34,8 +36,8 @@ const styles = StyleSheet.create({
   bell: {
     alignItems: 'center',
     justifyContent: 'center',
-    minWidth: 44, // minimum touch target — a platform constant, not a design token
-    minHeight: 44,
+    minWidth: theme.touchTarget,
+    minHeight: theme.touchTarget,
   },
   dot: {
     position: 'absolute',
@@ -43,6 +45,6 @@ const styles = StyleSheet.create({
     right: 0,
   },
   pressed: {
-    opacity: 0.8,
+    opacity: theme.opacity.pressed,
   },
 });

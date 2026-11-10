@@ -34,13 +34,11 @@ export interface ChatComposerProps {
   error?: string;
 }
 
-// iOS/Android minimum touch target — a platform constant, not a design token.
-const MIN_TOUCH = 44;
 // The input grows with its text up to this many lines, then scrolls.
 const MAX_ROWS = 5;
 // The remove badge on a thumbnail, and the slop that makes it a full target.
 const BADGE_SIZE = theme.iconSizes.sm + 2 * theme.spacing.xs;
-const BADGE_HIT_SLOP = (MIN_TOUCH - BADGE_SIZE) / 2;
+const BADGE_HIT_SLOP = (theme.touchTarget - BADGE_SIZE) / 2;
 
 interface ComposerButtonProps {
   icon: IconName;
@@ -203,16 +201,16 @@ const styles = StyleSheet.create({
     gap: theme.spacing.xs,
   },
   button: {
-    width: MIN_TOUCH,
-    height: MIN_TOUCH,
+    width: theme.touchTarget,
+    height: theme.touchTarget,
     alignItems: 'center',
     justifyContent: 'center',
   },
   input: {
     flex: 1,
-    minHeight: MIN_TOUCH,
+    minHeight: theme.touchTarget,
     maxHeight: MAX_ROWS * theme.lineHeights.bodyM + 2 * theme.spacing.sm,
-    borderWidth: 1,
+    borderWidth: theme.borderWidth,
     borderColor: theme.colors.border.default,
     borderRadius: theme.radii.md,
     paddingVertical: theme.spacing.sm,
@@ -224,9 +222,9 @@ const styles = StyleSheet.create({
     textAlignVertical: 'center',
   },
   disabled: {
-    opacity: 0.5,
+    opacity: theme.opacity.disabled,
   },
   pressed: {
-    opacity: 0.8,
+    opacity: theme.opacity.pressed,
   },
 });

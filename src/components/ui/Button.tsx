@@ -94,33 +94,33 @@ const styles = StyleSheet.create({
     gap: theme.spacing.xs,
     borderRadius: theme.radii.md,
     alignSelf: 'flex-start',
-    minHeight: 44, // iOS/Android minimum touch target — a platform constant, not a design token
+    minHeight: theme.touchTarget,
   },
   primary: {
     backgroundColor: theme.colors.primary.default,
   },
   secondary: {
     backgroundColor: theme.colors.surface.subtle,
-    borderWidth: 1,
+    borderWidth: theme.borderWidth,
     borderColor: theme.colors.border.default,
   },
   // textMuted.faint reaches the 3:1 a control's edge needs on white; no
   // border token does (U9, from the 2026-11-07 critique).
   outline: {
     backgroundColor: theme.colors.surface.default,
-    borderWidth: 1,
+    borderWidth: theme.borderWidth,
     borderColor: theme.colors.textMuted.faint,
   },
   outlinePrimary: {
     backgroundColor: 'transparent',
-    borderWidth: 1,
+    borderWidth: theme.borderWidth,
     borderColor: theme.colors.primary.default,
   },
   // Outlined, not filled: it ends something (a job, a request) and sits
   // under the screen's main action; a confirm follows every press.
   destructive: {
     backgroundColor: theme.colors.surface.default,
-    borderWidth: 1,
+    borderWidth: theme.borderWidth,
     borderColor: theme.colors.status.error,
   },
   ghost: {
@@ -142,6 +142,6 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
   },
   disabled: {
-    opacity: 0.5,
+    opacity: theme.opacity.disabled,
   },
 });

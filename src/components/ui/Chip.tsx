@@ -43,12 +43,12 @@ export function Chip({
 
 const styles = StyleSheet.create({
   base: {
-    minHeight: 44, // iOS/Android minimum touch target — a platform constant, not a design token
+    minHeight: theme.touchTarget,
     justifyContent: 'center',
     paddingVertical: theme.spacing.sm,
     paddingHorizontal: theme.spacing.md,
     borderRadius: theme.radii.full,
-    borderWidth: 1,
+    borderWidth: theme.borderWidth,
   },
   selected: {
     backgroundColor: theme.colors.primary.default,
@@ -59,9 +59,9 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.border.default,
   },
   disabled: {
-    opacity: 0.5,
+    opacity: theme.opacity.disabled,
   },
   pressed: {
-    opacity: 0.8,
+    opacity: theme.opacity.pressed,
   },
 });

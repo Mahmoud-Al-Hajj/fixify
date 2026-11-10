@@ -22,7 +22,7 @@ export function Notice({ message }: NoticeProps) {
 const styles = StyleSheet.create({
   danger: {
     padding: theme.spacing.md,
-    borderWidth: 1,
+    borderWidth: theme.borderWidth,
     borderColor: theme.colors.status.error,
     borderRadius: theme.radii.md,
   },

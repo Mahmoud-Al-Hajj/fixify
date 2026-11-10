@@ -66,7 +66,7 @@ const styles = StyleSheet.create({
     paddingVertical: theme.spacing.lg,
   },
   skipRow: {
-    minHeight: 44, // reserves the row even when there's no Skip link, keeps layout stable
+    minHeight: theme.touchTarget, // reserves the row even when there's no Skip link, keeps layout stable
     alignItems: 'flex-end',
     justifyContent: 'center',
   },

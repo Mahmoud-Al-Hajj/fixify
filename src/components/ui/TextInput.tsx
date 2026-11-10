@@ -102,8 +102,8 @@ const styles = StyleSheet.create({
     gap: theme.spacing.xs,
   },
   input: {
-    minHeight: 44, // iOS/Android minimum touch target — a platform constant, not a design token
-    borderWidth: 1,
+    minHeight: theme.touchTarget,
+    borderWidth: theme.borderWidth,
     borderRadius: theme.radii.sm,
     paddingVertical: theme.spacing.sm,
     paddingHorizontal: theme.spacing.md,
@@ -119,6 +119,6 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
   },
   disabled: {
-    opacity: 0.5,
+    opacity: theme.opacity.disabled,
   },
 });

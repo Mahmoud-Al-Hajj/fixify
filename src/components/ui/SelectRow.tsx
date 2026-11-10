@@ -29,7 +29,7 @@ export function SelectRow({ label, selected, onPress }: SelectRowProps) {
 
 const styles = StyleSheet.create({
   row: {
-    minHeight: 44, // iOS/Android minimum touch target — a platform constant, not a design token
+    minHeight: theme.touchTarget,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -40,6 +40,6 @@ const styles = StyleSheet.create({
     borderBottomColor: theme.colors.border.default,
   },
   pressed: {
-    opacity: 0.8,
+    opacity: theme.opacity.pressed,
   },
 });
