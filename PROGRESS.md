@@ -63,12 +63,13 @@ moves to Later; 12 Nov stays the APK.
 | C17 an overlapping time on booking or on changing a pending job's time (server `a97532b`) shows the server's message, read from a new `409 TIME_OVERLAP` code; every other 409 there keeps the client's copy. Server `e0b81d6` (code only on the requested-time guard; accept and follow-up stay `CONFLICT`), deployed to live 2026-11-10 | built; phone check pending | see `git log` |
 | P1 one error style: every action error and failed load in a `Notice` (read out as an alert), field errors in `captionS`. Booking, the provider's photo upload, slot taken in the quote card, the profile's "Use this time", `DiagnosisCard`'s analysis and trades errors, and the server's refusal on login, signup and the signup trades step move into a `Notice`; the trades form's selection error to `captionS`; `screens/shared/CallButton` holds Call and its error on the customer's job and a provider's profile (D7). Left out: the signed-out message on `LoginScreen` (information, not a failed action) | built; phone check pending | — |
 | P2 tokens `touchTarget` 44, `opacity` `disabled` 0.5 / `pressed` 0.8, `borderWidth` 1 replace the literals in the `ui/` primitives and the onboarding Skip row; `ChatComposer`'s `MIN_TOUCH` goes. Visible: `Link` pressed dims to 0.8 (was 0.7) | built; phone check pending | — |
+| P3 one section title: `Section`'s title is `heading6Semibold` (node 24:6002) everywhere; the `large` variant goes. Visible: section titles on both job screens, Trades & rates and Working hours grow from 15/700 to 17/600; the customer job's trade line matches them until the Later item "the trade as the header title". Also P2's last two `border…Width: 1` (`ChatComposer`, `SelectRow`) | built; phone check pending | — |
 | Cleanup C3 … C13, C15 from the 2026-11-08 audit (Mahmoud, 2026-11-08: "do all the cleanup"), resumed 2026-11-08 and stopping the evening of 11 Nov (C10–C12 not before the APK), each planned and approved on its own: C3a/b `ui/LoadState`; C4a/b `ui/Section`; C5 `formatTimeRange` + `shared/VisitRows`; C6 `ui/MetaRow`; C7 `shared/AccountRows`; C10–C12 split ProviderJobScreen, ProviderProfileScreen, ProviderAccountScreen; C13 provider text formatters to `lib`; C15 store computeds (one store per commit). Audit proposals P1–P8 (visual or token changes) are decided one by one | to do | — |
 ## Audit proposals P1–P8 (2026-11-08 audit; visual or token changes, decided one by one)
 
 - **P1** one error style (`Notice` for action errors, `captionS` for field errors; includes D7, a shared Call button): built, see the table.
 - **P2** tokens: `touchTarget` 44, opacity `disabled` 0.5 / `pressed` 0.8, `borderWidth`; `Link`'s pressed 0.7 changes to match: built, see the table.
-- **P3** one section title style: `heading7Bold` (both job screens) vs `heading6Semibold` (provider profile, quote form).
+- **P3** one section title style: `heading7Bold` (both job screens) vs `heading6Semibold` (provider profile, quote form): `heading6Semibold` chosen, built, see the table.
 - **P4** working hours rows as `ListRow`s in a `ListGroup`, not a `Card` per row.
 - **P5** a whole-screen empty state on the provider home, as the customer's Jobs tab has.
 - **P6** experience copy: "6 yrs" (provider Account) vs "6 years experience" (`ProviderCard`).
@@ -77,8 +78,8 @@ moves to Later; 12 Nov stays the APK.
 
 ## Where the last session stopped (2026-11-10)
 
-Last commit: see `git log` (P2); server `e0b81d6` deployed to live 2026-11-10.
-Phone checks pending: C15-1, C15-2, C15-3, C16, C17, P1, P2. Cleanup C10–C12 still to do, not before
+Last commit: see `git log` (P3); server `e0b81d6` deployed to live 2026-11-10.
+Phone checks pending: C15-1, C15-2, C15-3, C16, C17, P1, P2, P3. Cleanup C10–C12 still to do, not before
 the APK. The 2026-11-07 handoff and its open items are in `docs/progress-archive.md`.
 
 ### Step definitions

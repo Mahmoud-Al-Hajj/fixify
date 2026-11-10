@@ -169,7 +169,7 @@ const styles = StyleSheet.create({
     gap: theme.spacing.sm,
     paddingVertical: theme.spacing.sm,
     paddingHorizontal: theme.spacing.md,
-    borderTopWidth: 1,
+    borderTopWidth: theme.borderWidth,
     borderTopColor: theme.colors.border.default,
     backgroundColor: theme.colors.surface.default,
   },

@@ -8,8 +8,8 @@ import { theme } from '@/theme/theme';
 export type SectionVariant = 'plain' | 'card';
 
 const TITLE_STYLES = {
-  default: { variant: 'heading7Bold', color: 'text.heading' },
-  large: { variant: 'heading6Semibold', color: 'text.heading' },
+  // The section title of node 24:6002, on every titled section (P3).
+  default: { variant: 'heading6Semibold', color: 'text.heading' },
   overline: { variant: 'overline', color: 'textMuted.default' },
 } as const;
 

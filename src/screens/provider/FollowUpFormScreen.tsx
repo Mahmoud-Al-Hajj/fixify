@@ -77,7 +77,7 @@ export const FollowUpFormScreen = observer(function FollowUpFormScreen({
             onRefresh={() => store.loadSlots()}
           />
         }>
-        <Section title="Next visit" titleVariant="large">
+        <Section title="Next visit">
           <Typography variant="bodyM" color="textMuted.default">
             Booking this finishes the current visit. You&apos;ll start the new one when you come
             back.
@@ -91,7 +91,7 @@ export const FollowUpFormScreen = observer(function FollowUpFormScreen({
           />
         </Section>
 
-        <Section title="Available times" titleVariant="large">
+        <Section title="Available times">
           {store.loadError ? (
             <ErrorState
               message={store.loadError}

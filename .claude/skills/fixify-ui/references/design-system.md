@@ -103,7 +103,7 @@ Screens import UI only from here. Primitives take no `style` prop.
 | `Rating` / `Stars` | `average`, `count` / `value`, `size` | Ratings |
 | `RatingSummary` | `average`, `count` | A provider's overall rating ("Customer Ratings", node 24:6002): the average in `heading4`, `lg` stars and "Based on N ratings" beside it; one screen-reader stop. Only when there is a rating |
 | `LoadState` | `children` | Centres a `Spinner`, `ErrorState` or `EmptyState` in the space the screen has left |
-| `Section` | `title`, `children`, `variant?` (`plain`, `card`), `titleVariant?` (`default`, `large`, `overline`) | A title over its content; `card` puts the content in a flat `Card` |
+| `Section` | `title`, `children`, `variant?` (`plain`, `card`), `titleVariant?` (`default`, `overline`) | A title over its content, `heading6Semibold` (node 24:6002's section title) or an `overline` over a list; `card` puts the content in a flat `Card` |
 | `Chip` | `label`, `selected`, `onPress`, `selection?` | Filters, single/multi choice |
 | `SelectRow` | `label`, `selected`, `onPress` | One option in a list |
 | `TextInput` | `value`, `onChangeText`, `label?`, `error?`, `helperText?`, … | Form fields, inside `FormScrollView` |
@@ -142,7 +142,7 @@ wording and color come only from `src/lib/jobStatus.ts`; AI confidence words fro
 `lib/confidence.ts`; prices only through `formatPrice`; times only through `lib/dateTime`
 formatters.
 
-`ProviderJobScreen` shows the "titled card" pattern: a `heading6Semibold` title over a flat
+`ProviderJobScreen` shows the "titled card" pattern: a `Section` title over a flat
 card, one per topic (Where, The problem, AI diagnosis, Visits), with a `ProfileHeader` for the
 person and the time as the first thing on screen.
 
@@ -161,7 +161,7 @@ dark again.
 **Pushed detail screen** (`JobScreen`, `ProviderProfileScreen`): native header with a title
 (set in the group `_layout.tsx`), `Screen` edges `['right','bottom','left']` on
 `surface.background`, a `ScrollView` with `RefreshControl`, content padding `lg`, sections
-`gap: lg`, each section `gap: sm` with a `heading7Bold`/`heading6Semibold` title. A fixed footer
+`gap: lg`, each a `Section` (`gap: sm`, `heading6Semibold` title). A fixed footer
 (`paddingHorizontal: lg`, `paddingVertical: md`) holds the main action when there is one.
 
 **Account / hub screen** (customer `AccountScreen`, direction "C · Personal hub"): no band,

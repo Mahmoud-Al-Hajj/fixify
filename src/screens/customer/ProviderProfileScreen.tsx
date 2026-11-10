@@ -126,14 +126,14 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
         </View>
 
         {profile.bio ? (
-          <Section title="Experience & Specialities" titleVariant="large">
+          <Section title="Experience & Specialities">
             <Typography variant="bodyM" color="text.heading">
               {profile.bio}
             </Typography>
           </Section>
         ) : null}
 
-        <Section title="Trades" titleVariant="large">
+        <Section title="Trades">
           {profile.categories.map((category) => (
             <View key={category.id} style={styles.spread}>
               <View style={styles.shrink}>
@@ -151,7 +151,7 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
           ))}
         </Section>
 
-        <Section title="Available times" titleVariant="large">
+        <Section title="Available times">
           {fixedDuration !== null ? (
             <Typography variant="bodyM" color="textMuted.default">
               Times for a job of {formatDuration(fixedDuration)}

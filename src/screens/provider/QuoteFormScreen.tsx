@@ -106,7 +106,7 @@ export const QuoteFormScreen = observer(function QuoteFormScreen({ jobId }: Quot
         ) : null}
 
         {items.length > 0 ? (
-          <Section title="Parts" titleVariant="large" variant="card">
+          <Section title="Parts" variant="card">
             <PartRows items={items} />
           </Section>
         ) : null}

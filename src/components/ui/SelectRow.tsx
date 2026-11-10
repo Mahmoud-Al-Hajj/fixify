@@ -36,7 +36,7 @@ const styles = StyleSheet.create({
     gap: theme.spacing.md,
     paddingVertical: theme.spacing.md,
     paddingHorizontal: theme.spacing.lg,
-    borderBottomWidth: 1,
+    borderBottomWidth: theme.borderWidth,
     borderBottomColor: theme.colors.border.default,
   },
   pressed: {
