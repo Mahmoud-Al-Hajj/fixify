@@ -5,8 +5,9 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Notice } from '@/components/ui/Notice';
 import { Typography } from '@/components/ui/Typography';
-import { formatDay, formatTime } from '@/lib/dateTime';
+import { formatDate, formatDay, formatTime } from '@/lib/dateTime';
 import { formatPrice } from '@/lib/price';
+import { DetailRow } from '@/screens/shared/DetailRow';
 import { partLabel } from '@/screens/shared/PartRows';
 import { theme } from '@/theme/theme';
 
@@ -24,6 +25,9 @@ export interface QuoteCardProps {
   // The time accepting a first quote books, as the server sent it; null when
   // the request has none.
   requestedStart: string | null;
+  // When the provider recorded the cash payment; null until then. Shown
+  // only under an agreed price.
+  paidAt: string | null;
   // The answer waiting on the server, if any.
   busy: 'accept' | 'decline' | null;
   // Accepting failed because the time was taken; set with its message, and
@@ -49,6 +53,7 @@ export function QuoteCard({
   parts,
   canRespond,
   requestedStart,
+  paidAt,
   busy,
   slotTakenMessage,
   onAccept,
@@ -79,6 +84,9 @@ export function QuoteCard({
               </Typography>
             ))}
           </View>
+        ) : null}
+        {!canRespond && paidAt !== null ? (
+          <DetailRow label="Paid in cash" value={formatDate(paidAt)} />
         ) : null}
         {canRespond ? (
           <>

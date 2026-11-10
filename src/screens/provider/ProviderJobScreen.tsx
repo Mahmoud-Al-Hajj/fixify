@@ -267,13 +267,13 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
   }
 
   const status = jobStatusView(job.status, job.priceStatus, REQUEST_ACTOR_ROLE.PROVIDER);
-  const { diagnosis, customerMessages, priceSummary } = store;
+  const { diagnosis, customerMessages, priceSummary, askedFor } = store;
   const when: ProfileStat[] =
-    job.requestedStart === null
+    askedFor === null
       ? []
       : [
-          { value: formatDay(job.requestedStart), label: 'Asked for', icon: 'calendar-outline' },
-          { value: formatTime(job.requestedStart), label: 'Time', icon: 'time-outline' },
+          { value: formatDay(askedFor), label: 'Asked for', icon: 'calendar-outline' },
+          { value: formatTime(askedFor), label: 'Time', icon: 'time-outline' },
         ];
 
   return (

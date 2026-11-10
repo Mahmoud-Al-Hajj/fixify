@@ -5,9 +5,10 @@ import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
-import { Icon } from '@/components/ui/Icon';
+import { Link } from '@/components/ui/Link';
 import { LoadState } from '@/components/ui/LoadState';
 import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
@@ -16,7 +17,7 @@ import { Spinner } from '@/components/ui/Spinner';
 import { StatusBand } from '@/components/ui/StatusBand';
 import { Typography } from '@/components/ui/Typography';
 import { confirmDestructive } from '@/lib/confirm';
-import { formatDate, formatDay, formatTime } from '@/lib/dateTime';
+import { formatDay, formatTime } from '@/lib/dateTime';
 import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
 import { jobStatusView } from '@/lib/jobStatus';
 import { CallButton } from '@/screens/shared/CallButton';
@@ -106,7 +107,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
 
   const status = jobStatusView(job.status, job.priceStatus, REQUEST_ACTOR_ROLE.CUSTOMER);
   const price = store.quotedPrice;
-  const { actionInFlight } = store;
+  const { actionInFlight, askedFor } = store;
   // A price waiting on the customer is the one decision here, so it leads,
   // with the answer's error under it; an agreed price stays with the record.
   const quoteFirst = store.canRespondToQuote;
@@ -119,6 +120,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
         parts={store.parts}
         canRespond={quoteFirst}
         requestedStart={job.requestedStart}
+        paidAt={job.paidAt}
         busy={store.quoteBusy}
         slotTakenMessage={store.slotTakenMessage}
         onAccept={() => store.acceptQuote()}
@@ -168,27 +170,35 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
         {quoteFirst ? quote : null}
         {quoteFirst ? actionNotice : null}
 
-        <View style={styles.section}>
-          <View style={styles.person}>
-            <Avatar name={job.otherPartyName} size="sm" />
-            <Typography variant="bodyLMedium" color="text.heading">
-              {job.otherPartyName}
+        {/* Who, what, when and where, with the call next to the person. */}
+        <Card variant="flat">
+          <View style={styles.section}>
+            <View style={styles.person}>
+              <Avatar name={job.otherPartyName} size="sm" />
+              <Typography variant="bodyLMedium" color="text.heading">
+                {job.otherPartyName}
+              </Typography>
+            </View>
+            <Typography variant="heading6Semibold" color="text.heading">
+              {job.categoryName}
             </Typography>
+            {askedFor !== null ? (
+              <>
+                <DetailRow label="Asked for" value={formatDay(askedFor)} />
+                <DetailRow label="Time" value={formatTime(askedFor)} />
+              </>
+            ) : null}
+            <DetailRow label="Address" value={job.addressText} />
+            {job.isUrgent ? <DetailRow label="Urgency" value="Urgent" /> : null}
+            <CallButton
+              name={job.otherPartyName}
+              onPress={() => store.call()}
+              error={store.callError}
+            />
           </View>
-          <Typography variant="heading6Semibold" color="text.heading">
-            {job.categoryName}
-          </Typography>
-          {job.requestedStart !== null ? (
-            <>
-              <DetailRow label="Asked for" value={formatDay(job.requestedStart)} />
-              <DetailRow label="Time" value={formatTime(job.requestedStart)} />
-            </>
-          ) : null}
-          <DetailRow label="Address" value={job.addressText} />
-          {job.isUrgent ? <DetailRow label="Urgency" value="Urgent" /> : null}
-        </View>
+        </Card>
 
-        <Section title="Job details">
+        <Section title="Job details" variant="card">
           <Typography variant="bodyM" color="text.secondary">
             {job.description}
           </Typography>
@@ -211,9 +221,6 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
         ) : null}
 
         {quoteFirst ? null : quote}
-        {job.paidAt !== null ? (
-          <DetailRow label="Paid in cash" value={formatDate(job.paidAt)} />
-        ) : null}
 
         {quoteFirst ? null : actionNotice}
 
@@ -227,24 +234,15 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
           </Section>
         )}
 
-        <View style={styles.section}>
-          <CallButton
-            name={job.otherPartyName}
-            onPress={() => store.call()}
-            error={store.callError}
+        {/* Can't be undone and rarely wanted, so it is quiet; it still asks first. */}
+        {store.canCancel ? (
+          <Link
+            label={actionInFlight === 'cancel' ? 'Cancelling…' : 'Cancel this job'}
+            variant="destructive"
+            disabled={actionInFlight !== null}
+            onPress={confirmCancel}
           />
-          {store.canCancel ? (
-            <Button
-              label="Cancel this job"
-              variant="destructive"
-              leftIcon={<Icon name="close" color="status.error" />}
-              fullWidth
-              loading={actionInFlight === 'cancel'}
-              disabled={actionInFlight !== null}
-              onPress={confirmCancel}
-            />
-          ) : null}
-        </View>
+        ) : null}
       </ScrollView>
     </Screen>
   );

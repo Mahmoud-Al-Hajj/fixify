@@ -271,6 +271,20 @@ test.each<[RequestStatus, boolean]>([
   expect(store.canCancel).toBe(expected);
 });
 
+test.each<[string, RequestDetails, string | null]>([
+  ['before any visit', quoted, '2026-11-09T10:00:00.000'],
+  ['once a visit is booked', scheduled, null],
+  ['with no requested start', details({ requestedStart: null }), null],
+])('askedFor %s', async (_, job, expected) => {
+  const store = await opened(job);
+
+  expect(store.askedFor).toBe(expected);
+});
+
+test('askedFor is null before a job loads', () => {
+  expect(new JobStore().askedFor).toBeNull();
+});
+
 test('isPaid follows paidAt', async () => {
   const unpaid = await opened(details({ status: 'completed', priceStatus: 'accepted' }));
   const paid = await opened(

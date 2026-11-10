@@ -128,6 +128,13 @@ export class JobStore {
     return this.job?.items ?? [];
   }
 
+  // The time the customer asked for, until a visit is booked; after that the
+  // visits are the times, and the two may differ.
+  get askedFor(): string | null {
+    const { job } = this;
+    return job === null || job.visits.length > 0 ? null : job.requestedStart;
+  }
+
   get canCancel(): boolean {
     return this.job !== null && CANCELLABLE.has(this.job.status);
   }

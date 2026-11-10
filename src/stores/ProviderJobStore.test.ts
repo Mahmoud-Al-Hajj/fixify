@@ -186,6 +186,20 @@ test('isOpen is true only for the job the store holds', async () => {
   expect(store.isOpen(null)).toBe(false);
 });
 
+test('askedFor is the requested start until a visit is booked', async () => {
+  const store = new ProviderJobStore();
+  expect(store.askedFor).toBeNull();
+
+  await store.open('r-1');
+  expect(store.askedFor).toBe('2026-11-09T10:00:00.000');
+
+  getRequestMock.mockResolvedValue({
+    request: { ...job, status: 'scheduled', visits: [visit('scheduled')] },
+  });
+  await store.refresh();
+  expect(store.askedFor).toBeNull();
+});
+
 test('if either half fails, neither is shown', async () => {
   getIssueCardMock.mockRejectedValue(new ApiError(0, 'NETWORK_ERROR', 'Could not reach'));
   const store = new ProviderJobStore();

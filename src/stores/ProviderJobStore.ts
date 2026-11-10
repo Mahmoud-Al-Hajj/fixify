@@ -147,6 +147,13 @@ export class ProviderJobStore {
     return timelineItems(jobTimelineStore.entries, REQUEST_ACTOR_ROLE.PROVIDER, job.otherPartyName);
   }
 
+  // The time the customer asked for, until a visit is booked; after that the
+  // visits are the times, and the two may differ.
+  get askedFor(): string | null {
+    const { job } = this;
+    return job === null || job.visits.length > 0 ? null : job.requestedStart;
+  }
+
   // The provider may decline only a request still waiting on them
   // (fixify-server src/libraries/request-state-machine.ts:13-39).
   get canReject(): boolean {
