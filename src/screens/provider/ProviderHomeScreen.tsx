@@ -6,7 +6,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/ui/Card';
 import { ErrorState } from '@/components/ui/ErrorState';
-import { Icon } from '@/components/ui/Icon';
+import { Icon, type IconName } from '@/components/ui/Icon';
 import { LoadState } from '@/components/ui/LoadState';
 import { Notice } from '@/components/ui/Notice';
 import { HeaderBand } from '@/components/ui/HeaderBand';
@@ -18,15 +18,14 @@ import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
 import { JobList } from '@/screens/shared/JobList';
 import { JobsEmpty } from '@/screens/shared/JobsEmpty';
 import { authStore } from '@/stores/AuthStore';
-import { availabilityStore } from '@/stores/AvailabilityStore';
+import { availabilityStore, type BookingBlock } from '@/stores/AvailabilityStore';
 import { jobsStore, type JobGroupKey } from '@/stores/JobsStore';
 import { notificationsStore } from '@/stores/NotificationsStore';
 import { theme } from '@/theme/theme';
 
 const ROLE = REQUEST_ACTOR_ROLE.PROVIDER;
 
-const EMPTY_MESSAGES: Record<JobGroupKey, string> = {
-  toDo: 'No new requests. Customers who book you will show up here.',
+const EMPTY_MESSAGES: Omit<Record<JobGroupKey, string>, 'toDo'> = {
   booked: 'Nothing booked yet.',
   past: 'No past jobs yet.',
 };
@@ -65,28 +64,65 @@ const PausedNotice = observer(function PausedNotice() {
   );
 });
 
-// Shown only once the profile says no district is set: until then a customer
-// searching a district can't find this provider.
-const AreaPrompt = observer(function AreaPrompt() {
-  const profile = availabilityStore.profile;
-  if (profile === null || profile.area !== null) return null;
+interface SetupCardProps {
+  icon: IconName;
+  message: string;
+  href: '/area' | '/hours';
+}
+
+function SetupCard({ icon, message, href }: SetupCardProps) {
   return (
-    <Card
-      variant="flat"
-      onPress={() => router.push('/area')}
-      accessibilityLabel="Set your district so customers can find you">
+    <Card variant="flat" onPress={() => router.push(href)} accessibilityLabel={message}>
       <View style={styles.paused}>
-        <Icon name="location-outline" color="primary.default" />
+        <Icon name={icon} color="primary.default" />
         <View style={styles.grow}>
           <Typography variant="bodyM" color="text.heading">
-            Set your district so customers can find you
+            {message}
           </Typography>
         </View>
         <Icon name="chevron-forward" color="textMuted.default" />
       </View>
     </Card>
   );
+}
+
+// Each shown only once the profile says it is missing: with no district a
+// customer searching a district can't find this provider; with no hours there
+// are no times to book. District first: without it they aren't found at all.
+const SetupPrompts = observer(function SetupPrompts() {
+  const store = availabilityStore;
+  if (store.profile === null) return null;
+  return (
+    <>
+      {store.profile.area === null ? (
+        <SetupCard
+          icon="location-outline"
+          message="Set your district so customers can find you"
+          href="/area"
+        />
+      ) : null}
+      {store.hoursMissing ? (
+        <SetupCard
+          icon="time-outline"
+          message="Set your working hours so customers can book you"
+          href="/hours"
+        />
+      ) : null}
+    </>
+  );
 });
+
+const BLOCKED_COPY: Record<BookingBlock, string> = {
+  paused: "You're closed, so customers can't book you.",
+  setup: 'Finish the steps above so customers can book you.',
+};
+
+// The second sentence of an empty message: who will show up here, or why
+// nobody can yet.
+function whoBooks(): string {
+  const block = availabilityStore.bookingBlock;
+  return block === null ? 'Customers who book you will show up here.' : BLOCKED_COPY[block];
+}
 
 // Module-level, so the memoised cards get the same callback every render.
 function openJob(jobId: string): void {
@@ -141,11 +177,9 @@ export const ProviderHomeScreen = observer(function ProviderHomeScreen() {
     return (
       <Screen edges={['right', 'left']} background="surface.background">
         {band}
-        <JobsEmpty
-          message="No jobs yet. Customers who book you will show up here."
-          onRefresh={reload}>
+        <JobsEmpty message={`No jobs yet. ${whoBooks()}`} onRefresh={reload}>
           <PausedNotice />
-          <AreaPrompt />
+          <SetupPrompts />
         </JobsEmpty>
       </Screen>
     );
@@ -157,11 +191,11 @@ export const ProviderHomeScreen = observer(function ProviderHomeScreen() {
       <JobList
         role={ROLE}
         toDoLabel="To do"
-        emptyMessages={EMPTY_MESSAGES}
+        emptyMessages={{ ...EMPTY_MESSAGES, toDo: `No new requests. ${whoBooks()}` }}
         onOpenJob={openJob}
         onRefresh={reload}>
         <PausedNotice />
-        <AreaPrompt />
+        <SetupPrompts />
       </JobList>
     </Screen>
   );

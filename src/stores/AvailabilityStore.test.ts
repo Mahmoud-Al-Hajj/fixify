@@ -231,6 +231,64 @@ test('sign-out while saving a district drops the answer', async () => {
   expect(availabilityStore.isSavingArea).toBe(false);
 });
 
+const hours = [{ weekday: 1, startTime: '09:00', endTime: '17:00' }];
+
+test('before the first load, nothing blocks booking and no hours are missing', () => {
+  const store = new AvailabilityStore();
+
+  expect(store.bookingBlock).toBeNull();
+  expect(store.hoursMissing).toBe(false);
+});
+
+test('taking jobs, with a district and hours, nothing blocks booking', async () => {
+  getProviderMock.mockResolvedValue({ provider: { ...provider, availability: hours } });
+  const store = new AvailabilityStore();
+
+  await store.load();
+
+  expect(store.hoursMissing).toBe(false);
+  expect(store.bookingBlock).toBeNull();
+});
+
+test('no working hours is a missing setup step', async () => {
+  const store = new AvailabilityStore();
+
+  await store.load();
+
+  expect(store.hoursMissing).toBe(true);
+  expect(store.bookingBlock).toBe('setup');
+});
+
+test('no district is a missing setup step', async () => {
+  getProviderMock.mockResolvedValue({
+    provider: { ...provider, area: null, availability: hours },
+  });
+  const store = new AvailabilityStore();
+
+  await store.load();
+
+  expect(store.bookingBlock).toBe('setup');
+});
+
+test('paused wins over a missing setup step', async () => {
+  getProviderMock.mockResolvedValue({ provider: { ...provider, area: null, isAccepting: false } });
+  const store = new AvailabilityStore();
+
+  await store.load();
+
+  expect(store.bookingBlock).toBe('paused');
+});
+
+test('saved hours clear the setup block', async () => {
+  const store = new AvailabilityStore();
+  await store.load();
+
+  store.setWorkingHours(hours);
+
+  expect(store.hoursMissing).toBe(false);
+  expect(store.bookingBlock).toBeNull();
+});
+
 test('signed out, nothing is fetched', async () => {
   authStore.user = null;
   const store = new AvailabilityStore();

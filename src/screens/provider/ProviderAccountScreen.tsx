@@ -156,16 +156,14 @@ export const ProviderAccountScreen = observer(function ProviderAccountScreen() {
             accessibilityLabel={`District: ${profile.area ?? NO_DISTRICT}. ${profile.area ? 'Change' : 'Set'}`}
             onPress={() => router.push('/area')}
           />
-          {store.workingHours !== null ? (
-            <ListRow
-              leadingIcon="time-outline"
-              title="Working hours"
-              supporting={hoursSummary(store.workingHours)}
-              actionLabel="Change"
-              accessibilityLabel={`Working hours: ${hoursSummary(store.workingHours)}. Change`}
-              onPress={() => router.push('/hours')}
-            />
-          ) : null}
+          <ListRow
+            leadingIcon="time-outline"
+            title="Working hours"
+            supporting={hoursSummary(store.workingHours ?? [])}
+            actionLabel={store.hoursMissing ? 'Set' : 'Change'}
+            accessibilityLabel={`Working hours: ${hoursSummary(store.workingHours ?? [])}. ${store.hoursMissing ? 'Set' : 'Change'}`}
+            onPress={() => router.push('/hours')}
+          />
         </ListGroup>
 
         <RateRows categories={profile.categories} />

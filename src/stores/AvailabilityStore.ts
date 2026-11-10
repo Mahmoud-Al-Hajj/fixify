@@ -10,6 +10,8 @@ import {
 import { toUserMessage } from '@/lib/apiClient';
 import { authStore } from '@/stores/AuthStore';
 
+export type BookingBlock = 'paused' | 'setup';
+
 // Whether the signed-in provider takes new jobs, and their weekly working
 // hours. Read from their own profile (GET /providers/:id; a provider's id is
 // their user id) on every visit to the provider home, and changed with PATCH
@@ -42,6 +44,21 @@ export class AvailabilityStore {
       saveSeq: false,
       areaSaveSeq: false,
     });
+  }
+
+  // Loaded, and no working hours: customers have no times to book.
+  get hoursMissing(): boolean {
+    return this.workingHours !== null && this.workingHours.length === 0;
+  }
+
+  // Why customers can't book this provider, for the empty jobs copy: paused,
+  // or a setup step (district, hours) missing. Null once bookable, and until
+  // the first load answers.
+  get bookingBlock(): BookingBlock | null {
+    if (this.profile === null || this.isAccepting === null) return null;
+    if (!this.isAccepting) return 'paused';
+    if (this.profile.area === null || this.hoursMissing) return 'setup';
+    return null;
   }
 
   async load(): Promise<void> {
