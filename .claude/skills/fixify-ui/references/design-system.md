@@ -154,8 +154,8 @@ one of: `ErrorState` (no data yet), `Spinner`, or `JobList`: a header fixed abov
 on the top and sides, `gap: sm`: a `Notice` when a refetch failed, then `JobTabs`) and a
 `FlatList` of `JobsStore.selectedJobs` with `contentContainerStyle` padding `lg`, `gap: sm`,
 `refreshing`/`onRefresh`, and a per-tab `EmptyState` with an icon. The provider's header also
-holds the paused notice; the customer shows a whole-screen `EmptyState` when they have no jobs
-at all. Data loads and the status bar turns light in `useFocusEffect`; the cleanup turns it
+holds the paused notice. With no jobs at all, both roles show `JobsEmpty` instead: a
+whole-screen `EmptyState`, still pulled to refresh, under the provider's notices. Data loads and the status bar turns light in `useFocusEffect`; the cleanup turns it
 dark again.
 
 **Pushed detail screen** (`JobScreen`, `ProviderProfileScreen`): native header with a title

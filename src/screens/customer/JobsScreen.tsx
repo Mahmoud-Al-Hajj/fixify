@@ -3,7 +3,6 @@ import { setStatusBarStyle } from 'expo-status-bar';
 import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
 
-import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { HeaderBand } from '@/components/ui/HeaderBand';
 import { LoadState } from '@/components/ui/LoadState';
@@ -12,6 +11,7 @@ import { Spinner } from '@/components/ui/Spinner';
 import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
 import { jobsStore, type JobGroupKey } from '@/stores/JobsStore';
 import { JobList } from '@/screens/shared/JobList';
+import { JobsEmpty } from '@/screens/shared/JobsEmpty';
 
 const ROLE = REQUEST_ACTOR_ROLE.CUSTOMER;
 
@@ -60,9 +60,7 @@ export const JobsScreen = observer(function JobsScreen() {
           <Spinner accessibilityLabel="Loading your jobs" />
         </LoadState>
       ) : store.isEmpty ? (
-        <LoadState>
-          <EmptyState icon="clipboard-outline" message="No jobs yet. Book a provider from Home." />
-        </LoadState>
+        <JobsEmpty message="No jobs yet. Book a provider from Home." onRefresh={reload} />
       ) : (
         <JobList
           role={ROLE}

@@ -16,6 +16,7 @@ import { StatusStamp } from '@/components/ui/StatusStamp';
 import { Typography } from '@/components/ui/Typography';
 import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
 import { JobList } from '@/screens/shared/JobList';
+import { JobsEmpty } from '@/screens/shared/JobsEmpty';
 import { authStore } from '@/stores/AuthStore';
 import { availabilityStore } from '@/stores/AvailabilityStore';
 import { jobsStore, type JobGroupKey } from '@/stores/JobsStore';
@@ -132,6 +133,20 @@ export const ProviderHomeScreen = observer(function ProviderHomeScreen() {
             <Spinner accessibilityLabel="Loading your jobs" />
           )}
         </LoadState>
+      </Screen>
+    );
+  }
+
+  if (store.isEmpty) {
+    return (
+      <Screen edges={['right', 'left']} background="surface.background">
+        {band}
+        <JobsEmpty
+          message="No jobs yet. Customers who book you will show up here."
+          onRefresh={reload}>
+          <PausedNotice />
+          <AreaPrompt />
+        </JobsEmpty>
       </Screen>
     );
   }
