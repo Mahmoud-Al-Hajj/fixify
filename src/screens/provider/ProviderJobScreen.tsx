@@ -29,7 +29,7 @@ import { JobPhotoGroups } from '@/screens/shared/JobPhotoGroups';
 import { JobTimeline } from '@/screens/shared/JobTimeline';
 import { NextStepCard } from '@/screens/shared/NextStepCard';
 import { PartRows } from '@/screens/shared/PartRows';
-import { jobPhotosStore } from '@/stores/JobPhotosStore';
+import { jobPhotosStore, MAX_JOB_PHOTOS } from '@/stores/JobPhotosStore';
 import { jobTimelineStore } from '@/stores/JobTimelineStore';
 import { providerJobStore, REQUEST_NOT_FOUND_MESSAGE } from '@/stores/ProviderJobStore';
 import { theme } from '@/theme/theme';
@@ -147,6 +147,11 @@ const PhotosSection = observer(function PhotosSection() {
           </View>
         ))}
       </View>
+      {photos.isFull ? (
+        <Typography variant="bodyM" color="textMuted.default" align="center">
+          A job can hold up to {MAX_JOB_PHOTOS} photos.
+        </Typography>
+      ) : null}
       {photos.sendError ? <Notice message={photos.sendError} /> : null}
     </Section>
   );

@@ -103,12 +103,13 @@ the job, `hasReview` on list items.
 | UX6 list triage: the provider's home has a Waiting tab ("To do · Waiting · Booked · Past") for pending jobs with a quote sent, so To do holds only what needs them (a declined quote stays in To do); the user's move first: the provider's urgent requests and the customer's quotes to review lead their first tab, Booked has jobs under way and then the soonest visit first (`JobsStore` `JOB_GROUPS`, `selectedJobs`); the provider's card shows the address and a red "Urgent" (`MetaRow` `color`), the customer's a line of their description | built; phone check pending | see `git log` |
 | UX7a the pull spinner shows only on a pull: a focus refetch no longer drops it in on every visit. `helpers/PullState` (`isPulling`, `run`) is held by each pulled store; the jobs lists, both job screens, the provider list and profile, notifications, reviews, the provider's profile and the follow-up form use it. First loads keep their `Spinner` | built; phone check pending | see `git log` |
 | UX7b empty states offer the next step: `EmptyState` `action` (a full-width primary `Button`); the customer's Jobs with no jobs ("No jobs yet. Jobs you book will show here.") and an empty Requests tab show **Find a provider** (Home; `JobList` `emptyActions`, `JobsEmpty` `action`); a provider list empty in a district shows **Change district** | built; phone check pending | see `git log` |
+| UX7c a button that stays off until the user acts says why under it (`bodyM`, `textMuted.default`, centred, as Parts' limit line): "Pick a time above." under Request this time, Use this time and Book this visit; Get diagnosis "Send a message about the problem first.", Diagnose again "Send a photo or more detail, then diagnose again." (`IntakeStore.analysisHint`; replaces the low-confidence line); the composer's photo limit (`IntakeStore.photoHint`, `ChatComposer` `photoHint`); "A job can hold up to 30 photos." (`JobPhotosStore.isFull`). Never while busy, after an error or at the cap | built; phone check pending | see `git log` |
 
 ## Where the last session stopped (2026-11-10)
 
-Last commit: see `git log` (UX7b); server `e0b81d6` deployed to live 2026-11-10. Phone checks
+Last commit: see `git log` (UX7c); server `e0b81d6` deployed to live 2026-11-10. Phone checks
 pending: C15-1, C15-2, C15-3, C16, C17, P1, P2, P3, P4, P5, P7, UX1–UX6 (UX6: the 4 provider
-tabs at 360dp), UX7a, UX7b. Cleanup C10–C12 still to do, not before the APK. The 2026-11-07 handoff and its open items are in `docs/progress-archive.md`.
+tabs at 360dp), UX7a, UX7b, UX7c. Next: UX8 slot picker by day. Cleanup C10–C12 still to do, not before the APK. The 2026-11-07 handoff and its open items are in `docs/progress-archive.md`.
 
 ### Step definitions
 

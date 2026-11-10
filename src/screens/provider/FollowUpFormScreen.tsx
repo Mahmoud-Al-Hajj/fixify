@@ -127,6 +127,11 @@ export const FollowUpFormScreen = observer(function FollowUpFormScreen({
               onPress={() => void book()}
             />
           ) : null}
+          {store.hasTimes && store.selectedSlot === null ? (
+            <Typography variant="bodyM" color="textMuted.default" align="center">
+              Pick a time above.
+            </Typography>
+          ) : null}
         </View>
       ) : null}
     </Screen>

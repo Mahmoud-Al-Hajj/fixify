@@ -112,7 +112,7 @@ Screens import UI only from here. Primitives take no `style` prop.
 | `ErrorState` | `message`, `onRetry`, `retrying?` | A failed load |
 | `Spinner` | `accessibilityLabel` | Loading |
 | `Notice` | `message` | A red alert box, read out as an alert: every action error and failed load or refetch (P1). An error about one field is `captionS` in `status.error` (as `TextInput`'s own `error`), never a `Notice` |
-| `ChatBubble`, `ChatComposer` | — | The intake chat only |
+| `ChatBubble`, `ChatComposer` | — | The intake chat only. `ChatComposer` `photoHint?` says why the photo buttons are off (a limit reached) |
 | `SegmentTabs` | `tabs` (`key`, `label`, `accessibilityLabel`), `selectedKey`, `onSelect` | Views of one list, as the "Current / Past" tabs in "Scheduled appointments with tasker.png" and Material 3's secondary tabs: equal widths over a `border.default` hairline, the chosen label in `primary.default` with a `tabUnderline` bar, the rest `textMuted.default`. Not for navigation between screens |
 | `PillTabBar` | `items` (`icon`, `label`, `focused`, …) | Both roles' bottom tabs (through `screens/shared/RoleTabBar`), as Material's navigation bar ("C · Now"): white bar, hairline above, icon over label; the chosen tab in `primary.default` with a `tabIndicator` 64×32 `primary.tint` pill that grows in (`lib/motion` `TAB_INDICATOR`), the rest `textMuted.default` |
 | `Logo`, `ProgressSteps` | — | Onboarding/auth |

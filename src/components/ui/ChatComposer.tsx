@@ -26,6 +26,8 @@ export interface ChatComposerProps {
   onPickPhotos: () => void;
   onTakePhoto: () => void;
   canAddPhotos: boolean;
+  // Why the photo buttons are off, shown just above them.
+  photoHint?: string;
   onSend: () => void;
   canSend: boolean;
   // While a message is sending, the input and photos are locked.
@@ -79,6 +81,7 @@ export function ChatComposer({
   onPickPhotos,
   onTakePhoto,
   canAddPhotos,
+  photoHint,
   onSend,
   canSend,
   sending,
@@ -115,6 +118,12 @@ export function ChatComposer({
             </View>
           ))}
         </View>
+      ) : null}
+
+      {photoHint ? (
+        <Typography variant="captionS" color="textMuted.default">
+          {photoHint}
+        </Typography>
       ) : null}
 
       <View style={styles.row}>

@@ -217,6 +217,7 @@ test('a message holds at most 5 photos', async () => {
   expect(store.draftPhotos).toHaveLength(5);
   expect(store.photosLeft).toBe(0);
   expect(store.canAddPhotos).toBe(false);
+  expect(store.photoHint).toBe('Up to 5 photos per message.');
   await store.addFromLibrary();
   await store.addFromCamera();
   expect(pickMock).toHaveBeenCalledTimes(2);
@@ -224,6 +225,7 @@ test('a message holds at most 5 photos', async () => {
 
   store.removePhoto(store.draftPhotos[0].key);
   expect(store.photosLeft).toBe(1);
+  expect(store.photoHint).toBeNull();
 });
 
 test('a session holds at most 20 photos, counting the ones already sent', async () => {
@@ -235,6 +237,7 @@ test('a session holds at most 20 photos, counting the ones already sent', async 
   ]);
   expect(store.sessionPhotoCount).toBe(18);
   expect(store.photosLeft).toBe(2);
+  expect(store.photoHint).toBeNull();
 
   pickPhotos('a', 'b');
   await store.addFromLibrary();
@@ -242,6 +245,23 @@ test('a session holds at most 20 photos, counting the ones already sent', async 
   expect(pickMock).toHaveBeenCalledWith(2);
   expect(store.photosLeft).toBe(0);
   expect(store.canAddPhotos).toBe(false);
+  expect(store.photoHint).toBe('This problem already has 20 photos.');
+});
+
+test('no photo limit is named while a message is sending', async () => {
+  const store = new IntakeStore();
+  pickPhotos('1', '2', '3', '4', '5');
+  await store.addFromLibrary();
+  const created = deferred<Awaited<ReturnType<typeof createIntakeSession>>>();
+  createMock.mockReturnValue(created.promise);
+  getMock.mockResolvedValue(session([message(1, null, 5)]));
+
+  const sending = store.send();
+  expect(store.photoHint).toBeNull();
+  created.resolve({
+    session: { id: 's-1', aiStatus: 'none', createdAt: '2026-10-18T15:02:11.000' },
+  });
+  await sending;
 });
 
 test('a refused camera permission says how to allow it and adds nothing', async () => {
@@ -472,6 +492,19 @@ test('the attempt cap hides every way to run the diagnosis again', async () => {
   expect(store.capReached).toBe(true);
   expect(store.analysisError).toBe('A problem can be diagnosed at most 3 times');
   expect(store.canStartAnalysis).toBe(false);
+  expect(store.analysisHint).toBeNull();
+});
+
+test('Get diagnosis says the customer must write first, until a message has text', async () => {
+  const store = await focusedStore(session([message(1, null, 1)]));
+  expect(store.canStartAnalysis).toBe(false);
+  expect(store.analysisHint).toBe('Send a message about the problem first.');
+
+  getMock.mockResolvedValue(session([message(1, null, 1), message(2, 'Water under the sink')]));
+  await store.load();
+
+  expect(store.canStartAnalysis).toBe(true);
+  expect(store.analysisHint).toBeNull();
 });
 
 test.each([
@@ -509,12 +542,14 @@ test('Diagnose again waits for something new from the customer', async () => {
   const done = { aiStatus: 'done' as const, diagnosis };
   const store = await focusedStore(session([message(1, 'Leak'), aiMessage(2)], done));
   expect(store.canStartAnalysis).toBe(false);
+  expect(store.analysisHint).toBe('Send a photo or more detail, then diagnose again.');
 
   getMock.mockResolvedValue(session([message(1, 'Leak'), aiMessage(2), message(3, null, 1)], done));
   await store.load();
 
   expect(store.hasNewDetails).toBe(true);
   expect(store.canStartAnalysis).toBe(true);
+  expect(store.analysisHint).toBeNull();
 });
 
 test('a session the server shows as booked is frozen until a new one starts', async () => {

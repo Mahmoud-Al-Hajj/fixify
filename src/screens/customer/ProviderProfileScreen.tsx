@@ -107,6 +107,13 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
   if (rate !== null) stats.push({ value: formatPrice(rate), label: 'Starting price' });
   if (hasRating)
     stats.push({ value: formatRating(average), label: 'Rating', icon: 'star-outline' });
+  // Why the footer's button is off until a time is picked.
+  const pickHint =
+    store.selectedSlot === null ? (
+      <Typography variant="bodyM" color="textMuted.default" align="center">
+        Pick a time above.
+      </Typography>
+    ) : null;
 
   return (
     <Screen edges={['right', 'bottom', 'left']} background="surface.background">
@@ -233,20 +240,24 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
                   if (store.selectedSlot !== null) void retimeTo(store.selectedSlot.start);
                 }}
               />
+              {pickHint}
               {jobStore.otherActionError ? <Notice message={jobStore.otherActionError} /> : null}
             </>
           ) : (
-            <Button
-              label="Request this time"
-              fullWidth
-              disabled={store.selectedSlot === null}
-              onPress={() => {
-                const draft = store.bookingDraft(categoryId, intakeSessionId);
-                if (draft === null) return;
-                bookingFormStore.begin(draft, session?.isUrgent ?? false);
-                router.push('/book');
-              }}
-            />
+            <>
+              <Button
+                label="Request this time"
+                fullWidth
+                disabled={store.selectedSlot === null}
+                onPress={() => {
+                  const draft = store.bookingDraft(categoryId, intakeSessionId);
+                  if (draft === null) return;
+                  bookingFormStore.begin(draft, session?.isUrgent ?? false);
+                  router.push('/book');
+                }}
+              />
+              {pickHint}
+            </>
           )}
         </View>
       ) : null}

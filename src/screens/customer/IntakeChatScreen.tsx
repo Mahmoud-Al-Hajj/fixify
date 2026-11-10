@@ -91,6 +91,7 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
                 isStarting={store.isStarting}
                 canRetry={!store.capReached}
                 error={store.analysisError}
+                hint={store.analysisHint}
                 onStartAnalysis={() => store.startAnalysis()}
                 aiUnavailable={store.aiUnavailable}
                 onChooseTrade={
@@ -133,6 +134,7 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
           onPickPhotos={() => store.addFromLibrary()}
           onTakePhoto={() => store.addFromCamera()}
           canAddPhotos={store.canAddPhotos}
+          photoHint={store.photoHint ?? undefined}
           onSend={() => store.send()}
           canSend={store.canSend}
           sending={store.isSending}

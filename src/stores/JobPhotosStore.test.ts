@@ -107,6 +107,8 @@ test('the batch is capped by the room left on the job', async () => {
   const store = new JobPhotosStore();
   await store.open('r-1');
 
+  expect(store.isFull).toBe(false);
+
   await store.addFromLibrary('after');
 
   expect(pickMock).toHaveBeenCalledWith(2);
@@ -122,6 +124,7 @@ test('a full job picks nothing', async () => {
   await store.addFromLibrary('after');
 
   expect(store.batchLimit).toBe(0);
+  expect(store.isFull).toBe(true);
   expect(store.canAdd).toBe(false);
   expect(pickMock).not.toHaveBeenCalled();
 });

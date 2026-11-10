@@ -69,6 +69,11 @@ export class JobPhotosStore {
     return Math.max(0, Math.min(MAX_PHOTOS_PER_UPLOAD, MAX_JOB_PHOTOS - this.photos.length));
   }
 
+  // The job holds MAX_JOB_PHOTOS, so no batch can start.
+  get isFull(): boolean {
+    return this.batchLimit === 0;
+  }
+
   // A new batch can start: none is being sent and the job has room.
   get canAdd(): boolean {
     return this.sendingKind === null && this.batchLimit > 0;

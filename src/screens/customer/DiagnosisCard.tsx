@@ -10,7 +10,6 @@ import { Typography } from '@/components/ui/Typography';
 import type { IntakeDiagnosis } from '@/api/intake';
 import { confidenceLabel, confidenceTone } from '@/lib/confidence';
 import { formatDuration } from '@/lib/dateTime';
-import { CONFIDENCE } from '@/lib/enums';
 import { DetailRow } from '@/screens/shared/DetailRow';
 import type { AnalysisView } from '@/stores/IntakeStore';
 import { theme } from '@/theme/theme';
@@ -23,6 +22,8 @@ export interface DiagnosisCardProps {
   // False once the server said the session reached its attempt cap.
   canRetry: boolean;
   error: string | null;
+  // Why Get diagnosis or Diagnose again is off, shown under it.
+  hint: string | null;
   onStartAnalysis: () => void;
   // The server has no AI: before any result, the customer picks the trade.
   aiUnavailable: boolean;
@@ -46,6 +47,7 @@ export function DiagnosisCard({
   isStarting,
   canRetry,
   error,
+  hint,
   onStartAnalysis,
   aiUnavailable,
   onChooseTrade,
@@ -56,6 +58,11 @@ export function DiagnosisCard({
   onPickTrade,
 }: DiagnosisCardProps) {
   const errorText = error ? <Notice message={error} /> : null;
+  const hintText = hint ? (
+    <Typography variant="bodyM" color="textMuted.default" align="center">
+      {hint}
+    </Typography>
+  ) : null;
   const tradeList = tradesError ? (
     <Notice message={tradesError} />
   ) : trades.length === 0 ? (
@@ -80,14 +87,17 @@ export function DiagnosisCard({
       <Button label={label} variant="outlinePrimary" fullWidth onPress={onChooseTrade} />
     );
   const diagnoseAgain = (label: string) => (
-    <Button
-      label={label}
-      variant="outlinePrimary"
-      fullWidth
-      disabled={!canStartAnalysis}
-      loading={isStarting}
-      onPress={onStartAnalysis}
-    />
+    <>
+      <Button
+        label={label}
+        variant="outlinePrimary"
+        fullWidth
+        disabled={!canStartAnalysis}
+        loading={isStarting}
+        onPress={onStartAnalysis}
+      />
+      {hintText}
+    </>
   );
 
   if (view === 'none') {
@@ -100,6 +110,7 @@ export function DiagnosisCard({
           loading={isStarting}
           onPress={onStartAnalysis}
         />
+        {hintText}
         {errorText}
         {aiUnavailable ? chooseTrade('Choose the trade') : null}
       </View>
@@ -171,11 +182,6 @@ export function DiagnosisCard({
                 />
               ))}
             </View>
-          ) : null}
-          {diagnosis.confidence === CONFIDENCE.LOW ? (
-            <Typography variant="caption" color="textMuted.default">
-              Not sure? Add a photo or more detail, then diagnose again.
-            </Typography>
           ) : null}
           {onFindProviders ? (
             <Button label="Find providers" fullWidth onPress={onFindProviders} />

@@ -190,6 +190,30 @@ export class IntakeStore {
     );
   }
 
+  // Why Get diagnosis or Diagnose again is off, when the customer can fix it.
+  // Null while busy, at the cap or after an error, which say why themselves.
+  get analysisHint(): string | null {
+    if (
+      this.sessionId === null ||
+      !this.hasLoaded ||
+      this.isBooked ||
+      this.capReached ||
+      this.isStarting ||
+      this.isSending ||
+      this.analysisError !== null
+    ) {
+      return null;
+    }
+    const view = this.analysisView;
+    if (view === 'none' && !this.hasCustomerText) {
+      return 'Send a message about the problem first.';
+    }
+    if ((view === 'done' || view === 'noTrade') && !this.hasNewDetails) {
+      return 'Send a photo or more detail, then diagnose again.';
+    }
+    return null;
+  }
+
   // The server books a session only once it has the customer's words.
   get canChooseTrade(): boolean {
     return this.sessionId !== null && this.hasLoaded && this.hasCustomerText && !this.isBooked;
@@ -235,6 +259,19 @@ export class IntakeStore {
 
   get canAddPhotos(): boolean {
     return this.isReady && this.photosLeft > 0 && !this.isAddingPhotos && !this.isSending;
+  }
+
+  // Why the photo buttons are off once a limit is reached; null while busy.
+  get photoHint(): string | null {
+    if (!this.isReady || this.isAddingPhotos || this.isSending) return null;
+    const draft = this.draftPhotos.length;
+    if (this.sessionPhotoCount + draft >= MAX_PHOTOS_PER_SESSION) {
+      return `This problem already has ${MAX_PHOTOS_PER_SESSION} photos.`;
+    }
+    if (draft >= MAX_PHOTOS_PER_MESSAGE) {
+      return `Up to ${MAX_PHOTOS_PER_MESSAGE} photos per message.`;
+    }
+    return null;
   }
 
   get textError(): string | undefined {
