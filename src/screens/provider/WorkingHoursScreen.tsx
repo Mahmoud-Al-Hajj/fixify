@@ -4,9 +4,9 @@ import { useEffect } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
 import { Chip } from '@/components/ui/Chip';
-import { Icon } from '@/components/ui/Icon';
+import { ListGroup } from '@/components/ui/ListGroup';
+import { ListRow } from '@/components/ui/ListRow';
 import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
 import { Section } from '@/components/ui/Section';
@@ -28,25 +28,17 @@ interface TimeRowProps {
   time: string;
 }
 
-// One time, opening the list it is picked from.
+// One time, opening the list it is picked from; a row as on the Account (P4).
 function TimeRow({ field, label, time }: TimeRowProps) {
   return (
-    <Card
-      variant="flat"
+    <ListRow
+      leadingIcon="time-outline"
+      title={label}
+      value={timeLabel(time)}
+      actionLabel="Change"
       onPress={() => router.push({ pathname: '/hours-time', params: { field } })}
-      accessibilityLabel={`${label}, ${timeLabel(time)}. Change`}>
-      <View style={styles.row}>
-        <Typography variant="bodyM" color="textMuted.default">
-          {label}
-        </Typography>
-        <View style={styles.value}>
-          <Typography variant="bodyLMedium" color="text.heading">
-            {timeLabel(time)}
-          </Typography>
-          <Icon name="chevron-forward" color="textMuted.default" />
-        </View>
-      </View>
-    </Card>
+      accessibilityLabel={`${label}, ${timeLabel(time)}. Change`}
+    />
   );
 }
 
@@ -88,8 +80,10 @@ export const WorkingHoursScreen = observer(function WorkingHoursScreen() {
         </Section>
 
         <Section title="Hours">
-          <TimeRow field="start" label="Start" time={store.startTime} />
-          <TimeRow field="end" label="End" time={store.endTime} />
+          <ListGroup>
+            <TimeRow field="start" label="Start" time={store.startTime} />
+            <TimeRow field="end" label="End" time={store.endTime} />
+          </ListGroup>
         </Section>
 
         {store.error ? <Notice message={store.error} /> : null}
@@ -108,15 +102,5 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: theme.spacing.sm,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  value: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.xs,
   },
 });
