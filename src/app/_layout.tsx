@@ -4,6 +4,7 @@ import { when } from 'mobx';
 import { observer } from 'mobx-react-lite';
 import { StyleSheet } from 'react-native';
 
+import { STACK_ANIMATION } from '@/lib/motion';
 import { authStore } from '@/stores/AuthStore';
 import { fontStore } from '@/stores/FontStore';
 import { onboardingStore } from '@/stores/OnboardingStore';
@@ -33,6 +34,7 @@ export default observer(function RootLayout() {
   // "Signup + Onboarding.png"; each form carries its own heading.
   const authFormOptions = {
     headerShown: true,
+    animation: STACK_ANIMATION,
     title: '',
     headerShadowVisible: false,
     headerTintColor: resolveColor('text.primary'),

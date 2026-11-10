@@ -168,11 +168,11 @@ Settled decisions:
 | Step | Status | Commit |
 |---|---|---|
 | V-docs research doc 2 and this section | done | see `git log` |
-| V7 tabs cross-fade; `PRESS_SPRING` to Material's fast spring; stack `slide_from_right` (reverted if it loses on the phone) (UI-only, ~15) | to do | — |
+| V7 motion basics, all in `lib/motion`: tabs cross-fade (`TAB_ANIMATION` on both roles' `Tabs`); `PRESS_SPRING` is Material's fast spatial spring (stiffness 1400, damping ratio 0.9; was 320 at about 0.65); pushed screens slide in from the right (`STACK_ANIMATION` in `pushedScreenOptions`, the auth forms and onboarding; switching groups keeps the platform default). The slide is reverted if it loses on the phone. Not confirmed from the docs: that the tab fade and the slide stop under Android's "Remove animations" | built; phone check pending | see `git log` |
 | V8 ripple on `Button` and pressable `Card`; `Chip`, `DayChip`, `SelectRow` from opacity to ripple (UI-only, ~45) | to do | — |
 | V9 one big thing per screen: the price on `ProviderCard` and `QuoteCard`, the visit's day and time on both job screens, the average in `RatingSummary` (UI-only, ~40) | to do | — |
 | V10 avatars coloured by name, three looks from existing tokens (~30 / ~15) | to do | — |
-| V11 flat cards: hairline border, no shadow (UI-only, ~10) | to do | — |
+| V11 flat cards and `ProfileHeader`: a `border.default` hairline (`StyleSheet.hairlineWidth`, as `ListGroup`), no shadow; departs from Figma nodes 24:3300 and 24:6002 on purpose; the then-unused `shadows.lg`, `resolveShadow` and its test are removed (UI-only) | built; phone check pending | see `git log` |
 | V12 cards in a list don't each fade up; built inside V5a (UI-only, ~25) | to do | — |
 | V13 "Available today" stamp on `ProviderCard` from `earliestSlot` (~25 / ~15) | to do | — |
 | V14 type scale 18 → 14 variants: `heading5` → `heading4`, `heading6` → `heading6Semibold`, `bodyS` → `caption`, `heading3` → `heading2` (UI-only, ~60) | to do | — |
@@ -182,10 +182,10 @@ Settled decisions:
 
 ## Where the last session stopped (2026-11-10)
 
-Last commit: see `git log` (V-docs, after V2a `be043db`); server `e0b81d6` deployed to live
+Last commit: see `git log` (V7 and V11 in one commit, after V2b `8031dcf`); server `e0b81d6` deployed to live
 2026-11-10. Phone checks pending: C15-1, C15-2, C15-3, C16, C17, P1, P2, P3, P4, P5, P7,
-UX1–UX6 (UX6: the 4 provider tabs at 360dp), UX7a, UX7b, UX7c, UX8, V1, V2a. The UX pass is
-built; UI pass 2 is at V2b. Cleanup C10–C12 still to do, not before the APK. The 2026-11-07 handoff and its open items are in `docs/progress-archive.md`.
+UX1–UX6 (UX6: the 4 provider tabs at 360dp), UX7a, UX7b, UX7c, UX8, V1, V2a, V2b, V7, V11. The UX pass is
+built; UI pass 2 is at V4a. Cleanup C10–C12 still to do, not before the APK. The 2026-11-07 handoff and its open items are in `docs/progress-archive.md`.
 
 ### Step definitions
 

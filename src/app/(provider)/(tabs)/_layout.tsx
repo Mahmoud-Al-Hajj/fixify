@@ -1,5 +1,6 @@
 import { Tabs } from 'expo-router';
 
+import { TAB_ANIMATION } from '@/lib/motion';
 import { RoleTabBar, type RoleTab } from '@/screens/shared/RoleTabBar';
 
 // The provider's tabs, in order. The routes keep their own paths, so no
@@ -13,7 +14,7 @@ const TABS: readonly RoleTab[] = [
 export default function ProviderTabsLayout() {
   return (
     <Tabs
-      screenOptions={{ headerShown: false }}
+      screenOptions={{ headerShown: false, animation: TAB_ANIMATION }}
       tabBar={(props) => <RoleTabBar tabs={TABS} {...props} />}>
       {TABS.map((tab) => (
         <Tabs.Screen key={tab.name} name={tab.name} options={{ title: tab.title }} />

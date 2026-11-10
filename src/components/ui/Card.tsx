@@ -3,7 +3,7 @@ import { Pressable, StyleSheet } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
 import { CARD_ENTERING, PRESS_SCALE, PRESS_SPRING } from '@/lib/motion';
-import { resolveShadow, theme } from '@/theme/theme';
+import { theme } from '@/theme/theme';
 
 export type CardVariant = 'default' | 'tile' | 'flat' | 'filled';
 
@@ -17,8 +17,9 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 // A bordered surface. A tile has no border, fills the height its row gives it
 // and centres its content, so tiles in one row line up. A flat card is a
-// borderless white card for a gray page (node 24:3300, "Taskers list card"),
-// with a soft shadow. A filled card is solid brand blue, for the one thing on
+// white card for a gray page with a hairline edge; the design's soft shadow
+// (node 24:3300, "Taskers list card") is left out on purpose (V11,
+// 2026-11-10). A filled card is solid brand blue, for the one thing on
 // a screen that waits on the user; its text is text.inverse. Every card fades
 // up into place when it first appears,
 // and a pressable one sinks slightly under the finger (lib/motion).
@@ -67,11 +68,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  // Lifted off the gray page by the design's soft shadow.
+  // Set off the gray page by a hairline, as ListGroup is.
   flat: {
-    borderWidth: 0,
+    borderWidth: StyleSheet.hairlineWidth,
     borderRadius: theme.radii.lg,
-    boxShadow: resolveShadow('lg'),
   },
   filled: {
     borderWidth: 0,

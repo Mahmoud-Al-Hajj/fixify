@@ -73,8 +73,8 @@ titles, names), `bodyLMedium` 15/500, `bodyL` 15, `bodyM` 14 (body), `bodyS` 12 
 `captionS` 11 (small errors, dates on reviews).
 
 Spacing `xs 4, sm 8, md 16, lg 24, xl 32`. Radii `sm 8, md 12, lg 16, xl 24, full`.
-Icons `sm 16, md 20, lg 24, xl 32`. Avatars `sm 30, md 40, xlm 56, lg 80`. `listRowMinHeight` 56. `touchTarget` 44 (every touchable's floor), `opacity` `disabled` 0.5 / `pressed` 0.8, `borderWidth` 1. `tabIndicator` 64×32, `tabUnderline` 2. Shadow `lg`
-become a `boxShadow` through `resolveShadow(token)`; flat cards and `ProfileHeader` carry `lg`.
+Icons `sm 16, md 20, lg 24, xl 32`. Avatars `sm 30, md 40, xlm 56, lg 80`. `listRowMinHeight` 56. `touchTarget` 44 (every touchable's floor), `opacity` `disabled` 0.5 / `pressed` 0.8, `borderWidth` 1. `tabIndicator` 64×32, `tabUnderline` 2. No shadow
+tokens: flat cards, `ProfileHeader` and `ListGroup` take a `border.default` hairline (`StyleSheet.hairlineWidth`) instead.
 
 ## 3. Primitives (`src/components/ui/`)
 
@@ -86,7 +86,7 @@ Screens import UI only from here. Primitives take no `style` prop.
 | `Typography` | `variant`, `color?`, `align?`, `numberOfLines?` | All text |
 | `Button` | `label`, `onPress`, `variant?` (`primary`, `secondary`, `outline`, `outlinePrimary`, `destructive`, `ghost`), `size?`, `leftIcon?`, `disabled?`, `loading?`, `fullWidth?`, `accessibilityLabel?` | Main and secondary actions |
 | `Link` | `label`, `onPress`, `variant?` (`default`, `muted`, `destructive`), `disabled?` | Inline, minor or destructive actions |
-| `Card` | `variant?` (`default` bordered, `tile`, `flat`, `filled`), `onPress?` + `accessibilityLabel` | Grouping; `flat` on gray pages; `filled` (solid `primary.default`, text in `text.inverse`) for the one thing on a screen that waits on the user |
+| `Card` | `variant?` (`default` bordered, `tile`, `flat`, `filled`), `onPress?` + `accessibilityLabel` | Grouping; `flat` (white, hairline edge, no shadow) on gray pages; `filled` (solid `primary.default`, text in `text.inverse`) for the one thing on a screen that waits on the user |
 | `StatusBand` | `label`, `color`, `background` | A tinted status strip at the top of a card; both colors from `lib/jobStatus.ts` |
 | `IconBadge` | `name`, `tone` (`primary`, `secondary`), `popIn?` | An icon in a tinted circle: a card's mark (a job's trade icon); `popIn` for a confirmed success (`lib/motion` `SUCCESS_ENTERING`) |
 | `Icon` | `name: IconName`, `size?`, `color?` | Decorative glyphs (Ionicons); add a name to the union when needed |
@@ -119,7 +119,10 @@ Screens import UI only from here. Primitives take no `style` prop.
 | `Logo`, `ProgressSteps` | — | Onboarding/auth |
 
 Motion (`lib/motion.ts`, reanimated): every `Card` fades up into place when it first appears,
-and pressable `Card`s and every `Button` sink to `PRESS_SCALE` on a spring under the finger.
+and pressable `Card`s and every `Button` sink to `PRESS_SCALE` on a spring under the finger
+(`PRESS_SPRING`, Material's fast spatial spring). Pushed screens slide in from the right
+(`STACK_ANIMATION`, set in `pushedScreenOptions`, the auth forms and onboarding) and tabs
+cross-fade (`TAB_ANIMATION`); a layout never names an animation itself.
 An `IconBadge` with `popIn` pops into place, only for a success the server has confirmed.
 Use those primitives and you get the motion; don't animate in a screen. Shared values are
 read and written with `.get()` / `.set()`, never `.value`, which the React Compiler lint

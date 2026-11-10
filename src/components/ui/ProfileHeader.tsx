@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Avatar } from './Avatar';
 import { Icon, type IconName } from './Icon';
 import { Typography } from './Typography';
-import { resolveShadow, theme } from '@/theme/theme';
+import { theme } from '@/theme/theme';
 
 export interface ProfileStat {
   value: string;
@@ -19,7 +19,8 @@ export interface ProfileHeaderProps {
 }
 
 // The white card at the top of a profile (node 24:6002): initials, name, a
-// subtitle and a row of figures with their labels.
+// subtitle and a row of figures with their labels. A hairline edge instead
+// of the design's shadow, as the flat Card (V11).
 export function ProfileHeader({ name, subtitle, stats }: ProfileHeaderProps) {
   return (
     <View style={styles.card}>
@@ -65,8 +66,9 @@ const styles = StyleSheet.create({
     paddingBottom: theme.spacing.md,
     gap: theme.spacing.lg,
     borderRadius: theme.radii.xl,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: theme.colors.border.default,
     backgroundColor: theme.colors.surface.default,
-    boxShadow: resolveShadow('lg'),
   },
   identity: {
     alignItems: 'center',

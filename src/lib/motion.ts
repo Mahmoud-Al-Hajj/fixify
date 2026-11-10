@@ -14,8 +14,18 @@ import {
 // How far a pressed card or button sinks.
 export const PRESS_SCALE = 0.97;
 
-// Quick and slightly springy, settling without a visible wobble.
-export const PRESS_SPRING: WithSpringConfig = { damping: 18, stiffness: 320, mass: 0.6 };
+// Material's fast spatial spring, the one for small components: stiffness
+// 1400 at a damping ratio of 0.9 (damping = 0.9 x 2 x sqrt(1400)), so a press
+// answers at once and settles without a wobble (V7).
+export const PRESS_SPRING: WithSpringConfig = { damping: 67, stiffness: 1400, mass: 1 };
+
+// A pushed screen comes in from the right on every Android version, instead
+// of the platform default, which differs by OS version and theme (V7).
+export const STACK_ANIMATION = 'slide_from_right' as const;
+
+// Tabs cross-fade, as Material's fade through between top-level destinations,
+// instead of cutting (V7).
+export const TAB_ANIMATION = 'fade' as const;
 
 // A card's first appearance: a short fade while it rises a few points.
 export const CARD_ENTERING = FadeInDown.duration(260).reduceMotion(ReduceMotion.System);

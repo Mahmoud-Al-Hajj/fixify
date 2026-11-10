@@ -7,8 +7,6 @@
  * in `theme.inconsistencies` below instead of being promoted to tokens.
  */
 
-import type { BoxShadowValue } from 'react-native';
-
 import type { ColorPath, FontSizeToken } from './types';
 
 export const theme = {
@@ -226,10 +224,6 @@ export const theme = {
   // A product decision (C1-5); no design exists for the chat.
   photoThumbnail: 72,
 
-  shadows: {
-    lg: { offsetX: 0, offsetY: 4, blur: 64, color: '#000000', opacity: 0.16 },
-  },
-
   // Fixify.png (the wordmark asset) is 2161x437 intrinsic — widths below match
   // the two sizes actually used in the design (LoginScreen entry vs. WelcomeScreen).
   logo: {
@@ -279,23 +273,6 @@ export const theme = {
 } as const;
 
 export type { ColorToken, SpacingToken, FontSizeToken, IconSizeToken, ColorPath } from './types';
-
-/**
- * A shadow token as a React Native boxShadow (drawn on Android by the new
- * architecture). The token's color and opacity become one rgba color.
- */
-export function resolveShadow(token: keyof typeof theme.shadows): BoxShadowValue[] {
-  const { offsetX, offsetY, blur, color, opacity } = theme.shadows[token];
-  const channel = (start: number) => parseInt(color.slice(start, start + 2), 16);
-  return [
-    {
-      offsetX,
-      offsetY,
-      blurRadius: blur,
-      color: `rgba(${channel(1)}, ${channel(3)}, ${channel(5)}, ${opacity})`,
-    },
-  ];
-}
 
 /** The Inter family for a type variant: its weight decides which one. */
 export function resolveFontFamily(variant: FontSizeToken): string {
