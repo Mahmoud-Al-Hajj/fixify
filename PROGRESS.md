@@ -9,7 +9,8 @@ Finished rows (C1 steps, UI pass, finished Gaps rows, the 2026-11-07 handoff): `
 **Deadline:** demo on 2026-11-13. Until then, in order: C1-7a, C1-7b, then C2 minimal (inbox,
 job brief + reject, quote, start/complete). If time remains: C1-9, mark paid. 12 Nov is
 reserved for D: release APK, icon, server smoke, pending phone checks. Everything else is
-under **Later**.
+under **Later**. The APK on 12 Nov carries what is committed by then; Mahmoud calls the
+deadline.
 
 ## Phases
 
@@ -88,10 +89,9 @@ footer · UX3 confirm Mark paid, Start off-day, customer decline + its next step
 setup (hours prompt, Working hours row always shown) · UX5 customer job screen (who/when card
 with Call first, Cancel as a destructive Link, Paid in the price card) · UX6 list triage ·
 UX7 (split 2026-11-10: 7a pull spinner only on a pull, 7b `EmptyState` action, 7c reasons
-under disabled buttons) · UX8 slot picker by day. Each is planned and approved on its own. Decisions open: the
-`textMuted.subtle` value (4.23:1 on white), a "your turn" colour, a tab badge, the onboarding
-Title Case copy, per-day hours; server asks: `customerPhone`, the customer's own diagnosis on
-the job, `hasReview` on list items.
+under disabled buttons) · UX8 slot picker by day. Each is planned and approved on its own. The
+decisions it left open are settled in UI pass 2 below; server asks still open: `customerPhone`,
+the customer's own diagnosis on the job, `hasReview` on list items.
 
 | Step | Status | Commit |
 |---|---|---|
@@ -105,6 +105,42 @@ the job, `hasReview` on list items.
 | UX7b empty states offer the next step: `EmptyState` `action` (a full-width primary `Button`); the customer's Jobs with no jobs ("No jobs yet. Jobs you book will show here.") and an empty Requests tab show **Find a provider** (Home; `JobList` `emptyActions`, `JobsEmpty` `action`); a provider list empty in a district shows **Change district** | built; phone check pending | see `git log` |
 | UX7c a button that stays off until the user acts says why under it (`bodyM`, `textMuted.default`, centred, as Parts' limit line): "Pick a time above." under Request this time, Use this time and Book this visit; Get diagnosis "Send a message about the problem first.", Diagnose again "Send a photo or more detail, then diagnose again." (`IntakeStore.analysisHint`; replaces the low-confidence line); the composer's photo limit (`IntakeStore.photoHint`, `ChatComposer` `photoHint`); "A job can hold up to 30 photos." (`JobPhotosStore.isFull`). Never while busy, after an error or at the cap | built; phone check pending | see `git log` |
 | UX8 slot picker by day, as the schedule sheet in "Tasker's Profile.png" (a date, then its times): a row of `ui/DayChip`s ("Wed / 11"), only the days with times, the first chosen on open; under it only that day's times (`screens/shared/SlotPicker` `SlotDayPicker`, on the provider profile and Book follow-up). Another day drops a time chosen on the one before; a reload that loses the chosen day, or a new length, shows the first day (`pickShownDay`, `shownDay`, `selectDay` in `ProviderProfileStore` and `FollowUpFormStore`) | built; phone check pending | see `git log` |
+
+## UI pass 2 "your move" (approved 2026-11-10, all recommendations taken)
+
+Research, sources, contrast ratios and file:line: `docs/ui-research-2026-11-10.md`. Each step
+is still planned and approved on its own; about 3 steps per session.
+
+Settled decisions:
+
+- `textMuted.subtle` → #67737B (4.87:1 on white, 4.53:1 on `surface.background`).
+- Sentence case for all UI text; 8 strings change case only (onboarding steps 1–3, login,
+  "Customer ratings" / "Customer reviews" on the provider profile).
+- A fourth status tone ACTION = `text.inverse` on `primary.default` (5.70:1); the status wording
+  stays the non-colour cue. `isYourTurn(job, role)` in `lib/jobStatus`, also used by
+  `JobsStore` ordering.
+- Your turn: customer "Quote to review", "New price to review"; provider "New request",
+  "Quote declined". Urgent stays sort-only.
+- Jobs tab badge: the your-turn count; tokens `badge.dot` 6, `badge.count` 16; `status.error`
+  with `text.inverse` (4.98:1); "99+"; hidden while Jobs is open; jobs load on Home focus.
+- Action-line copy is written in V2b's plan for approval.
+- Per-day hours: a "Same hours every day" `SwitchRow`; off shows 7 day `ListRow`s, each
+  opening the time picker for that day.
+
+| Step | Status | Commit |
+|---|---|---|
+| V0 research doc and this section | built | see `git log` |
+| V1 `textMuted.subtle` → #67737B; 8 strings to sentence case (UI-only, ~10 lines) | to do | — |
+| V2a ACTION tone and `isYourTurn` in `lib/jobStatus`; `JobsStore` ordering uses it (~60 / ~60 tests) | to do | — |
+| V2b `JobCard` action line; `NextStepCard` in the ACTION tone on your turn (~70 / ~10) | to do | — |
+| V3a `PillTabBar` `badge` prop and badge tokens (~70) | to do | — |
+| V3b `JobsStore.yourTurnCount`; jobs load on Home focus; `RoleTabBar` passes the count (~60 / ~40) | to do | — |
+| V4a customer Home "Up next" card; the banner only when empty (~130 / ~40) | to do | — |
+| V4b provider `HeaderBand` "Today: …" subtitle (~60 / ~40) | to do | — |
+| V5a `ui/Skeleton` and 4 list screens (UI-only, ~120) | to do | — |
+| V5b skeletons on both job screens and the provider profile (UI-only, ~120) | to do | — |
+| V6a `WorkingHoursFormStore` per day (~100 / ~80) | to do | — |
+| V6b Working hours switch and 7 day rows (~100) | to do | — |
 
 ## Where the last session stopped (2026-11-10)
 
