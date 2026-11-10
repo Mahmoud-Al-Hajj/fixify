@@ -117,6 +117,49 @@ test('a new length reloads and drops the chosen time', async () => {
   expect(store.selectedStart).toBeNull();
 });
 
+test('the first day is shown until another is chosen', async () => {
+  const store = new FollowUpFormStore();
+  await store.open('r-1', 'p-1');
+  expect(store.shownDay?.date).toBe('2026-11-10');
+
+  store.selectDay('2026-11-11');
+
+  expect(store.shownDay).toEqual({ date: '2026-11-11', slots: [nextDay] });
+});
+
+test('another day drops a time chosen on the one before; the same day keeps it', async () => {
+  const store = await openedWithChoice();
+
+  store.selectDay('2026-11-10');
+  expect(store.selectedStart).toBe(morning.start);
+
+  store.selectDay('2026-11-11');
+  expect(store.selectedStart).toBeNull();
+});
+
+test('a day that loses its times falls back to the first day', async () => {
+  const store = new FollowUpFormStore();
+  await store.open('r-1', 'p-1');
+  store.selectSlot(nextDay.start);
+  listSlotsMock.mockResolvedValue({ slots: [morning] });
+
+  await store.loadSlots();
+
+  expect(store.selectedStart).toBeNull();
+  expect(store.shownDay?.date).toBe('2026-11-10');
+});
+
+test('a new length shows the first day again', async () => {
+  const store = new FollowUpFormStore();
+  await store.open('r-1', 'p-1');
+  store.selectDay('2026-11-11');
+
+  await store.setDuration(120);
+
+  expect(store.selectedDate).toBeNull();
+  expect(store.shownDay?.date).toBe('2026-11-10');
+});
+
 test('only an offered time can be chosen', async () => {
   const store = new FollowUpFormStore();
   await store.open('r-1', 'p-1');

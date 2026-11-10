@@ -3,10 +3,12 @@ import { expect, test } from '@jest/globals';
 import {
   formatDate,
   formatDay,
+  formatDayOfMonth,
   formatDuration,
   formatSlotStart,
   formatTime,
   formatTimeRange,
+  formatWeekdayShort,
   isOnDate,
   isWallClock,
   parseWallClock,
@@ -59,8 +61,15 @@ test.each([
   expect(formatDate(value, locale)).toBe(date);
 });
 
+test('a day tile reads the weekday and the day of the month', () => {
+  expect(formatWeekdayShort('2026-11-11T09:00:00.000', 'en-GB')).toBe('Wed');
+  expect(formatDayOfMonth('2026-11-11T09:00:00.000', 'en-GB')).toBe('11');
+});
+
 // Late evening in Beirut is already the next day at UTC+14; the digits win.
 test('a late time keeps its own day', () => {
+  expect(formatWeekdayShort('2026-10-18T23:30:00.000', 'en-GB')).toBe('Sun');
+  expect(formatDayOfMonth('2026-10-18T23:30:00.000', 'en-GB')).toBe('18');
   expect(formatDay('2026-10-18T23:30:00.000', 'en-GB')).toBe('Sun 18 Oct');
   expect(formatTime('2026-10-18T23:30:00.000', 'en-GB')).toBe('23:30');
   expect(formatDate('2026-10-18T23:30:00.000', 'en-GB')).toBe('18 Oct 2026');

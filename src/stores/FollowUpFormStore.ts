@@ -10,6 +10,8 @@ import {
   DEFAULT_DURATION,
   groupSlotsByDay,
   isWellFormedSlot,
+  pickShownDay,
+  slotDate,
   type SlotDay,
   type SlotDuration,
 } from '@/stores/ProviderProfileStore';
@@ -50,6 +52,8 @@ export class FollowUpFormStore {
   // The server refused slots because the provider paused new jobs.
   notAccepting = false;
   selectedStart: string | null = null;
+  // The day the provider is looking at; see shownDay.
+  selectedDate: string | null = null;
   isSubmitting = false;
   submitError: string | null = null;
   // Only the newest load or submit may write its result.
@@ -62,6 +66,10 @@ export class FollowUpFormStore {
 
   get slotsByDay(): SlotDay[] {
     return groupSlotsByDay(this.slots);
+  }
+
+  get shownDay(): SlotDay | null {
+    return pickShownDay(this.slotsByDay, this.selectedDate);
   }
 
   get isSlotsEmpty(): boolean {
@@ -94,12 +102,23 @@ export class FollowUpFormStore {
     this.slots = [];
     this.slotsLoaded = false;
     this.selectedStart = null;
+    this.selectedDate = null;
     return this.loadSlots();
   }
 
   selectSlot(start: string): void {
     if (this.slots.some((slot) => slot.start === start)) {
       this.selectedStart = start;
+      this.selectedDate = slotDate(start);
+    }
+  }
+
+  // Another day drops a time chosen on the one before, so the button never
+  // books a time that isn't on screen.
+  selectDay(date: string): void {
+    this.selectedDate = date;
+    if (this.selectedStart !== null && slotDate(this.selectedStart) !== date) {
+      this.selectedStart = null;
     }
   }
 
@@ -187,6 +206,7 @@ export class FollowUpFormStore {
     this.loadError = null;
     this.notAccepting = false;
     this.selectedStart = null;
+    this.selectedDate = null;
     this.isSubmitting = false;
     this.submitError = null;
   }

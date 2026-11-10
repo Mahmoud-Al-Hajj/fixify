@@ -80,6 +80,16 @@ export function formatDay(value: string, locale?: string): string {
   return formatWallClock(value, { weekday: 'short', day: 'numeric', month: 'short' }, locale);
 }
 
+// "Wed": the top line of a day tile.
+export function formatWeekdayShort(value: string, locale?: string): string {
+  return formatWallClock(value, { weekday: 'short' }, locale);
+}
+
+// "11": the day of the month, under its weekday.
+export function formatDayOfMonth(value: string, locale?: string): string {
+  return formatWallClock(value, { day: 'numeric' }, locale);
+}
+
 // "14:00" or "2:00 PM", as the locale writes a time.
 export function formatTime(value: string, locale?: string): string {
   return formatWallClock(value, { hour: 'numeric', minute: '2-digit' }, locale);

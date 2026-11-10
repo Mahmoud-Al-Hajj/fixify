@@ -343,6 +343,49 @@ test('only an offered slot can be chosen', async () => {
   expect(store.selectedSlot).toEqual(sun15);
 });
 
+test('the first day is shown; choosing a slot shows its day', async () => {
+  const store = new ProviderProfileStore();
+  await store.open(NOUR);
+  expect(store.shownDay?.date).toBe('2026-10-18');
+
+  store.selectSlot(mon14.start);
+
+  expect(store.shownDay).toEqual({ date: '2026-10-19', slots: [mon14] });
+});
+
+test('another day drops a slot chosen on the one before; the same day keeps it', async () => {
+  const store = new ProviderProfileStore();
+  await store.open(NOUR);
+  store.selectSlot(sun15.start);
+
+  store.selectDay('2026-10-18');
+  expect(store.selectedSlotStart).toBe(sun15.start);
+
+  store.selectDay('2026-10-19');
+  expect(store.selectedSlotStart).toBeNull();
+  expect(store.shownDay?.date).toBe('2026-10-19');
+});
+
+test('a day that loses its times falls back to the first day', async () => {
+  const store = new ProviderProfileStore();
+  await store.open(NOUR);
+  store.selectDay('2026-10-19');
+  listProviderSlotsMock.mockResolvedValue({ slots: [sun14] });
+
+  await store.refresh();
+
+  expect(store.shownDay?.date).toBe('2026-10-18');
+});
+
+test('no slots, no day shown', async () => {
+  listProviderSlotsMock.mockResolvedValue({ slots: [] });
+  const store = new ProviderProfileStore();
+
+  await store.open(NOUR);
+
+  expect(store.shownDay).toBeNull();
+});
+
 test('a new length clears the chosen slot', async () => {
   const store = new ProviderProfileStore();
   await store.open(NOUR);
@@ -351,6 +394,7 @@ test('a new length clears the chosen slot', async () => {
   await store.setDuration(120);
 
   expect(store.selectedSlotStart).toBeNull();
+  expect(store.selectedDate).toBeNull();
 });
 
 test('a refetch keeps the chosen slot only while it is still offered', async () => {

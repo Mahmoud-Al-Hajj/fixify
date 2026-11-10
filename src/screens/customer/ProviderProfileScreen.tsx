@@ -21,7 +21,7 @@ import { formatRating, ratedAverage } from '@/lib/stars';
 import type { SessionBooking } from '@/lib/sessionBooking';
 import { CallButton } from '@/screens/shared/CallButton';
 import { ReviewCard } from '@/screens/shared/ReviewCard';
-import { DurationChips, SlotDayList } from '@/screens/shared/SlotPicker';
+import { DurationChips, SlotDayPicker } from '@/screens/shared/SlotPicker';
 import { bookingFormStore } from '@/stores/BookingFormStore';
 import { jobStore } from '@/stores/JobStore';
 import { PROVIDER_NOT_FOUND_MESSAGE, providerProfileStore } from '@/stores/ProviderProfileStore';
@@ -193,8 +193,10 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
             />
           ) : (
             // Times can be chosen only where they can be booked.
-            <SlotDayList
+            <SlotDayPicker
               days={store.slotsByDay}
+              shownDay={store.shownDay}
+              onSelectDay={(date) => store.selectDay(date)}
               selectedStart={store.selectedSlotStart}
               onSelect={canBook ? (start) => store.selectSlot(start) : null}
             />

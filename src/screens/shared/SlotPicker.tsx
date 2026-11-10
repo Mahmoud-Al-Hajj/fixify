@@ -1,9 +1,16 @@
-import { StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import type { Slot } from '@/api/providers';
 import { Chip } from '@/components/ui/Chip';
+import { DayChip } from '@/components/ui/DayChip';
 import { Typography } from '@/components/ui/Typography';
-import { formatDay, formatDuration, formatTimeRange } from '@/lib/dateTime';
+import {
+  formatDay,
+  formatDayOfMonth,
+  formatDuration,
+  formatTimeRange,
+  formatWeekdayShort,
+} from '@/lib/dateTime';
 import { SLOT_DURATIONS, type SlotDay, type SlotDuration } from '@/stores/ProviderProfileStore';
 import { theme } from '@/theme/theme';
 
@@ -29,8 +36,10 @@ export function DurationChips({ selected, onSelect }: DurationChipsProps) {
   );
 }
 
-export interface SlotDayListProps {
+export interface SlotDayPickerProps {
   days: SlotDay[];
+  shownDay: SlotDay | null;
+  onSelectDay: (date: string) => void;
   selectedStart: string | null;
   // Null where a time can't be booked: the times are shown as plain text.
   onSelect: ((start: string) => void) | null;
@@ -40,41 +49,64 @@ function slotLabel({ start, end }: Slot): string {
   return formatTimeRange(start, end);
 }
 
-// The times the server offers, grouped by day (Figma node 24:6002).
-export function SlotDayList({ days, selectedStart, onSelect }: SlotDayListProps) {
+function dayLabel({ slots }: SlotDay): string {
+  return `${formatDay(slots[0].start)}, ${slots.length} ${slots.length === 1 ? 'time' : 'times'}`;
+}
+
+// The times the server offers, a day at a time: the days that have times in
+// a row, then the chosen day's times, as the schedule sheet in "Tasker's
+// Profile.png" (date first, then its times).
+export function SlotDayPicker({
+  days,
+  shownDay,
+  onSelectDay,
+  selectedStart,
+  onSelect,
+}: SlotDayPickerProps) {
   return (
     <>
-      {days.map((day) => (
-        <View key={day.date} style={styles.group}>
-          <Typography variant="captionL" color="text.heading">
-            {formatDay(day.slots[0].start)}
-          </Typography>
-          <View style={styles.wrap}>
-            {day.slots.map((slot) =>
-              onSelect !== null ? (
-                <Chip
-                  key={slot.start}
-                  label={slotLabel(slot)}
-                  selected={selectedStart === slot.start}
-                  selection="single"
-                  onPress={() => onSelect(slot.start)}
-                />
-              ) : (
-                <Typography key={slot.start} variant="bodyM" color="text.secondary">
-                  {slotLabel(slot)}
-                </Typography>
-              ),
-            )}
-          </View>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        accessibilityRole="radiogroup"
+        contentContainerStyle={styles.days}>
+        {days.map((day) => (
+          <DayChip
+            key={day.date}
+            weekday={formatWeekdayShort(day.slots[0].start)}
+            day={formatDayOfMonth(day.slots[0].start)}
+            selected={day.date === shownDay?.date}
+            onPress={() => onSelectDay(day.date)}
+            accessibilityLabel={dayLabel(day)}
+          />
+        ))}
+      </ScrollView>
+      {shownDay !== null ? (
+        <View style={styles.wrap}>
+          {shownDay.slots.map((slot) =>
+            onSelect !== null ? (
+              <Chip
+                key={slot.start}
+                label={slotLabel(slot)}
+                selected={selectedStart === slot.start}
+                selection="single"
+                onPress={() => onSelect(slot.start)}
+              />
+            ) : (
+              <Typography key={slot.start} variant="bodyM" color="text.secondary">
+                {slotLabel(slot)}
+              </Typography>
+            ),
+          )}
         </View>
-      ))}
+      ) : null}
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  group: {
-    gap: theme.spacing.xs,
+  days: {
+    gap: theme.spacing.sm,
   },
   wrap: {
     flexDirection: 'row',

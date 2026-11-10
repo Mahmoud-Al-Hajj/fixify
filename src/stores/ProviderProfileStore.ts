@@ -65,7 +65,7 @@ export interface SlotDay {
 export function groupSlotsByDay(slots: readonly Slot[]): SlotDay[] {
   const days: SlotDay[] = [];
   for (const slot of slots) {
-    const date = slot.start.slice(0, 10);
+    const date = slotDate(slot.start);
     const last = days[days.length - 1];
     if (last?.date === date) {
       last.slots.push(slot);
@@ -74,6 +74,17 @@ export function groupSlotsByDay(slots: readonly Slot[]): SlotDay[] {
     }
   }
   return days;
+}
+
+// The day whose times are shown: the chosen one while it still has times,
+// otherwise the first; null when there are none.
+export function pickShownDay(days: readonly SlotDay[], date: string | null): SlotDay | null {
+  return days.find((day) => day.date === date) ?? days[0] ?? null;
+}
+
+// The date part of a wall-clock time, "YYYY-MM-DD"; nothing is converted.
+export function slotDate(start: string): string {
+  return start.slice(0, 10);
 }
 
 // One provider's public profile and the times they are free for a job of
@@ -96,6 +107,8 @@ export class ProviderProfileStore {
   notAccepting = false;
   // The start of the slot the customer chose to book; one of `slots`.
   selectedSlotStart: string | null = null;
+  // The day the customer is looking at; see shownDay.
+  selectedDate: string | null = null;
   callError: string | null = null;
   // Only the newest load of each kind may write its result.
   private profileSeq = 0;
@@ -115,6 +128,10 @@ export class ProviderProfileStore {
 
   get slotsByDay(): SlotDay[] {
     return groupSlotsByDay(this.slots);
+  }
+
+  get shownDay(): SlotDay | null {
+    return pickShownDay(this.slotsByDay, this.selectedDate);
   }
 
   // The provider's "from" price for one of their trades; null when they set
@@ -169,6 +186,16 @@ export class ProviderProfileStore {
   selectSlot(start: string): void {
     if (this.slots.some((slot) => slot.start === start)) {
       this.selectedSlotStart = start;
+      this.selectedDate = slotDate(start);
+    }
+  }
+
+  // Another day drops a time chosen on the one before, so the button never
+  // books a time that isn't on screen.
+  selectDay(date: string): void {
+    this.selectedDate = date;
+    if (this.selectedSlotStart !== null && slotDate(this.selectedSlotStart) !== date) {
+      this.selectedSlotStart = null;
     }
   }
 
@@ -238,6 +265,7 @@ export class ProviderProfileStore {
     this.slots = [];
     this.slotsLoaded = false;
     this.selectedSlotStart = null;
+    this.selectedDate = null;
   }
 
   private async loadProfile(): Promise<void> {

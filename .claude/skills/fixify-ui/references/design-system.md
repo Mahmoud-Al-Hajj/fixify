@@ -105,6 +105,7 @@ Screens import UI only from here. Primitives take no `style` prop.
 | `LoadState` | `children` | Centres a `Spinner`, `ErrorState` or `EmptyState` in the space the screen has left |
 | `Section` | `title`, `children`, `variant?` (`plain`, `card`), `titleVariant?` (`default`, `overline`) | A title over its content, `heading6Semibold` (node 24:6002's section title) or an `overline` over a list; `card` puts the content in a flat `Card` |
 | `Chip` | `label`, `selected`, `onPress`, `selection?` | Filters, single/multi choice |
+| `DayChip` | `weekday`, `day`, `selected`, `onPress`, `accessibilityLabel` | One day in a row of days, weekday (`captionM`) over date (`heading6Semibold`), `radii.md`; chosen, filled like a chosen `Chip`. Used by `screens/shared/SlotPicker` `SlotDayPicker`: the days with times in a horizontal row, then the chosen day's time `Chip`s |
 | `SelectRow` | `label`, `selected`, `onPress` | One option in a list |
 | `TextInput` | `value`, `onChangeText`, `label?`, `error?`, `helperText?`, … | Form fields, inside `FormScrollView` |
 | `FormScrollView` | `children` | Any screen with inputs (owns the keyboard) |

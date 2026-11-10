@@ -13,7 +13,7 @@ import { Section } from '@/components/ui/Section';
 import { Spinner } from '@/components/ui/Spinner';
 import { Typography } from '@/components/ui/Typography';
 import { formatDuration } from '@/lib/dateTime';
-import { DurationChips, SlotDayList } from '@/screens/shared/SlotPicker';
+import { DurationChips, SlotDayPicker } from '@/screens/shared/SlotPicker';
 import { followUpFormStore } from '@/stores/FollowUpFormStore';
 import { providerJobStore, REQUEST_NOT_FOUND_MESSAGE } from '@/stores/ProviderJobStore';
 import { theme } from '@/theme/theme';
@@ -105,8 +105,10 @@ export const FollowUpFormScreen = observer(function FollowUpFormScreen({
               message={`No free time in the next 7 days for a visit of ${formatDuration(store.durationMinutes)}.`}
             />
           ) : (
-            <SlotDayList
+            <SlotDayPicker
               days={store.slotsByDay}
+              shownDay={store.shownDay}
+              onSelectDay={(date) => store.selectDay(date)}
               selectedStart={store.selectedStart}
               onSelect={(start) => store.selectSlot(start)}
             />
