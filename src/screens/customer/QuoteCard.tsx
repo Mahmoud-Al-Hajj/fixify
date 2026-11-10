@@ -99,7 +99,7 @@ export function QuoteCard({
             <View style={styles.actions}>
               <View style={styles.action}>
                 <Button
-                  label="Decline"
+                  label={isRevision ? 'Keep agreed price' : 'Decline'}
                   variant="outline"
                   fullWidth
                   loading={busy === 'decline'}

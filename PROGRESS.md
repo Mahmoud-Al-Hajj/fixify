@@ -80,11 +80,28 @@ moves to Later; 12 Nov stays the APK.
 - **P7** the onboarding image on `expo-image` (or a primitive), and marked decorative: marked decorative, stays on React Native's `Image` (`expo-image` needs an explicit size; no visible gain for bundled PNGs), see the table.
 - **P8** remove unused tokens: `primary.light/subtle/dark/darkest`, `secondary.darkest`, `textMuted.ios`, `heading7Medium`, `spacing.none`, `radii.none/xs`, shadows `sm`/`hairline` (recheck each before removing): each rechecked with no use outside `theme.ts`, all removed, see the table.
 
+## UX pass (approved 2026-11-10; Mahmoud calls the deadline)
+
+From the 2026-11-10 research (NN/g, Google PAIR, WCAG 2.2) and the customer and provider audits.
+Order: UX1 labels that say what happens · UX2 provider next-step line, footer errors at the
+footer · UX3 confirm Mark paid, Start off-day, customer decline + its next step · UX4 provider
+setup (hours prompt, Working hours row always shown) · UX5 customer job screen (who/when card
+with Call first, Cancel as a destructive Link, Paid in the price card) · UX6 list triage ·
+UX7 `EmptyState` action, pull spinner only on a pull, reasons under disabled buttons · UX8
+slot picker by day. Each is planned and approved on its own. Decisions open: the
+`textMuted.subtle` value (4.23:1 on white), a "your turn" colour, a tab badge, the onboarding
+Title Case copy, per-day hours; server asks: `customerPhone`, the customer's own diagnosis on
+the job, `hasReview` on list items.
+
+| Step | Status | Commit |
+|---|---|---|
+| UX1 labels that say what happens: the booking screen is "Send a request" and its button "Send request"; the profile's "Book this time" is "Request this time"; the customer's first Jobs tab is "Requests" ("No open requests."; "No jobs yet. Find a provider from Home."); a revised price's Decline reads "Keep agreed price"; Urgent is a `SwitchRow` ("Tells the provider this can't wait") in a `ListGroup`, not a lone `Chip` | built; phone check pending | see `git log` |
+
 ## Where the last session stopped (2026-11-10)
 
-Last commit: see `git log` (P5); server `e0b81d6` deployed to live 2026-11-10.
-Phone checks pending: C15-1, C15-2, C15-3, C16, C17, P1, P2, P3, P4, P5. Cleanup C10–C12 still to do, not before
-the APK. The 2026-11-07 handoff and its open items are in `docs/progress-archive.md`.
+Last commit: see `git log` (UX1); P7 and P8 committed after P5; server `e0b81d6` deployed to
+live 2026-11-10. Phone checks pending: C15-1, C15-2, C15-3, C16, C17, P1, P2, P3, P4, P5, P7,
+UX1. Cleanup C10–C12 still to do, not before the APK. The 2026-11-07 handoff and its open items are in `docs/progress-archive.md`.
 
 ### Step definitions
 

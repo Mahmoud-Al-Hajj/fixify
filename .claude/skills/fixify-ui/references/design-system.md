@@ -130,7 +130,7 @@ action button; no bottom sheet.
 ## 4. Shared compositions
 
 `src/screens/shared/JobCard.tsx` (`job`, `role`, `onPress?`) for any job list, either side.
-`src/screens/shared/JobTabs.tsx` (`toDoLabel`) for the To do or Waiting / Booked / Past tabs
+`src/screens/shared/JobTabs.tsx` (`toDoLabel`) for the To do or Requests / Booked / Past tabs
 over a job list, bound to `JobsStore.selectedGroup`.
 `src/screens/shared/JobList.tsx` (`role`, `toDoLabel`, `emptyMessages`, `onOpenJob`, `onRefresh`,
 `children` above the error notice) for those tabs and the list of `JobCard`s.

@@ -234,7 +234,7 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
             </>
           ) : (
             <Button
-              label="Book this time"
+              label="Request this time"
               fullWidth
               disabled={store.selectedSlot === null}
               onPress={() => {

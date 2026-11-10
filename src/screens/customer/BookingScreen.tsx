@@ -5,12 +5,13 @@ import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { Chip } from '@/components/ui/Chip';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { FormScrollView } from '@/components/ui/FormScrollView';
 import { IconBadge } from '@/components/ui/IconBadge';
+import { ListGroup } from '@/components/ui/ListGroup';
 import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
+import { SwitchRow } from '@/components/ui/SwitchRow';
 import { TextInput } from '@/components/ui/TextInput';
 import { Typography } from '@/components/ui/Typography';
 import { formatDay, formatDuration, formatTime, formatTimeRange } from '@/lib/dateTime';
@@ -126,18 +127,18 @@ export const BookingScreen = observer(function BookingScreen() {
           onChangeText={(value) => store.setAddress(value)}
           error={store.addressError}
         />
-        <View style={styles.urgent}>
-          <Chip
+        <ListGroup>
+          <SwitchRow
             label="Urgent"
-            selected={store.isUrgent}
-            selection="multiple"
-            onPress={() => store.toggleUrgent()}
+            supporting="Tells the provider this can't wait"
+            value={store.isUrgent}
+            onValueChange={() => store.toggleUrgent()}
           />
-        </View>
+        </ListGroup>
 
         {store.error ? <Notice message={store.error} /> : null}
         <Button
-          label="Book"
+          label="Send request"
           fullWidth
           loading={store.isSubmitting}
           onPress={() => store.submit()}
@@ -159,8 +160,5 @@ const styles = StyleSheet.create({
   },
   centered: {
     alignItems: 'center',
-  },
-  urgent: {
-    flexDirection: 'row',
   },
 });

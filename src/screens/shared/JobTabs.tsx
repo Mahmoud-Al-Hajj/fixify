@@ -14,7 +14,7 @@ function select(key: string): void {
 }
 
 export interface JobTabsProps {
-  // The first tab's name in the role's voice: "To do" or "Waiting".
+  // The first tab's name in the role's voice: "To do" or "Requests".
   toDoLabel: string;
 }
 

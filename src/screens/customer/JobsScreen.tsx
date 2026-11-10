@@ -16,7 +16,7 @@ import { JobsEmpty } from '@/screens/shared/JobsEmpty';
 const ROLE = REQUEST_ACTOR_ROLE.CUSTOMER;
 
 const EMPTY_MESSAGES: Record<JobGroupKey, string> = {
-  toDo: 'Nothing waiting on a provider.',
+  toDo: 'No open requests.',
   booked: 'Nothing booked yet.',
   past: 'No past jobs yet.',
 };
@@ -31,7 +31,7 @@ function openJob(jobId: string): void {
 }
 
 // The customer's jobs, newest first, from "Scheduled appointments with
-// tasker.png"): Waiting / Booked / Past tabs, which carry the counts, over the
+// tasker.png"): Requests / Booked / Past tabs, which carry the counts, over the
 // list, the status band on each card saying where it stands. Home's blue band
 // ("Home (1).png") carries the title. Fetched again on every visit and on pull.
 export const JobsScreen = observer(function JobsScreen() {
@@ -60,11 +60,11 @@ export const JobsScreen = observer(function JobsScreen() {
           <Spinner accessibilityLabel="Loading your jobs" />
         </LoadState>
       ) : store.isEmpty ? (
-        <JobsEmpty message="No jobs yet. Book a provider from Home." onRefresh={reload} />
+        <JobsEmpty message="No jobs yet. Find a provider from Home." onRefresh={reload} />
       ) : (
         <JobList
           role={ROLE}
-          toDoLabel="Waiting"
+          toDoLabel="Requests"
           emptyMessages={EMPTY_MESSAGES}
           onOpenJob={openJob}
           onRefresh={reload}

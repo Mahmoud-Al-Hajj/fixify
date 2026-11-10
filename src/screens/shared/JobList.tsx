@@ -11,7 +11,7 @@ import { theme } from '@/theme/theme';
 
 export interface JobListProps {
   role: JobCardProps['role'];
-  // The first tab's name in the role's voice: "To do" or "Waiting".
+  // The first tab's name in the role's voice: "To do" or "Requests".
   toDoLabel: string;
   emptyMessages: Record<JobGroupKey, string>;
   // Module-level on the screen, so the memoised cards get the same callback.
