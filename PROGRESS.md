@@ -131,7 +131,7 @@ Settled decisions:
 |---|---|---|
 | V0 research doc and this section | done | `b515849` |
 | V1 `textMuted.subtle` → #67737B (no longer a Figma Neutral swatch; accepted 2026-11-10); 8 strings to sentence case | built; phone check pending | see `git log` |
-| V2a ACTION tone and `isYourTurn` in `lib/jobStatus`; `JobsStore` ordering uses it (~60 / ~60 tests) | to do | — |
+| V2a ACTION tone (`text.inverse` on `primary.default`) and `isYourTurn` in `lib/jobStatus`: "Quote to review", "New price to review", "New request" and "Quote declined" get a solid blue band on the cards and both job screens; `JobsStore` ordering uses it, and a customer's new price to review leads Booked (approved 2026-11-10) | built; phone check pending | see `git log` |
 | V2b `JobCard` action line; `NextStepCard` in the ACTION tone on your turn (~70 / ~10) | to do | — |
 | V3a `PillTabBar` `badge` prop and badge tokens (~70) | to do | — |
 | V3b `JobsStore.yourTurnCount`; jobs load on Home focus; `RoleTabBar` passes the count (~60 / ~40) | to do | — |

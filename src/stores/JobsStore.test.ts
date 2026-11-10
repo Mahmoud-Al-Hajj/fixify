@@ -312,6 +312,27 @@ test('Booked has jobs under way first, then the soonest visit, then none', async
   expect(store.requests).toEqual([noVisit, later, underWay, sooner]);
 });
 
+test("a customer's new price to review leads Booked, ahead of jobs under way", async () => {
+  const sooner = listed({
+    id: 'r-14',
+    nextVisit: visit({ scheduledStart: '2026-11-10T16:30:00.000' }),
+  });
+  const underWay = listed({ id: 'r-15', status: 'in_progress', nextVisit: null });
+  const newPrice = listed({
+    id: 'r-16',
+    status: 'in_progress',
+    priceStatus: 'proposed',
+    nextVisit: null,
+  });
+  listRequestsMock.mockResolvedValue({ requests: [sooner, underWay, newPrice] });
+  const store = new JobsStore();
+  await store.load('customer');
+
+  store.setSelectedGroup('booked');
+
+  expect(store.selectedJobs).toEqual([newPrice, underWay, sooner]);
+});
+
 test("switching side goes back to To do, since Waiting is the provider's alone", async () => {
   const store = new JobsStore();
   await store.load('provider');

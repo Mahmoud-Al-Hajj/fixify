@@ -32,6 +32,26 @@ export interface JobStatusView extends Tone {
 export const ACTIVE: Tone = { color: 'secondary.ink', background: 'secondary.tint' };
 export const COMPLETED: Tone = { color: 'primary.default', background: 'primary.tint' };
 export const ENDED: Tone = { color: 'textMuted.default', background: 'surface.subtle' };
+// The user's move: solid brand blue, so it stands out from the tinted bands
+// (5.70:1). The label still says what to do, so color is never the only cue.
+export const ACTION: Tone = { color: 'text.inverse', background: 'primary.default' };
+
+// The job waits on this side: a quote or new price for the customer to
+// answer, or a request for the provider to quote (again, after a decline).
+// Urgent changes only the order, not whose turn it is.
+export function isYourTurn(
+  status: RequestStatus,
+  priceStatus: PriceStatus,
+  role: RequestActorRole,
+): boolean {
+  if (role === REQUEST_ACTOR_ROLE.CUSTOMER) {
+    return (
+      priceStatus === PRICE_STATUS.PROPOSED &&
+      (status === REQUEST_STATUS.PENDING || status === REQUEST_STATUS.IN_PROGRESS)
+    );
+  }
+  return status === REQUEST_STATUS.PENDING && priceStatus !== PRICE_STATUS.PROPOSED;
+}
 
 function view(label: string, tone: Tone): JobStatusView {
   return { label, ...tone };
@@ -49,14 +69,15 @@ export function jobStatusView(
   role: RequestActorRole,
 ): JobStatusView {
   const forCustomer = role === REQUEST_ACTOR_ROLE.CUSTOMER;
+  const moving = isYourTurn(status, priceStatus, role) ? ACTION : ACTIVE;
   switch (status) {
     case REQUEST_STATUS.PENDING:
-      return view(pendingLabel(priceStatus, forCustomer), ACTIVE);
+      return view(pendingLabel(priceStatus, forCustomer), moving);
     case REQUEST_STATUS.SCHEDULED:
       return view('Booked', ACTIVE);
     case REQUEST_STATUS.IN_PROGRESS:
       if (priceStatus !== PRICE_STATUS.PROPOSED) return view('In progress', ACTIVE);
-      return view(forCustomer ? 'New price to review' : 'New price sent', ACTIVE);
+      return view(forCustomer ? 'New price to review' : 'New price sent', moving);
     case REQUEST_STATUS.COMPLETED:
       return view('Completed', COMPLETED);
     case REQUEST_STATUS.REJECTED:

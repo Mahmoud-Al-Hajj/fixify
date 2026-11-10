@@ -18,6 +18,7 @@ import {
   type RequestActorRole,
   type RequestStatus,
 } from '@/lib/enums';
+import { isYourTurn } from '@/lib/jobStatus';
 import { isPrice } from '@/lib/price';
 import { authStore } from '@/stores/AuthStore';
 
@@ -114,15 +115,17 @@ const bySoonestVisit: Compare = (a, b) => {
 
 const underWayFirst = matchesFirst((job) => job.status === REQUEST_STATUS.IN_PROGRESS);
 
-// The user's move first. To do: an urgent request for the provider, a quote to
-// answer for the customer. Booked: under way, then the soonest visit. Past
-// keeps the server's newest first. Ties keep the server's order.
+// The user's move first. To do: an urgent request for the provider (every
+// one there is their turn), a quote to answer for the customer. Booked: a new
+// price to answer, then under way, then the soonest visit. Past keeps the
+// server's newest first. Ties keep the server's order.
 function orderFor(group: JobGroupKey, role: RequestActorRole | null): Compare | null {
-  if (group === 'booked') return (a, b) => underWayFirst(a, b) || bySoonestVisit(a, b);
-  if (group !== 'toDo') return null;
-  return role === REQUEST_ACTOR_ROLE.PROVIDER
-    ? matchesFirst((job) => job.isUrgent)
-    : matchesFirst((job) => job.priceStatus === PRICE_STATUS.PROPOSED);
+  if (role === null || (group !== 'toDo' && group !== 'booked')) return null;
+  const yourTurnFirst = matchesFirst((job) => isYourTurn(job.status, job.priceStatus, role));
+  if (group === 'booked') {
+    return (a, b) => yourTurnFirst(a, b) || underWayFirst(a, b) || bySoonestVisit(a, b);
+  }
+  return role === REQUEST_ACTOR_ROLE.PROVIDER ? matchesFirst((job) => job.isUrgent) : yourTurnFirst;
 }
 
 export interface JobCounts {
