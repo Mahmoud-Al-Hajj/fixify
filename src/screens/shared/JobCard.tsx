@@ -4,13 +4,14 @@ import { StyleSheet, View } from 'react-native';
 import type { ListedRequest } from '@/api/requests';
 import { Avatar } from '@/components/ui/Avatar';
 import { Card } from '@/components/ui/Card';
+import { Icon } from '@/components/ui/Icon';
 import { IconBadge } from '@/components/ui/IconBadge';
 import { MetaRow } from '@/components/ui/MetaRow';
 import { StatusBand } from '@/components/ui/StatusBand';
 import { Typography } from '@/components/ui/Typography';
 import { formatDay, formatTime } from '@/lib/dateTime';
 import { REQUEST_ACTOR_ROLE, type RequestActorRole } from '@/lib/enums';
-import { jobStatusView } from '@/lib/jobStatus';
+import { jobStatusView, yourTurnAction } from '@/lib/jobStatus';
 import { tradeIcon } from '@/lib/tradeIcons';
 import { theme } from '@/theme/theme';
 
@@ -40,9 +41,11 @@ function spokenDetails(job: ListedRequest, role: RequestActorRole, start: string
 // the title, and the next visit's time, or the time asked for while no visit
 // exists yet. What tells jobs apart differs by side: the customer sees their
 // own description (two Electrician jobs read alike otherwise); the provider
-// sees where the job is and whether it is urgent.
+// sees where the job is and whether it is urgent. A job that waits on this
+// side ends with its one next move in brand blue; the whole card opens it.
 export const JobCard = memo(function JobCard({ job, role, onPress }: JobCardProps) {
   const status = jobStatusView(job.status, job.priceStatus, role);
+  const action = yourTurnAction(job, role);
   const start = job.nextVisit?.scheduledStart ?? job.requestedStart;
   const isProvider = role === REQUEST_ACTOR_ROLE.PROVIDER;
 
@@ -78,6 +81,16 @@ export const JobCard = memo(function JobCard({ job, role, onPress }: JobCardProp
           </Typography>
         </View>
       </View>
+      {action !== null ? (
+        <View style={styles.action}>
+          <View style={styles.actionText}>
+            <Typography variant="captionL" color="primary.default">
+              {action}
+            </Typography>
+          </View>
+          <Icon name="chevron-forward" size="sm" color="primary.default" />
+        </View>
+      ) : null}
     </View>
   );
 
@@ -88,7 +101,7 @@ export const JobCard = memo(function JobCard({ job, role, onPress }: JobCardProp
     <Card
       variant="flat"
       onPress={() => onPress(job.id)}
-      accessibilityLabel={`${job.categoryName} with ${job.otherPartyName}, ${status.label}${spokenDetails(job, role, start)}. Open job`}>
+      accessibilityLabel={`${job.categoryName} with ${job.otherPartyName}, ${status.label}${spokenDetails(job, role, start)}. ${action ?? 'Open job'}`}>
       {content}
     </Card>
   );
@@ -109,5 +122,13 @@ const styles = StyleSheet.create({
   provider: {
     alignItems: 'center',
     gap: theme.spacing.xs,
+  },
+  action: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.xs,
+  },
+  actionText: {
+    flex: 1,
   },
 });

@@ -132,7 +132,7 @@ Settled decisions:
 | V0 research doc and this section | done | `b515849` |
 | V1 `textMuted.subtle` → #67737B (no longer a Figma Neutral swatch; accepted 2026-11-10); 8 strings to sentence case | built; phone check pending | see `git log` |
 | V2a ACTION tone (`text.inverse` on `primary.default`) and `isYourTurn` in `lib/jobStatus`: "Quote to review", "New price to review", "New request" and "Quote declined" get a solid blue band on the cards and both job screens; `JobsStore` ordering uses it, and a customer's new price to review leads Booked (approved 2026-11-10) | built; phone check pending | see `git log` |
-| V2b `JobCard` action line; `NextStepCard` in the ACTION tone on your turn (~70 / ~10) | to do | — |
+| V2b a your-turn job's card ends with its next move in brand blue with a chevron (`lib/jobStatus` `yourTurnAction`: "Review the quote of $40.00", "Review the new price of $55.00", "Send a quote", "Send a new quote"; read out in place of "Open job"); the provider's next-step card is filled brand blue on a new request or a declined quote (`Card` `filled`, `NextStepCard` `tone`, `ProviderJobStore.isYourTurn`). The customer's job screen shows no next-step card on their turn: the quote card leads. No hairline above the action line (no colour in a screen stylesheet; approved 2026-11-10) | built; phone check pending | see `git log` |
 | V3a `PillTabBar` `badge` prop and badge tokens (~70) | to do | — |
 | V3b `JobsStore.yourTurnCount`; jobs load on Home focus; `RoleTabBar` passes the count (~60 / ~40) | to do | — |
 | V4a customer Home "Up next" card; the banner only when empty (~130 / ~40) | to do | — |

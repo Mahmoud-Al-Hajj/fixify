@@ -1,8 +1,14 @@
 import { expect, test } from '@jest/globals';
 
-import type { PriceStatus, RequestStatus, VisitStatus } from '@/lib/enums';
+import type { PriceStatus, RequestActorRole, RequestStatus, VisitStatus } from '@/lib/enums';
 
-import { isYourTurn, jobStatusView, visitStatusLabel } from './jobStatus';
+import {
+  isYourTurn,
+  jobStatusView,
+  visitStatusLabel,
+  yourTurnAction,
+  type YourTurnJob,
+} from './jobStatus';
 
 test.each<[VisitStatus, string]>([
   ['scheduled', 'Scheduled'],
@@ -87,3 +93,30 @@ test.each(EVERY_PAIR)(
     expect(isYourTurn(status, priceStatus, 'provider')).toBe(expected);
   },
 );
+
+const quoted: YourTurnJob = {
+  status: 'pending',
+  priceStatus: 'proposed',
+  price: '40.00',
+  revisedPrice: null,
+};
+const repriced: YourTurnJob = { ...quoted, status: 'in_progress', revisedPrice: '55.00' };
+
+test.each<[string, YourTurnJob, RequestActorRole, string | null]>([
+  ['a quote to review', quoted, 'customer', 'Review the quote of $40.00'],
+  ['a quote without a price', { ...quoted, price: null }, 'customer', 'Review the quote'],
+  ['a new price to review', repriced, 'customer', 'Review the new price of $55.00'],
+  [
+    'a new price without an amount',
+    { ...repriced, revisedPrice: null },
+    'customer',
+    'Review the new price',
+  ],
+  ['a new request', { ...quoted, priceStatus: 'none', price: null }, 'provider', 'Send a quote'],
+  ['a declined quote', { ...quoted, priceStatus: 'declined' }, 'provider', 'Send a new quote'],
+  ['a quote the provider sent', quoted, 'provider', null],
+  ['a request the customer waits on', { ...quoted, priceStatus: 'none' }, 'customer', null],
+  ['a booked job', { ...quoted, status: 'scheduled', priceStatus: 'accepted' }, 'customer', null],
+])('the action line for %s', (_name, job, role, expected) => {
+  expect(yourTurnAction(job, role)).toBe(expected);
+});

@@ -32,6 +32,7 @@ import {
   type RequestStatus,
 } from '@/lib/enums';
 import { timelineItems, type TimelineRow } from '@/lib/jobEvents';
+import { isYourTurn } from '@/lib/jobStatus';
 import { formatPrice, isPrice } from '@/lib/price';
 import { authStore } from '@/stores/AuthStore';
 import { JOB_CHANGED_MESSAGE } from '@/stores/JobStore';
@@ -266,6 +267,13 @@ export class ProviderJobStore {
     }
     const label = job.status === REQUEST_STATUS.PENDING ? 'Quote sent' : 'Agreed price';
     return { label, price: job.price };
+  }
+
+  // Whether the job waits on the provider: a request to quote, or to quote
+  // again after a decline. The next-step card is filled while it does.
+  get isYourTurn(): boolean {
+    const { job } = this;
+    return job !== null && isYourTurn(job.status, job.priceStatus, REQUEST_ACTOR_ROLE.PROVIDER);
   }
 
   // Where the job stands and what the provider does next, under the status;

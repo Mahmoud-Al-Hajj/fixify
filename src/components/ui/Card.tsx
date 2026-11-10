@@ -5,7 +5,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-na
 import { CARD_ENTERING, PRESS_SCALE, PRESS_SPRING } from '@/lib/motion';
 import { resolveShadow, theme } from '@/theme/theme';
 
-export type CardVariant = 'default' | 'tile' | 'flat';
+export type CardVariant = 'default' | 'tile' | 'flat' | 'filled';
 
 // A card that can be pressed must say what pressing it does.
 export type CardProps = { children: ReactNode; variant?: CardVariant } & (
@@ -18,7 +18,9 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 // A bordered surface. A tile has no border, fills the height its row gives it
 // and centres its content, so tiles in one row line up. A flat card is a
 // borderless white card for a gray page (node 24:3300, "Taskers list card"),
-// with a soft shadow. Every card fades up into place when it first appears,
+// with a soft shadow. A filled card is solid brand blue, for the one thing on
+// a screen that waits on the user; its text is text.inverse. Every card fades
+// up into place when it first appears,
 // and a pressable one sinks slightly under the finger (lib/motion).
 export function Card(props: CardProps) {
   const { children, variant = 'default' } = props;
@@ -70,5 +72,10 @@ const styles = StyleSheet.create({
     borderWidth: 0,
     borderRadius: theme.radii.lg,
     boxShadow: resolveShadow('lg'),
+  },
+  filled: {
+    borderWidth: 0,
+    borderRadius: theme.radii.lg,
+    backgroundColor: theme.colors.primary.default,
   },
 });

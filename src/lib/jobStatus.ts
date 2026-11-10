@@ -8,6 +8,7 @@ import {
   type RequestStatus,
   type VisitStatus,
 } from '@/lib/enums';
+import { formatPrice } from '@/lib/price';
 import type { ColorPath } from '@/theme/types';
 
 // The one place a job's status becomes words and a color, worded for the
@@ -51,6 +52,28 @@ export function isYourTurn(
     );
   }
   return status === REQUEST_STATUS.PENDING && priceStatus !== PRICE_STATUS.PROPOSED;
+}
+
+// What a job's card needs to name its next move.
+export interface YourTurnJob {
+  status: RequestStatus;
+  priceStatus: PriceStatus;
+  price: string | null;
+  revisedPrice: string | null;
+}
+
+// The one thing to do on a job that waits on this side, for its card in a
+// list. Null when it isn't their turn. A price waiting mid-job is the revised
+// one.
+export function yourTurnAction(job: YourTurnJob, role: RequestActorRole): string | null {
+  if (!isYourTurn(job.status, job.priceStatus, role)) return null;
+  if (role === REQUEST_ACTOR_ROLE.PROVIDER) {
+    return job.priceStatus === PRICE_STATUS.DECLINED ? 'Send a new quote' : 'Send a quote';
+  }
+  const revised = job.status === REQUEST_STATUS.IN_PROGRESS;
+  const price = revised ? job.revisedPrice : job.price;
+  const action = revised ? 'Review the new price' : 'Review the quote';
+  return price === null ? action : `${action} of ${formatPrice(price)}`;
 }
 
 function view(label: string, tone: Tone): JobStatusView {

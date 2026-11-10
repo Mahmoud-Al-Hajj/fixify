@@ -540,6 +540,21 @@ test.each<[string, Partial<RequestDetails>, string | null]>([
   expect(store.nextStep).toBe(expected);
 });
 
+test.each<[string, Partial<RequestDetails>, boolean]>([
+  ['a request to quote', {}, true],
+  ['a declined quote', { priceStatus: 'declined', price: '40.00' }, true],
+  ['a quote sent', { priceStatus: 'proposed', price: '40.00' }, false],
+  ['a booked job', { status: 'scheduled', priceStatus: 'accepted', price: '40.00' }, false],
+])('isYourTurn, %s', async (_name, overrides, expected) => {
+  const store = new ProviderJobStore();
+  expect(store.isYourTurn).toBe(false);
+  getRequestMock.mockResolvedValue({ request: { ...job, ...overrides } });
+
+  await store.open('r-1');
+
+  expect(store.isYourTurn).toBe(expected);
+});
+
 test.each<[RequestStatus, PriceStatus, string | null, [boolean, boolean, boolean]]>([
   ['pending', 'proposed', null, [false, false, false]],
   ['scheduled', 'accepted', null, [true, false, false]],

@@ -299,7 +299,9 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
 
         <View style={styles.top}>
           <StatusBand label={status.label} color={status.color} background={status.background} />
-          {store.nextStep !== null ? <NextStepCard text={store.nextStep} /> : null}
+          {store.nextStep !== null ? (
+            <NextStepCard text={store.nextStep} tone={store.isYourTurn ? 'action' : 'default'} />
+          ) : null}
           <ProfileHeader name={job.otherPartyName} subtitle={job.categoryName} stats={when} />
         </View>
 

@@ -86,7 +86,7 @@ Screens import UI only from here. Primitives take no `style` prop.
 | `Typography` | `variant`, `color?`, `align?`, `numberOfLines?` | All text |
 | `Button` | `label`, `onPress`, `variant?` (`primary`, `secondary`, `outline`, `outlinePrimary`, `destructive`, `ghost`), `size?`, `leftIcon?`, `disabled?`, `loading?`, `fullWidth?`, `accessibilityLabel?` | Main and secondary actions |
 | `Link` | `label`, `onPress`, `variant?` (`default`, `muted`, `destructive`), `disabled?` | Inline, minor or destructive actions |
-| `Card` | `variant?` (`default` bordered, `tile`, `flat`), `onPress?` + `accessibilityLabel` | Grouping; `flat` on gray pages |
+| `Card` | `variant?` (`default` bordered, `tile`, `flat`, `filled`), `onPress?` + `accessibilityLabel` | Grouping; `flat` on gray pages; `filled` (solid `primary.default`, text in `text.inverse`) for the one thing on a screen that waits on the user |
 | `StatusBand` | `label`, `color`, `background` | A tinted status strip at the top of a card; both colors from `lib/jobStatus.ts` |
 | `IconBadge` | `name`, `tone` (`primary`, `secondary`), `popIn?` | An icon in a tinted circle: a card's mark (a job's trade icon); `popIn` for a confirmed success (`lib/motion` `SUCCESS_ENTERING`) |
 | `Icon` | `name: IconName`, `size?`, `color?` | Decorative glyphs (Ionicons); add a name to the union when needed |
@@ -129,14 +129,17 @@ Known gaps (each would be a planned primitive change, not a screen hack): no bot
 
 ## 4. Shared compositions
 
-`src/screens/shared/JobCard.tsx` (`job`, `role`, `onPress?`) for any job list, either side.
+`src/screens/shared/JobCard.tsx` (`job`, `role`, `onPress?`) for any job list, either side. A
+job that waits on the reader ends with its next move (`lib/jobStatus` `yourTurnAction`:
+"Review the quote of $40.00", "Send a quote") in `captionL` `primary.default` with a chevron.
 `src/screens/shared/JobTabs.tsx` (`toDoLabel`) for the To do or Requests / Booked / Past tabs
 over a job list, bound to `JobsStore.selectedGroup`.
 `src/screens/shared/JobList.tsx` (`role`, `toDoLabel`, `emptyMessages`, `onOpenJob`, `onRefresh`,
 `children` above the error notice) for those tabs and the list of `JobCard`s.
-`src/screens/shared/NextStepCard.tsx` (`text`, `children?`): the line under a job's status on
-both sides (where it stands, what happens next), a flat card in a polite live region keyed by
-its text, with an optional action under it.
+`src/screens/shared/NextStepCard.tsx` (`text`, `tone?`, `children?`): the line under a job's
+status on both sides (where it stands, what happens next), a flat card in a polite live region
+keyed by its text, with an optional action under it. `tone="action"` fills it in brand blue
+while the job waits on the reader (the provider's "New request" and "Quote declined").
 `src/screens/shared/CallButton.tsx` (`name`, `onPress`, `error`): the outlined Call button and
 its error `Notice`, on the customer's job and a provider's profile.
 `src/screens/shared/DetailRow.tsx` (`label`, `value`): a muted label left, its value right, as
