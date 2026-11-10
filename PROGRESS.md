@@ -142,11 +142,50 @@ Settled decisions:
 | V6a `WorkingHoursFormStore` per day (~100 / ~80) | to do | — |
 | V6b Working hours switch and 7 day rows (~100) | to do | — |
 
+### Smoothness and "too boring" (decided 2026-11-10)
+
+Research, sources and the decisions: `docs/ui-research-2-2026-11-10.md`. Nothing from it goes
+to Later: each item is a step below or cut (FlashList and list tuning, the Reanimated flags,
+predictive back, a "Top rated" label, more avatar colours, trade drawings). Each step is still
+planned and approved on its own.
+
+Order: V2b, V7, V11, V4a, V8, V9, V5a (with V12), V5b, V10, V13, V16a, V16b, V15, V14. V3a/b,
+V4b and V6a/b keep their places in the table above.
+
+Settled decisions:
+
+- Perf-monitor readings are not a gate: V11 and V12 remove both suspects.
+- Flat cards: no shadow, a `border.default` hairline. A deliberate departure from Figma node
+  24:3300.
+- One press language: a ripple wherever a surface is pressed; text and icon targets keep the
+  `pressed` opacity.
+- Avatars: three looks from existing tokens; no new tokens.
+- Libraries (approved 2026-11-10): `react-native-keyboard-controller` and
+  `lottie-react-native`, installed together for one native rebuild, each behind one `ui/`
+  wrapper. Lottie has two uses only (AI analysing, booking sent); Mahmoud supplies the JSON
+  files in `assets/animations/`.
+
+| Step | Status | Commit |
+|---|---|---|
+| V-docs research doc 2 and this section | done | see `git log` |
+| V7 tabs cross-fade; `PRESS_SPRING` to Material's fast spring; stack `slide_from_right` (reverted if it loses on the phone) (UI-only, ~15) | to do | — |
+| V8 ripple on `Button` and pressable `Card`; `Chip`, `DayChip`, `SelectRow` from opacity to ripple (UI-only, ~45) | to do | — |
+| V9 one big thing per screen: the price on `ProviderCard` and `QuoteCard`, the visit's day and time on both job screens, the average in `RatingSummary` (UI-only, ~40) | to do | — |
+| V10 avatars coloured by name, three looks from existing tokens (~30 / ~15) | to do | — |
+| V11 flat cards: hairline border, no shadow (UI-only, ~10) | to do | — |
+| V12 cards in a list don't each fade up; built inside V5a (UI-only, ~25) | to do | — |
+| V13 "Available today" stamp on `ProviderCard` from `earliestSlot` (~25 / ~15) | to do | — |
+| V14 type scale 18 → 14 variants: `heading5` → `heading4`, `heading6` → `heading6Semibold`, `bodyS` → `caption`, `heading3` → `heading2` (UI-only, ~60) | to do | — |
+| V15 `ui/Animation` (Lottie; a static frame under reduce motion); AI analysing and booking sent (estimate in its plan) | to do | — |
+| V16a install `react-native-keyboard-controller` and `lottie-react-native` (`npx expo install`, the resolved versions shown first); one native rebuild | to do | — |
+| V16b `FormScrollView` and the intake composer on `react-native-keyboard-controller`; short forms top-aligned (estimate in its plan) | to do | — |
+
 ## Where the last session stopped (2026-11-10)
 
-Last commit: see `git log` (UX8); server `e0b81d6` deployed to live 2026-11-10. Phone checks
-pending: C15-1, C15-2, C15-3, C16, C17, P1, P2, P3, P4, P5, P7, UX1–UX6 (UX6: the 4 provider
-tabs at 360dp), UX7a, UX7b, UX7c, UX8. The UX pass is built. Cleanup C10–C12 still to do, not before the APK. The 2026-11-07 handoff and its open items are in `docs/progress-archive.md`.
+Last commit: see `git log` (V-docs, after V2a `be043db`); server `e0b81d6` deployed to live
+2026-11-10. Phone checks pending: C15-1, C15-2, C15-3, C16, C17, P1, P2, P3, P4, P5, P7,
+UX1–UX6 (UX6: the 4 provider tabs at 360dp), UX7a, UX7b, UX7c, UX8, V1, V2a. The UX pass is
+built; UI pass 2 is at V2b. Cleanup C10–C12 still to do, not before the APK. The 2026-11-07 handoff and its open items are in `docs/progress-archive.md`.
 
 ### Step definitions
 
