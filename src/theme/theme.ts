@@ -220,6 +220,12 @@ export const theme = {
   // approved 2026-11-08, N2).
   tabUnderline: 2,
 
+  // The count over a tab's icon, as Material 3's large badge (16dp high;
+  // approved 2026-11-10, V3).
+  badge: {
+    count: 16,
+  },
+
   // The square a photo thumbnail fills, in the chat composer and bubbles.
   // A product decision (C1-5); no design exists for the chat.
   photoThumbnail: 72,

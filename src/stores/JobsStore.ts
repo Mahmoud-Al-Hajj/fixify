@@ -181,6 +181,14 @@ export class JobsStore {
     return { toDo: count('toDo'), waiting: count('waiting'), booked: count('booked') };
   }
 
+  // How many jobs wait on this side, for their tab's badge. Zero before a
+  // load and after sign-out.
+  get yourTurnCount(): number {
+    const { role } = this;
+    if (role === null) return 0;
+    return this.requests.filter((job) => isYourTurn(job.status, job.priceStatus, role)).length;
+  }
+
   // The one job Home leads with: the user's move first, then a job under way,
   // then the soonest booked visit; ties keep the server's order. Null when
   // nothing is booked or waits on them: a request still waiting for its quote

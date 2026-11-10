@@ -13,8 +13,13 @@ export interface PillTabItem {
   label: string;
   accessibilityLabel: string;
   focused: boolean;
+  // A count over the icon; nothing is drawn for 0 or undefined. The
+  // accessibilityLabel says it, since the badge itself isn't read out.
+  badge?: number;
   onPress: () => void;
 }
+
+const BADGE_MAX = 99;
 
 export interface PillTabBarProps {
   items: readonly PillTabItem[];
@@ -28,9 +33,11 @@ const RIPPLE = {
 
 // One tab: its icon in a pill that grows in when the tab is chosen and fades
 // when it isn't (lib/motion; instant with reduce motion), and its name below.
-// The chosen tab is marked by colour and the pill, not by weight.
+// The chosen tab is marked by colour and the pill, not by weight. A badge is
+// Material's large one: a red count on the icon's top-right corner, "99+"
+// past 99.
 function TabItem({ item }: { item: PillTabItem }) {
-  const { focused } = item;
+  const { focused, badge = 0 } = item;
   const pillStyle = useAnimatedStyle(() => ({
     opacity: withTiming(focused ? 1 : 0, TAB_INDICATOR),
     transform: [{ scaleX: withTiming(focused ? 1 : 0.5, TAB_INDICATOR) }],
@@ -49,6 +56,14 @@ function TabItem({ item }: { item: PillTabItem }) {
         {/* Behind the icon, so it overlaps by design. */}
         <Animated.View style={[styles.pill, pillStyle]} />
         <Icon name={item.icon} size="lg" color={color} />
+        {badge > 0 ? (
+          // Over the icon's corner, so it overlaps by design.
+          <View style={styles.badge}>
+            <Typography variant="captionS" color="text.inverse" align="center">
+              {badge > BADGE_MAX ? `${BADGE_MAX}+` : String(badge)}
+            </Typography>
+          </View>
+        ) : null}
       </View>
       <Typography variant="captionM" color={color} align="center">
         {item.label}
@@ -96,5 +111,19 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFill,
     borderRadius: theme.radii.full,
     backgroundColor: theme.colors.primary.tint,
+  },
+  // Starts a little right of the icon's centre and at the indicator's top, so
+  // it covers the icon's top-right corner. The minimums let it grow with the
+  // count and with large text.
+  badge: {
+    position: 'absolute',
+    top: 0,
+    left: theme.tabIndicator.width / 2 + theme.spacing.xs,
+    minWidth: theme.badge.count,
+    minHeight: theme.badge.count,
+    justifyContent: 'center',
+    paddingHorizontal: theme.spacing.xs,
+    borderRadius: theme.radii.full,
+    backgroundColor: theme.colors.status.error,
   },
 });

@@ -380,6 +380,31 @@ test('nothing is up next before a load, or with only waiting and finished jobs',
   expect(store.upNext).toBeNull();
 });
 
+test('the your-turn count is the jobs that wait on the side looking', async () => {
+  const newPrice = listed({ id: 'r-23', status: 'in_progress', priceStatus: 'proposed' });
+  listRequestsMock.mockResolvedValue({
+    requests: [scheduled, pending, quoteSent, quoteDeclined, newPrice],
+  });
+  const store = new JobsStore();
+  expect(store.yourTurnCount).toBe(0);
+
+  await store.load('customer');
+  expect(store.yourTurnCount).toBe(2);
+
+  await store.load('provider');
+  expect(store.yourTurnCount).toBe(2);
+});
+
+test('the your-turn count is zero after sign-out', async () => {
+  listRequestsMock.mockResolvedValue({ requests: [quoteSent] });
+  await jobsStore.load('customer');
+  expect(jobsStore.yourTurnCount).toBe(1);
+
+  signOut();
+
+  expect(jobsStore.yourTurnCount).toBe(0);
+});
+
 test("switching side goes back to To do, since Waiting is the provider's alone", async () => {
   const store = new JobsStore();
   await store.load('provider');

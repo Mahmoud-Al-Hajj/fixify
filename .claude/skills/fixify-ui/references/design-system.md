@@ -73,7 +73,7 @@ titles, names), `bodyLMedium` 15/500, `bodyL` 15, `bodyM` 14 (body), `bodyS` 12 
 `captionS` 11 (small errors, dates on reviews).
 
 Spacing `xs 4, sm 8, md 16, lg 24, xl 32`. Radii `sm 8, md 12, lg 16, xl 24, full`.
-Icons `sm 16, md 20, lg 24, xl 32`. Avatars `sm 30, md 40, xlm 56, lg 80`. `listRowMinHeight` 56. `touchTarget` 44 (every touchable's floor), `opacity` `disabled` 0.5 / `pressed` 0.8, `borderWidth` 1. `tabIndicator` 64×32, `tabUnderline` 2. No shadow
+Icons `sm 16, md 20, lg 24, xl 32`. Avatars `sm 30, md 40, xlm 56, lg 80`. `listRowMinHeight` 56. `touchTarget` 44 (every touchable's floor), `opacity` `disabled` 0.5 / `pressed` 0.8, `borderWidth` 1. `tabIndicator` 64×32, `tabUnderline` 2, `badge.count` 16. No shadow
 tokens: flat cards, `ProfileHeader` and `ListGroup` take a `border.default` hairline (`StyleSheet.hairlineWidth`) instead.
 
 ## 3. Primitives (`src/components/ui/`)
@@ -115,7 +115,7 @@ Screens import UI only from here. Primitives take no `style` prop.
 | `Notice` | `message` | A red alert box, read out as an alert: every action error and failed load or refetch (P1). An error about one field is `captionS` in `status.error` (as `TextInput`'s own `error`), never a `Notice` |
 | `ChatBubble`, `ChatComposer` | — | The intake chat only. `ChatComposer` `photoHint?` says why the photo buttons are off (a limit reached) |
 | `SegmentTabs` | `tabs` (`key`, `label`, `accessibilityLabel`), `selectedKey`, `onSelect` | Views of one list, as the "Current / Past" tabs in "Scheduled appointments with tasker.png" and Material 3's secondary tabs: equal widths over a `border.default` hairline, the chosen label in `primary.default` with a `tabUnderline` bar, the rest `textMuted.default`. Not for navigation between screens |
-| `PillTabBar` | `items` (`icon`, `label`, `focused`, …) | Both roles' bottom tabs (through `screens/shared/RoleTabBar`), as Material's navigation bar ("C · Now"): white bar, hairline above, icon over label; the chosen tab in `primary.default` with a `tabIndicator` 64×32 `primary.tint` pill that grows in (`lib/motion` `TAB_INDICATOR`), the rest `textMuted.default` |
+| `PillTabBar` | `items` (`icon`, `label`, `focused`, `badge?`, …) | Both roles' bottom tabs (through `screens/shared/RoleTabBar`), as Material's navigation bar ("C · Now"): white bar, hairline above, icon over label; the chosen tab in `primary.default` with a `tabIndicator` 64×32 `primary.tint` pill that grows in (`lib/motion` `TAB_INDICATOR`), the rest `textMuted.default`; an item's `badge` count is a `status.error` pill (`badge.count` 16, `captionS` in `text.inverse`, "99+") on the icon's corner, which `RoleTabBar` feeds from `JobsStore.yourTurnCount` on the jobs tab while another tab is open |
 | `Logo`, `ProgressSteps` | — | Onboarding/auth |
 
 Motion (`lib/motion.ts`, reanimated): every `Card` fades up into place when it first appears,

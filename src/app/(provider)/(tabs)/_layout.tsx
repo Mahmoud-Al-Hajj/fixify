@@ -6,7 +6,7 @@ import { RoleTabBar, type RoleTab } from '@/screens/shared/RoleTabBar';
 // The provider's tabs, in order. The routes keep their own paths, so no
 // provider path matches a customer one.
 const TABS: readonly RoleTab[] = [
-  { name: 'dashboard', title: 'Jobs', icon: 'clipboard-outline' },
+  { name: 'dashboard', title: 'Jobs', icon: 'clipboard-outline', showsYourTurn: true },
   { name: 'reviews', title: 'Reviews', icon: 'star-outline' },
   { name: 'profile', title: 'Account', icon: 'person-outline' },
 ];

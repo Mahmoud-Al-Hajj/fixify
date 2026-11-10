@@ -133,8 +133,7 @@ Settled decisions:
 | V1 `textMuted.subtle` → #67737B (no longer a Figma Neutral swatch; accepted 2026-11-10); 8 strings to sentence case | built; phone check pending | see `git log` |
 | V2a ACTION tone (`text.inverse` on `primary.default`) and `isYourTurn` in `lib/jobStatus`: "Quote to review", "New price to review", "New request" and "Quote declined" get a solid blue band on the cards and both job screens; `JobsStore` ordering uses it, and a customer's new price to review leads Booked (approved 2026-11-10) | built; phone check pending | see `git log` |
 | V2b a your-turn job's card ends with its next move in brand blue with a chevron (`lib/jobStatus` `yourTurnAction`: "Review the quote of $40.00", "Review the new price of $55.00", "Send a quote", "Send a new quote"; read out in place of "Open job"); the provider's next-step card is filled brand blue on a new request or a declined quote (`Card` `filled`, `NextStepCard` `tone`, `ProviderJobStore.isYourTurn`). The customer's job screen shows no next-step card on their turn: the quote card leads. No hairline above the action line (no colour in a screen stylesheet; approved 2026-11-10) | built; phone check pending | see `git log` |
-| V3a `PillTabBar` `badge` prop and badge tokens (~70) | to do | — |
-| V3b `JobsStore.yourTurnCount`; jobs load on Home focus; `RoleTabBar` passes the count (~60 / ~40) | to do | — |
+| V3a + V3b, one step: `PillTabBar` item `badge` (a `status.error` count on the icon's corner, token `badge.count` 16, "99+"; `badge.dot` not added, nothing uses it); `JobsStore.yourTurnCount`; `RoleTabBar` puts it on each role's Jobs tab (`RoleTab.showsYourTurn`) while another tab is open, spoken as "Jobs, 2 need you"; as fresh as the last jobs load (the customer's Home focus since V4a) (approved 2026-11-10) | built; phone check pending | see `git log` |
 | V4a customer Home leads with one job in place of the banner (`JobsStore.upNext`: the customer's move, then a job under way, then the soonest booked visit; a request still waiting for a quote keeps the banner). `screens/customer/UpNextCard`: filled brand blue "Needs you" with the action line on their turn, otherwise the white card of "Home (1).png" ("Up next" / "In progress", day and time). Jobs load on Home focus; no jobs error on Home (approved 2026-11-10) | built; phone check pending | see `git log` |
 | V4b provider `HeaderBand` "Today: …" subtitle (~60 / ~40) | to do | — |
 | V5a `ui/Skeleton` and 4 list screens (UI-only, ~120) | to do | — |
@@ -184,7 +183,7 @@ Settled decisions:
 
 Last commit: see `git log` (V7 and V11 in one commit, after V2b `8031dcf`); server `e0b81d6` deployed to live
 2026-11-10. Phone checks pending: C15-1, C15-2, C15-3, C16, C17, P1, P2, P3, P4, P5, P7,
-UX1–UX6 (UX6: the 4 provider tabs at 360dp), UX7a, UX7b, UX7c, UX8, V1, V2a, V2b, V7, V11, V4a. The UX pass is
+UX1–UX6 (UX6: the 4 provider tabs at 360dp), UX7a, UX7b, UX7c, UX8, V1, V2a, V2b, V7, V11, V4a, V3. The UX pass is
 built; UI pass 2 is at V8. Cleanup C10–C12 still to do, not before the APK. The 2026-11-07 handoff and its open items are in `docs/progress-archive.md`.
 
 ### Step definitions
