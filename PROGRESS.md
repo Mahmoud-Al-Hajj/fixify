@@ -135,7 +135,7 @@ Settled decisions:
 | V2b a your-turn job's card ends with its next move in brand blue with a chevron (`lib/jobStatus` `yourTurnAction`: "Review the quote of $40.00", "Review the new price of $55.00", "Send a quote", "Send a new quote"; read out in place of "Open job"); the provider's next-step card is filled brand blue on a new request or a declined quote (`Card` `filled`, `NextStepCard` `tone`, `ProviderJobStore.isYourTurn`). The customer's job screen shows no next-step card on their turn: the quote card leads. No hairline above the action line (no colour in a screen stylesheet; approved 2026-11-10) | built; phone check pending | see `git log` |
 | V3a `PillTabBar` `badge` prop and badge tokens (~70) | to do | — |
 | V3b `JobsStore.yourTurnCount`; jobs load on Home focus; `RoleTabBar` passes the count (~60 / ~40) | to do | — |
-| V4a customer Home "Up next" card; the banner only when empty (~130 / ~40) | to do | — |
+| V4a customer Home leads with one job in place of the banner (`JobsStore.upNext`: the customer's move, then a job under way, then the soonest booked visit; a request still waiting for a quote keeps the banner). `screens/customer/UpNextCard`: filled brand blue "Needs you" with the action line on their turn, otherwise the white card of "Home (1).png" ("Up next" / "In progress", day and time). Jobs load on Home focus; no jobs error on Home (approved 2026-11-10) | built; phone check pending | see `git log` |
 | V4b provider `HeaderBand` "Today: …" subtitle (~60 / ~40) | to do | — |
 | V5a `ui/Skeleton` and 4 list screens (UI-only, ~120) | to do | — |
 | V5b skeletons on both job screens and the provider profile (UI-only, ~120) | to do | — |
@@ -184,8 +184,8 @@ Settled decisions:
 
 Last commit: see `git log` (V7 and V11 in one commit, after V2b `8031dcf`); server `e0b81d6` deployed to live
 2026-11-10. Phone checks pending: C15-1, C15-2, C15-3, C16, C17, P1, P2, P3, P4, P5, P7,
-UX1–UX6 (UX6: the 4 provider tabs at 360dp), UX7a, UX7b, UX7c, UX8, V1, V2a, V2b, V7, V11. The UX pass is
-built; UI pass 2 is at V4a. Cleanup C10–C12 still to do, not before the APK. The 2026-11-07 handoff and its open items are in `docs/progress-archive.md`.
+UX1–UX6 (UX6: the 4 provider tabs at 360dp), UX7a, UX7b, UX7c, UX8, V1, V2a, V2b, V7, V11, V4a. The UX pass is
+built; UI pass 2 is at V8. Cleanup C10–C12 still to do, not before the APK. The 2026-11-07 handoff and its open items are in `docs/progress-archive.md`.
 
 ### Step definitions
 

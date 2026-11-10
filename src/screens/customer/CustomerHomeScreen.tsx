@@ -13,24 +13,33 @@ import { Icon } from '@/components/ui/Icon';
 import { Screen } from '@/components/ui/Screen';
 import { Spinner } from '@/components/ui/Spinner';
 import { Typography } from '@/components/ui/Typography';
+import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
 import { tradeIcon } from '@/lib/tradeIcons';
+import { UpNextCard } from '@/screens/customer/UpNextCard';
 import { categoriesStore } from '@/stores/CategoriesStore';
 import { districtStore } from '@/stores/DistrictStore';
 import { intakeStore } from '@/stores/IntakeStore';
+import { jobsStore } from '@/stores/JobsStore';
 import { notificationsStore } from '@/stores/NotificationsStore';
 import { theme } from '@/theme/theme';
 
 const COLUMNS = 3;
 
+function openJob(jobId: string): void {
+  router.push({ pathname: '/jobs/[id]', params: { id: jobId } });
+}
+
 // Figma node 32:5579 ("Home"): the blue header with the district and a field
-// that opens intake, the banner, then the trades grid. A tile opens that
-// trade's provider list. The bell opens notifications, with a dot while any is
-// unread. The upcoming-task card (My jobs, C1-7) is not built yet.
+// that opens intake, then the job that is up next, or the banner while there
+// is none (also while the jobs load or fail: the Jobs tab shows that error),
+// then the trades grid. A tile opens that trade's provider list. The bell
+// opens notifications, with a dot while any is unread.
 export const CustomerHomeScreen = observer(function CustomerHomeScreen() {
   useFocusEffect(
     useCallback(() => {
       categoriesStore.load();
       void notificationsStore.load();
+      void jobsStore.load(REQUEST_ACTOR_ROLE.CUSTOMER);
       // Light icons on the blue header, only while Home is showing.
       setStatusBarStyle('light');
       return () => setStatusBarStyle('dark');
@@ -65,10 +74,14 @@ export const CustomerHomeScreen = observer(function CustomerHomeScreen() {
         />
 
         <View style={styles.content}>
-          <Banner
-            text="From small fixes to big repairs, we make your home better."
-            image={require('@/assets/images/home-banner.png')}
-          />
+          {jobsStore.upNext ? (
+            <UpNextCard job={jobsStore.upNext} onPress={openJob} />
+          ) : (
+            <Banner
+              text="From small fixes to big repairs, we make your home better."
+              image={require('@/assets/images/home-banner.png')}
+            />
+          )}
 
           <View style={styles.trades}>
             <Typography variant="heading5" color="text.heading">

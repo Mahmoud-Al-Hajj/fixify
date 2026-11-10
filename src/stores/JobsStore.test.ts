@@ -333,6 +333,53 @@ test("a customer's new price to review leads Booked, ahead of jobs under way", a
   expect(store.selectedJobs).toEqual([newPrice, underWay, sooner]);
 });
 
+test('up next is the soonest booked visit, in the server order on a tie', async () => {
+  const later = listed({
+    id: 'r-17',
+    nextVisit: visit({ scheduledStart: '2026-11-12T09:00:00.000' }),
+  });
+  const sooner = listed({
+    id: 'r-18',
+    nextVisit: visit({ scheduledStart: '2026-11-10T16:30:00.000' }),
+  });
+  const sameTime = listed({
+    id: 'r-19',
+    nextVisit: visit({ scheduledStart: '2026-11-10T16:30:00.000' }),
+  });
+  listRequestsMock.mockResolvedValue({ requests: [pending, later, sooner, sameTime] });
+  const store = new JobsStore();
+
+  await store.load('customer');
+
+  expect(store.upNext).toEqual(sooner);
+  expect(store.requests).toEqual([pending, later, sooner, sameTime]);
+});
+
+test('up next is a job under way before a booked one, and a job that waits on the customer before both', async () => {
+  const underWay = listed({ id: 'r-20', status: 'in_progress', nextVisit: null });
+  const store = new JobsStore();
+
+  listRequestsMock.mockResolvedValue({ requests: [scheduled, underWay] });
+  await store.load('customer');
+  expect(store.upNext).toEqual(underWay);
+
+  listRequestsMock.mockResolvedValue({ requests: [scheduled, underWay, quoteSent] });
+  await store.load('customer');
+  expect(store.upNext).toEqual(quoteSent);
+});
+
+test('nothing is up next before a load, or with only waiting and finished jobs', async () => {
+  const done = listed({ id: 'r-21', status: 'completed', completedAt: '2026-11-05T12:00:00.000' });
+  const dropped = listed({ id: 'r-22', status: 'cancelled', nextVisit: null });
+  listRequestsMock.mockResolvedValue({ requests: [pending, quoteDeclined, done, dropped] });
+  const store = new JobsStore();
+  expect(store.upNext).toBeNull();
+
+  await store.load('customer');
+
+  expect(store.upNext).toBeNull();
+});
+
 test("switching side goes back to To do, since Waiting is the provider's alone", async () => {
   const store = new JobsStore();
   await store.load('provider');

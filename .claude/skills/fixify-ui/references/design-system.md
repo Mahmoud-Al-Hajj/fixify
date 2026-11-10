@@ -21,7 +21,7 @@ Figma file `Lh6ZmllxF1t4Sxi8aC1Prm` (the API is rate-limited at times; then use 
 | Frame | Node | Shows | Built as |
 |---|---|---|---|
 | Signup + Onboarding.png | 23:641 | welcome, onboarding steps, login, signup | `(onboarding)`, `login*`, `signup*`; the token source |
-| Home (1).png | 32:5579 | blue header band with location and search field, banner, 3-column trade tiles, pill tab bar | `CustomerHomeScreen`, `HeroHeader`, `Banner`, `PillTabBar` |
+| Home (1).png | 32:5579 | blue header band with location and search field, banner (or the "Upcoming Task" card in its place: `UpNextCard`, filled blue when the job waits on the customer), 3-column trade tiles, pill tab bar | `CustomerHomeScreen`, `HeroHeader`, `Banner`, `UpNextCard`, `PillTabBar` |
 | Tasker list.png | 24:3300 | provider cards on a gray page | `ProviderListScreen`, `ProviderCard` |
 | Tasker's Profile.png | 24:6002 | profile header card with stats, ratings, reviews, fixed Book bar | `ProviderProfileScreen`, `ProviderAccountScreen` (borrowed), `ProfileHeader`, `Stars`, `Rating` |
 | Sample Booking Process.png | 26:9583 | booking summary, confirmation | `BookingScreen` (summary/confirmation cut to Later, U3) |

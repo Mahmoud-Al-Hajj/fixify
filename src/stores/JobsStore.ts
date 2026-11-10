@@ -181,6 +181,20 @@ export class JobsStore {
     return { toDo: count('toDo'), waiting: count('waiting'), booked: count('booked') };
   }
 
+  // The one job Home leads with: the user's move first, then a job under way,
+  // then the soonest booked visit; ties keep the server's order. Null when
+  // nothing is booked or waits on them: a request still waiting for its quote
+  // doesn't count, nor does a finished job.
+  get upNext(): ListedRequest | null {
+    const { role } = this;
+    if (role === null) return null;
+    const yourTurn = (job: ListedRequest) => isYourTurn(job.status, job.priceStatus, role);
+    const yourTurnFirst = matchesFirst(yourTurn);
+    const jobs = this.requests.filter((job) => yourTurn(job) || groupOf(job, role) === 'booked');
+    jobs.sort((a, b) => yourTurnFirst(a, b) || underWayFirst(a, b) || bySoonestVisit(a, b));
+    return jobs[0] ?? null;
+  }
+
   // Runs on every focus and on pull-to-refresh. The other side's list starts
   // from empty, so one role's jobs never show under the other.
   async load(role: RequestActorRole): Promise<void> {
