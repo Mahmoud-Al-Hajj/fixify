@@ -2,7 +2,7 @@ import { observer } from 'mobx-react-lite';
 import type { ReactNode } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
-import { EmptyState } from '@/components/ui/EmptyState';
+import { EmptyState, type EmptyStateAction } from '@/components/ui/EmptyState';
 import { Notice } from '@/components/ui/Notice';
 import { JobCard, type JobCardProps } from '@/screens/shared/JobCard';
 import { JobTabs } from '@/screens/shared/JobTabs';
@@ -15,6 +15,8 @@ export interface JobListProps {
   toDoLabel: string;
   // One for each of the role's tabs; the provider's alone has Waiting.
   emptyMessages: Partial<Record<JobGroupKey, string>>;
+  // A next step under a tab's empty message, where there is one.
+  emptyActions?: Partial<Record<JobGroupKey, EmptyStateAction>>;
   // Module-level on the screen, so the memoised cards get the same callback.
   onOpenJob: (jobId: string) => void;
   // The spinner shows while this runs, only on a pull.
@@ -29,6 +31,7 @@ export const JobList = observer(function JobList({
   role,
   toDoLabel,
   emptyMessages,
+  emptyActions,
   onOpenJob,
   onRefresh,
   children,
@@ -53,6 +56,7 @@ export const JobList = observer(function JobList({
             <EmptyState
               icon="clipboard-outline"
               message={emptyMessages[store.selectedGroup] ?? ''}
+              action={emptyActions?.[store.selectedGroup]}
             />
           </View>
         }

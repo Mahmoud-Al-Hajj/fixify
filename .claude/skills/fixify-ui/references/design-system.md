@@ -108,7 +108,7 @@ Screens import UI only from here. Primitives take no `style` prop.
 | `SelectRow` | `label`, `selected`, `onPress` | One option in a list |
 | `TextInput` | `value`, `onChangeText`, `label?`, `error?`, `helperText?`, … | Form fields, inside `FormScrollView` |
 | `FormScrollView` | `children` | Any screen with inputs (owns the keyboard) |
-| `EmptyState` | `message`, `icon?` | A load that returned nothing; give it an icon on a main list |
+| `EmptyState` | `message`, `icon?`, `action?` (`label`, `onPress`) | A load that returned nothing; give it an icon on a main list. `action` is a full-width primary `Button` for the one next step, only when the screen doesn't already show it |
 | `ErrorState` | `message`, `onRetry`, `retrying?` | A failed load |
 | `Spinner` | `accessibilityLabel` | Loading |
 | `Notice` | `message` | A red alert box, read out as an alert: every action error and failed load or refetch (P1). An error about one field is `captionS` in `status.error` (as `TextInput`'s own `error`), never a `Notice` |
@@ -124,8 +124,7 @@ Use those primitives and you get the motion; don't animate in a screen. Shared v
 read and written with `.get()` / `.set()`, never `.value`, which the React Compiler lint
 rejects.
 
-Known gaps (each would be a planned primitive change, not a screen hack): `EmptyState` has no
-action button; no bottom sheet.
+Known gaps (each would be a planned primitive change, not a screen hack): no bottom sheet.
 
 ## 4. Shared compositions
 

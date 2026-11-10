@@ -3,6 +3,7 @@ import { setStatusBarStyle } from 'expo-status-bar';
 import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
 
+import type { EmptyStateAction } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { HeaderBand } from '@/components/ui/HeaderBand';
 import { LoadState } from '@/components/ui/LoadState';
@@ -20,6 +21,12 @@ const EMPTY_MESSAGES: Record<Exclude<JobGroupKey, 'waiting'>, string> = {
   toDo: 'No open requests.',
   booked: 'Nothing booked yet.',
   past: 'No past jobs yet.',
+};
+
+// The way to a first or a next job: Home, where the trades are.
+const FIND_PROVIDER: EmptyStateAction = {
+  label: 'Find a provider',
+  onPress: () => router.navigate('/'),
 };
 
 function reload(): Promise<void> {
@@ -61,12 +68,17 @@ export const JobsScreen = observer(function JobsScreen() {
           <Spinner accessibilityLabel="Loading your jobs" />
         </LoadState>
       ) : store.isEmpty ? (
-        <JobsEmpty message="No jobs yet. Find a provider from Home." onRefresh={reload} />
+        <JobsEmpty
+          message="No jobs yet. Jobs you book will show here."
+          action={FIND_PROVIDER}
+          onRefresh={reload}
+        />
       ) : (
         <JobList
           role={ROLE}
           toDoLabel="Requests"
           emptyMessages={EMPTY_MESSAGES}
+          emptyActions={{ toDo: FIND_PROVIDER }}
           onOpenJob={openJob}
           onRefresh={reload}
         />

@@ -2,7 +2,7 @@ import { observer } from 'mobx-react-lite';
 import type { ReactNode } from 'react';
 import { RefreshControl, ScrollView, StyleSheet } from 'react-native';
 
-import { EmptyState } from '@/components/ui/EmptyState';
+import { EmptyState, type EmptyStateAction } from '@/components/ui/EmptyState';
 import { LoadState } from '@/components/ui/LoadState';
 import { Notice } from '@/components/ui/Notice';
 import { jobsStore } from '@/stores/JobsStore';
@@ -10,6 +10,7 @@ import { theme } from '@/theme/theme';
 
 export interface JobsEmptyProps {
   message: string;
+  action?: EmptyStateAction;
   // The spinner shows while this runs, only on a pull.
   onRefresh: () => Promise<unknown>;
   // Shown above the error notice: the provider's paused and district cards.
@@ -20,6 +21,7 @@ export interface JobsEmptyProps {
 // message instead of empty tabs, still pulled to refresh (P5).
 export const JobsEmpty = observer(function JobsEmpty({
   message,
+  action,
   onRefresh,
   children,
 }: JobsEmptyProps) {
@@ -36,7 +38,7 @@ export const JobsEmpty = observer(function JobsEmpty({
       {children}
       {store.error ? <Notice message={store.error} /> : null}
       <LoadState>
-        <EmptyState icon="clipboard-outline" message={message} />
+        <EmptyState icon="clipboard-outline" message={message} action={action} />
       </LoadState>
     </ScrollView>
   );

@@ -102,12 +102,13 @@ the job, `hasReview` on list items.
 | UX5 customer job screen: who, trade, Asked for/Time, address and urgency in one flat card with Call as its last row (Call was at the bottom of the page); Job details is a card as on the provider side; "Paid in cash" sits in the price card (`QuoteCard` `paidAt`); Cancel this job is a destructive `Link` ("Cancelling…" while sent), still confirmed, not a full-width red button. Both job screens show the asked-for time only until a visit is booked (`JobStore.askedFor`, `ProviderJobStore.askedFor`), so it never disagrees with the visits | built; phone check pending | see `git log` |
 | UX6 list triage: the provider's home has a Waiting tab ("To do · Waiting · Booked · Past") for pending jobs with a quote sent, so To do holds only what needs them (a declined quote stays in To do); the user's move first: the provider's urgent requests and the customer's quotes to review lead their first tab, Booked has jobs under way and then the soonest visit first (`JobsStore` `JOB_GROUPS`, `selectedJobs`); the provider's card shows the address and a red "Urgent" (`MetaRow` `color`), the customer's a line of their description | built; phone check pending | see `git log` |
 | UX7a the pull spinner shows only on a pull: a focus refetch no longer drops it in on every visit. `helpers/PullState` (`isPulling`, `run`) is held by each pulled store; the jobs lists, both job screens, the provider list and profile, notifications, reviews, the provider's profile and the follow-up form use it. First loads keep their `Spinner` | built; phone check pending | see `git log` |
+| UX7b empty states offer the next step: `EmptyState` `action` (a full-width primary `Button`); the customer's Jobs with no jobs ("No jobs yet. Jobs you book will show here.") and an empty Requests tab show **Find a provider** (Home; `JobList` `emptyActions`, `JobsEmpty` `action`); a provider list empty in a district shows **Change district** | built; phone check pending | see `git log` |
 
 ## Where the last session stopped (2026-11-10)
 
-Last commit: see `git log` (UX7a); server `e0b81d6` deployed to live 2026-11-10. Phone checks
+Last commit: see `git log` (UX7b); server `e0b81d6` deployed to live 2026-11-10. Phone checks
 pending: C15-1, C15-2, C15-3, C16, C17, P1, P2, P3, P4, P5, P7, UX1–UX6 (UX6: the 4 provider
-tabs at 360dp), UX7a. Cleanup C10–C12 still to do, not before the APK. The 2026-11-07 handoff and its open items are in `docs/progress-archive.md`.
+tabs at 360dp), UX7a, UX7b. Cleanup C10–C12 still to do, not before the APK. The 2026-11-07 handoff and its open items are in `docs/progress-archive.md`.
 
 ### Step definitions
 

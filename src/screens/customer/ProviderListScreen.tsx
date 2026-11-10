@@ -126,6 +126,11 @@ export const ProviderListScreen = observer(function ProviderListScreen({
                 ? `No one offers this trade in ${store.area} right now.`
                 : 'No one offers this trade right now.'
             }
+            action={
+              store.area
+                ? { label: 'Change district', onPress: () => router.push('/district') }
+                : undefined
+            }
           />
         </LoadState>
       ) : (
