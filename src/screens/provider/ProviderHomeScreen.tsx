@@ -26,6 +26,7 @@ import { theme } from '@/theme/theme';
 const ROLE = REQUEST_ACTOR_ROLE.PROVIDER;
 
 const EMPTY_MESSAGES: Omit<Record<JobGroupKey, string>, 'toDo'> = {
+  waiting: 'No quotes waiting on a customer.',
   booked: 'Nothing booked yet.',
   past: 'No past jobs yet.',
 };

@@ -219,7 +219,7 @@ test('a visit proposed by either party is well formed', async () => {
   expect(store.requests).toEqual([moving]);
 });
 
-test('the chosen tab holds its group of jobs, each newest first', async () => {
+test('the chosen tab holds its group of jobs, in the server order with nothing to sort by', async () => {
   const started = listed({ id: 'r-3', status: 'in_progress' });
   const done = listed({ id: 'r-4', status: 'completed', completedAt: '2026-11-05T12:00:00.000' });
   const refused = listed({ id: 'r-5', status: 'rejected', nextVisit: null });
@@ -234,16 +234,98 @@ test('the chosen tab holds its group of jobs, each newest first', async () => {
   expect(store.selectedGroup).toBe('toDo');
   expect(store.selectedJobs).toEqual([pending]);
   store.setSelectedGroup('booked');
-  expect(store.selectedJobs).toEqual([scheduled, started]);
+  expect(store.selectedJobs).toEqual([started, scheduled]);
   store.setSelectedGroup('past');
   expect(store.selectedJobs).toEqual([done, refused, dropped]);
-  expect(store.counts).toEqual({ toDo: 1, booked: 2 });
+  expect(store.counts).toEqual({ toDo: 1, waiting: 0, booked: 2 });
+});
+
+const quoteSent = listed({
+  id: 'r-7',
+  status: 'pending',
+  priceStatus: 'proposed',
+  respondedAt: null,
+  nextVisit: null,
+});
+const quoteDeclined = listed({
+  id: 'r-8',
+  status: 'pending',
+  priceStatus: 'declined',
+  respondedAt: null,
+  nextVisit: null,
+});
+
+test("a provider's sent quote waits on the customer; a declined one is theirs to do", async () => {
+  listRequestsMock.mockResolvedValue({ requests: [pending, quoteSent, quoteDeclined] });
+  const store = new JobsStore();
+
+  await store.load('provider');
+
+  expect(store.selectedJobs).toEqual([pending, quoteDeclined]);
+  store.setSelectedGroup('waiting');
+  expect(store.selectedJobs).toEqual([quoteSent]);
+  expect(store.counts).toEqual({ toDo: 2, waiting: 1, booked: 0 });
+});
+
+test("a customer's quote to review stays in Requests, first", async () => {
+  listRequestsMock.mockResolvedValue({ requests: [pending, quoteDeclined, quoteSent] });
+  const store = new JobsStore();
+
+  await store.load('customer');
+
+  expect(store.selectedJobs).toEqual([quoteSent, pending, quoteDeclined]);
+  expect(store.counts).toEqual({ toDo: 3, waiting: 0, booked: 0 });
+});
+
+test("the provider's urgent requests come first, the rest in the server's order", async () => {
+  const urgent = listed({ ...pending, id: 'r-9', isUrgent: true });
+  listRequestsMock.mockResolvedValue({ requests: [pending, quoteDeclined, urgent] });
+  const store = new JobsStore();
+
+  await store.load('provider');
+
+  expect(store.selectedJobs).toEqual([urgent, pending, quoteDeclined]);
+});
+
+test('Booked has jobs under way first, then the soonest visit, then none', async () => {
+  const later = listed({
+    id: 'r-10',
+    nextVisit: visit({ scheduledStart: '2026-11-12T09:00:00.000' }),
+  });
+  const sooner = listed({
+    id: 'r-11',
+    nextVisit: visit({ scheduledStart: '2026-11-10T16:30:00.000' }),
+  });
+  const noVisit = listed({ id: 'r-12', nextVisit: null });
+  const underWay = listed({
+    id: 'r-13',
+    status: 'in_progress',
+    nextVisit: visit({ scheduledStart: '2026-11-13T08:00:00.000' }),
+  });
+  listRequestsMock.mockResolvedValue({ requests: [noVisit, later, underWay, sooner] });
+  const store = new JobsStore();
+  await store.load('customer');
+
+  store.setSelectedGroup('booked');
+
+  expect(store.selectedJobs).toEqual([underWay, sooner, later, noVisit]);
+  expect(store.requests).toEqual([noVisit, later, underWay, sooner]);
+});
+
+test("switching side goes back to To do, since Waiting is the provider's alone", async () => {
+  const store = new JobsStore();
+  await store.load('provider');
+  store.setSelectedGroup('waiting');
+
+  await store.load('customer');
+
+  expect(store.selectedGroup).toBe('toDo');
 });
 
 test('an empty tab holds no jobs, and nothing loaded counts zero', async () => {
   const store = new JobsStore();
   expect(store.selectedJobs).toEqual([]);
-  expect(store.counts).toEqual({ toDo: 0, booked: 0 });
+  expect(store.counts).toEqual({ toDo: 0, waiting: 0, booked: 0 });
 
   listRequestsMock.mockResolvedValue({ requests: [scheduled] });
   await store.load('provider');

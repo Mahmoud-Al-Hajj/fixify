@@ -26,6 +26,7 @@ export type IconName =
   | 'search-outline'
   | 'notifications-outline'
   | 'create-outline'
+  | 'alert-circle-outline'
   // One per trade (lib/tradeIcons.ts), construct-outline for any other.
   | 'flash-outline'
   | 'water-outline'

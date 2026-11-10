@@ -1,12 +1,11 @@
 import { observer } from 'mobx-react-lite';
 
 import { SegmentTabs } from '@/components/ui/SegmentTabs';
-import { jobsStore, type JobGroupKey } from '@/stores/JobsStore';
-
-const GROUPS: readonly JobGroupKey[] = ['toDo', 'booked', 'past'];
+import type { RequestActorRole } from '@/lib/enums';
+import { JOB_GROUPS, jobsStore, type JobCounts, type JobGroupKey } from '@/stores/JobsStore';
 
 function isGroup(key: string): key is JobGroupKey {
-  return GROUPS.some((group) => group === key);
+  return Object.values(JOB_GROUPS).some((groups) => groups.some((group) => group === key));
 }
 
 function select(key: string): void {
@@ -14,27 +13,36 @@ function select(key: string): void {
 }
 
 export interface JobTabsProps {
+  role: RequestActorRole;
   // The first tab's name in the role's voice: "To do" or "Requests".
   toDoLabel: string;
 }
 
-// The jobs list's tabs, for both roles: the first answer still to come,
-// booked or under way, and finished. The first two carry their counts, the
-// jobs that still need something; Past only grows, so it has none.
-export const JobTabs = observer(function JobTabs({ toDoLabel }: JobTabsProps) {
+function tabName(group: JobGroupKey, toDoLabel: string): string {
+  if (group === 'toDo') return toDoLabel;
+  if (group === 'waiting') return 'Waiting';
+  return group === 'booked' ? 'Booked' : 'Past';
+}
+
+// The tabs that carry a count: the jobs that still need something. Past only
+// grows, so it has none.
+function countOf(group: JobGroupKey, counts: JobCounts): number | null {
+  return group === 'past' ? null : counts[group];
+}
+
+// The jobs list's tabs, in the role's order: the first answer still to come
+// (and, for the provider, quotes waiting on the customer), booked or under
+// way, and finished.
+export const JobTabs = observer(function JobTabs({ role, toDoLabel }: JobTabsProps) {
   const { counts, selectedGroup } = jobsStore;
-  const tabs = [
-    {
-      key: 'toDo',
-      label: `${toDoLabel} ${counts.toDo}`,
-      accessibilityLabel: `${toDoLabel}, ${counts.toDo}`,
-    },
-    {
-      key: 'booked',
-      label: `Booked ${counts.booked}`,
-      accessibilityLabel: `Booked, ${counts.booked}`,
-    },
-    { key: 'past', label: 'Past', accessibilityLabel: 'Past' },
-  ];
+  const tabs = JOB_GROUPS[role].map((group) => {
+    const name = tabName(group, toDoLabel);
+    const count = countOf(group, counts);
+    return {
+      key: group,
+      label: count === null ? name : `${name} ${count}`,
+      accessibilityLabel: count === null ? name : `${name}, ${count}`,
+    };
+  });
   return <SegmentTabs tabs={tabs} selectedKey={selectedGroup} onSelect={select} />;
 });

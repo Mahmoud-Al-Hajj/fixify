@@ -64,10 +64,12 @@ function isWellFormedListed(request: ListedRequest): boolean {
 }
 
 // Where a job sits in a list: still waiting on a first answer, booked or under
-// way, or finished one way or another.
-export type JobGroupKey = 'toDo' | 'booked' | 'past';
+// way, or finished one way or another. The provider's pending jobs split in
+// two: To do needs their quote, Waiting has one sent and waits on the
+// customer. The customer's Requests keep both, since a quote is their move.
+export type JobGroupKey = 'toDo' | 'waiting' | 'booked' | 'past';
 
-const GROUP_OF: Record<RequestStatus, JobGroupKey> = {
+const GROUP_OF: Record<RequestStatus, Exclude<JobGroupKey, 'waiting'>> = {
   [REQUEST_STATUS.PENDING]: 'toDo',
   [REQUEST_STATUS.SCHEDULED]: 'booked',
   [REQUEST_STATUS.IN_PROGRESS]: 'booked',
@@ -76,8 +78,55 @@ const GROUP_OF: Record<RequestStatus, JobGroupKey> = {
   [REQUEST_STATUS.CANCELLED]: 'past',
 };
 
+// Each role's tabs, in order.
+export const JOB_GROUPS: Record<RequestActorRole, readonly JobGroupKey[]> = {
+  [REQUEST_ACTOR_ROLE.CUSTOMER]: ['toDo', 'booked', 'past'],
+  [REQUEST_ACTOR_ROLE.PROVIDER]: ['toDo', 'waiting', 'booked', 'past'],
+};
+
+function groupOf(job: ListedRequest, role: RequestActorRole | null): JobGroupKey {
+  const group = GROUP_OF[job.status];
+  return group === 'toDo' &&
+    role === REQUEST_ACTOR_ROLE.PROVIDER &&
+    job.priceStatus === PRICE_STATUS.PROPOSED
+    ? 'waiting'
+    : group;
+}
+
+type Compare = (a: ListedRequest, b: ListedRequest) => number;
+
+// Jobs that match come first; the rest keep their order.
+function matchesFirst(matches: (job: ListedRequest) => boolean): Compare {
+  return (a, b) => Number(matches(b)) - Number(matches(a));
+}
+
+// The next visit's start, soonest first, jobs without one last. Wall-clock
+// strings of one fixed format, so they compare as text.
+const bySoonestVisit: Compare = (a, b) => {
+  const left = a.nextVisit?.scheduledStart ?? null;
+  const right = b.nextVisit?.scheduledStart ?? null;
+  if (left === right) return 0;
+  if (left === null) return 1;
+  if (right === null) return -1;
+  return left < right ? -1 : 1;
+};
+
+const underWayFirst = matchesFirst((job) => job.status === REQUEST_STATUS.IN_PROGRESS);
+
+// The user's move first. To do: an urgent request for the provider, a quote to
+// answer for the customer. Booked: under way, then the soonest visit. Past
+// keeps the server's newest first. Ties keep the server's order.
+function orderFor(group: JobGroupKey, role: RequestActorRole | null): Compare | null {
+  if (group === 'booked') return (a, b) => underWayFirst(a, b) || bySoonestVisit(a, b);
+  if (group !== 'toDo') return null;
+  return role === REQUEST_ACTOR_ROLE.PROVIDER
+    ? matchesFirst((job) => job.isUrgent)
+    : matchesFirst((job) => job.priceStatus === PRICE_STATUS.PROPOSED);
+}
+
 export interface JobCounts {
   toDo: number;
+  waiting: number;
   booked: number;
 }
 
@@ -109,9 +158,11 @@ export class JobsStore {
     return this.hasLoaded && this.requests.length === 0;
   }
 
-  // The jobs in the group whose tab is chosen, newest first.
+  // The jobs in the group whose tab is chosen, in that group's order.
   get selectedJobs(): ListedRequest[] {
-    return this.requests.filter((job) => GROUP_OF[job.status] === this.selectedGroup);
+    const jobs = this.requests.filter((job) => groupOf(job, this.role) === this.selectedGroup);
+    const order = orderFor(this.selectedGroup, this.role);
+    return order === null ? jobs : jobs.sort(order);
   }
 
   // The chosen tab stays chosen across visits and reloads, until sign-out.
@@ -120,12 +171,9 @@ export class JobsStore {
   }
 
   get counts(): JobCounts {
-    const count = (matches: (job: ListedRequest) => boolean) =>
-      this.requests.filter(matches).length;
-    return {
-      toDo: count((job) => GROUP_OF[job.status] === 'toDo'),
-      booked: count((job) => GROUP_OF[job.status] === 'booked'),
-    };
+    const count = (group: JobGroupKey) =>
+      this.requests.filter((job) => groupOf(job, this.role) === group).length;
+    return { toDo: count('toDo'), waiting: count('waiting'), booked: count('booked') };
   }
 
   // Runs on every focus and on pull-to-refresh. The other side's list starts
@@ -134,6 +182,8 @@ export class JobsStore {
     if (role !== this.role) {
       this.role = role;
       this.clearRequests();
+      // The other side may not have the chosen tab (Waiting is the provider's).
+      this.selectedGroup = 'toDo';
     }
     const seq = ++this.loadSeq;
     this.isLoading = true;

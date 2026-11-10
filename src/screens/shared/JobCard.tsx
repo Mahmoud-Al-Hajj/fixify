@@ -9,7 +9,7 @@ import { MetaRow } from '@/components/ui/MetaRow';
 import { StatusBand } from '@/components/ui/StatusBand';
 import { Typography } from '@/components/ui/Typography';
 import { formatDay, formatTime } from '@/lib/dateTime';
-import type { RequestActorRole } from '@/lib/enums';
+import { REQUEST_ACTOR_ROLE, type RequestActorRole } from '@/lib/enums';
 import { jobStatusView } from '@/lib/jobStatus';
 import { tradeIcon } from '@/lib/tradeIcons';
 import { theme } from '@/theme/theme';
@@ -23,13 +23,28 @@ export interface JobCardProps {
   onPress?: (jobId: string) => void;
 }
 
+// The parts of the screen-reader label after the status, in reading order.
+function spokenDetails(job: ListedRequest, role: RequestActorRole, start: string | null): string {
+  const parts: string[] = [];
+  if (role === REQUEST_ACTOR_ROLE.CUSTOMER) parts.push(job.description);
+  if (start !== null) parts.push(`${formatDay(start)} at ${formatTime(start)}`);
+  if (role === REQUEST_ACTOR_ROLE.PROVIDER) {
+    parts.push(job.addressText);
+    if (job.isUrgent) parts.push('Urgent');
+  }
+  return parts.map((part) => `, ${part}`).join('');
+}
+
 // One job in a customer's or a provider's list. Layout from "Scheduled
 // appointments with tasker.png" (My Tasks cards): the trade's icon and name as
 // the title, and the next visit's time, or the time asked for while no visit
-// exists yet.
+// exists yet. What tells jobs apart differs by side: the customer sees their
+// own description (two Electrician jobs read alike otherwise); the provider
+// sees where the job is and whether it is urgent.
 export const JobCard = memo(function JobCard({ job, role, onPress }: JobCardProps) {
   const status = jobStatusView(job.status, job.priceStatus, role);
   const start = job.nextVisit?.scheduledStart ?? job.requestedStart;
+  const isProvider = role === REQUEST_ACTOR_ROLE.PROVIDER;
 
   const content = (
     <View style={styles.body}>
@@ -40,11 +55,20 @@ export const JobCard = memo(function JobCard({ job, role, onPress }: JobCardProp
           <Typography variant="heading7Bold" color="text.heading">
             {job.categoryName}
           </Typography>
+          {isProvider ? null : (
+            <Typography variant="bodyS" color="textMuted.default" numberOfLines={1}>
+              {job.description}
+            </Typography>
+          )}
           {start !== null ? (
             <>
               <MetaRow icon="calendar-outline" text={formatDay(start)} />
               <MetaRow icon="time-outline" text={formatTime(start)} />
             </>
+          ) : null}
+          {isProvider ? <MetaRow icon="location-outline" text={job.addressText} /> : null}
+          {isProvider && job.isUrgent ? (
+            <MetaRow icon="alert-circle-outline" text="Urgent" color="urgent" />
           ) : null}
         </View>
         <View style={styles.provider}>
@@ -64,7 +88,7 @@ export const JobCard = memo(function JobCard({ job, role, onPress }: JobCardProp
     <Card
       variant="flat"
       onPress={() => onPress(job.id)}
-      accessibilityLabel={`${job.categoryName} with ${job.otherPartyName}, ${status.label}${start !== null ? `, ${formatDay(start)} at ${formatTime(start)}` : ''}. Open job`}>
+      accessibilityLabel={`${job.categoryName} with ${job.otherPartyName}, ${status.label}${spokenDetails(job, role, start)}. Open job`}>
       {content}
     </Card>
   );

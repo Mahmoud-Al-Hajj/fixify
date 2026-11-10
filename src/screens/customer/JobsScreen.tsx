@@ -15,7 +15,8 @@ import { JobsEmpty } from '@/screens/shared/JobsEmpty';
 
 const ROLE = REQUEST_ACTOR_ROLE.CUSTOMER;
 
-const EMPTY_MESSAGES: Record<JobGroupKey, string> = {
+// The customer has no Waiting tab: a quote sent is theirs to answer.
+const EMPTY_MESSAGES: Record<Exclude<JobGroupKey, 'waiting'>, string> = {
   toDo: 'No open requests.',
   booked: 'Nothing booked yet.',
   past: 'No past jobs yet.',

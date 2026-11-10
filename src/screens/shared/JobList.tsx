@@ -13,7 +13,8 @@ export interface JobListProps {
   role: JobCardProps['role'];
   // The first tab's name in the role's voice: "To do" or "Requests".
   toDoLabel: string;
-  emptyMessages: Record<JobGroupKey, string>;
+  // One for each of the role's tabs; the provider's alone has Waiting.
+  emptyMessages: Partial<Record<JobGroupKey, string>>;
   // Module-level on the screen, so the memoised cards get the same callback.
   onOpenJob: (jobId: string) => void;
   onRefresh: () => void;
@@ -37,7 +38,7 @@ export const JobList = observer(function JobList({
       <View style={styles.header}>
         {children}
         {store.error ? <Notice message={store.error} /> : null}
-        <JobTabs toDoLabel={toDoLabel} />
+        <JobTabs role={role} toDoLabel={toDoLabel} />
       </View>
       <FlatList
         data={store.selectedJobs}
@@ -48,7 +49,10 @@ export const JobList = observer(function JobList({
         onRefresh={onRefresh}
         ListEmptyComponent={
           <View style={styles.empty}>
-            <EmptyState icon="clipboard-outline" message={emptyMessages[store.selectedGroup]} />
+            <EmptyState
+              icon="clipboard-outline"
+              message={emptyMessages[store.selectedGroup] ?? ''}
+            />
           </View>
         }
       />
