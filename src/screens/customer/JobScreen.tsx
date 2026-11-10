@@ -5,7 +5,6 @@ import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Icon } from '@/components/ui/Icon';
@@ -25,6 +24,7 @@ import { DetailRow } from '@/screens/shared/DetailRow';
 import { VisitRows } from '@/screens/shared/VisitRows';
 import { JobPhotoGroups } from '@/screens/shared/JobPhotoGroups';
 import { JobTimeline } from '@/screens/shared/JobTimeline';
+import { NextStepCard } from '@/screens/shared/NextStepCard';
 import { jobPhotosStore } from '@/stores/JobPhotosStore';
 import { JOB_NOT_FOUND_MESSAGE, jobStore } from '@/stores/JobStore';
 import { jobTimelineStore } from '@/stores/JobTimelineStore';
@@ -137,26 +137,16 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
         }>
         {store.error ? <Notice message={store.error} /> : null}
         <StatusBand label={status.label} color={status.color} background={status.background} />
-        {/* Keyed by its text, so each confirmed change fades in and is read out. */}
         {store.headline !== null ? (
-          <View accessibilityLiveRegion="polite">
-            <Card key={store.headline} variant="flat">
-              <View style={styles.section}>
-                <Typography variant="bodyLMedium" color="text.heading">
-                  {store.headline}
-                </Typography>
-                {store.canReview ? (
-                  <Button
-                    label="Leave a review"
-                    fullWidth
-                    onPress={() =>
-                      router.push({ pathname: '/review/[id]', params: { id: job.id } })
-                    }
-                  />
-                ) : null}
-              </View>
-            </Card>
-          </View>
+          <NextStepCard text={store.headline}>
+            {store.canReview ? (
+              <Button
+                label="Leave a review"
+                fullWidth
+                onPress={() => router.push({ pathname: '/review/[id]', params: { id: job.id } })}
+              />
+            ) : null}
+          </NextStepCard>
         ) : null}
         {quoteFirst ? quote : null}
         {quoteFirst ? actionNotice : null}

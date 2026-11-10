@@ -27,6 +27,7 @@ import { DetailRow } from '@/screens/shared/DetailRow';
 import { VisitRows } from '@/screens/shared/VisitRows';
 import { JobPhotoGroups } from '@/screens/shared/JobPhotoGroups';
 import { JobTimeline } from '@/screens/shared/JobTimeline';
+import { NextStepCard } from '@/screens/shared/NextStepCard';
 import { PartRows } from '@/screens/shared/PartRows';
 import { jobPhotosStore } from '@/stores/JobPhotosStore';
 import { jobTimelineStore } from '@/stores/JobTimelineStore';
@@ -126,9 +127,18 @@ interface FooterActionProps {
 // The one next step for the provider, fixed below the scroll in thumb reach
 // like the profile's Book bar: quote a pending job, start a booked one,
 // complete one under way, then record the cash. Nothing once it's all done.
+// An action's error shows here, next to the button that failed and in view
+// whatever the scroll; decline and cancel end the scroll just above it.
 const FooterAction = observer(function FooterAction({ jobId }: FooterActionProps) {
   const button = nextStepButton(jobId);
-  return button === null ? null : <View style={styles.footer}>{button}</View>;
+  const error = providerJobStore.actionError;
+  if (button === null && error === null) return null;
+  return (
+    <View style={styles.footer}>
+      {error !== null ? <Notice message={error} /> : null}
+      {button}
+    </View>
+  );
 });
 
 function nextStepButton(jobId: string): ReactNode {
@@ -252,6 +262,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
 
         <View style={styles.top}>
           <StatusBand label={status.label} color={status.color} background={status.background} />
+          {store.nextStep !== null ? <NextStepCard text={store.nextStep} /> : null}
           <ProfileHeader name={job.otherPartyName} subtitle={job.categoryName} stats={when} />
         </View>
 
@@ -372,8 +383,6 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
           </Section>
         ) : null}
 
-        {store.actionError ? <Notice message={store.actionError} /> : null}
-
         {jobTimelineStore.isEmpty ? null : (
           <Section title="Timeline" variant="card">
             <JobTimeline
@@ -442,5 +451,6 @@ const styles = StyleSheet.create({
   footer: {
     paddingHorizontal: theme.spacing.lg,
     paddingVertical: theme.spacing.md,
+    gap: theme.spacing.sm,
   },
 });

@@ -18,6 +18,7 @@ import {
   type ServiceRequest,
 } from '@/api/requests';
 import { ApiError } from '@/lib/apiClient';
+import { formatDate, formatDay, formatTime } from '@/lib/dateTime';
 import type { PriceStatus, RequestStatus, VisitStatus } from '@/lib/enums';
 import { authStore } from '@/stores/AuthStore';
 import { jobTimelineStore } from '@/stores/JobTimelineStore';
@@ -430,6 +431,84 @@ test.each<[RequestStatus, PriceStatus, string | null, { label: string; price: st
   await store.open('r-1');
 
   expect(store.priceSummary).toEqual(expected);
+});
+
+const START = '2026-11-09T10:00:00.000';
+const when = `${formatDay(START)}, ${formatTime(START)}`;
+
+test.each<[string, Partial<RequestDetails>, string | null]>([
+  ['a request to quote', {}, 'Rana Khoury is waiting for your quote.'],
+  [
+    'a quote sent',
+    { priceStatus: 'proposed', price: '40.00' },
+    'Waiting for Rana Khoury to accept your quote of $40.00.',
+  ],
+  [
+    'a declined quote',
+    { priceStatus: 'declined', price: '40.00' },
+    'Rana Khoury declined your quote of $40.00. Send a new one or decline the request.',
+  ],
+  [
+    'a declined quote without a price',
+    { priceStatus: 'declined' },
+    'Rana Khoury declined your quote. Send a new one or decline the request.',
+  ],
+  [
+    'booked',
+    { status: 'scheduled', priceStatus: 'accepted', price: '40.00', visits: [visit('scheduled')] },
+    `Booked for ${when}. Start the job when you arrive.`,
+  ],
+  ['booked, no visit yet', { status: 'scheduled', priceStatus: 'accepted', price: '40.00' }, null],
+  [
+    'a new price waiting',
+    {
+      status: 'in_progress',
+      priceStatus: 'proposed',
+      price: '40.00',
+      revisedPrice: '55.00',
+      visits: [visit('in_progress')],
+    },
+    'Waiting for Rana Khoury to accept the new price of $55.00. You can complete the job once they answer.',
+  ],
+  [
+    'a visit under way',
+    {
+      status: 'in_progress',
+      priceStatus: 'accepted',
+      price: '40.00',
+      visits: [visit('in_progress')],
+    },
+    'Visit under way. Mark the job complete when the work is done, or add a follow-up visit.',
+  ],
+  [
+    'between visits',
+    {
+      status: 'in_progress',
+      priceStatus: 'accepted',
+      price: '40.00',
+      visits: [visit('done'), visit('scheduled')],
+    },
+    `Next visit: ${when}. Start it when you arrive.`,
+  ],
+  [
+    'done, not paid',
+    { status: 'completed', priceStatus: 'accepted', price: '40.00' },
+    'Job done. Mark it paid once Rana Khoury pays you $40.00 in cash.',
+  ],
+  [
+    'done and paid',
+    { status: 'completed', priceStatus: 'accepted', price: '40.00', paidAt: START },
+    `Paid in cash on ${formatDate(START)}. Nothing left to do.`,
+  ],
+  ['declined by the provider', { status: 'rejected' }, null],
+  ['cancelled', { status: 'cancelled' }, null],
+])('next step, %s', async (_name, overrides, expected) => {
+  getRequestMock.mockResolvedValue({ request: { ...job, ...overrides } });
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect(store.nextStep).toBe(expected);
 });
 
 test.each<[RequestStatus, PriceStatus, string | null, [boolean, boolean, boolean]]>([

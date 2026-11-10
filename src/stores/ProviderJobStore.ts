@@ -15,7 +15,7 @@ import {
   type RequestItem,
 } from '@/api/requests';
 import { ApiError, toUserMessage } from '@/lib/apiClient';
-import { isWallClock } from '@/lib/dateTime';
+import { formatDate, formatDay, formatTime, isWallClock } from '@/lib/dateTime';
 import {
   AI_STATUS,
   CONFIDENCE,
@@ -31,7 +31,7 @@ import {
   type RequestStatus,
 } from '@/lib/enums';
 import { timelineItems, type TimelineRow } from '@/lib/jobEvents';
-import { isPrice } from '@/lib/price';
+import { formatPrice, isPrice } from '@/lib/price';
 import { authStore } from '@/stores/AuthStore';
 import { JOB_CHANGED_MESSAGE } from '@/stores/JobStore';
 import { isWellFormedRequest, isWellFormedVisit } from '@/stores/JobsStore';
@@ -248,6 +248,48 @@ export class ProviderJobStore {
     }
     const label = job.status === REQUEST_STATUS.PENDING ? 'Quote sent' : 'Agreed price';
     return { label, price: job.price };
+  }
+
+  // Where the job stands and what the provider does next, under the status;
+  // it also says why the footer is empty while the customer has to answer.
+  // Null where the status band says it all.
+  get nextStep(): string | null {
+    const { job } = this;
+    if (job === null) return null;
+    const name = job.otherPartyName;
+    const amount = job.price === null ? '' : ` ${formatPrice(job.price)}`;
+    const quote = `your quote${job.price === null ? '' : ` of${amount}`}`;
+    const scheduled = job.visits.find(({ status }) => status === VISIT_STATUS.SCHEDULED);
+    const when =
+      scheduled === undefined
+        ? null
+        : `${formatDay(scheduled.scheduledStart)}, ${formatTime(scheduled.scheduledStart)}`;
+    switch (job.status) {
+      case REQUEST_STATUS.PENDING:
+        if (job.priceStatus === PRICE_STATUS.PROPOSED) {
+          return `Waiting for ${name} to accept ${quote}.`;
+        }
+        if (job.priceStatus === PRICE_STATUS.DECLINED) {
+          return `${name} declined ${quote}. Send a new one or decline the request.`;
+        }
+        return `${name} is waiting for your quote.`;
+      case REQUEST_STATUS.SCHEDULED:
+        return when === null ? null : `Booked for ${when}. Start the job when you arrive.`;
+      case REQUEST_STATUS.IN_PROGRESS:
+        if (job.priceStatus === PRICE_STATUS.PROPOSED && job.revisedPrice !== null) {
+          return `Waiting for ${name} to accept the new price of ${formatPrice(job.revisedPrice)}. You can complete the job once they answer.`;
+        }
+        if (isOnlyOpenVisitRunning(job)) {
+          return 'Visit under way. Mark the job complete when the work is done, or add a follow-up visit.';
+        }
+        return when === null ? null : `Next visit: ${when}. Start it when you arrive.`;
+      case REQUEST_STATUS.COMPLETED:
+        return job.paidAt === null
+          ? `Job done. Mark it paid once ${name} pays you${amount} in cash.`
+          : `Paid in cash on ${formatDate(job.paidAt)}. Nothing left to do.`;
+      default:
+        return null;
+    }
   }
 
   get canEditParts(): boolean {

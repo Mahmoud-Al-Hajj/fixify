@@ -134,6 +134,9 @@ action button; no bottom sheet.
 over a job list, bound to `JobsStore.selectedGroup`.
 `src/screens/shared/JobList.tsx` (`role`, `toDoLabel`, `emptyMessages`, `onOpenJob`, `onRefresh`,
 `children` above the error notice) for those tabs and the list of `JobCard`s.
+`src/screens/shared/NextStepCard.tsx` (`text`, `children?`): the line under a job's status on
+both sides (where it stands, what happens next), a flat card in a polite live region keyed by
+its text, with an optional action under it.
 `src/screens/shared/CallButton.tsx` (`name`, `onPress`, `error`): the outlined Call button and
 its error `Notice`, on the customer's job and a provider's profile.
 `src/screens/shared/DetailRow.tsx` (`label`, `value`): a muted label left, its value right, as

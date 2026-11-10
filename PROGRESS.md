@@ -96,12 +96,13 @@ the job, `hasReview` on list items.
 | Step | Status | Commit |
 |---|---|---|
 | UX1 labels that say what happens: the booking screen is "Send a request" and its button "Send request"; the profile's "Book this time" is "Request this time"; the customer's first Jobs tab is "Requests" ("No open requests."; "No jobs yet. Find a provider from Home."); a revised price's Decline reads "Keep agreed price"; Urgent is a `SwitchRow` ("Tells the provider this can't wait") in a `ListGroup`, not a lone `Chip` | built; phone check pending | see `git log` |
+| UX2 the provider's next-step line: `ProviderJobStore.nextStep` under the status says where the job stands and what to do ("Waiting for Rana Khoury to accept your quote of $40.00.", "Booked for …. Start the job when you arrive.", "Job done. Mark it paid once … pays you $40.00 in cash.", …), so the empty footer is explained; `screens/shared/NextStepCard` holds it and the customer's headline; an action's error shows in the fixed footer above its button, not mid-scroll | built; phone check pending | see `git log` |
 
 ## Where the last session stopped (2026-11-10)
 
-Last commit: see `git log` (UX1); P7 and P8 committed after P5; server `e0b81d6` deployed to
+Last commit: see `git log` (UX2); P7 and P8 committed after P5; server `e0b81d6` deployed to
 live 2026-11-10. Phone checks pending: C15-1, C15-2, C15-3, C16, C17, P1, P2, P3, P4, P5, P7,
-UX1. Cleanup C10–C12 still to do, not before the APK. The 2026-11-07 handoff and its open items are in `docs/progress-archive.md`.
+UX1, UX2. Cleanup C10–C12 still to do, not before the APK. The 2026-11-07 handoff and its open items are in `docs/progress-archive.md`.
 
 ### Step definitions
 
