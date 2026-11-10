@@ -38,7 +38,8 @@ export function OnboardingSlideScreen({
         </View>
 
         <View style={styles.content}>
-          <Image source={image} />
+          {/* Decorative: the title and subtitle carry the step. */}
+          <Image source={image} accessible={false} importantForAccessibility="no" />
 
           <ProgressSteps total={totalSteps} current={step} />
 

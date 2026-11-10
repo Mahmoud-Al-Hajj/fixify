@@ -66,6 +66,7 @@ moves to Later; 12 Nov stays the APK.
 | P3 one section title: `Section`'s title is `heading6Semibold` (node 24:6002) everywhere; the `large` variant goes. Visible: section titles on both job screens, Trades & rates and Working hours grow from 15/700 to 17/600; the customer job's trade line matches them until the Later item "the trade as the header title". Also P2's last two `border…Width: 1` (`ChatComposer`, `SelectRow`) | built; phone check pending | — |
 | P4 working hours: Start and End are `ListRow`s (clock icon, time, "Change") in one `ListGroup`, as the Account's Working hours row, not a `Card` each | built; phone check pending | — |
 | P5 `screens/shared/JobsEmpty`: with no jobs at all, the provider's home shows one centred "No jobs yet. Customers who book you will show up here." under the paused and district notices, instead of three empty tabs; the customer's Jobs tab uses it too and gains pull-to-refresh and a failed-refetch `Notice` | built; phone check pending | — |
+| P7 the onboarding image is marked decorative (`accessible={false}`, `importantForAccessibility="no"`): TalkBack goes Skip → title → subtitle → Next; nothing visible changes | built; phone check pending (TalkBack, fresh install) | — |
 | Cleanup C3 … C13, C15 from the 2026-11-08 audit (Mahmoud, 2026-11-08: "do all the cleanup"), resumed 2026-11-08 and stopping the evening of 11 Nov (C10–C12 not before the APK), each planned and approved on its own: C3a/b `ui/LoadState`; C4a/b `ui/Section`; C5 `formatTimeRange` + `shared/VisitRows`; C6 `ui/MetaRow`; C7 `shared/AccountRows`; C10–C12 split ProviderJobScreen, ProviderProfileScreen, ProviderAccountScreen; C13 provider text formatters to `lib`; C15 store computeds (one store per commit). Audit proposals P1–P8 (visual or token changes) are decided one by one | to do | — |
 ## Audit proposals P1–P8 (2026-11-08 audit; visual or token changes, decided one by one)
 
@@ -74,8 +75,8 @@ moves to Later; 12 Nov stays the APK.
 - **P3** one section title style: `heading7Bold` (both job screens) vs `heading6Semibold` (provider profile, quote form): `heading6Semibold` chosen, built, see the table.
 - **P4** working hours rows as `ListRow`s in a `ListGroup`, not a `Card` per row: built, see the table.
 - **P5** a whole-screen empty state on the provider home, as the customer's Jobs tab has: built, see the table.
-- **P6** experience copy: "6 yrs" (provider Account) vs "6 years experience" (`ProviderCard`).
-- **P7** the onboarding image on `expo-image` (or a primitive), and marked decorative.
+- **P6** experience copy: "6 yrs" (provider Account) vs "6 years experience" (`ProviderCard`): already one form, "N years experience" from `lib/providerText` (U9 `bae4cbf`, C13 `42534bd`); nothing to build.
+- **P7** the onboarding image on `expo-image` (or a primitive), and marked decorative: marked decorative, stays on React Native's `Image` (`expo-image` needs an explicit size; no visible gain for bundled PNGs), see the table.
 - **P8** remove unused tokens: `primary.light/subtle/dark/darkest`, `secondary.darkest`, `textMuted.ios`, `heading7Medium`, `spacing.none`, `radii.none/xs`, shadows `sm`/`hairline` (recheck each before removing).
 
 ## Where the last session stopped (2026-11-10)
