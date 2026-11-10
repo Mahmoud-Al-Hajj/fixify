@@ -436,6 +436,21 @@ test.each<[RequestStatus, PriceStatus, string | null, { label: string; price: st
 const START = '2026-11-09T10:00:00.000';
 const when = `${formatDay(START)}, ${formatTime(START)}`;
 
+test.each<[string, RequestVisit[], Date, string | null]>([
+  ['booked for today', [visit('scheduled')], new Date(2026, 10, 9, 8, 0), null],
+  ['booked for another day', [visit('scheduled')], new Date(2026, 10, 7, 8, 0), START],
+  ['no visit waiting', [visit('in_progress')], new Date(2026, 10, 7, 8, 0), null],
+])('offDayStart, %s', async (_name, visits, now, expected) => {
+  getRequestMock.mockResolvedValue({
+    request: { ...job, status: 'scheduled', priceStatus: 'accepted', visits },
+  });
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect(store.offDayStart(now)).toBe(expected);
+});
+
 test.each<[string, Partial<RequestDetails>, string | null]>([
   ['a request to quote', {}, 'Rana Khoury is waiting for your quote.'],
   [

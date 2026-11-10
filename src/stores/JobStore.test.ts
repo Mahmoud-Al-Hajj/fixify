@@ -301,7 +301,11 @@ test.each<[string, Partial<RequestDetails>, string | null]>([
     "Sent to Nour Khalil. They'll reply with a price.",
   ],
   ['a quote to answer', {}, null],
-  ['a declined quote', { priceStatus: 'declined' }, null],
+  [
+    'a declined quote',
+    { priceStatus: 'declined' },
+    'You declined the quote. Nour Khalil may send a new price, or you can cancel this request.',
+  ],
   ['booked', { status: 'scheduled', priceStatus: 'accepted', visits: [visit] }, booked],
   ['booked, no visit yet', { status: 'scheduled', priceStatus: 'accepted' }, null],
   ['in progress', { status: 'in_progress', priceStatus: 'accepted' }, 'Nour Khalil is on the job.'],

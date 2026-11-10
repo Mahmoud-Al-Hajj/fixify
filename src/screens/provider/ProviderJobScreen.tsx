@@ -70,6 +70,38 @@ function confirmComplete(): void {
   });
 }
 
+// Starting can't be undone and the customer sees it at once, so a start on
+// another day than the booking asks first; on the day it starts straight away.
+function confirmStart(): void {
+  const start = providerJobStore.offDayStart();
+  if (start === null) {
+    void providerJobStore.start();
+    return;
+  }
+  confirmAction({
+    title: 'Start this job now?',
+    message: `It's booked for ${formatDay(start)}, ${formatTime(start)}. The customer will see it as in progress.`,
+    confirmLabel: 'Start now',
+    keepLabel: 'Not yet',
+    onConfirm: () => providerJobStore.start(),
+  });
+}
+
+// Recorded once, with no undo, so it names who and how much.
+function confirmMarkPaid(): void {
+  const store = providerJobStore;
+  const name = store.job?.otherPartyName ?? 'the customer';
+  const price = store.job?.price ?? null;
+  const amount = price === null ? '' : ` ${formatPrice(price)}`;
+  confirmAction({
+    title: 'Mark as paid?',
+    message: `Only once ${name} has paid you${amount} in cash. This can't be undone.`,
+    confirmLabel: 'Mark paid',
+    keepLabel: 'Not yet',
+    onConfirm: () => store.markPaid(),
+  });
+}
+
 const ADD_PHOTO_KINDS = [
   { kind: PHOTO_KIND.BEFORE, name: 'before' },
   { kind: PHOTO_KIND.AFTER, name: 'after' },
@@ -161,7 +193,7 @@ function nextStepButton(jobId: string): ReactNode {
         fullWidth
         disabled={busy}
         loading={store.actionInFlight === 'start'}
-        onPress={() => store.start()}
+        onPress={confirmStart}
       />
     );
   }
@@ -183,7 +215,7 @@ function nextStepButton(jobId: string): ReactNode {
         fullWidth
         disabled={busy}
         loading={store.actionInFlight === 'markPaid'}
-        onPress={() => store.markPaid()}
+        onPress={confirmMarkPaid}
       />
     );
   }

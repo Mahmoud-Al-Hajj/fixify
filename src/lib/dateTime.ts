@@ -44,6 +44,13 @@ export function parseWallClock(value: string): WallClock {
   return wallClock;
 }
 
+// Whether a wall-clock time falls on `day`'s date as the phone reads it.
+// Only the date digits are compared; nothing is converted.
+export function isOnDate(value: string, day: Date): boolean {
+  const { year, month, day: date } = parseWallClock(value);
+  return year === day.getFullYear() && month === day.getMonth() + 1 && date === day.getDate();
+}
+
 // "Tue 20 Oct, 9:00" in the device's locale (or `locale`). The Date carries
 // the Beirut digits in its UTC fields and the formatter reads them back in
 // UTC, so the device's zone never shifts the time.

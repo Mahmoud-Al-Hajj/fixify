@@ -7,9 +7,22 @@ import {
   formatSlotStart,
   formatTime,
   formatTimeRange,
+  isOnDate,
   isWallClock,
   parseWallClock,
 } from './dateTime';
+
+test.each([
+  ['the same day', '2026-11-10T14:00:00.000', true],
+  ['just after midnight', '2026-11-10T00:00:00.000', true],
+  ['just before midnight', '2026-11-10T23:59:00.000', true],
+  ['the day before', '2026-11-09T23:59:00.000', false],
+  ['the day after', '2026-11-11T00:00:00.000', false],
+  ['the same day a year on', '2027-11-10T14:00:00.000', false],
+])('isOnDate, %s', (_name, value, expected) => {
+  // Local time, as the phone reads its own date.
+  expect(isOnDate(value, new Date(2026, 10, 10, 9, 30))).toBe(expected);
+});
 
 test('parses the digits as they are', () => {
   expect(parseWallClock('2026-10-20T09:05:00.000')).toEqual({

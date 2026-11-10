@@ -15,7 +15,7 @@ import {
   type RequestItem,
 } from '@/api/requests';
 import { ApiError, toUserMessage } from '@/lib/apiClient';
-import { formatDate, formatDay, formatTime, isWallClock } from '@/lib/dateTime';
+import { formatDate, formatDay, formatTime, isOnDate, isWallClock } from '@/lib/dateTime';
 import {
   AI_STATUS,
   CONFIDENCE,
@@ -181,6 +181,15 @@ export class ProviderJobStore {
 
   get startLabel(): string {
     return this.job?.status === REQUEST_STATUS.IN_PROGRESS ? 'Start next visit' : 'Start job';
+  }
+
+  // The visit's start when Start is tapped on another day than it is booked
+  // for, so the screen can ask first; null when it is today or there is none.
+  // A method, not a getter: it reads the phone's date at the moment of the tap.
+  offDayStart(now: Date = new Date()): string | null {
+    const visit = this.job?.visits.find(({ status }) => status === VISIT_STATUS.SCHEDULED);
+    if (visit === undefined || isOnDate(visit.scheduledStart, now)) return null;
+    return visit.scheduledStart;
   }
 
   // A visit under way and no follow-up booked, unless a revised quote still

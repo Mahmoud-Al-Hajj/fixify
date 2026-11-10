@@ -157,6 +157,9 @@ export class JobStore {
     const name = job.otherPartyName;
     switch (job.status) {
       case REQUEST_STATUS.PENDING:
+        if (job.priceStatus === PRICE_STATUS.DECLINED) {
+          return `You declined the quote. ${name} may send a new price, or you can cancel this request.`;
+        }
         return job.priceStatus === PRICE_STATUS.NONE
           ? `Sent to ${name}. They'll reply with a price.`
           : null;

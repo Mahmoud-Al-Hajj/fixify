@@ -47,6 +47,23 @@ function confirmCancel(): void {
   });
 }
 
+// Declining a first quote can't be taken back; the provider decides whether to
+// send another. A revision's "Keep agreed price" leaves the job as it was, so
+// it isn't asked about.
+function declineQuote(name: string): void {
+  if (jobStore.isRevisedQuote) {
+    void jobStore.declineQuote();
+    return;
+  }
+  confirmDestructive({
+    title: 'Decline this quote?',
+    message: `${name} may send a new price, or you can cancel the request.`,
+    confirmLabel: 'Decline quote',
+    keepLabel: 'Keep quote',
+    onConfirm: () => jobStore.declineQuote(),
+  });
+}
+
 // "Scheduled appointments with tasker.png", Task Info: who, what, when and
 // where, then the visits, the price and the customer's actions; a quote waiting
 // on the customer moves up under the status. Fetched again
@@ -105,7 +122,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
         busy={store.quoteBusy}
         slotTakenMessage={store.slotTakenMessage}
         onAccept={() => store.acceptQuote()}
-        onDecline={() => store.declineQuote()}
+        onDecline={() => declineQuote(job.otherPartyName)}
         onPickTime={() =>
           router.push({
             pathname: '/providers/[id]',
