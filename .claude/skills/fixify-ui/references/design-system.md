@@ -72,8 +72,8 @@ titles, names), `bodyLMedium` 15/500, `bodyL` 15, `bodyM` 14 (body), `bodyS` 12 
 `captionL` 14/500, `captionM` 12/500 (status labels, stat labels), `caption` 12 (metadata),
 `captionS` 11 (small errors, dates on reviews).
 
-Spacing `xs 4, sm 8, md 16, lg 24, xl 32`. Radii `xs 4, sm 8, md 12, lg 16, xl 24, full`.
-Icons `sm 16, md 20, lg 24, xl 32`. Avatars `sm 30, md 40, xlm 56, lg 80`. `listRowMinHeight` 56. `touchTarget` 44 (every touchable's floor), `opacity` `disabled` 0.5 / `pressed` 0.8, `borderWidth` 1. `tabIndicator` 64×32, `tabUnderline` 2. Shadows `sm`, `hairline`, `lg`
+Spacing `xs 4, sm 8, md 16, lg 24, xl 32`. Radii `sm 8, md 12, lg 16, xl 24, full`.
+Icons `sm 16, md 20, lg 24, xl 32`. Avatars `sm 30, md 40, xlm 56, lg 80`. `listRowMinHeight` 56. `touchTarget` 44 (every touchable's floor), `opacity` `disabled` 0.5 / `pressed` 0.8, `borderWidth` 1. `tabIndicator` 64×32, `tabUnderline` 2. Shadow `lg`
 become a `boxShadow` through `resolveShadow(token)`; flat cards and `ProfileHeader` carry `lg`.
 
 ## 3. Primitives (`src/components/ui/`)

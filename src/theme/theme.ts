@@ -15,10 +15,6 @@ export const theme = {
   colors: {
     primary: {
       default: '#006BAA', // Primary/Primary
-      light: '#0097F0', // Primary/400
-      subtle: '#0D3454', // Transparent_Primary — used as a muted/overlay primary
-      dark: '#021A27', // Primary/900
-      darkest: '#010E15', // Primary/950
       deep: '#00578A', // Primary/600 — Home header band (node 32:5579)
       ink: '#00436A', // Primary/700 — Home banner text (node 32:5579)
       // Light fill behind primary content: the "Completed" band in "Scheduled
@@ -28,7 +24,6 @@ export const theme = {
     secondary: {
       default: '#6BAA00', // Secondary/Secondary
       dark: '#578A00', // Secondary/600
-      darkest: '#101801', // Secondary/950
       // Light fill behind active content: the "Booked" band in "Scheduled
       // appointments with tasker.png", sampled from the PNG (approved 2026-11-06).
       tint: '#F5FCE8',
@@ -55,7 +50,6 @@ export const theme = {
       subtle: '#707D85', // Neutral/600
       faint: '#828D94', // Neutral/500
       disabled: '#C9CED1', // Neutral/400
-      ios: '#AEAEB2', // Default/SystemGray/02/Light
     },
     border: {
       default: '#DBDFE1', // Neutral/300 ("..._Stroke")
@@ -67,7 +61,6 @@ export const theme = {
   },
 
   spacing: {
-    none: 0,
     xs: 4,
     sm: 8,
     md: 16,
@@ -76,8 +69,6 @@ export const theme = {
   },
 
   radii: {
-    none: 0,
-    xs: 4,
     sm: 8,
     md: 12,
     lg: 16,
@@ -101,7 +92,6 @@ export const theme = {
     heading6: 17,
     heading6Semibold: 17,
     heading7Bold: 15,
-    heading7Medium: 15,
     bodyL: 15,
     bodyLMedium: 15,
     bodyM: 14,
@@ -123,7 +113,6 @@ export const theme = {
     heading6: 500,
     heading6Semibold: 600, // node 24:6002 section titles and header figures
     heading7Bold: 700,
-    heading7Medium: 500,
     bodyL: 400,
     bodyLMedium: 500,
     bodyM: 400,
@@ -156,7 +145,6 @@ export const theme = {
     heading6: 24,
     heading6Semibold: 20,
     heading7Bold: 18,
-    heading7Medium: 18,
     bodyL: 20,
     bodyLMedium: 20,
     bodyM: 20,
@@ -239,8 +227,6 @@ export const theme = {
   photoThumbnail: 72,
 
   shadows: {
-    sm: { offsetX: 0, offsetY: 1, blur: 2, color: '#000000', opacity: 0.1 },
-    hairline: { offsetX: 0, offsetY: 1, blur: 0, color: '#000000', opacity: 0.3 },
     lg: { offsetX: 0, offsetY: 4, blur: 64, color: '#000000', opacity: 0.16 },
   },
 
