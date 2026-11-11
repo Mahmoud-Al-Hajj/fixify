@@ -1,5 +1,6 @@
 import { Pressable, Switch, StyleSheet, View } from 'react-native';
 
+import { RIPPLE_ON_LIGHT } from './ripple';
 import { Typography } from './Typography';
 import { resolveColor, theme } from '@/theme/theme';
 
@@ -18,7 +19,6 @@ const TRACK = {
   true: resolveColor('secondary.dark'),
 };
 const THUMB = resolveColor('surface.default');
-const RIPPLE = { color: resolveColor('surface.subtle') };
 
 // A setting that is on or off, as one row of a ListGroup: its name, a line
 // under it, and a switch at the end. The whole row is one switch for touch and
@@ -34,7 +34,7 @@ export function SwitchRow({
     <Pressable
       onPress={() => onValueChange(!value)}
       disabled={disabled}
-      android_ripple={RIPPLE}
+      android_ripple={RIPPLE_ON_LIGHT}
       accessibilityRole="switch"
       accessibilityLabel={label}
       accessibilityHint={supporting}

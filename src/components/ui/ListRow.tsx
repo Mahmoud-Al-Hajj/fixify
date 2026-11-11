@@ -1,8 +1,9 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon, type IconName } from './Icon';
+import { RIPPLE_ON_LIGHT } from './ripple';
 import { Typography } from './Typography';
-import { resolveColor, theme } from '@/theme/theme';
+import { theme } from '@/theme/theme';
 
 export type ListRowTone = 'default' | 'destructive';
 
@@ -23,8 +24,6 @@ export type ListRowProps = {
   | { onPress?: undefined; accessibilityLabel?: string }
   | { onPress: () => void; accessibilityLabel: string }
 );
-
-const RIPPLE = { color: resolveColor('surface.subtle') };
 
 // One row of a ListGroup: an icon, a title with an optional second line, and
 // an optional action word at the end. At least listRowMinHeight tall; a
@@ -79,7 +78,7 @@ export function ListRow(props: ListRowProps) {
   return (
     <Pressable
       onPress={props.onPress}
-      android_ripple={RIPPLE}
+      android_ripple={RIPPLE_ON_LIGHT}
       accessibilityRole="button"
       accessibilityLabel={label}
       style={styles.row}>

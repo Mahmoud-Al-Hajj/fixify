@@ -1,7 +1,8 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { RIPPLE_ON_LIGHT } from './ripple';
 import { Typography } from './Typography';
-import { resolveColor, theme } from '@/theme/theme';
+import { theme } from '@/theme/theme';
 
 export interface SegmentTab {
   key: string;
@@ -15,8 +16,6 @@ export interface SegmentTabsProps {
   onSelect: (key: string) => void;
 }
 
-const RIPPLE = { color: resolveColor('surface.subtle') };
-
 // Views of one list, side by side, as the "Current / Past" tabs in "Scheduled
 // appointments with tasker.png" and Material 3's secondary tabs: equal widths
 // over a hairline, the chosen one in brand blue with a bar beneath it.
@@ -29,7 +28,7 @@ export function SegmentTabs({ tabs, selectedKey, onSelect }: SegmentTabsProps) {
           <Pressable
             key={tab.key}
             onPress={() => onSelect(tab.key)}
-            android_ripple={RIPPLE}
+            android_ripple={RIPPLE_ON_LIGHT}
             accessibilityRole="tab"
             accessibilityLabel={tab.accessibilityLabel}
             accessibilityState={{ selected }}

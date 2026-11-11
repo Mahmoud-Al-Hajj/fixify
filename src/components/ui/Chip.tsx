@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet } from 'react-native';
 
 import { theme } from '@/theme/theme';
+import { RIPPLE_ON_BRAND, RIPPLE_ON_LIGHT } from './ripple';
 import { Typography } from './Typography';
 
 export interface ChipProps {
@@ -28,11 +29,11 @@ export function Chip({
       accessibilityRole={selection === 'single' ? 'radio' : 'checkbox'}
       accessibilityLabel={label}
       accessibilityState={{ checked: selected, disabled }}
-      style={({ pressed }) => [
+      android_ripple={selected ? RIPPLE_ON_BRAND : RIPPLE_ON_LIGHT}
+      style={[
         styles.base,
         selected ? styles.selected : styles.unselected,
         disabled && styles.disabled,
-        pressed && !disabled && styles.pressed,
       ]}>
       <Typography variant="bodyM" color={selected ? 'text.inverse' : 'text.primary'}>
         {label}
@@ -49,6 +50,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing.md,
     borderRadius: theme.radii.full,
     borderWidth: theme.borderWidth,
+    // Keeps the press ripple inside the rounded corners.
+    overflow: 'hidden',
   },
   selected: {
     backgroundColor: theme.colors.primary.default,
@@ -60,8 +63,5 @@ const styles = StyleSheet.create({
   },
   disabled: {
     opacity: theme.opacity.disabled,
-  },
-  pressed: {
-    opacity: theme.opacity.pressed,
   },
 });

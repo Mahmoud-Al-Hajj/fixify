@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet } from 'react-native';
 
 import { theme } from '@/theme/theme';
+import { RIPPLE_ON_BRAND, RIPPLE_ON_LIGHT } from './ripple';
 import { Typography } from './Typography';
 
 export interface DayChipProps {
@@ -24,11 +25,8 @@ export function DayChip({ weekday, day, selected, onPress, accessibilityLabel }:
       accessibilityRole="radio"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ checked: selected }}
-      style={({ pressed }) => [
-        styles.base,
-        selected ? styles.selected : styles.unselected,
-        pressed && styles.pressed,
-      ]}>
+      android_ripple={selected ? RIPPLE_ON_BRAND : RIPPLE_ON_LIGHT}
+      style={[styles.base, selected ? styles.selected : styles.unselected]}>
       <Typography
         variant="captionM"
         color={selected ? 'text.inverse' : 'textMuted.default'}
@@ -54,6 +52,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing.md,
     borderRadius: theme.radii.md,
     borderWidth: theme.borderWidth,
+    // Keeps the press ripple inside the rounded corners.
+    overflow: 'hidden',
   },
   selected: {
     backgroundColor: theme.colors.primary.default,
@@ -62,8 +62,5 @@ const styles = StyleSheet.create({
   unselected: {
     backgroundColor: theme.colors.surface.default,
     borderColor: theme.colors.border.default,
-  },
-  pressed: {
-    opacity: theme.opacity.pressed,
   },
 });

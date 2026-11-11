@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet } from 'react-native';
 
 import { Icon } from './Icon';
+import { RIPPLE_ON_LIGHT } from './ripple';
 import { Typography } from './Typography';
 import { theme } from '@/theme/theme';
 
@@ -18,7 +19,8 @@ export function SelectRow({ label, selected, onPress }: SelectRowProps) {
       accessibilityRole="radio"
       accessibilityLabel={label}
       accessibilityState={{ checked: selected }}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+      android_ripple={RIPPLE_ON_LIGHT}
+      style={styles.row}>
       <Typography variant="bodyL" color={selected ? 'primary.default' : 'text.primary'}>
         {label}
       </Typography>
@@ -38,8 +40,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing.lg,
     borderBottomWidth: theme.borderWidth,
     borderBottomColor: theme.colors.border.default,
-  },
-  pressed: {
-    opacity: theme.opacity.pressed,
   },
 });

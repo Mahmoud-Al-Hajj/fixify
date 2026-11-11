@@ -3,9 +3,10 @@ import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from './Icon';
+import { RIPPLE_ON_LIGHT } from './ripple';
 import { Typography } from './Typography';
 import { TAB_INDICATOR } from '@/lib/motion';
-import { resolveColor, theme } from '@/theme/theme';
+import { theme } from '@/theme/theme';
 
 export interface PillTabItem {
   key: string;
@@ -26,7 +27,7 @@ export interface PillTabBarProps {
 }
 
 const RIPPLE = {
-  color: resolveColor('surface.subtle'),
+  ...RIPPLE_ON_LIGHT,
   borderless: true,
   radius: theme.tabIndicator.width / 2,
 };

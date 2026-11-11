@@ -4,6 +4,11 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-na
 
 import { CARD_ENTERING, PRESS_SCALE, PRESS_SPRING } from '@/lib/motion';
 import { theme } from '@/theme/theme';
+import { RIPPLE_ON_BRAND, RIPPLE_ON_LIGHT } from './ripple';
+
+// In front of the card's content, so it shows over a child with its own fill.
+const RIPPLE = { ...RIPPLE_ON_LIGHT, foreground: true };
+const RIPPLE_FILLED = { ...RIPPLE_ON_BRAND, foreground: true };
 
 export type CardVariant = 'default' | 'tile' | 'flat' | 'filled';
 
@@ -22,7 +27,7 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 // 2026-11-10). A filled card is solid brand blue, for the one thing on
 // a screen that waits on the user; its text is text.inverse. Every card fades
 // up into place when it first appears,
-// and a pressable one sinks slightly under the finger (lib/motion).
+// and a pressable one sinks slightly under the finger (lib/motion) and ripples.
 export function Card(props: CardProps) {
   const { children, variant = 'default' } = props;
   const style = [styles.base, variant !== 'default' && styles[variant]];
@@ -46,9 +51,10 @@ export function Card(props: CardProps) {
       onPressOut={() => {
         scale.set(withSpring(1, PRESS_SPRING));
       }}
+      android_ripple={variant === 'filled' ? RIPPLE_FILLED : RIPPLE}
       accessibilityRole="button"
       accessibilityLabel={props.accessibilityLabel}
-      style={[style, pressStyle]}>
+      style={[style, styles.pressable, pressStyle]}>
       {children}
     </AnimatedPressable>
   );
@@ -77,5 +83,9 @@ const styles = StyleSheet.create({
     borderWidth: 0,
     borderRadius: theme.radii.lg,
     backgroundColor: theme.colors.primary.default,
+  },
+  // Keeps the press ripple inside the rounded corners.
+  pressable: {
+    overflow: 'hidden',
   },
 });

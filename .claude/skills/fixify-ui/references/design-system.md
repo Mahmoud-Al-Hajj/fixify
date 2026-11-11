@@ -120,7 +120,12 @@ Screens import UI only from here. Primitives take no `style` prop.
 
 Motion (`lib/motion.ts`, reanimated): every `Card` fades up into place when it first appears,
 and pressable `Card`s and every `Button` sink to `PRESS_SCALE` on a spring under the finger
-(`PRESS_SPRING`, Material's fast spatial spring). Pushed screens slide in from the right
+(`PRESS_SPRING`, Material's fast spatial spring). One press language: every pressed surface
+ripples (`ui/ripple.ts`: `RIPPLE_ON_LIGHT` `surface.subtle` on white, `RIPPLE_ON_BRAND`
+`primary.deep` on a blue fill, `RIPPLE_ON_TINT` `primary.tint` on a see-through button,
+`RIPPLE_ON_SUBTLE` `border.default` on the secondary button; a rounded surface sets
+`overflow: 'hidden'`); only text and icon targets (`Link`, the bell, stars) dim to
+`opacity.pressed`. Pushed screens slide in from the right
 (`STACK_ANIMATION`, set in `pushedScreenOptions`, the auth forms and onboarding) and tabs
 cross-fade (`TAB_ANIMATION`); a layout never names an animation itself.
 An `IconBadge` with `popIn` pops into place, only for a success the server has confirmed.

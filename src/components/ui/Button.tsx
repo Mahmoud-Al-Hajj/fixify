@@ -1,7 +1,13 @@
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  type PressableAndroidRippleConfig,
+} from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
+import { RIPPLE_ON_BRAND, RIPPLE_ON_LIGHT, RIPPLE_ON_SUBTLE, RIPPLE_ON_TINT } from './ripple';
 import { Typography } from './Typography';
 import { PRESS_SCALE, PRESS_SPRING } from '@/lib/motion';
 import { resolveColor, theme } from '@/theme/theme';
@@ -35,6 +41,15 @@ const TEXT_COLOR: Record<ButtonVariant, ColorPath> = {
   ghost: 'primary.default',
 };
 
+const RIPPLE: Record<ButtonVariant, PressableAndroidRippleConfig> = {
+  primary: RIPPLE_ON_BRAND,
+  secondary: RIPPLE_ON_SUBTLE,
+  outline: RIPPLE_ON_LIGHT,
+  outlinePrimary: RIPPLE_ON_TINT,
+  destructive: RIPPLE_ON_LIGHT,
+  ghost: RIPPLE_ON_TINT,
+};
+
 export function Button({
   label,
   onPress,
@@ -61,6 +76,7 @@ export function Button({
         scale.set(withSpring(1, PRESS_SPRING));
       }}
       disabled={isDisabled}
+      android_ripple={RIPPLE[variant]}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled: isDisabled, busy: loading }}
@@ -93,6 +109,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: theme.spacing.xs,
     borderRadius: theme.radii.md,
+    // Keeps the press ripple inside the rounded corners.
+    overflow: 'hidden',
     alignSelf: 'flex-start',
     minHeight: theme.touchTarget,
   },
