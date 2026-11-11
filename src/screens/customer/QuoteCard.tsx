@@ -104,35 +104,33 @@ export function QuoteCard({
                   : firstQuoteHint(requestedStart)}
               </Typography>
             )}
+            {/* Stacked, main action first: side by side, "Keep agreed price"
+                wrapped to two lines and stretched both buttons. */}
             <View style={styles.actions}>
-              <View style={styles.action}>
+              {slotTakenMessage !== null ? (
                 <Button
-                  label={isRevision ? 'Keep agreed price' : 'Decline'}
-                  variant="outline"
+                  label="Pick another time"
                   fullWidth
-                  loading={busy === 'decline'}
                   disabled={busy !== null}
-                  onPress={onDecline}
+                  onPress={onPickTime}
                 />
-              </View>
-              <View style={styles.action}>
-                {slotTakenMessage !== null ? (
-                  <Button
-                    label="Pick another time"
-                    fullWidth
-                    disabled={busy !== null}
-                    onPress={onPickTime}
-                  />
-                ) : (
-                  <Button
-                    label="Accept"
-                    fullWidth
-                    loading={busy === 'accept'}
-                    disabled={busy !== null}
-                    onPress={onAccept}
-                  />
-                )}
-              </View>
+              ) : (
+                <Button
+                  label="Accept"
+                  fullWidth
+                  loading={busy === 'accept'}
+                  disabled={busy !== null}
+                  onPress={onAccept}
+                />
+              )}
+              <Button
+                label={isRevision ? 'Keep agreed price' : 'Decline'}
+                variant="outline"
+                fullWidth
+                loading={busy === 'decline'}
+                disabled={busy !== null}
+                onPress={onDecline}
+              />
             </View>
           </>
         ) : null}
@@ -155,10 +153,6 @@ const styles = StyleSheet.create({
     gap: theme.spacing.xs,
   },
   actions: {
-    flexDirection: 'row',
     gap: theme.spacing.sm,
-  },
-  action: {
-    flex: 1,
   },
 });
