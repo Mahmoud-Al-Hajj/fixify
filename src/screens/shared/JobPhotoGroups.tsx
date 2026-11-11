@@ -25,7 +25,7 @@ export function JobPhotoGroups({ photosByKind, photoSource }: JobPhotoGroupsProp
     <View style={styles.groups}>
       {GROUPS.filter(({ kind }) => photosByKind[kind].length > 0).map(({ kind, label }) => (
         <View key={kind} style={styles.group}>
-          <Typography variant="captionL" color="text.heading">
+          <Typography variant="labelSmall" color="text.heading">
             {label}
           </Typography>
           <PhotoGrid

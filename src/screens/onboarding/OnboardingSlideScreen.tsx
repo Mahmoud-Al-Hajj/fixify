@@ -44,10 +44,10 @@ export function OnboardingSlideScreen({
           <ProgressSteps total={totalSteps} current={step} />
 
           <View style={styles.text}>
-            <Typography variant="heading3" align="center">
+            <Typography variant="headline" align="center">
               {title}
             </Typography>
-            <Typography variant="bodyM" color="textMuted.default" align="center">
+            <Typography variant="body" color="textMuted.default" align="center">
               {subtitle}
             </Typography>
           </View>

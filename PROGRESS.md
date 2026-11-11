@@ -198,8 +198,8 @@ Type scale (approved 2026-11-11): 10 variants, `display` 30/800, `headline` 24/6
 | Step | Status | Commit |
 |---|---|---|
 | 1a the 10 variants in `theme.ts` beside the old 18; every `ui/` primitive on them (incl. `TextInput`'s and `ChatComposer`'s own text); `Link` in `label` (15/600) so links read as actions; `letterSpacings` `display` −0.6, `headline` −0.5; `theme.test.ts`; the fixify-ui reference's type paragraph and primitive rows (~110 / 5) | done | `8bb45db` |
-| 1b customer screens on the new variants (12 files); two approved moves: `QuoteCard`'s price in `headline` under an `overline` label ("Quote", "New price", "Agreed price") as the card's focal point, the job's title in `title` on the customer's job screen (~60) | built; phone check pending | — |
-| 1c provider, shared, auth and onboarding screens (~82) | to do | — |
+| 1b customer screens on the new variants (12 files); two approved moves: `QuoteCard`'s price in `headline` under an `overline` label ("Quote", "New price", "Agreed price") as the card's focal point, the job's title in `title` on the customer's job screen (~60) | done | `c499d52` |
+| 1c provider, shared, auth and onboarding screens on the new variants (27 files, incl. `pushedScreenOptions`' header titles in `titleSmall`); one approved move: the provider's Price card leads with the figure as `QuoteCard` does (an `overline` label over the price in `headline` `primary.default`) (~82) | built; phone check pending | — |
 | 1d delete the 18 old variants; the fixify-ui reference and `SKILL.md` (~77) | to do | — |
 
 Figma diff tables: the API answered 429 on 2026-11-11 ("retry after 284730 seconds", about
@@ -212,6 +212,8 @@ and the fixify-ui reference as of `66c43ee`, `docs/progress-archive.md`), each r
 - 1b, node 24:6002: the profile's body text (Experience & Specialities, trades and rates,
   available times).
 - 1b, node 26:9583: the Booking summary card (built as one form, U3).
+- 1c, node 24:6002: the header title ("Tasker Profile" over a pushed screen) and the review
+  card's name, date and text (`ReviewCard`).
 
 ## Where the last session stopped (2026-11-11)
 

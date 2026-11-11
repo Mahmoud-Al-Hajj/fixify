@@ -55,7 +55,7 @@ export const WorkingHoursDayScreen = observer(function WorkingHoursDayScreen({
             <HoursTimeRow field="end" label="End" time={window.endTime} weekday={weekday} />
           ) : null}
         </ListGroup>
-        <Typography variant="caption" color="textMuted.default">
+        <Typography variant="bodySmall" color="textMuted.default">
           Saved with the rest of your week.
         </Typography>
         <Button label="Done" fullWidth onPress={() => router.back()} />

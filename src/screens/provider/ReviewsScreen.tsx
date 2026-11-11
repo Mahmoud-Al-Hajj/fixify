@@ -38,7 +38,7 @@ export const ReviewsScreen = observer(function ReviewsScreen() {
     return (
       <Screen edges={['top', 'right', 'left']} background="surface.background">
         <View style={styles.title}>
-          <Typography variant="heading4" color="text.heading">
+          <Typography variant="title" color="text.heading">
             Your reviews
           </Typography>
         </View>
@@ -58,7 +58,7 @@ export const ReviewsScreen = observer(function ReviewsScreen() {
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={store.pull.isPulling} onRefresh={pull} />}>
-        <Typography variant="heading4" color="text.heading">
+        <Typography variant="title" color="text.heading">
           Your reviews
         </Typography>
         {store.error ? <Notice message={store.error} /> : null}
@@ -79,7 +79,7 @@ export const ReviewsScreen = observer(function ReviewsScreen() {
             </View>
 
             {store.isTruncated ? (
-              <Typography variant="bodyS" color="textMuted.default" align="center">
+              <Typography variant="bodySmall" color="textMuted.default" align="center">
                 Showing your {REVIEW_LIST_LIMIT} most recent reviews
               </Typography>
             ) : null}

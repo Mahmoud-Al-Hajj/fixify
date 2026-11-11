@@ -109,10 +109,10 @@ function NotificationCard({ row, onPress }: { row: NotificationRow; onPress: () 
       accessibilityLabel={`${row.unread ? 'New. ' : ''}${row.text}. ${row.meta}. Open the job`}>
       <View style={styles.row}>
         <View style={styles.text}>
-          <Typography variant={row.unread ? 'bodyLMedium' : 'bodyL'} color="text.heading">
+          <Typography variant={row.unread ? 'label' : 'body'} color="text.heading">
             {row.text}
           </Typography>
-          <Typography variant="caption" color="textMuted.default">
+          <Typography variant="bodySmall" color="textMuted.default">
             {row.meta}
           </Typography>
         </View>

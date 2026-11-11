@@ -22,7 +22,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.surface.default,
   },
   title: {
-    fontFamily: resolveFontFamily('heading6'),
-    fontSize: theme.fontSizes.heading6,
+    fontFamily: resolveFontFamily('titleSmall'),
+    fontSize: theme.fontSizes.titleSmall,
   },
 });

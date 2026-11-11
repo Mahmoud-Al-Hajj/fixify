@@ -137,7 +137,7 @@ export const PartsFormScreen = observer(function PartsFormScreen({ jobId }: Part
             onPress={() => store.addRow()}
           />
           {!store.canAddRow ? (
-            <Typography variant="bodyM" color="textMuted.default" align="center">
+            <Typography variant="body" color="textMuted.default" align="center">
               A job can list up to {PARTS_MAX} parts.
             </Typography>
           ) : null}

@@ -28,14 +28,14 @@ export const LoginScreen = observer(function LoginScreen() {
         <View style={styles.header}>
           <Logo size="md" />
 
-          <Typography variant="heading2" color="text.secondary" align="center">
+          <Typography variant="headline" color="text.secondary" align="center">
             Welcome
           </Typography>
-          <Typography variant="bodyM" color="textMuted.default" align="center">
+          <Typography variant="body" color="textMuted.default" align="center">
             Create an account or login to your existing account
           </Typography>
           {authStore.signedOutNotice ? (
-            <Typography variant="captionS" color="status.error" align="center">
+            <Typography variant="bodySmall" color="status.error" align="center">
               {authStore.signedOutNotice}
             </Typography>
           ) : null}
@@ -45,7 +45,7 @@ export const LoginScreen = observer(function LoginScreen() {
           <Button label="Continue with email" onPress={() => router.push('/signup')} fullWidth />
 
           <View style={styles.loginRow}>
-            <Typography variant="bodyM" color="textMuted.default">
+            <Typography variant="body" color="textMuted.default">
               Already have an account?
             </Typography>
             <Link label="Log in" onPress={() => router.push('/login-email')} />

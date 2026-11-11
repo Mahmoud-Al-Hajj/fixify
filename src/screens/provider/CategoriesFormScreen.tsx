@@ -74,7 +74,7 @@ export const CategoriesFormScreen = observer(function CategoriesFormScreen() {
     <Screen edges={['right', 'bottom', 'left']} background="surface.background">
       <FormScrollView>
         <View style={styles.content}>
-          <Typography variant="bodyM" color="textMuted.default">
+          <Typography variant="body" color="textMuted.default">
             Customers find you under the trades you pick. Jobs already booked aren&apos;t affected.
           </Typography>
 
@@ -91,7 +91,7 @@ export const CategoriesFormScreen = observer(function CategoriesFormScreen() {
               ))}
             </View>
             {store.selectionError ? (
-              <Typography variant="captionS" color="status.error">
+              <Typography variant="bodySmall" color="status.error">
                 {store.selectionError}
               </Typography>
             ) : null}

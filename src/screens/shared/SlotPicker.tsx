@@ -93,7 +93,7 @@ export function SlotDayPicker({
                 onPress={() => onSelect(slot.start)}
               />
             ) : (
-              <Typography key={slot.start} variant="bodyM" color="text.secondary">
+              <Typography key={slot.start} variant="body" color="text.secondary">
                 {slotLabel(slot)}
               </Typography>
             ),

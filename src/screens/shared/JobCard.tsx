@@ -55,11 +55,11 @@ export const JobCard = memo(function JobCard({ job, role, onPress }: JobCardProp
       <View style={styles.main}>
         <IconBadge name={tradeIcon(job.categoryName)} tone="primary" />
         <View style={styles.details}>
-          <Typography variant="heading7Bold" color="text.heading">
+          <Typography variant="label" color="text.heading">
             {job.categoryName}
           </Typography>
           {isProvider ? null : (
-            <Typography variant="bodyS" color="textMuted.default" numberOfLines={1}>
+            <Typography variant="bodySmall" color="textMuted.default" numberOfLines={1}>
               {job.description}
             </Typography>
           )}
@@ -76,7 +76,7 @@ export const JobCard = memo(function JobCard({ job, role, onPress }: JobCardProp
         </View>
         <View style={styles.provider}>
           <Avatar name={job.otherPartyName} size="md" />
-          <Typography variant="caption" color="textMuted.default" numberOfLines={1}>
+          <Typography variant="bodySmall" color="textMuted.default" numberOfLines={1}>
             {job.otherPartyName}
           </Typography>
         </View>
@@ -84,7 +84,7 @@ export const JobCard = memo(function JobCard({ job, role, onPress }: JobCardProp
       {action !== null ? (
         <View style={styles.action}>
           <View style={styles.actionText}>
-            <Typography variant="captionL" color="primary.default">
+            <Typography variant="labelSmall" color="primary.default">
               {action}
             </Typography>
           </View>

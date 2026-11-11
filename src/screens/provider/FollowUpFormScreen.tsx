@@ -78,11 +78,11 @@ export const FollowUpFormScreen = observer(function FollowUpFormScreen({
           />
         }>
         <Section title="Next visit">
-          <Typography variant="bodyM" color="textMuted.default">
+          <Typography variant="body" color="textMuted.default">
             Booking this finishes the current visit. You&apos;ll start the new one when you come
             back.
           </Typography>
-          <Typography variant="bodyM" color="textMuted.default">
+          <Typography variant="body" color="textMuted.default">
             How long is the visit?
           </Typography>
           <DurationChips
@@ -130,7 +130,7 @@ export const FollowUpFormScreen = observer(function FollowUpFormScreen({
             />
           ) : null}
           {store.hasTimes && store.selectedSlot === null ? (
-            <Typography variant="bodyM" color="textMuted.default" align="center">
+            <Typography variant="body" color="textMuted.default" align="center">
               Pick a time above.
             </Typography>
           ) : null}

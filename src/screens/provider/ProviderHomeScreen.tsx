@@ -55,7 +55,7 @@ const PausedNotice = observer(function PausedNotice() {
       <View style={styles.paused}>
         <StatusStamp tone="closed" label="Closed" />
         <View style={styles.grow}>
-          <Typography variant="bodyM" color="text.heading">
+          <Typography variant="body" color="text.heading">
             {"Customers can't book you"}
           </Typography>
         </View>
@@ -77,7 +77,7 @@ function SetupCard({ icon, message, href }: SetupCardProps) {
       <View style={styles.paused}>
         <Icon name={icon} color="primary.default" />
         <View style={styles.grow}>
-          <Typography variant="bodyM" color="text.heading">
+          <Typography variant="body" color="text.heading">
             {message}
           </Typography>
         </View>

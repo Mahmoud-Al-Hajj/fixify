@@ -175,7 +175,7 @@ export const ProviderAccountScreen = observer(function ProviderAccountScreen() {
 
         {profile.bio ? (
           <Section title="About" titleVariant="overline">
-            <Typography variant="bodyM" color="text.heading">
+            <Typography variant="body" color="text.heading">
               {profile.bio}
             </Typography>
           </Section>

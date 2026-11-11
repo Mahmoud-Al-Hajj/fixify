@@ -10,7 +10,8 @@ import { onboardingStore, type UserRole } from '@/stores/OnboardingStore';
 import { theme } from '@/theme/theme';
 
 // Matching Figma node 23:745 ("Boarding-2", file Lh6ZmllxF1t4Sxi8aC1Prm).
-// Target values: subtitle 19/500/28 `heading5` in `textMuted.default`; buttons use the
+// Target values: subtitle 19/500/28 in `textMuted.default`, built as `title` 19/600/24 (the
+// 2026-11-11 type scale); buttons use the
 // new `outlinePrimary` variant, radius `radii.md`(12), padding `spacing.lg`x`spacing.sm`,
 // gap between them `spacing.sm`(8). Logo->subtitle gap in Figma is 12px (no matching
 // token) — using `spacing.md`(16) instead, for consistency with LoginScreen's header
@@ -28,7 +29,7 @@ export const WelcomeScreen = observer(function WelcomeScreen() {
       <View style={styles.container}>
         <View style={styles.header}>
           <Logo size="lg" />
-          <Typography variant="heading5" color="textMuted.default" align="center">
+          <Typography variant="title" color="textMuted.default" align="center">
             Your Home, Fixed Fast
           </Typography>
         </View>

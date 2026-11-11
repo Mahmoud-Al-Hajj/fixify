@@ -28,8 +28,8 @@ export function DetailSkeleton({ accessibilityLabel, lead }: DetailSkeletonProps
           <View style={styles.profile}>
             <Skeleton shape="circle" size="lg" />
             <View style={styles.names}>
-              <Skeleton shape="line" variant="heading4" width="long" align="center" />
-              <Skeleton shape="line" variant="captionL" width="short" align="center" />
+              <Skeleton shape="line" variant="title" width="long" align="center" />
+              <Skeleton shape="line" variant="labelSmall" width="short" align="center" />
             </View>
           </View>
         ) : (
@@ -37,24 +37,24 @@ export function DetailSkeleton({ accessibilityLabel, lead }: DetailSkeletonProps
             <View style={styles.person}>
               <Skeleton shape="circle" size="sm" />
               <View style={styles.grow}>
-                <Skeleton shape="line" variant="bodyLMedium" width="long" />
+                <Skeleton shape="line" variant="label" width="long" />
               </View>
             </View>
-            <Skeleton shape="line" variant="heading6Semibold" width="long" />
-            <Skeleton shape="line" variant="bodyS" width="full" />
-            <Skeleton shape="line" variant="bodyS" width="short" />
+            <Skeleton shape="line" variant="titleSmall" width="long" />
+            <Skeleton shape="line" variant="bodySmall" width="full" />
+            <Skeleton shape="line" variant="bodySmall" width="short" />
           </View>
         )}
       </Card>
 
       {SECTIONS.map((section) => (
         <View key={section} style={styles.lines}>
-          <Skeleton shape="line" variant="heading6Semibold" width="short" />
+          <Skeleton shape="line" variant="titleSmall" width="short" />
           <Card variant="flat" entering="none">
             <View style={styles.lines}>
-              <Skeleton shape="line" variant="bodyM" width="full" />
-              <Skeleton shape="line" variant="bodyM" width="full" />
-              <Skeleton shape="line" variant="bodyM" width="long" />
+              <Skeleton shape="line" variant="body" width="full" />
+              <Skeleton shape="line" variant="body" width="full" />
+              <Skeleton shape="line" variant="body" width="long" />
             </View>
           </Card>
         </View>

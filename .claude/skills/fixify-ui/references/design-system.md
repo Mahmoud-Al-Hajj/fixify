@@ -75,8 +75,8 @@ lines), `bodySmall` 13/400/18 (detail rows, metadata, small errors, dates), `ove
 13/700/18 shown in capitals with `letterSpacings.overline` 1 (section labels over a
 `ListGroup`; write the copy in sentence case), `badge` 11/400/16 (the tab bar's count only;
 `badge.count` is 16 high). `display` and `headline` are tightened by `letterSpacings` −0.6 and
-−0.5 (Inter's dynamic metrics at 30 and 24). The `ui/` primitives use these; screens still name the old variants
-(`heading2` … `captionS`) until steps 1b–1c move them, and 1d deletes the old ones.
+−0.5 (Inter's dynamic metrics at 30 and 24). Every `ui/` primitive and screen uses these; the old
+variants (`heading2` … `captionS`) stay in `theme.ts` only until step 1d deletes them.
 
 Spacing `xs 4, sm 8, md 16, lg 24, xl 32`. Radii `sm 8, md 12, lg 16, xl 24, full`.
 Icons `sm 16, md 20, lg 24, xl 32`. Avatars `sm 30, md 40, xlm 56, lg 80`. `listRowMinHeight` 56. `touchTarget` 44 (every touchable's floor), `opacity` `disabled` 0.5 / `pressed` 0.8, `borderWidth` 1. `tabIndicator` 64×32, `tabUnderline` 2, `badge.count` 16. No shadow
@@ -148,7 +148,7 @@ Known gaps (each would be a planned primitive change, not a screen hack): no bot
 
 `src/screens/shared/JobCard.tsx` (`job`, `role`, `onPress?`) for any job list, either side. A
 job that waits on the reader ends with its next move (`lib/jobStatus` `yourTurnAction`:
-"Review the quote of $40.00", "Send a quote") in `captionL` `primary.default` with a chevron.
+"Review the quote of $40.00", "Send a quote") in `labelSmall` `primary.default` with a chevron.
 `src/screens/shared/JobTabs.tsx` (`toDoLabel`) for the To do or Requests / Booked / Past tabs
 over a job list, bound to `JobsStore.selectedGroup`.
 `src/screens/shared/JobList.tsx` (`role`, `toDoLabel`, `emptyMessages`, `onOpenJob`, `onRefresh`,
@@ -162,7 +162,7 @@ its error `Notice`, on the customer's job and a provider's profile.
 `src/screens/shared/DetailRow.tsx` (`label`, `value`): a muted label left, its value right, as
 in Task Info. `src/screens/shared/VisitRows.tsx` (`visits`, `next`): the visits on both job
 screens; `next` (the store's `nextVisit`, the first open visit of a booked or under-way job)
-leads with its day in `heading4`, the time range under it in `bodyLMedium` and its status on
+leads with its day in `title`, the time range under it in `label` and its status on
 the right, and the other visits are `DetailRow`s under it (V9b; not in the design frame).
 `src/screens/customer/QuoteCard.tsx` for every price state of a job. Status
 wording and color come only from `src/lib/jobStatus.ts`; AI confidence words from
@@ -171,7 +171,9 @@ formatters.
 
 `ProviderJobScreen` shows the "titled card" pattern: a `Section` title over a flat
 card, one per topic (Where, The problem, AI diagnosis, Visits), with a `ProfileHeader` for the
-person and the time as the first thing on screen.
+person and the time as the first thing on screen. Its Price card leads with the figure as
+`QuoteCard` does: an `overline` label over the price in `headline` `primary.default` (1c,
+approved 2026-11-11).
 
 ## 5. Standard layouts
 
@@ -193,7 +195,7 @@ dark again.
 
 **Account / hub screen** (customer `AccountScreen`, direction "C · Personal hub"): no band,
 `Screen` with the `top` edge on `surface.background`, the status bar left dark. A header row
-(a muted `captionM` label over the name in `display`, a filled `xlm` `Avatar` on the right),
+(a muted `labelSmall` label over the name in `display`, a filled `xlm` `Avatar` on the right),
 then sections of an `overline` label over one `ListGroup`; a destructive action (Log out) in
 a group of its own, behind `lib/confirm`. Settings-like rows are `ListRow`s, never a card each.
 

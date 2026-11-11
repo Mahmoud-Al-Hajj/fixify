@@ -32,10 +32,10 @@ export const ProviderTradesScreen = observer(function ProviderTradesScreen() {
     <Screen edges={['right', 'bottom', 'left']}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.header}>
-          <Typography variant="heading2" color="text.secondary">
+          <Typography variant="headline" color="text.secondary">
             Choose your trades
           </Typography>
-          <Typography variant="bodyM" color="textMuted.default">
+          <Typography variant="body" color="textMuted.default">
             Select every service you offer.
           </Typography>
         </View>
@@ -64,7 +64,7 @@ export const ProviderTradesScreen = observer(function ProviderTradesScreen() {
             </View>
 
             {signupFormStore.categoryError ? (
-              <Typography variant="captionS" color="status.error">
+              <Typography variant="bodySmall" color="status.error">
                 {signupFormStore.categoryError}
               </Typography>
             ) : null}

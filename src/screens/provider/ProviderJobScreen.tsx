@@ -130,7 +130,7 @@ const PhotosSection = observer(function PhotosSection() {
       ) : photos.isLoading ? (
         <Spinner accessibilityLabel="Loading the job's photos" />
       ) : (
-        <Typography variant="bodyM" color="textMuted.default">
+        <Typography variant="body" color="textMuted.default">
           {photos.error ?? 'No photos yet. Show the customer the job before and after.'}
         </Typography>
       )}
@@ -149,7 +149,7 @@ const PhotosSection = observer(function PhotosSection() {
         ))}
       </View>
       {photos.isFull ? (
-        <Typography variant="bodyM" color="textMuted.default" align="center">
+        <Typography variant="body" color="textMuted.default" align="center">
           A job can hold up to {MAX_JOB_PHOTOS} photos.
         </Typography>
       ) : null}
@@ -312,7 +312,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
           <View style={styles.iconRow}>
             <Icon name="location-outline" size="sm" color="textMuted.subtle" />
             <View style={styles.grow}>
-              <Typography variant="bodyM" color="text.heading">
+              <Typography variant="body" color="text.heading">
                 {job.addressText}
               </Typography>
             </View>
@@ -321,26 +321,26 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
         </Section>
 
         <Section title="The problem" variant="card">
-          <Typography variant="bodyM" color="text.secondary">
+          <Typography variant="body" color="text.secondary">
             {job.description}
           </Typography>
         </Section>
 
         {diagnosis !== null ? (
           <Section title="AI diagnosis" variant="card">
-            <Typography variant="captionM" color="secondary.ink">
+            <Typography variant="labelSmall" color="secondary.ink">
               {store.isLateDiagnosis
                 ? 'AI suggestion, arrived after booking'
                 : 'AI suggestion, check it on site'}
             </Typography>
-            <Typography variant="heading6" color="text.heading">
+            <Typography variant="titleSmall" color="text.heading">
               {diagnosis.title}
             </Typography>
             <DetailRow label="Confidence" value={confidenceLabel(diagnosis.confidence)} />
             <DetailRow label="Suggested trade" value={diagnosis.category ?? 'None fits'} />
             <DetailRow label="Time on site" value={formatDuration(diagnosis.durationMinutes)} />
             {diagnosis.isUrgent ? <DetailRow label="Urgency" value="Urgent" /> : null}
-            <Typography variant="bodyM" color="text.secondary">
+            <Typography variant="body" color="text.secondary">
               {diagnosis.explanation}
             </Typography>
             {diagnosis.safetyNote !== null ? <Notice message={diagnosis.safetyNote} /> : null}
@@ -382,7 +382,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
             {store.parts.length > 0 ? (
               <PartRows items={store.parts} />
             ) : (
-              <Typography variant="bodyM" color="textMuted.default">
+              <Typography variant="body" color="textMuted.default">
                 No parts listed yet.
               </Typography>
             )}
@@ -400,11 +400,12 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
 
         {priceSummary !== null ? (
           <Section title="Price" variant="card">
-            <View style={styles.spread}>
-              <Typography variant="bodyM" color="textMuted.default">
+            {/* The price leads, as on the customer's quote card (approved 2026-11-11). */}
+            <View style={styles.figure}>
+              <Typography variant="overline" color="textMuted.default">
                 {priceSummary.label}
               </Typography>
-              <Typography variant="heading2" color="primary.default">
+              <Typography variant="headline" color="primary.default">
                 {formatPrice(priceSummary.price)}
               </Typography>
             </View>
@@ -484,11 +485,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: theme.spacing.sm,
   },
-  spread: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: theme.spacing.md,
+  figure: {
+    gap: theme.spacing.xs,
   },
   footer: {
     paddingHorizontal: theme.spacing.lg,

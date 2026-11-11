@@ -32,10 +32,10 @@ export const LoginFormScreen = observer(function LoginFormScreen() {
       <FormScrollView>
         <View style={styles.header}>
           <Logo size="md" />
-          <Typography variant="heading2" color="text.secondary" align="center">
+          <Typography variant="headline" color="text.secondary" align="center">
             Log in
           </Typography>
-          <Typography variant="bodyM" color="textMuted.default" align="center">
+          <Typography variant="body" color="textMuted.default" align="center">
             Enter your email and password
           </Typography>
         </View>
@@ -72,7 +72,7 @@ export const LoginFormScreen = observer(function LoginFormScreen() {
           />
 
           <View style={styles.signupRow}>
-            <Typography variant="bodyM" color="textMuted.default">
+            <Typography variant="body" color="textMuted.default">
               {"Don't have an account?"}
             </Typography>
             <Link label="Sign up" onPress={() => router.push('/signup')} />

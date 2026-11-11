@@ -26,9 +26,9 @@ export function ListSkeleton({ accessibilityLabel }: ListSkeletonProps) {
           <View style={styles.card}>
             <Skeleton shape="circle" size="md" />
             <View style={styles.lines}>
-              <Skeleton shape="line" variant="heading7Bold" width="long" />
-              <Skeleton shape="line" variant="bodyS" width="full" />
-              <Skeleton shape="line" variant="bodyS" width="short" />
+              <Skeleton shape="line" variant="label" width="long" />
+              <Skeleton shape="line" variant="bodySmall" width="full" />
+              <Skeleton shape="line" variant="bodySmall" width="short" />
             </View>
           </View>
         </Card>

@@ -14,11 +14,11 @@ export function DetailRow({ label, value }: DetailRowProps) {
   return (
     // Read as one item, "Urgency: Urgent", not two stops.
     <View style={styles.row} accessible accessibilityLabel={`${label}: ${value}`}>
-      <Typography variant="bodyS" color="textMuted.default">
+      <Typography variant="bodySmall" color="textMuted.default">
         {label}
       </Typography>
       <View style={styles.value}>
-        <Typography variant="bodyM" color="text.heading" align="right">
+        <Typography variant="body" color="text.heading" align="right">
           {value}
         </Typography>
       </View>

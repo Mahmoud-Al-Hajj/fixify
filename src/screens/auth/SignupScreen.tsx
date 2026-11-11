@@ -33,14 +33,14 @@ export const SignupScreen = observer(function SignupScreen() {
     <Screen edges={['right', 'bottom', 'left']}>
       <FormScrollView>
         <View style={styles.header}>
-          <Typography variant="heading2" color="text.secondary">
+          <Typography variant="headline" color="text.secondary">
             Create your account
           </Typography>
-          <Typography variant="bodyM" color="textMuted.default">
+          <Typography variant="body" color="textMuted.default">
             Enter your details to get started.
           </Typography>
           <View style={styles.accountTypeRow}>
-            <Typography variant="bodyM" color="textMuted.default">
+            <Typography variant="body" color="textMuted.default">
               {signupFormStore.needsTradesStep
                 ? 'Signing up as a provider ·'
                 : 'Signing up as a customer ·'}

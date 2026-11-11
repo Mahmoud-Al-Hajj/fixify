@@ -23,7 +23,7 @@ export function NextStepCard({ text, tone = 'default', children }: NextStepCardP
     <View accessibilityLiveRegion="polite">
       <Card key={text} variant={isAction ? 'filled' : 'flat'}>
         <View style={styles.content}>
-          <Typography variant="bodyLMedium" color={isAction ? 'text.inverse' : 'text.heading'}>
+          <Typography variant="label" color={isAction ? 'text.inverse' : 'text.heading'}>
             {text}
           </Typography>
           {children}

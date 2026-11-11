@@ -48,7 +48,7 @@ const SharedHours = observer(function SharedHours() {
           ))}
         </View>
         {store.days.length === 0 ? (
-          <Typography variant="caption" color="textMuted.default">
+          <Typography variant="bodySmall" color="textMuted.default">
             With no days, customers can&apos;t book you.
           </Typography>
         ) : null}
@@ -105,7 +105,7 @@ export const WorkingHoursScreen = observer(function WorkingHoursScreen() {
   return (
     <Screen edges={['right', 'bottom', 'left']} background="surface.background">
       <ScrollView contentContainerStyle={styles.content}>
-        <Typography variant="bodyM" color="textMuted.default">
+        <Typography variant="body" color="textMuted.default">
           Customers can book times inside these hours.
           {store.losesStoredHours ? lossNote(store.sameEveryDay) : ''}
         </Typography>

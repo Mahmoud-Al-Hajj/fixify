@@ -92,10 +92,10 @@ export const QuoteFormScreen = observer(function QuoteFormScreen({ jobId }: Quot
             <View style={styles.job}>
               <IconBadge name={tradeIcon(job.categoryName)} tone="primary" />
               <View style={styles.grow}>
-                <Typography variant="heading7Bold" color="text.heading">
+                <Typography variant="label" color="text.heading">
                   {job.categoryName}
                 </Typography>
-                <Typography variant="caption" color="textMuted.default">
+                <Typography variant="bodySmall" color="textMuted.default">
                   {job.requestedStart === null
                     ? job.otherPartyName
                     : `${job.otherPartyName} · ${formatDay(job.requestedStart)}, ${formatTime(job.requestedStart)}`}
@@ -112,7 +112,7 @@ export const QuoteFormScreen = observer(function QuoteFormScreen({ jobId }: Quot
         ) : null}
 
         <View style={styles.section}>
-          <Typography variant="bodyM" color="textMuted.default">
+          <Typography variant="body" color="textMuted.default">
             {store.isRevision
               ? 'The customer accepts or declines the new price. Declining keeps the agreed price.'
               : 'The customer accepts or declines this price. Accepting books the time they asked for.'}

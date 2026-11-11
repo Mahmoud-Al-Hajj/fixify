@@ -28,14 +28,14 @@ export function VisitRows({ visits, next }: VisitRowsProps) {
           accessible
           accessibilityLabel={`${formatDay(next.scheduledStart)}, ${formatTimeRange(next.scheduledStart, next.scheduledEnd)}: ${visitStatusLabel(next.status)}`}>
           <View style={styles.when}>
-            <Typography variant="heading4" color="text.heading">
+            <Typography variant="title" color="text.heading">
               {formatDay(next.scheduledStart)}
             </Typography>
-            <Typography variant="bodyLMedium" color="text.secondary">
+            <Typography variant="label" color="text.secondary">
               {formatTimeRange(next.scheduledStart, next.scheduledEnd)}
             </Typography>
           </View>
-          <Typography variant="bodyM" color="text.heading" align="right">
+          <Typography variant="body" color="text.heading" align="right">
             {visitStatusLabel(next.status)}
           </Typography>
         </View>
