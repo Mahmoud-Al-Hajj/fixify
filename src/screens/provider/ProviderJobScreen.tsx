@@ -363,7 +363,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
 
         {job.visits.length > 0 ? (
           <Section title="Visits" variant="card">
-            <VisitRows visits={job.visits} />
+            <VisitRows visits={job.visits} next={store.nextVisit} />
             {store.canAddFollowUp ? (
               <Link
                 label="Add a follow-up visit"

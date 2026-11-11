@@ -151,7 +151,11 @@ while the job waits on the reader (the provider's "New request" and "Quote decli
 `src/screens/shared/CallButton.tsx` (`name`, `onPress`, `error`): the outlined Call button and
 its error `Notice`, on the customer's job and a provider's profile.
 `src/screens/shared/DetailRow.tsx` (`label`, `value`): a muted label left, its value right, as
-in Task Info. `src/screens/customer/QuoteCard.tsx` for every price state of a job. Status
+in Task Info. `src/screens/shared/VisitRows.tsx` (`visits`, `next`): the visits on both job
+screens; `next` (the store's `nextVisit`, the first open visit of a booked or under-way job)
+leads with its day in `heading4`, the time range under it in `bodyLMedium` and its status on
+the right, and the other visits are `DetailRow`s under it (V9b; not in the design frame).
+`src/screens/customer/QuoteCard.tsx` for every price state of a job. Status
 wording and color come only from `src/lib/jobStatus.ts`; AI confidence words from
 `lib/confidence.ts`; prices only through `formatPrice`; times only through `lib/dateTime`
 formatters.

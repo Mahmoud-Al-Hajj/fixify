@@ -122,3 +122,8 @@ const VISIT_LABELS: Record<VisitStatus, string> = {
 export function visitStatusLabel(status: VisitStatus): string {
   return VISIT_LABELS[status];
 }
+
+// A visit still to happen or under way: neither done nor cancelled.
+export function isOpenVisit(status: VisitStatus): boolean {
+  return status !== VISIT_STATUS.DONE && status !== VISIT_STATUS.CANCELLED;
+}

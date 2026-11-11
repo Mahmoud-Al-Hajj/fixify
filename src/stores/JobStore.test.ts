@@ -360,6 +360,29 @@ test.each<[string, Partial<RequestDetails>, string | null]>([
   expect(store.headline).toBe(expected);
 });
 
+const doneVisit: RequestVisit = { ...visit, id: 'v-0', status: 'done' };
+const runningVisit: RequestVisit = { ...visit, id: 'v-2', status: 'in_progress' };
+const onTheWayVisit: RequestVisit = { ...visit, id: 'v-3', status: 'en_route' };
+
+test.each<[string, Partial<RequestDetails>, string | null]>([
+  ['no visits', { status: 'scheduled' }, null],
+  ['a booked visit', { status: 'scheduled', visits: [visit] }, 'v-1'],
+  ['a done visit and a follow-up', { status: 'in_progress', visits: [doneVisit, visit] }, 'v-1'],
+  ['a running visit first', { status: 'in_progress', visits: [runningVisit, visit] }, 'v-2'],
+  ['a visit on the way', { status: 'scheduled', visits: [onTheWayVisit] }, 'v-3'],
+  ['every visit done', { status: 'in_progress', visits: [doneVisit] }, null],
+  ['a completed job', { status: 'completed', visits: [doneVisit] }, null],
+  ['a cancelled job, its visit still open', { status: 'cancelled', visits: [visit] }, null],
+])('nextVisit, %s', async (_name, overrides, expected) => {
+  const store = await opened(details({ priceStatus: 'accepted', ...overrides }));
+
+  expect(store.nextVisit?.id ?? null).toBe(expected);
+});
+
+test('nextVisit is null before a job loads', () => {
+  expect(new JobStore().nextVisit).toBeNull();
+});
+
 test('accept shows what the refetch returns, not the action response', async () => {
   const store = await opened();
   acceptQuoteMock.mockResolvedValue(actionResponse({ status: 'scheduled', price: '99.00' }));

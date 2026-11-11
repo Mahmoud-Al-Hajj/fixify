@@ -608,6 +608,29 @@ test.each<[VisitStatus[], [boolean, boolean, boolean]]>([
   expect([store.canStart, store.canComplete, store.canAddFollowUp]).toEqual(expected);
 });
 
+test.each<[string, RequestStatus, VisitStatus[], string | null]>([
+  ['no visits', 'scheduled', [], null],
+  ['a booked visit', 'scheduled', ['scheduled'], 'v-scheduled'],
+  ['a done visit and a follow-up', 'in_progress', ['done', 'scheduled'], 'v-scheduled'],
+  ['a running visit first', 'in_progress', ['in_progress', 'scheduled'], 'v-in_progress'],
+  ['a visit on the way', 'scheduled', ['en_route'], 'v-en_route'],
+  ['every visit closed', 'in_progress', ['done', 'cancelled'], null],
+  ['a completed job', 'completed', ['done'], null],
+  ['a cancelled job, its visit still open', 'cancelled', ['scheduled'], null],
+])('nextVisit, %s', async (_name, status, statuses, expected) => {
+  getRequestMock.mockResolvedValue({
+    request: { ...job, status, priceStatus: 'accepted', visits: statuses.map(visit) },
+  });
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+
+  expect(store.nextVisit?.id ?? null).toBe(expected);
+});
+
+test('nextVisit is null before a job loads', () => {
+  expect(new ProviderJobStore().nextVisit).toBeNull();
+});
+
 test.each<[RequestStatus, string]>([
   ['scheduled', 'Start job'],
   ['in_progress', 'Start next visit'],

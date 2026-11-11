@@ -3,6 +3,7 @@ import { expect, test } from '@jest/globals';
 import type { PriceStatus, RequestActorRole, RequestStatus, VisitStatus } from '@/lib/enums';
 
 import {
+  isOpenVisit,
   isYourTurn,
   jobStatusView,
   visitStatusLabel,
@@ -18,6 +19,16 @@ test.each<[VisitStatus, string]>([
   ['cancelled', 'Cancelled'],
 ])('a %s visit reads "%s"', (status, label) => {
   expect(visitStatusLabel(status)).toBe(label);
+});
+
+test.each<[VisitStatus, boolean]>([
+  ['scheduled', true],
+  ['en_route', true],
+  ['in_progress', true],
+  ['done', false],
+  ['cancelled', false],
+])('a %s visit is open: %s', (status, expected) => {
+  expect(isOpenVisit(status)).toBe(expected);
 });
 
 test.each<[RequestStatus, PriceStatus, string, string]>([

@@ -206,7 +206,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
 
         {job.visits.length > 0 ? (
           <Section title="Visits">
-            <VisitRows visits={job.visits} />
+            <VisitRows visits={job.visits} next={store.nextVisit} />
           </Section>
         ) : null}
 

@@ -9,6 +9,7 @@ import {
   type RequestActionResponse,
   type RequestDetails,
   type RequestItem,
+  type RequestVisit,
 } from '@/api/requests';
 import { PullState } from '@/helpers/PullState';
 import { ApiError, toUserMessage } from '@/lib/apiClient';
@@ -22,6 +23,7 @@ import {
   type RequestStatus,
 } from '@/lib/enums';
 import { timelineItems, type TimelineRow } from '@/lib/jobEvents';
+import { isOpenVisit } from '@/lib/jobStatus';
 import { openDialer } from '@/lib/phone';
 import { DEFAULT_JOB_MINUTES } from '@/lib/sessionBooking';
 import { authStore } from '@/stores/AuthStore';
@@ -135,6 +137,16 @@ export class JobStore {
   get askedFor(): string | null {
     const { job } = this;
     return job === null || job.visits.length > 0 ? null : job.requestedStart;
+  }
+
+  // The visit shown big: the first one still open, in the server's order (by
+  // booked start). None once the job is closed, whatever its visits say.
+  get nextVisit(): RequestVisit | null {
+    const { job } = this;
+    if (job?.status !== REQUEST_STATUS.SCHEDULED && job?.status !== REQUEST_STATUS.IN_PROGRESS) {
+      return null;
+    }
+    return job.visits.find(({ status }) => isOpenVisit(status)) ?? null;
   }
 
   get canCancel(): boolean {

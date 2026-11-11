@@ -13,6 +13,7 @@ import {
   type RequestActionResponse,
   type RequestDetails,
   type RequestItem,
+  type RequestVisit,
 } from '@/api/requests';
 import { PullState } from '@/helpers/PullState';
 import { ApiError, toUserMessage } from '@/lib/apiClient';
@@ -32,7 +33,7 @@ import {
   type RequestStatus,
 } from '@/lib/enums';
 import { timelineItems, type TimelineRow } from '@/lib/jobEvents';
-import { isYourTurn } from '@/lib/jobStatus';
+import { isOpenVisit, isYourTurn } from '@/lib/jobStatus';
 import { formatPrice, isPrice } from '@/lib/price';
 import { authStore } from '@/stores/AuthStore';
 import { JOB_CHANGED_MESSAGE } from '@/stores/JobStore';
@@ -155,6 +156,16 @@ export class ProviderJobStore {
   get askedFor(): string | null {
     const { job } = this;
     return job === null || job.visits.length > 0 ? null : job.requestedStart;
+  }
+
+  // The visit shown big: the first one still open, in the server's order (by
+  // booked start). None once the job is closed, whatever its visits say.
+  get nextVisit(): RequestVisit | null {
+    const { job } = this;
+    if (job?.status !== REQUEST_STATUS.SCHEDULED && job?.status !== REQUEST_STATUS.IN_PROGRESS) {
+      return null;
+    }
+    return job.visits.find(({ status }) => isOpenVisit(status)) ?? null;
   }
 
   // The provider may decline only a request still waiting on them
