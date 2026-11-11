@@ -1,6 +1,6 @@
-import { useHeaderHeight } from 'expo-router/react-navigation';
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 
 import { theme } from '@/theme/theme';
 
@@ -8,34 +8,27 @@ export interface FormScrollViewProps {
   children: ReactNode;
 }
 
-// A full-screen form that stays usable with the keyboard up. The app is
-// edge-to-edge, so the window doesn't resize for the keyboard; the padding
-// keeps the scroll area above it, and taps reach buttons while it's open.
+// A full-screen form that stays usable with the keyboard up. As the keyboard
+// opens, the focused field scrolls into view with it, kept this far above it;
+// taps reach buttons while it's open. The form starts at the top, so it
+// doesn't move when the keyboard takes part of the screen.
+const FIELD_GAP_ABOVE_KEYBOARD = theme.spacing.lg;
+
 export function FormScrollView({ children }: FormScrollViewProps) {
-  // The keyboard's position is measured from the top of the window, the view's
-  // from the top of its screen, which starts below any header.
-  // Must render inside a navigator; every form screen is inside a Stack.
-  const headerHeight = useHeaderHeight();
   return (
-    <KeyboardAvoidingView
-      behavior="padding"
-      keyboardVerticalOffset={headerHeight}
-      style={styles.keyboardAvoider}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        {children}
-      </ScrollView>
-    </KeyboardAvoidingView>
+    <KeyboardAwareScrollView
+      bottomOffset={FIELD_GAP_ABOVE_KEYBOARD}
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled">
+      {children}
+    </KeyboardAwareScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  keyboardAvoider: {
-    flex: 1,
-  },
   content: {
-    flexGrow: 1,
-    justifyContent: 'center',
     paddingHorizontal: theme.spacing.lg,
+    paddingVertical: theme.spacing.lg,
     gap: theme.spacing.xl,
   },
 });

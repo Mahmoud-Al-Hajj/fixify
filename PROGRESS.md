@@ -178,7 +178,7 @@ Settled decisions:
 | V14 type scale 18 → 14 variants: `heading5` → `heading4`, `heading6` → `heading6Semibold`, `bodyS` → `caption`, `heading3` → `heading2` (UI-only, ~60) | to do | — |
 | V15 `ui/Animation` (Lottie; a static frame under reduce motion); AI analysing and booking sent (estimate in its plan) | to do | — |
 | V16a install `react-native-keyboard-controller` 1.21.9 and `lottie-react-native` 7.3.8 (`npx expo install`, Expo 57's pinned versions; no config plugin added); nothing imports them until V16b and V15. The native rebuild is Mahmoud's, before V16b: the 2026-11-11 attempt stopped on a full C: drive (478 MB free), after both libraries were configured | installed; rebuild pending | see `git log` |
-| V16b `FormScrollView` and the intake composer on `react-native-keyboard-controller`; short forms top-aligned (estimate in its plan) | to do | — |
+| V16b `FormScrollView` and the intake composer on `react-native-keyboard-controller`: `KeyboardProvider` in the root layout; `FormScrollView` is a `KeyboardAwareScrollView` (the focused field scrolls into view, `spacing.lg` above the keyboard), top-aligned with `spacing.lg` vertical padding, so Categories, Parts and Edit details drop theirs; `ChatComposer` takes the library's `KeyboardAvoidingView` (same padding and header offset). Login and sign-up are no longer centred (a departure from "Signup + Onboarding.png", decided 2026-11-11). Not confirmed off the phone: the library's API beyond the type-check, and whether the composer still wants the header offset | built; phone check pending (needs the rebuilt dev client) | see `git log` |
 
 ## Where the last session stopped (2026-11-11)
 

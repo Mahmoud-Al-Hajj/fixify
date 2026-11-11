@@ -67,9 +67,7 @@ export const EditDetailsScreen = observer(function EditDetailsScreen() {
 });
 
 const styles = StyleSheet.create({
-  // FormScrollView has no vertical padding.
   content: {
-    paddingVertical: theme.spacing.lg,
     gap: theme.spacing.lg,
   },
   fields: {
