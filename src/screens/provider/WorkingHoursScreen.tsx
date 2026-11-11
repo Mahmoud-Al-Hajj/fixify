@@ -56,7 +56,7 @@ export const WorkingHoursScreen = observer(function WorkingHoursScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         <Typography variant="bodyM" color="textMuted.default">
           Customers can book times inside these hours.
-          {store.hadMixedHours
+          {store.losesStoredHours
             ? ' Your days had different hours. Saving sets these hours for every day you pick.'
             : ''}
         </Typography>

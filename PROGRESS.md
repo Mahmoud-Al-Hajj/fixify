@@ -138,7 +138,7 @@ Settled decisions:
 | V4b the provider home's band says today's work under their name: "Today: 2 visits · 1 request to answer" (`JobsStore.visitsOn`: booked and under-way jobs whose `nextVisit` is on the phone's date, so it counts visits left and one per job; `lib/providerText` `todaySummary`; the requests are `yourTurnCount`). "Today: no visits · 3 requests to answer", "No visits today"; "Your jobs" while loading, on a failed load and with no jobs at all (approved 2026-11-11) | built; phone check pending | see `git log` |
 | V5a `ui/Skeleton` (a line of a type variant or an avatar-sized circle, `surface.subtle`, pulsing through `lib/motion` `SKELETON_PULSE`, still under reduce motion) and `screens/shared/ListSkeleton` (three generic flat cards, one screen-reader stop) in place of the first-load spinner on 5 list screens: both roles' jobs, the provider list, notifications, the provider's reviews; the tabs still arrive with the list (UI-only, approved 2026-11-11) | built; phone check pending | see `git log` |
 | V5b skeletons on both job screens and the provider profile: `screens/shared/DetailSkeleton` (`lead` `profile` or `summary`, then two titled cards; one screen-reader stop) in place of the first-load spinner; `Skeleton` line `align`; `Screen` `entering` (`default`, `none`: Reanimated's `LayoutAnimationConfig skipEntering`) on the three loaded screens, so the content that replaces the skeleton doesn't also rise. The inner spinners (times, photos, timeline) stay; no placeholder for the status band; the profile lead's corners are `radii.lg` against `ProfileHeader`'s `radii.xl`. Not confirmed off the phone: that `skipEntering` behaves as documented on the installed Reanimated (UI-only, approved 2026-11-11) | built; phone check pending | see `git log` |
-| V6a `WorkingHoursFormStore` per day (~100 / ~80) | to do | — |
+| V6a `WorkingHoursFormStore` per day: `sameEveryDay` and a `perDay` draft (a window or closed per weekday) beside the one-window draft; `open()` seeds both, a stored day with two windows keeps its first; `setSameEveryDay` copies the shared window onto the chosen days, or back takes the open days and the first window from Monday; `setDayOpen` (9:00–17:00), `setDayStart` (moves the end), `setDayEnd`, `endOptionsFor`; submit sends the current mode's draft; `hadMixedHours` is `losesStoredHours` (per mode). Always opens on one window for now, so nothing visible changes until V6b | done — jest | see `git log` |
 | V6b Working hours switch and 7 day rows (~100) | to do | — |
 
 ### Smoothness and "too boring" (decided 2026-11-10)
@@ -148,7 +148,7 @@ to Later: each item is a step below or cut (FlashList and list tuning, the Reani
 predictive back, a "Top rated" label, more avatar colours, trade drawings). Each step is still
 planned and approved on its own.
 
-Order: V2b, V7, V11, V4a, V8, V9, V5a (with V12), V5b, V10, V13, V14 (V16a, V16b and V15 cut). V3a/b,
+Order: V2b, V7, V11, V4a, V8, V9, V5a (with V12), V5b, V10, V13 (V14, V16a, V16b and V15 cut). V3a/b,
 V4b and V6a/b keep their places in the table above.
 
 Settled decisions:
@@ -174,7 +174,8 @@ Settled decisions:
 | V11 flat cards and `ProfileHeader`: a `border.default` hairline (`StyleSheet.hairlineWidth`, as `ListGroup`), no shadow; departs from Figma nodes 24:3300 and 24:6002 on purpose; the then-unused `shadows.lg`, `resolveShadow` and its test are removed (UI-only) | built; phone check pending | see `git log` |
 | V12 cards in a list don't each fade up: `Card` `entering` (`fade` default, `none`), `none` on `JobCard`, `ProviderCard`, `ReviewCard` and the skeleton's cards; built inside V5a (UI-only) | built; phone check pending | see `git log` |
 | V13 "Available today" on `ProviderCard`: `lib/providerText` `isAvailableToday` (the earliest slot falls on the phone's date via `isOnDate`; the server offers only slots from now on); a `StatusStamp` `open` at the right end of the rating row; the "Next available" line stays; TalkBack adds "available today"; a list loaded before midnight keeps its stamp until the next focus or pull | built; phone check pending | see `git log` |
-| V14 type scale 18 → 14 variants: `heading5` → `heading4`, `heading6` → `heading6Semibold`, `bodyS` → `caption`, `heading3` → `heading2` (UI-only, ~60) | to do | — |
+| V14 type scale 18 → 14 variants: `heading5` → `heading4`, `heading6` → `heading6Semibold`, `bodyS` → `caption`, `heading3` → `heading2` (UI-only, ~60) | cut 2026-11-11: the second session's 18 → 8 runs instead, re-planned against HEAD (doing both would touch every call site twice) | — |
+| Fix: `QuoteCard`'s answer buttons stacked, main action first; side by side, "Keep agreed price" wrapped and stretched both | done; phone check pending | `5f66d84` |
 | V15 `ui/Animation` (Lottie); AI analysing and booking sent | cut 2026-11-11 (no native rebuild) | — |
 | V16a install `react-native-keyboard-controller` and `lottie-react-native` | cut 2026-11-11: both uninstalled, the native rebuild could not be made (a full disk, then a locked Gradle cache) | see `git log` |
 | V16b `FormScrollView` and the intake composer on `react-native-keyboard-controller` | cut 2026-11-11: built (`d0a7010`), reverted (`61690d7`) | see `git log` |
@@ -184,7 +185,7 @@ Settled decisions:
 Last commit: see `git log` (V5b, after V5a with V12 `aa023e2`); server `e0b81d6` deployed to live
 2026-11-10. Phone checks pending: C15-1, C15-2, C15-3, C16, C17, P1, P2, P3, P4, P5, P7,
 UX1–UX6 (UX6: the 4 provider tabs at 360dp), UX7a, UX7b, UX7c, UX8, V1, V2a, V2b, V7, V11, V4a, V3, V4b, V8, V9a, V9b, V5a, V12, V5b. The UX pass is
-built; UI pass 2 is at V10. A second session (2026-11-11) holds an unapproved "UI foundation" plan (sheets, a type scale 18 → 8, more skeleton screens, a success moment, layout primitives): it runs after this queue as its own pass, re-planned against HEAD; the type scale (V14's 18 → 14 or its 18 → 8) is decided before either runs. Cleanup C10–C12 still to do, not before the APK. The 2026-11-07 handoff and its open items are in `docs/progress-archive.md`.
+built; UI pass 2 is at V10. A second session (2026-11-11) holds an unapproved "UI foundation" plan (sheets, a type scale 18 → 8, more skeleton screens, a success moment, layout primitives): it runs after this queue as its own pass, re-planned against HEAD; its type scale 18 → 8 replaces V14 (decided 2026-11-11). Cleanup C10–C12 still to do, not before the APK. The 2026-11-07 handoff and its open items are in `docs/progress-archive.md`.
 
 ### Step definitions
 

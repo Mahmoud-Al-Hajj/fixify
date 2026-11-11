@@ -1,22 +1,34 @@
 import { makeAutoObservable, runInAction } from 'mobx';
 
-import { replaceOwnAvailability } from '@/api/providers';
+import { replaceOwnAvailability, type WeeklyHours } from '@/api/providers';
 import { toUserMessage } from '@/lib/apiClient';
-import { HALF_HOURS, isOneWindowEveryDay } from '@/lib/workingHours';
+import { HALF_HOURS, isOneWindowEveryDay, WEEKDAYS } from '@/lib/workingHours';
 import { authStore } from '@/stores/AuthStore';
 import { availabilityStore } from '@/stores/AvailabilityStore';
 
 const DEFAULT_START = '09:00';
 const DEFAULT_END = '17:00';
 
-// The working-hours form: the days the provider works and one window for all
-// of them, sent as the whole week with PUT /providers/me/availability. Opened
-// from the hours AvailabilityStore last read; what shows after a save is what
-// the server stored. User-scoped, so it is cleared on sign-out.
+type DayWindow = Omit<WeeklyHours, 'weekday'>;
+
+// Every day closed, keyed by weekday (0 is Sunday).
+function closedWeek(): Record<number, DayWindow | null> {
+  return Object.fromEntries(WEEKDAYS.map(({ weekday }) => [weekday, null]));
+}
+
+// The working-hours form, sent as the whole week with PUT
+// /providers/me/availability. Two drafts: the days the provider works with one
+// window for all of them, or a window (or closed) per day; submit sends the
+// one sameEveryDay picks. One window a day: a stored day with several opens
+// with its first. Opened from the hours AvailabilityStore last read; what
+// shows after a save is what the server stored. User-scoped, so it is cleared
+// on sign-out.
 export class WorkingHoursFormStore {
+  sameEveryDay = true;
   days: number[] = [];
   startTime = DEFAULT_START;
   endTime = DEFAULT_END;
+  perDay: Record<number, DayWindow | null> = closedWeek();
   isSubmitting = false;
   error: string | null = null;
   // Only the newest submit may write its result.
@@ -35,19 +47,75 @@ export class WorkingHoursFormStore {
     return HALF_HOURS.filter((time) => time > this.startTime);
   }
 
-  // The stored hours differ by day, or a day has two windows; saving replaces
-  // them with one window for every chosen day.
-  get hadMixedHours(): boolean {
+  // Saving in the current mode can't keep the stored hours as they are: one
+  // window for every day can't hold hours that differ by day, and neither mode
+  // holds a day with two windows.
+  get losesStoredHours(): boolean {
     const hours = availabilityStore.workingHours ?? [];
-    return hours.length > 0 && !isOneWindowEveryDay(hours);
+    if (this.sameEveryDay) return hours.length > 0 && !isOneWindowEveryDay(hours);
+    return new Set(hours.map((h) => h.weekday)).size < hours.length;
   }
 
+  // Always opens on one window for every day; per-day hours open per day once
+  // the screen can show them (V6b).
   open(): void {
     const hours = availabilityStore.workingHours ?? [];
+    this.sameEveryDay = true;
     this.days = [...new Set(hours.map((h) => h.weekday))];
     this.startTime = hours[0]?.startTime ?? DEFAULT_START;
     this.endTime = hours[0]?.endTime ?? DEFAULT_END;
+    const perDay = closedWeek();
+    for (const { weekday, startTime, endTime } of hours) {
+      perDay[weekday] ??= { startTime, endTime };
+    }
+    this.perDay = perDay;
     this.error = null;
+  }
+
+  // Off: each chosen day takes the shared window and the rest are closed. On:
+  // the open days with the window of the first from Monday, so different
+  // hours by day become one.
+  setSameEveryDay(on: boolean): void {
+    if (on === this.sameEveryDay) return;
+    this.sameEveryDay = on;
+    if (on) {
+      const open = WEEKDAYS.filter(({ weekday }) => this.perDay[weekday] !== null);
+      this.days = open.map(({ weekday }) => weekday);
+      const first = open.length > 0 ? this.perDay[open[0].weekday] : null;
+      if (first) {
+        this.startTime = first.startTime;
+        this.endTime = first.endTime;
+      }
+      return;
+    }
+    const perDay = closedWeek();
+    for (const weekday of this.days) {
+      perDay[weekday] = { startTime: this.startTime, endTime: this.endTime };
+    }
+    this.perDay = perDay;
+  }
+
+  setDayOpen(weekday: number, open: boolean): void {
+    this.perDay[weekday] = open ? { startTime: DEFAULT_START, endTime: DEFAULT_END } : null;
+  }
+
+  // A closed day offers nothing.
+  endOptionsFor(weekday: number): readonly string[] {
+    const window = this.perDay[weekday];
+    return window ? HALF_HOURS.filter((time) => time > window.startTime) : [];
+  }
+
+  // As setStart: an end no longer after the start moves to the first time that is.
+  setDayStart(weekday: number, time: string): void {
+    const window = this.perDay[weekday];
+    if (!window) return;
+    window.startTime = time;
+    if (window.endTime <= time) window.endTime = this.endOptionsFor(weekday)[0];
+  }
+
+  setDayEnd(weekday: number, time: string): void {
+    const window = this.perDay[weekday];
+    if (window) window.endTime = time;
   }
 
   isWorkDay(weekday: number): boolean {
@@ -76,9 +144,16 @@ export class WorkingHoursFormStore {
     const seq = ++this.submitSeq;
     this.isSubmitting = true;
     this.error = null;
-    const availability = [...this.days]
-      .sort((a, b) => a - b)
-      .map((weekday) => ({ weekday, startTime: this.startTime, endTime: this.endTime }));
+    const availability = this.sameEveryDay
+      ? [...this.days]
+          .sort((a, b) => a - b)
+          .map((weekday) => ({ weekday, startTime: this.startTime, endTime: this.endTime }))
+      : WEEKDAYS.map(({ weekday }) => weekday)
+          .sort((a, b) => a - b)
+          .flatMap((weekday) => {
+            const window = this.perDay[weekday];
+            return window ? [{ weekday, ...window }] : [];
+          });
     try {
       const response = await replaceOwnAvailability({ availability });
       if (seq !== this.submitSeq) return false;
@@ -101,9 +176,11 @@ export class WorkingHoursFormStore {
 
   reset(): void {
     this.submitSeq++;
+    this.sameEveryDay = true;
     this.days = [];
     this.startTime = DEFAULT_START;
     this.endTime = DEFAULT_END;
+    this.perDay = closedWeek();
     this.isSubmitting = false;
     this.error = null;
   }

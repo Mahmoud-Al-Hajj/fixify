@@ -52,7 +52,8 @@ test('with no hours yet, the form opens on 9:00–17:00 and no days', () => {
   expect(store.days).toEqual([]);
   expect(store.startTime).toBe('09:00');
   expect(store.endTime).toBe('17:00');
-  expect(store.hadMixedHours).toBe(false);
+  expect(store.losesStoredHours).toBe(false);
+  expect(store.sameEveryDay).toBe(true);
 });
 
 test('the form opens on the stored days and window', () => {
@@ -64,16 +65,114 @@ test('the form opens on the stored days and window', () => {
   expect(store.days).toEqual([1, 2, 3]);
   expect(store.startTime).toBe('08:00');
   expect(store.endTime).toBe('16:30');
-  expect(store.hadMixedHours).toBe(false);
+  expect(store.losesStoredHours).toBe(false);
 });
 
-test('hours that differ by day are flagged', () => {
+test('hours that differ by day are lost with one window, kept per day', () => {
   availabilityStore.setWorkingHours([day(1), day(2, '10:00', '18:00')]);
   const store = new WorkingHoursFormStore();
 
   store.open();
+  expect(store.losesStoredHours).toBe(true);
 
-  expect(store.hadMixedHours).toBe(true);
+  store.setSameEveryDay(false);
+  expect(store.losesStoredHours).toBe(false);
+});
+
+test('each day opens on its stored window; a day with two keeps its first', () => {
+  availabilityStore.setWorkingHours([
+    day(1, '08:00', '12:00'),
+    day(1, '14:00', '18:00'),
+    day(3, '10:00', '16:00'),
+  ]);
+  const store = new WorkingHoursFormStore();
+
+  store.open();
+
+  expect(store.perDay[1]).toEqual({ startTime: '08:00', endTime: '12:00' });
+  expect(store.perDay[3]).toEqual({ startTime: '10:00', endTime: '16:00' });
+  expect(store.perDay[2]).toBeNull();
+});
+
+test('a stored day with two windows is lost per day too', () => {
+  availabilityStore.setWorkingHours([day(1, '08:00', '12:00'), day(1, '14:00', '18:00')]);
+  const store = new WorkingHoursFormStore();
+  store.open();
+
+  store.setSameEveryDay(false);
+
+  expect(store.losesStoredHours).toBe(true);
+});
+
+test('turning same hours off gives each chosen day the shared window', () => {
+  const store = new WorkingHoursFormStore();
+  store.open();
+  store.toggleDay(1);
+  store.toggleDay(4);
+  store.setStart('10:00');
+
+  store.setSameEveryDay(false);
+
+  expect(store.perDay[1]).toEqual({ startTime: '10:00', endTime: '17:00' });
+  expect(store.perDay[4]).toEqual({ startTime: '10:00', endTime: '17:00' });
+  expect(store.perDay[2]).toBeNull();
+  expect(store.perDay[0]).toBeNull();
+});
+
+test('turning same hours on takes the open days and the first window from Monday', () => {
+  const store = new WorkingHoursFormStore();
+  store.open();
+  store.setSameEveryDay(false);
+  store.setDayOpen(0, true);
+  store.setDayOpen(2, true);
+  store.setDayStart(2, '07:00');
+  store.setDayEnd(2, '15:00');
+
+  store.setSameEveryDay(true);
+
+  expect(store.days).toEqual([2, 0]);
+  expect(store.startTime).toBe('07:00');
+  expect(store.endTime).toBe('15:00');
+});
+
+test('opening a day gives it 9:00–17:00, closing it clears it', () => {
+  const store = new WorkingHoursFormStore();
+  store.open();
+  store.setSameEveryDay(false);
+
+  store.setDayOpen(5, true);
+  expect(store.perDay[5]).toEqual({ startTime: '09:00', endTime: '17:00' });
+
+  store.setDayOpen(5, false);
+  expect(store.perDay[5]).toBeNull();
+  expect(store.endOptionsFor(5)).toEqual([]);
+});
+
+test("a day's start at or after its end moves the end to the next time", () => {
+  const store = new WorkingHoursFormStore();
+  store.open();
+  store.setSameEveryDay(false);
+  store.setDayOpen(1, true);
+
+  store.setDayStart(1, '20:30');
+
+  expect(store.perDay[1]).toEqual({ startTime: '20:30', endTime: '21:00' });
+  expect(store.endOptionsFor(1)).toEqual(['21:00', '21:30', '22:00']);
+});
+
+test('per day, submit sends each open day with its own window', async () => {
+  const store = new WorkingHoursFormStore();
+  store.open();
+  store.setSameEveryDay(false);
+  store.setDayOpen(0, true);
+  store.setDayOpen(3, true);
+  store.setDayEnd(3, '13:00');
+
+  await store.submit();
+
+  expect(replaceMock).toHaveBeenCalledWith({
+    availability: [day(0, '09:00', '17:00'), day(3, '09:00', '13:00')],
+  });
 });
 
 test('the end offers only times after the start, and the start never 22:00', () => {
@@ -164,11 +263,12 @@ test('a second submit while saving sends nothing', async () => {
   expect(replaceMock).toHaveBeenCalledTimes(1);
 });
 
-test('sign-out while saving drops the answer and clears the form', async () => {
+test('sign-out while saving drops the answer and clears both drafts', async () => {
   const pending = deferred<ReplaceOwnAvailabilityResponse>();
   replaceMock.mockReturnValue(pending.promise);
   workingHoursFormStore.open();
   workingHoursFormStore.toggleDay(2);
+  workingHoursFormStore.setSameEveryDay(false);
 
   const submit = workingHoursFormStore.submit();
   signOut();
@@ -176,5 +276,7 @@ test('sign-out while saving drops the answer and clears the form', async () => {
 
   expect(await submit).toBe(false);
   expect(workingHoursFormStore.days).toEqual([]);
+  expect(workingHoursFormStore.sameEveryDay).toBe(true);
+  expect(workingHoursFormStore.perDay[2]).toBeNull();
   expect(workingHoursFormStore.isSubmitting).toBe(false);
 });
