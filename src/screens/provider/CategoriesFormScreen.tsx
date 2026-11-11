@@ -124,7 +124,9 @@ export const CategoriesFormScreen = observer(function CategoriesFormScreen() {
 });
 
 const styles = StyleSheet.create({
+  // FormScrollView has no vertical padding, and a long list would meet the header.
   content: {
+    paddingVertical: theme.spacing.lg,
     gap: theme.spacing.lg,
   },
   chips: {

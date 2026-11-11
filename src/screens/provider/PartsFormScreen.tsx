@@ -150,7 +150,9 @@ export const PartsFormScreen = observer(function PartsFormScreen({ jobId }: Part
 });
 
 const styles = StyleSheet.create({
+  // FormScrollView has no vertical padding, and a long list would meet the header.
   content: {
+    paddingVertical: theme.spacing.lg,
     gap: theme.spacing.md,
   },
   card: {

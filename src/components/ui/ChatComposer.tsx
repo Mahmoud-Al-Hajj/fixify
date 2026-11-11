@@ -1,7 +1,13 @@
 import { Image } from 'expo-image';
 import { useHeaderHeight } from 'expo-router/react-navigation';
-import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
-import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Pressable,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
 
 import { Icon, type IconName } from './Icon';
 import { Typography } from './Typography';
@@ -65,10 +71,8 @@ function ComposerButton({ icon, label, onPress, disabled, color }: ComposerButto
 // The message box at the bottom of a chat: photos waiting to go, the photo
 // buttons, the text and Send. It owns the chat's keyboard handling: placed
 // last in a full-height column, its padding lifts it onto the keyboard and
-// the content above shrinks, moving with the keyboard as it opens. The app is
-// edge-to-edge, so the window doesn't resize for the keyboard. The keyboard's
-// position is measured from the top of the window, the composer's from the
-// top of its screen, which starts below the header: hence the offset.
+// the content above shrinks. The app is edge-to-edge, so the window doesn't
+// resize for the keyboard; the offset is as in FormScrollView.
 export function ChatComposer({
   value,
   onChangeText,

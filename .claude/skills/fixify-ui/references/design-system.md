@@ -108,7 +108,7 @@ Screens import UI only from here. Primitives take no `style` prop.
 | `DayChip` | `weekday`, `day`, `selected`, `onPress`, `accessibilityLabel` | One day in a row of days, weekday (`captionM`) over date (`heading6Semibold`), `radii.md`; chosen, filled like a chosen `Chip`. Used by `screens/shared/SlotPicker` `SlotDayPicker`: the days with times in a horizontal row, then the chosen day's time `Chip`s |
 | `SelectRow` | `label`, `selected`, `onPress` | One option in a list |
 | `TextInput` | `value`, `onChangeText`, `label?`, `error?`, `helperText?`, … | Form fields, inside `FormScrollView` |
-| `FormScrollView` | `children` | Any screen with inputs (owns the keyboard: the focused field scrolls into view, `spacing.lg` above the keyboard). Top-aligned, with `spacing.lg` padding on every side; a screen adds no vertical padding of its own (V16b) |
+| `FormScrollView` | `children` | Any screen with inputs (owns the keyboard) |
 | `EmptyState` | `message`, `icon?`, `action?` (`label`, `onPress`) | A load that returned nothing; give it an icon on a main list. `action` is a full-width primary `Button` for the one next step, only when the screen doesn't already show it |
 | `ErrorState` | `message`, `onRetry`, `retrying?` | A failed load |
 | `Spinner` | `accessibilityLabel` | Loading, wherever no skeleton stands in |
