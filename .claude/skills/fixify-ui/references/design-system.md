@@ -97,7 +97,7 @@ Screens import UI only from here. Primitives take no `style` prop.
 | `ListRow` | `title`, `supporting?`, `leadingIcon`, `actionLabel?`, `tone?` (`default`, `destructive`), `onPress?` + `accessibilityLabel` | One row of a `ListGroup`, ≥56 tall; a pressable row ripples (`surface.subtle`) |
 | `ProfileHeader` | `name`, `subtitle`, `stats: {value,label,icon?}[]` | A person's summary card with figures |
 | `HeroHeader` | `location`, `title`, `fieldPlaceholder`, `onFieldPress`, … | Customer Home's blue band only (its props are Home-specific) |
-| `HeaderBand` | `title`, `subtitle?`, `bell?` | The blue band on any other main screen (My jobs, provider home): a title, an optional subtitle and the notifications bell. Figures go elsewhere (the Jobs counts are on `SegmentTabs`). Runs under the status bar: leave out the `top` edge and set light status bar icons on focus |
+| `HeaderBand` | `title`, `subtitle?`, `bell?` | The blue band on any other main screen (My jobs, provider home): a title, an optional subtitle and the notifications bell. Figures go elsewhere (the Jobs counts are on `SegmentTabs`); the provider's subtitle is one line of today's work ("Today: 2 visits · 1 request to answer", `lib/providerText` `todaySummary`). Runs under the status bar: leave out the `top` edge and set light status bar icons on focus |
 | `Banner` | `text`, `image` | Promo card with a photo |
 | `MetaRow` | `icon`, `text`, `color?` (`muted` default, `urgent` = `status.error`) | A small icon before a caption: date, time, next slot; `urgent` for a job that can't wait |
 | `Rating` / `Stars` | `average`, `count` / `value`, `size` | Ratings |

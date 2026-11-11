@@ -1,6 +1,16 @@
 import { expect, test } from '@jest/globals';
 
-import { providerDetails } from './providerText';
+import { providerDetails, todaySummary } from './providerText';
+
+test.each([
+  [2, 1, 'Today: 2 visits · 1 request to answer'],
+  [1, 3, 'Today: 1 visit · 3 requests to answer'],
+  [1, 0, 'Today: 1 visit'],
+  [0, 3, 'Today: no visits · 3 requests to answer'],
+  [0, 0, 'No visits today'],
+])('%p visits and %p to answer read as %p', (visits, toAnswer, expected) => {
+  expect(todaySummary(visits, toAnswer)).toBe(expected);
+});
 
 test.each([
   ['Metn', 8, 'Metn · 8 years experience'],

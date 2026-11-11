@@ -15,6 +15,7 @@ import { Spinner } from '@/components/ui/Spinner';
 import { StatusStamp } from '@/components/ui/StatusStamp';
 import { Typography } from '@/components/ui/Typography';
 import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
+import { todaySummary } from '@/lib/providerText';
 import { JobList } from '@/screens/shared/JobList';
 import { JobsEmpty } from '@/screens/shared/JobsEmpty';
 import { authStore } from '@/stores/AuthStore';
@@ -131,8 +132,9 @@ function openJob(jobId: string): void {
 // The provider's home. No provider design exists, so it borrows the
 // customer's: Home's blue band with their name first ("Home (1).png"), then
 // their jobs as status-banded cards under To do / Booked / Past tabs, which
-// carry the counts ("Scheduled appointments with tasker.png"). The band's bell opens
-// notifications. Fetched again on every visit and on pull. A card opens the
+// carry the counts ("Scheduled appointments with tasker.png"). Under the name,
+// today's visits and the requests to answer, once there are jobs. The band's
+// bell opens notifications. Fetched again on every visit and on pull. A card opens the
 // job.
 export const ProviderHomeScreen = observer(function ProviderHomeScreen() {
   useFocusEffect(
@@ -149,7 +151,11 @@ export const ProviderHomeScreen = observer(function ProviderHomeScreen() {
   const band = (
     <HeaderBand
       title={authStore.user?.fullName ?? ''}
-      subtitle="Your jobs"
+      subtitle={
+        hasJobs && !store.isEmpty
+          ? todaySummary(store.visitsOn(), store.yourTurnCount)
+          : 'Your jobs'
+      }
       bell={{
         hasUnread: notificationsStore.hasUnread,
         onPress: () => router.push('/activity'),

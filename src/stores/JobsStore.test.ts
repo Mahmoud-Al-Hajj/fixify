@@ -405,6 +405,32 @@ test('the your-turn count is zero after sign-out', async () => {
   expect(jobsStore.yourTurnCount).toBe(0);
 });
 
+test("the visits on a day are the booked and under-way jobs' next visits that day", async () => {
+  const today = new Date(2026, 10, 9, 23, 30);
+  const underWay = listed({
+    id: 'r-30',
+    status: 'in_progress',
+    nextVisit: visit({ status: 'in_progress', scheduledStart: '2026-11-09T00:00:00.000' }),
+  });
+  const tomorrow = listed({
+    id: 'r-31',
+    nextVisit: visit({ scheduledStart: '2026-11-10T00:00:00.000' }),
+  });
+  const dropped = listed({ id: 'r-32', status: 'cancelled' });
+  const unbooked = listed({ id: 'r-33', nextVisit: null });
+  listRequestsMock.mockResolvedValue({
+    requests: [scheduled, underWay, tomorrow, dropped, unbooked, pending],
+  });
+  const store = new JobsStore();
+  expect(store.visitsOn(today)).toBe(0);
+
+  await store.load('provider');
+
+  expect(store.visitsOn(today)).toBe(2);
+  expect(store.visitsOn(new Date(2026, 10, 10))).toBe(1);
+  expect(store.visitsOn(new Date(2026, 10, 11))).toBe(0);
+});
+
 test("switching side goes back to To do, since Waiting is the provider's alone", async () => {
   const store = new JobsStore();
   await store.load('provider');

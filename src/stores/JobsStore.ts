@@ -8,7 +8,7 @@ import {
 } from '@/api/requests';
 import { PullState } from '@/helpers/PullState';
 import { toUserMessage } from '@/lib/apiClient';
-import { isWallClock } from '@/lib/dateTime';
+import { isOnDate, isWallClock } from '@/lib/dateTime';
 import {
   isEnumValue,
   PRICE_STATUS,
@@ -187,6 +187,19 @@ export class JobsStore {
     const { role } = this;
     if (role === null) return 0;
     return this.requests.filter((job) => isYourTurn(job.status, job.priceStatus, role)).length;
+  }
+
+  // How many booked or under-way jobs have their next visit on `day`, for the
+  // provider's "Today: …" line. The list holds only each job's next open
+  // visit, so a visit already done drops out and two on one job count once.
+  // A method, not a getter: it reads the phone's date when called.
+  visitsOn(day: Date = new Date()): number {
+    return this.requests.filter(
+      (job) =>
+        groupOf(job, this.role) === 'booked' &&
+        job.nextVisit !== null &&
+        isOnDate(job.nextVisit.scheduledStart, day),
+    ).length;
   }
 
   // The one job Home leads with: the user's move first, then a job under way,
