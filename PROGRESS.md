@@ -148,7 +148,7 @@ to Later: each item is a step below or cut (FlashList and list tuning, the Reani
 predictive back, a "Top rated" label, more avatar colours, trade drawings). Each step is still
 planned and approved on its own.
 
-Order: V2b, V7, V11, V4a, V8, V9, V5a (with V12), V5b, V10, V13, V16a, V16b, V15, V14. V3a/b,
+Order: V2b, V7, V11, V4a, V8, V9, V5a (with V12), V5b, V10, V13, V14 (V16a, V16b and V15 cut). V3a/b,
 V4b and V6a/b keep their places in the table above.
 
 Settled decisions:
@@ -159,10 +159,9 @@ Settled decisions:
 - One press language: a ripple wherever a surface is pressed; text and icon targets keep the
   `pressed` opacity.
 - Avatars: three looks from existing tokens; no new tokens.
-- Libraries (approved 2026-11-10): `react-native-keyboard-controller` and
-  `lottie-react-native`, installed together for one native rebuild, each behind one `ui/`
-  wrapper. Lottie has two uses only (AI analysing, booking sent); Mahmoud supplies the JSON
-  files in `assets/animations/`.
+- Libraries: `react-native-keyboard-controller` and `lottie-react-native` (approved
+  2026-11-10) were removed on 2026-11-11: the native rebuild could not be made
+  (`docs/decisions.md`).
 
 | Step | Status | Commit |
 |---|---|---|
@@ -176,9 +175,9 @@ Settled decisions:
 | V12 cards in a list don't each fade up: `Card` `entering` (`fade` default, `none`), `none` on `JobCard`, `ProviderCard`, `ReviewCard` and the skeleton's cards; built inside V5a (UI-only) | built; phone check pending | see `git log` |
 | V13 "Available today" on `ProviderCard`: `lib/providerText` `isAvailableToday` (the earliest slot falls on the phone's date via `isOnDate`; the server offers only slots from now on); a `StatusStamp` `open` at the right end of the rating row; the "Next available" line stays; TalkBack adds "available today"; a list loaded before midnight keeps its stamp until the next focus or pull | built; phone check pending | see `git log` |
 | V14 type scale 18 → 14 variants: `heading5` → `heading4`, `heading6` → `heading6Semibold`, `bodyS` → `caption`, `heading3` → `heading2` (UI-only, ~60) | to do | — |
-| V15 `ui/Animation` (Lottie; a static frame under reduce motion); AI analysing and booking sent (estimate in its plan) | to do | — |
-| V16a install `react-native-keyboard-controller` 1.21.9 and `lottie-react-native` 7.3.8 (`npx expo install`, Expo 57's pinned versions; no config plugin added); nothing imports them until V16b and V15. The native rebuild is Mahmoud's, before V16b: the 2026-11-11 attempt stopped on a full C: drive (478 MB free), after both libraries were configured | installed; rebuild pending | see `git log` |
-| V16b `FormScrollView` and the intake composer on `react-native-keyboard-controller`; short forms top-aligned (estimate in its plan) | to do | — |
+| V15 `ui/Animation` (Lottie); AI analysing and booking sent | cut 2026-11-11 (no native rebuild) | — |
+| V16a install `react-native-keyboard-controller` and `lottie-react-native` | cut 2026-11-11: both uninstalled, the native rebuild could not be made (a full disk, then a locked Gradle cache) | see `git log` |
+| V16b `FormScrollView` and the intake composer on `react-native-keyboard-controller` | cut 2026-11-11: built (`d0a7010`), reverted (`61690d7`) | see `git log` |
 
 ## Where the last session stopped (2026-11-11)
 

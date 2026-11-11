@@ -13,12 +13,12 @@ Choices already made, with their reasons. Reopen one only with a new reason.
   full-screen photo viewer (`ui/PhotoViewer`): pinch and double-tap zoom on the UI thread over
   the Reanimated and Gesture Handler already installed. `react-native-awesome-gallery` needs
   Reanimated 3, and `react-native-image-viewing` was last published in 2022.
-- **`react-native-keyboard-controller` 1.21.9: adopted** (approved 2026-11-10, installed V16a
-  2026-11-11; Expo 57's pinned version). It replaces `KeyboardAvoidingView` in
-  `ui/FormScrollView` and handles the intake chat composer (V16b); screens never import it.
-- **`lottie-react-native` 7.3.8: adopted** (approved 2026-11-10, installed V16a 2026-11-11;
-  Expo 57's pinned version). Two uses only, AI analysing and booking sent, behind one
-  `ui/Animation` (V15); a static frame under reduce motion.
+- **`react-native-keyboard-controller` and `lottie-react-native`: removed** (2026-11-11).
+  Installed in V16a for the keyboard (V16b) and two animations (V15); both need a new native
+  dev build, and the rebuild could not be made on this machine (a full disk, then a locked
+  Gradle cache). V16b was reverted and both uninstalled. Keyboard handling stays on React
+  Native's `KeyboardAvoidingView` in `ui/FormScrollView` and `ui/ChatComposer`. Any library
+  with native code needs a working rebuild before it is reconsidered.
 - **Reanimated: in use** (`react-native-reanimated` 4.5.1). `src/lib/motion.ts` (press
   springs, card fade-ins, L3) and the image-zoom viewer depend on it. A design skill
   recommending a different animation library does not override this.
