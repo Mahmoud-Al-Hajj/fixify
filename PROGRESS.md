@@ -177,7 +177,7 @@ Settled decisions:
 | V13 "Available today" on `ProviderCard`: `lib/providerText` `isAvailableToday` (the earliest slot falls on the phone's date via `isOnDate`; the server offers only slots from now on); a `StatusStamp` `open` at the right end of the rating row; the "Next available" line stays; TalkBack adds "available today"; a list loaded before midnight keeps its stamp until the next focus or pull | built; phone check pending | see `git log` |
 | V14 type scale 18 → 14 variants: `heading5` → `heading4`, `heading6` → `heading6Semibold`, `bodyS` → `caption`, `heading3` → `heading2` (UI-only, ~60) | to do | — |
 | V15 `ui/Animation` (Lottie; a static frame under reduce motion); AI analysing and booking sent (estimate in its plan) | to do | — |
-| V16a install `react-native-keyboard-controller` and `lottie-react-native` (`npx expo install`, the resolved versions shown first); one native rebuild | to do | — |
+| V16a install `react-native-keyboard-controller` 1.21.9 and `lottie-react-native` 7.3.8 (`npx expo install`, Expo 57's pinned versions; no config plugin added); nothing imports them until V16b and V15. The native rebuild is Mahmoud's, before V16b: the 2026-11-11 attempt stopped on a full C: drive (478 MB free), after both libraries were configured | installed; rebuild pending | see `git log` |
 | V16b `FormScrollView` and the intake composer on `react-native-keyboard-controller`; short forms top-aligned (estimate in its plan) | to do | — |
 
 ## Where the last session stopped (2026-11-11)
