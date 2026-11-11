@@ -39,10 +39,10 @@ export function UpNextCard({ job, onPress }: UpNextCardProps) {
             <Typography variant="overline" color="text.inverse">
               Needs you
             </Typography>
-            <Typography variant="heading7Bold" color="text.inverse">
+            <Typography variant="label" color="text.inverse">
               {title}
             </Typography>
-            <Typography variant="captionL" color="text.inverse">
+            <Typography variant="labelSmall" color="text.inverse">
               {action}
             </Typography>
           </View>
@@ -68,11 +68,11 @@ export function UpNextCard({ job, onPress }: UpNextCardProps) {
         <View style={styles.details}>
           <View style={styles.label}>
             <Icon name="clipboard-outline" size="sm" color="primary.default" />
-            <Typography variant="captionL" color="primary.default">
+            <Typography variant="labelSmall" color="primary.default">
               {label}
             </Typography>
           </View>
-          <Typography variant="heading7Bold" color="text.heading">
+          <Typography variant="label" color="text.heading">
             {title}
           </Typography>
           {start !== null ? (

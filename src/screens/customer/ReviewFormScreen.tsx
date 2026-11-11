@@ -74,10 +74,10 @@ export const ReviewFormScreen = observer(function ReviewFormScreen({
     <Screen edges={['right', 'bottom', 'left']}>
       <FormScrollView>
         <View style={styles.section}>
-          <Typography variant="heading4" color="text.heading">
+          <Typography variant="title" color="text.heading">
             We greatly value your feedback
           </Typography>
-          <Typography variant="captionL" color="text.heading">
+          <Typography variant="labelSmall" color="text.heading">
             {providerName ? `How do you rate ${providerName}?` : 'How do you rate this job?'}
           </Typography>
           <StarInput

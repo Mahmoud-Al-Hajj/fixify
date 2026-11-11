@@ -120,7 +120,7 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
 
       {store.isBooked ? (
         <View style={styles.booked}>
-          <Typography variant="bodyM" color="text.primary" align="center">
+          <Typography variant="body" color="text.primary" align="center">
             This problem has been booked.
           </Typography>
           <Button label="Describe a new problem" fullWidth onPress={() => store.startNew()} />

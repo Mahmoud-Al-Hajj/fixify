@@ -177,11 +177,11 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
           <View style={styles.section}>
             <View style={styles.person}>
               <Avatar name={job.otherPartyName} size="sm" />
-              <Typography variant="bodyLMedium" color="text.heading">
+              <Typography variant="label" color="text.heading">
                 {job.otherPartyName}
               </Typography>
             </View>
-            <Typography variant="heading6Semibold" color="text.heading">
+            <Typography variant="title" color="text.heading">
               {job.categoryName}
             </Typography>
             {askedFor !== null ? (
@@ -201,7 +201,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
         </Card>
 
         <Section title="Job details" variant="card">
-          <Typography variant="bodyM" color="text.secondary">
+          <Typography variant="body" color="text.secondary">
             {job.description}
           </Typography>
         </Section>

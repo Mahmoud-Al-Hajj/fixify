@@ -55,21 +55,21 @@ export const ProviderCard = memo(function ProviderCard({ provider, onPress }: Pr
         <View style={styles.top}>
           <Avatar name={fullName} size="md" />
           <View style={styles.identity}>
-            <Typography variant="heading7Bold" color="text.heading">
+            <Typography variant="label" color="text.heading">
               {fullName}
             </Typography>
             {subtitle ? (
-              <Typography variant="caption" color="textMuted.default">
+              <Typography variant="bodySmall" color="textMuted.default">
                 {subtitle}
               </Typography>
             ) : null}
           </View>
           {baseRate !== null ? (
             <View style={styles.price}>
-              <Typography variant="caption" color="textMuted.default" align="right">
+              <Typography variant="bodySmall" color="textMuted.default" align="right">
                 from
               </Typography>
-              <Typography variant="heading6Semibold" color="text.heading" align="right">
+              <Typography variant="titleSmall" color="text.heading" align="right">
                 {formatPrice(baseRate)}
               </Typography>
             </View>

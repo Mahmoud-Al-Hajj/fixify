@@ -113,7 +113,7 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
   // Why the footer's button is off until a time is picked.
   const pickHint =
     store.selectedSlot === null ? (
-      <Typography variant="bodyM" color="textMuted.default" align="center">
+      <Typography variant="body" color="textMuted.default" align="center">
         Pick a time above.
       </Typography>
     ) : null;
@@ -140,7 +140,7 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
 
         {profile.bio ? (
           <Section title="Experience & Specialities">
-            <Typography variant="bodyM" color="text.heading">
+            <Typography variant="body" color="text.heading">
               {profile.bio}
             </Typography>
           </Section>
@@ -150,12 +150,12 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
           {profile.categories.map((category) => (
             <View key={category.id} style={styles.spread}>
               <View style={styles.shrink}>
-                <Typography variant="bodyM">{category.name}</Typography>
+                <Typography variant="body">{category.name}</Typography>
               </View>
               {category.baseRate !== null ? (
                 // The trade the customer searched stands out in brand blue.
                 <Typography
-                  variant="bodyM"
+                  variant="body"
                   color={category.id === categoryId ? 'primary.default' : 'textMuted.default'}>
                   from {formatPrice(category.baseRate)}
                 </Typography>
@@ -166,12 +166,12 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
 
         <Section title="Available times">
           {fixedDuration !== null ? (
-            <Typography variant="bodyM" color="textMuted.default">
+            <Typography variant="body" color="textMuted.default">
               Times for a job of {formatDuration(fixedDuration)}
             </Typography>
           ) : (
             <View style={styles.section}>
-              <Typography variant="bodyM" color="textMuted.default">
+              <Typography variant="body" color="textMuted.default">
                 How long is the job?
               </Typography>
               <DurationChips
@@ -208,7 +208,7 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
 
         {hasRating ? (
           <View style={styles.ratings}>
-            <Typography variant="heading6Semibold" color="text.heading">
+            <Typography variant="titleSmall" color="text.heading">
               Customer ratings
             </Typography>
             <RatingSummary average={average} count={count} />
@@ -216,7 +216,7 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
         ) : null}
 
         <View style={styles.reviews}>
-          <Typography variant="heading6Semibold" color="text.heading">
+          <Typography variant="titleSmall" color="text.heading">
             Customer reviews
           </Typography>
           {profile.reviews.length === 0 ? (

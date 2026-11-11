@@ -40,7 +40,7 @@ export const AccountScreen = observer(function AccountScreen() {
           <>
             <View style={styles.header}>
               <View style={styles.names}>
-                <Typography variant="captionM" color="textMuted.default">
+                <Typography variant="labelSmall" color="textMuted.default">
                   Account
                 </Typography>
                 <Typography variant="display" color="text.heading">

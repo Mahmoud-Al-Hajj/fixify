@@ -59,7 +59,7 @@ export function DiagnosisCard({
 }: DiagnosisCardProps) {
   const errorText = error ? <Notice message={error} /> : null;
   const hintText = hint ? (
-    <Typography variant="bodyM" color="textMuted.default" align="center">
+    <Typography variant="body" color="textMuted.default" align="center">
       {hint}
     </Typography>
   ) : null;
@@ -121,10 +121,10 @@ export function DiagnosisCard({
     return (
       <Card key="pending">
         <View style={styles.section}>
-          <Typography variant="heading7Bold" color="text.heading">
+          <Typography variant="label" color="text.heading">
             Looking at your problem…
           </Typography>
-          <Typography variant="bodyM" color="textMuted.default">
+          <Typography variant="body" color="textMuted.default">
             This usually takes 10–20 seconds.
           </Typography>
           <Spinner accessibilityLabel="Diagnosing" />
@@ -141,10 +141,10 @@ export function DiagnosisCard({
           {/* Read out when it arrives. A suggestion, never a settled fact
               (CLAUDE.md "AI intake in the UI"). */}
           <View accessibilityLiveRegion="polite" style={styles.facts}>
-            <Typography variant="captionM" color="secondary.ink">
+            <Typography variant="labelSmall" color="secondary.ink">
               AI suggestion, the provider confirms on site
             </Typography>
-            <Typography variant="heading6" color="text.heading">
+            <Typography variant="titleSmall" color="text.heading">
               {diagnosis.title}
             </Typography>
           </View>
@@ -153,25 +153,25 @@ export function DiagnosisCard({
             {...confidenceTone(diagnosis.confidence)}
           />
           <View style={styles.facts}>
-            <Typography variant="bodyM" color="text.secondary">
+            <Typography variant="body" color="text.secondary">
               Trade: {diagnosis.category}
             </Typography>
-            <Typography variant="bodyM" color="text.secondary">
+            <Typography variant="body" color="text.secondary">
               About {formatDuration(diagnosis.durationMinutes)}
             </Typography>
             {diagnosis.isUrgent ? (
-              <Typography variant="bodyM" color="status.error">
+              <Typography variant="body" color="status.error">
                 Urgent: book the earliest time you can
               </Typography>
             ) : null}
           </View>
-          <Typography variant="bodyM" color="text.primary">
+          <Typography variant="body" color="text.primary">
             {diagnosis.explanation}
           </Typography>
           {diagnosis.safetyNote !== null ? <Notice message={diagnosis.safetyNote} /> : null}
           {diagnosis.suggestedParts.length > 0 ? (
             <View style={styles.facts}>
-              <Typography variant="captionM" color="textMuted.default">
+              <Typography variant="labelSmall" color="textMuted.default">
                 Parts it may need
               </Typography>
               {diagnosis.suggestedParts.map(({ name, quantity, unit }, index) => (
@@ -198,10 +198,10 @@ export function DiagnosisCard({
     return (
       <Card key="noTrade">
         <View style={styles.section}>
-          <Typography variant="heading7Bold" color="text.heading">
+          <Typography variant="label" color="text.heading">
             This doesn&apos;t match a trade we cover.
           </Typography>
-          <Typography variant="bodyM" color="text.primary">
+          <Typography variant="body" color="text.primary">
             {diagnosis.explanation}
           </Typography>
           {chooseTrade('Choose the trade')}
@@ -215,7 +215,7 @@ export function DiagnosisCard({
   return (
     <Card key="failed">
       <View style={styles.section}>
-        <Typography variant="heading7Bold" color="text.heading">
+        <Typography variant="label" color="text.heading">
           We couldn&apos;t diagnose this.
         </Typography>
         {chooseTrade('Choose the trade')}

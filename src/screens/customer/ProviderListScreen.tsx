@@ -140,7 +140,7 @@ export const ProviderListScreen = observer(function ProviderListScreen({
           refreshing={store.pull.isPulling}
           onRefresh={() => store.pull.run(() => store.refresh())}
           ListHeaderComponent={
-            <Typography variant="caption" color="textMuted.strong">
+            <Typography variant="bodySmall" color="textMuted.strong">
               Results ({store.resultCount}) · {store.area ?? 'All districts'}
             </Typography>
           }

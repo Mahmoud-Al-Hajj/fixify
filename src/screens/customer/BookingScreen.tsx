@@ -52,20 +52,20 @@ export const BookingScreen = observer(function BookingScreen() {
           <View style={styles.centered}>
             <IconBadge name="checkmark" tone="secondary" popIn />
           </View>
-          <Typography variant="heading5" color="text.heading" align="center">
+          <Typography variant="title" color="text.heading" align="center">
             Request sent
           </Typography>
-          <Typography variant="bodyM" color="textMuted.default" align="center">
+          <Typography variant="body" color="textMuted.default" align="center">
             Request sent to {draft.providerName}. They&apos;ll reply with a quote.
           </Typography>
           <Card variant="flat">
             <View style={styles.summary}>
               {created.requestedStart !== null ? (
-                <Typography variant="bodyLMedium" color="text.heading">
+                <Typography variant="label" color="text.heading">
                   {formatDay(created.requestedStart)}, {formatTime(created.requestedStart)}
                 </Typography>
               ) : null}
-              <Typography variant="bodyM" color="textMuted.default">
+              <Typography variant="body" color="textMuted.default">
                 {created.addressText}
               </Typography>
             </View>
@@ -94,16 +94,16 @@ export const BookingScreen = observer(function BookingScreen() {
       <FormScrollView>
         <Card>
           <View style={styles.summary}>
-            <Typography variant="heading6" color="text.heading">
+            <Typography variant="titleSmall" color="text.heading">
               {draft.providerName}
             </Typography>
-            <Typography variant="caption" color="textMuted.default">
+            <Typography variant="bodySmall" color="textMuted.default">
               {draft.categoryName}
             </Typography>
-            <Typography variant="bodyM">
+            <Typography variant="body">
               {formatDay(draft.start)}, {formatTimeRange(draft.start, draft.end)}
             </Typography>
-            <Typography variant="caption" color="textMuted.default">
+            <Typography variant="bodySmall" color="textMuted.default">
               {formatDuration(draft.durationMinutes)}
             </Typography>
           </View>

@@ -84,7 +84,7 @@ export const CustomerHomeScreen = observer(function CustomerHomeScreen() {
           )}
 
           <View style={styles.trades}>
-            <Typography variant="heading5" color="text.heading">
+            <Typography variant="title" color="text.heading">
               Trades
             </Typography>
 
@@ -113,7 +113,7 @@ export const CustomerHomeScreen = observer(function CustomerHomeScreen() {
                       }>
                       <View style={styles.tile}>
                         <Icon name={tradeIcon(category.name)} size="xl" color="primary.default" />
-                        <Typography variant="bodyS" color="text.heading" align="center">
+                        <Typography variant="bodySmall" color="text.heading" align="center">
                           {category.name}
                         </Typography>
                       </View>

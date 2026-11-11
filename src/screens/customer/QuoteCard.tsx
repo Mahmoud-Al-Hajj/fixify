@@ -65,21 +65,22 @@ export function QuoteCard({
   return (
     <Card variant="flat">
       <View style={styles.body}>
-        <View style={styles.spread}>
-          <Typography variant="heading7Bold" color="text.heading">
+        {/* The price is the decision, so it leads the card (approved 2026-11-11). */}
+        <View style={styles.figure}>
+          <Typography variant="overline" color="textMuted.default">
             {title}
           </Typography>
-          <Typography variant="heading2" color="primary.default">
+          <Typography variant="headline" color="primary.default">
             {formatPrice(price)}
           </Typography>
         </View>
         {parts.length > 0 ? (
           <View style={styles.parts}>
-            <Typography variant="captionM" color="textMuted.default">
+            <Typography variant="labelSmall" color="textMuted.default">
               Parts for this job
             </Typography>
             {parts.map((part) => (
-              <Typography key={part.id} variant="bodyM" color="text.heading">
+              <Typography key={part.id} variant="body" color="text.heading">
                 {partLabel(part)}
               </Typography>
             ))}
@@ -91,14 +92,14 @@ export function QuoteCard({
         {canRespond ? (
           <>
             {isRevision && reason !== null ? (
-              <Typography variant="bodyM" color="text.heading">
+              <Typography variant="body" color="text.heading">
                 {reason}
               </Typography>
             ) : null}
             {slotTakenMessage !== null ? (
               <Notice message={slotTakenMessage} />
             ) : (
-              <Typography variant="bodyS" color="textMuted.default">
+              <Typography variant="bodySmall" color="textMuted.default">
                 {isRevision
                   ? 'The provider found more work. Accept the new price or keep the agreed one.'
                   : firstQuoteHint(requestedStart)}
@@ -143,11 +144,8 @@ const styles = StyleSheet.create({
   body: {
     gap: theme.spacing.sm,
   },
-  spread: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: theme.spacing.md,
+  figure: {
+    gap: theme.spacing.xs,
   },
   parts: {
     gap: theme.spacing.xs,
