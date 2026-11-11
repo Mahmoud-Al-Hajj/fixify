@@ -8,10 +8,10 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { LoadState } from '@/components/ui/LoadState';
 import { Screen } from '@/components/ui/Screen';
-import { Spinner } from '@/components/ui/Spinner';
 import { Typography } from '@/components/ui/Typography';
 import { PROVIDER_SORT, type ProviderSort } from '@/lib/enums';
 import { toSessionBookingParams, type SessionBooking } from '@/lib/sessionBooking';
+import { ListSkeleton } from '@/screens/shared/ListSkeleton';
 import { categoriesStore } from '@/stores/CategoriesStore';
 import { districtStore } from '@/stores/DistrictStore';
 import { providerSearchStore } from '@/stores/ProviderSearchStore';
@@ -115,9 +115,7 @@ export const ProviderListScreen = observer(function ProviderListScreen({
           />
         </LoadState>
       ) : !isCurrent || !store.hasLoaded ? (
-        <LoadState>
-          <Spinner accessibilityLabel="Loading providers" />
-        </LoadState>
+        <ListSkeleton accessibilityLabel="Loading providers" />
       ) : store.isEmpty ? (
         <LoadState>
           <EmptyState

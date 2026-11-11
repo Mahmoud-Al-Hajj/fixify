@@ -8,11 +8,11 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { HeaderBand } from '@/components/ui/HeaderBand';
 import { LoadState } from '@/components/ui/LoadState';
 import { Screen } from '@/components/ui/Screen';
-import { Spinner } from '@/components/ui/Spinner';
 import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
 import { jobsStore, type JobGroupKey } from '@/stores/JobsStore';
 import { JobList } from '@/screens/shared/JobList';
 import { JobsEmpty } from '@/screens/shared/JobsEmpty';
+import { ListSkeleton } from '@/screens/shared/ListSkeleton';
 
 const ROLE = REQUEST_ACTOR_ROLE.CUSTOMER;
 
@@ -64,9 +64,7 @@ export const JobsScreen = observer(function JobsScreen() {
           <ErrorState message={store.error} onRetry={reload} retrying={store.isLoading} />
         </LoadState>
       ) : !hasJobs ? (
-        <LoadState>
-          <Spinner accessibilityLabel="Loading your jobs" />
-        </LoadState>
+        <ListSkeleton accessibilityLabel="Loading your jobs" />
       ) : store.isEmpty ? (
         <JobsEmpty
           message="No jobs yet. Jobs you book will show here."

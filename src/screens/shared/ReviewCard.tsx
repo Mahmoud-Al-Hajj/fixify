@@ -16,7 +16,7 @@ export interface ReviewCardProps {
 // doesn't send). On a provider's profile and on the provider's own reviews.
 export function ReviewCard({ review }: ReviewCardProps) {
   return (
-    <Card variant="flat">
+    <Card variant="flat" entering="none">
       <View style={styles.body}>
         <View style={styles.spread}>
           <Stars value={review.rating} size="sm" />

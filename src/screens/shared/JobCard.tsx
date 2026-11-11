@@ -95,11 +95,16 @@ export const JobCard = memo(function JobCard({ job, role, onPress }: JobCardProp
   );
 
   if (onPress === undefined) {
-    return <Card variant="flat">{content}</Card>;
+    return (
+      <Card variant="flat" entering="none">
+        {content}
+      </Card>
+    );
   }
   return (
     <Card
       variant="flat"
+      entering="none"
       onPress={() => onPress(job.id)}
       accessibilityLabel={`${job.categoryName} with ${job.otherPartyName}, ${status.label}${spokenDetails(job, role, start)}. ${action ?? 'Open job'}`}>
       {content}

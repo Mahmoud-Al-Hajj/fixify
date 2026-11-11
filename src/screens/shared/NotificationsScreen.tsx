@@ -11,8 +11,8 @@ import { Icon } from '@/components/ui/Icon';
 import { LoadState } from '@/components/ui/LoadState';
 import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
-import { Spinner } from '@/components/ui/Spinner';
 import { Typography } from '@/components/ui/Typography';
+import { ListSkeleton } from '@/screens/shared/ListSkeleton';
 import { notificationsStore, type NotificationRow } from '@/stores/NotificationsStore';
 import { theme } from '@/theme/theme';
 
@@ -49,13 +49,13 @@ export const NotificationsScreen = observer(function NotificationsScreen({
   if (!store.hasLoaded) {
     return (
       <Screen edges={['right', 'bottom', 'left']} background="surface.background">
-        <LoadState>
-          {store.error ? (
+        {store.error ? (
+          <LoadState>
             <ErrorState message={store.error} onRetry={reload} retrying={store.isLoading} />
-          ) : (
-            <Spinner accessibilityLabel="Loading notifications" />
-          )}
-        </LoadState>
+          </LoadState>
+        ) : (
+          <ListSkeleton accessibilityLabel="Loading notifications" />
+        )}
       </Screen>
     );
   }

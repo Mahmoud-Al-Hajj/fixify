@@ -13,7 +13,12 @@ const RIPPLE_FILLED = { ...RIPPLE_ON_BRAND, foreground: true };
 export type CardVariant = 'default' | 'tile' | 'flat' | 'filled';
 
 // A card that can be pressed must say what pressing it does.
-export type CardProps = { children: ReactNode; variant?: CardVariant } & (
+export type CardProps = {
+  children: ReactNode;
+  variant?: CardVariant;
+  // 'none' for a card in a list, which appears with its list (V12).
+  entering?: 'fade' | 'none';
+} & (
   | { onPress?: undefined; accessibilityLabel?: undefined }
   | { onPress: () => void; accessibilityLabel: string }
 );
@@ -25,25 +30,26 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 // white card for a gray page with a hairline edge; the design's soft shadow
 // (node 24:3300, "Taskers list card") is left out on purpose (V11,
 // 2026-11-10). A filled card is solid brand blue, for the one thing on
-// a screen that waits on the user; its text is text.inverse. Every card fades
-// up into place when it first appears,
+// a screen that waits on the user; its text is text.inverse. A card fades
+// up into place when it first appears, unless it is one of a list's,
 // and a pressable one sinks slightly under the finger (lib/motion) and ripples.
 export function Card(props: CardProps) {
   const { children, variant = 'default' } = props;
+  const entering = props.entering === 'none' ? undefined : CARD_ENTERING;
   const style = [styles.base, variant !== 'default' && styles[variant]];
   const scale = useSharedValue(1);
   const pressStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
 
   if (props.onPress === undefined) {
     return (
-      <Animated.View entering={CARD_ENTERING} style={style}>
+      <Animated.View entering={entering} style={style}>
         {children}
       </Animated.View>
     );
   }
   return (
     <AnimatedPressable
-      entering={CARD_ENTERING}
+      entering={entering}
       onPress={props.onPress}
       onPressIn={() => {
         scale.set(withSpring(PRESS_SCALE, PRESS_SPRING));

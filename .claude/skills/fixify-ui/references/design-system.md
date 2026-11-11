@@ -111,14 +111,17 @@ Screens import UI only from here. Primitives take no `style` prop.
 | `FormScrollView` | `children` | Any screen with inputs (owns the keyboard) |
 | `EmptyState` | `message`, `icon?`, `action?` (`label`, `onPress`) | A load that returned nothing; give it an icon on a main list. `action` is a full-width primary `Button` for the one next step, only when the screen doesn't already show it |
 | `ErrorState` | `message`, `onRetry`, `retrying?` | A failed load |
-| `Spinner` | `accessibilityLabel` | Loading |
+| `Spinner` | `accessibilityLabel` | Loading, wherever no skeleton stands in |
+| `Skeleton` | `shape` `line` (`variant`, `width`: `full`, `long`, `short`) or `circle` (`size`, an avatar size) | A `surface.subtle` stand-in for content still loading, pulsing (`lib/motion` `SKELETON_PULSE`; still under reduce motion), silent to a screen reader. A list's first load is `screens/shared/ListSkeleton` (`accessibilityLabel`): three flat cards of a circle and three lines in the list's padding, on both roles' jobs, the provider list, notifications and the provider's reviews (V5a) |
 | `Notice` | `message` | A red alert box, read out as an alert: every action error and failed load or refetch (P1). An error about one field is `captionS` in `status.error` (as `TextInput`'s own `error`), never a `Notice` |
 | `ChatBubble`, `ChatComposer` | — | The intake chat only. `ChatComposer` `photoHint?` says why the photo buttons are off (a limit reached) |
 | `SegmentTabs` | `tabs` (`key`, `label`, `accessibilityLabel`), `selectedKey`, `onSelect` | Views of one list, as the "Current / Past" tabs in "Scheduled appointments with tasker.png" and Material 3's secondary tabs: equal widths over a `border.default` hairline, the chosen label in `primary.default` with a `tabUnderline` bar, the rest `textMuted.default`. Not for navigation between screens |
 | `PillTabBar` | `items` (`icon`, `label`, `focused`, `badge?`, …) | Both roles' bottom tabs (through `screens/shared/RoleTabBar`), as Material's navigation bar ("C · Now"): white bar, hairline above, icon over label; the chosen tab in `primary.default` with a `tabIndicator` 64×32 `primary.tint` pill that grows in (`lib/motion` `TAB_INDICATOR`), the rest `textMuted.default`; an item's `badge` count is a `status.error` pill (`badge.count` 16, `captionS` in `text.inverse`, "99+") on the icon's corner, which `RoleTabBar` feeds from `JobsStore.yourTurnCount` on the jobs tab while another tab is open |
 | `Logo`, `ProgressSteps` | — | Onboarding/auth |
 
-Motion (`lib/motion.ts`, reanimated): every `Card` fades up into place when it first appears,
+Motion (`lib/motion.ts`, reanimated): a `Card` fades up into place when it first appears, except a
+list's cards (`entering="none"`: `JobCard`, `ProviderCard`, `ReviewCard`, the skeleton's), which
+appear with their list (V12),
 and pressable `Card`s and every `Button` sink to `PRESS_SCALE` on a spring under the finger
 (`PRESS_SPRING`, Material's fast spatial spring). One press language: every pressed surface
 ripples (`ui/ripple.ts`: `RIPPLE_ON_LIGHT` `surface.subtle` on white, `RIPPLE_ON_BRAND`

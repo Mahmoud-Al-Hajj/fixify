@@ -44,7 +44,11 @@ export const ProviderCard = memo(function ProviderCard({ provider, onPress }: Pr
   const subtitle = providerDetails(provider);
 
   return (
-    <Card variant="flat" onPress={() => onPress(id)} accessibilityLabel={cardLabel(provider)}>
+    <Card
+      variant="flat"
+      entering="none"
+      onPress={() => onPress(id)}
+      accessibilityLabel={cardLabel(provider)}>
       <View style={styles.body}>
         <View style={styles.top}>
           <Avatar name={fullName} size="md" />

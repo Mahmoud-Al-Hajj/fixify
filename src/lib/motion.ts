@@ -36,6 +36,13 @@ export const SUCCESS_ENTERING = ZoomIn.springify()
   .stiffness(220)
   .reduceMotion(ReduceMotion.System);
 
+// One half of a skeleton's pulse, from dim to full and back, for as long as a
+// first load takes (V5a). Still, at full, with reduce motion.
+export const SKELETON_PULSE: WithTimingConfig = {
+  duration: 900,
+  reduceMotion: ReduceMotion.System,
+};
+
 // The tab bar's pill growing in behind the newly chosen tab while the old one
 // fades, as Material's navigation bar does. Instant with reduce motion.
 export const TAB_INDICATOR: WithTimingConfig = {

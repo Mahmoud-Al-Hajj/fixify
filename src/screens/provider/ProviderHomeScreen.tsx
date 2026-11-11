@@ -18,6 +18,7 @@ import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
 import { todaySummary } from '@/lib/providerText';
 import { JobList } from '@/screens/shared/JobList';
 import { JobsEmpty } from '@/screens/shared/JobsEmpty';
+import { ListSkeleton } from '@/screens/shared/ListSkeleton';
 import { authStore } from '@/stores/AuthStore';
 import { availabilityStore, type BookingBlock } from '@/stores/AvailabilityStore';
 import { jobsStore, type JobGroupKey } from '@/stores/JobsStore';
@@ -167,13 +168,13 @@ export const ProviderHomeScreen = observer(function ProviderHomeScreen() {
     return (
       <Screen edges={['right', 'left']} background="surface.background">
         {band}
-        <LoadState>
-          {store.error ? (
+        {store.error ? (
+          <LoadState>
             <ErrorState message={store.error} onRetry={reload} retrying={store.isLoading} />
-          ) : (
-            <Spinner accessibilityLabel="Loading your jobs" />
-          )}
-        </LoadState>
+          </LoadState>
+        ) : (
+          <ListSkeleton accessibilityLabel="Loading your jobs" />
+        )}
       </Screen>
     );
   }

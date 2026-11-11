@@ -8,9 +8,9 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { LoadState } from '@/components/ui/LoadState';
 import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
-import { Spinner } from '@/components/ui/Spinner';
 import { RatingSummary } from '@/components/ui/RatingSummary';
 import { Typography } from '@/components/ui/Typography';
+import { ListSkeleton } from '@/screens/shared/ListSkeleton';
 import { ReviewCard } from '@/screens/shared/ReviewCard';
 import { myReviewsStore, REVIEW_LIST_LIMIT } from '@/stores/MyReviewsStore';
 import { theme } from '@/theme/theme';
@@ -42,13 +42,13 @@ export const ReviewsScreen = observer(function ReviewsScreen() {
             Your reviews
           </Typography>
         </View>
-        <LoadState>
-          {store.error ? (
+        {store.error ? (
+          <LoadState>
             <ErrorState message={store.error} onRetry={reload} retrying={store.isLoading} />
-          ) : (
-            <Spinner accessibilityLabel="Loading your reviews" />
-          )}
-        </LoadState>
+          </LoadState>
+        ) : (
+          <ListSkeleton accessibilityLabel="Loading your reviews" />
+        )}
       </Screen>
     );
   }
