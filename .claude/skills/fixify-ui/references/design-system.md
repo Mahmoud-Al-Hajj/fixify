@@ -91,7 +91,7 @@ Screens import UI only from here. Primitives take no `style` prop.
 | `IconBadge` | `name`, `tone` (`primary`, `secondary`), `popIn?` | An icon in a tinted circle: a card's mark (a job's trade icon); `popIn` for a confirmed success (`lib/motion` `SUCCESS_ENTERING`) |
 | `Icon` | `name: IconName`, `size?`, `color?` | Decorative glyphs (Ionicons); add a name to the union when needed |
 | `Avatar` | `name`, `size`, `variant?` (`subtle`: coloured by the name through `lib/avatarTone`, `primary.ink` on `primary.tint`, `secondary.ink` on `secondary.tint` or `textMuted.default` on `surface.subtle`; `filled` blue with white initials) | Initials beside a person's name |
-| `StatusStamp` | `tone` (`open`, `closed`), `label` | A saved status in a tinted pill: `secondary.tint` + dot when open, `surface.subtle` when closed |
+| `StatusStamp` | `tone` (`open`, `closed`), `label` | A saved status in a tinted pill: `secondary.tint` + dot when open, `surface.subtle` when closed. Used for "Closed" on the provider home and "Available today" on `ProviderCard`'s rating row |
 | `SwitchRow` | `label`, `supporting?`, `value`, `disabled?`, `onValueChange` | An on/off setting as one row of a `ListGroup`; the whole row is the switch. `value` is the saved value: never optimistic, disabled while saving |
 | `ListGroup` | `children` (ListRows) | Related rows in one white group: hairline edge, `radii.lg`, no shadow, dividers inset to the text. Use instead of a card per row |
 | `ListRow` | `title`, `supporting?`, `leadingIcon`, `actionLabel?`, `tone?` (`default`, `destructive`), `onPress?` + `accessibilityLabel` | One row of a `ListGroup`, ≥56 tall; a pressable row ripples (`surface.subtle`) |

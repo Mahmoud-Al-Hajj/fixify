@@ -1,6 +1,17 @@
 import { expect, test } from '@jest/globals';
 
-import { providerDetails, todaySummary } from './providerText';
+import { isAvailableToday, providerDetails, todaySummary } from './providerText';
+
+const NOW = new Date(2026, 10, 11, 9, 0);
+
+test.each([
+  ['2026-11-11T14:00:00.000', true],
+  ['2026-11-11T23:30:00.000', true],
+  ['2026-11-12T08:00:00.000', false],
+  [null, false],
+])('a first slot at %p is available today: %p', (earliestSlot, expected) => {
+  expect(isAvailableToday(earliestSlot, NOW)).toBe(expected);
+});
 
 test.each([
   [2, 1, 'Today: 2 visits · 1 request to answer'],

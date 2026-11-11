@@ -1,4 +1,11 @@
 import type { ProviderSummary } from '@/api/providers';
+import { isOnDate } from '@/lib/dateTime';
+
+// The search card's "Available today": the provider's earliest free slot
+// falls on the phone's date. The server only offers slots from now on.
+export function isAvailableToday(earliestSlot: string | null, now: Date = new Date()): boolean {
+  return earliestSlot !== null && isOnDate(earliestSlot, now);
+}
 
 function experience(years: number): string {
   if (years === 0) return 'Less than 1 year experience';

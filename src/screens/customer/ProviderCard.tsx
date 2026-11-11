@@ -6,10 +6,11 @@ import { Avatar } from '@/components/ui/Avatar';
 import { Card } from '@/components/ui/Card';
 import { MetaRow } from '@/components/ui/MetaRow';
 import { Rating } from '@/components/ui/Rating';
+import { StatusStamp } from '@/components/ui/StatusStamp';
 import { Typography } from '@/components/ui/Typography';
 import { formatSlotStart } from '@/lib/dateTime';
 import { formatPrice } from '@/lib/price';
-import { providerDetails } from '@/lib/providerText';
+import { isAvailableToday, providerDetails } from '@/lib/providerText';
 import { formatRating, ratedAverage } from '@/lib/stars';
 import { theme } from '@/theme/theme';
 
@@ -28,6 +29,7 @@ function cardLabel({ fullName, baseRate, rating, earliestSlot }: ProviderSearchR
       ? `rated ${formatRating(average)} from ${rating.count} ${rating.count === 1 ? 'review' : 'reviews'}`
       : 'no reviews yet',
   );
+  if (isAvailableToday(earliestSlot)) parts.push('available today');
   parts.push(
     earliestSlot !== null
       ? `next available ${formatSlotStart(earliestSlot)}`
@@ -74,7 +76,12 @@ export const ProviderCard = memo(function ProviderCard({ provider, onPress }: Pr
           ) : null}
         </View>
 
-        <Rating average={rating.average} count={rating.count} />
+        <View style={styles.ratingRow}>
+          <Rating average={rating.average} count={rating.count} />
+          {isAvailableToday(earliestSlot) ? (
+            <StatusStamp tone="open" label="Available today" />
+          ) : null}
+        </View>
 
         <MetaRow
           icon="time-outline"
@@ -104,5 +111,11 @@ const styles = StyleSheet.create({
   },
   price: {
     alignItems: 'flex-end',
+  },
+  ratingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: theme.spacing.sm,
   },
 });
