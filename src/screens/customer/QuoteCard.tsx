@@ -69,7 +69,7 @@ export function QuoteCard({
           <Typography variant="heading7Bold" color="text.heading">
             {title}
           </Typography>
-          <Typography variant="heading6Semibold" color="primary.default">
+          <Typography variant="heading2" color="primary.default">
             {formatPrice(price)}
           </Typography>
         </View>

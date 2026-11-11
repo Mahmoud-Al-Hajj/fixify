@@ -101,7 +101,7 @@ Screens import UI only from here. Primitives take no `style` prop.
 | `Banner` | `text`, `image` | Promo card with a photo |
 | `MetaRow` | `icon`, `text`, `color?` (`muted` default, `urgent` = `status.error`) | A small icon before a caption: date, time, next slot; `urgent` for a job that can't wait |
 | `Rating` / `Stars` | `average`, `count` / `value`, `size` | Ratings |
-| `RatingSummary` | `average`, `count` | A provider's overall rating ("Customer Ratings", node 24:6002): the average in `heading4`, `lg` stars and "Based on N ratings" beside it; one screen-reader stop. Only when there is a rating |
+| `RatingSummary` | `average`, `count` | A provider's overall rating ("Customer Ratings", node 24:6002): the average in `heading2` (one big figure per screen, V9a: also the job's price in `heading2` on `QuoteCard` and the provider's Price section, and `ProviderCard`'s price in `heading6Semibold`), `lg` stars and "Based on N ratings" beside it; one screen-reader stop. Only when there is a rating |
 | `LoadState` | `children` | Centres a `Spinner`, `ErrorState` or `EmptyState` in the space the screen has left |
 | `Section` | `title`, `children`, `variant?` (`plain`, `card`), `titleVariant?` (`default`, `overline`) | A title over its content, `heading6Semibold` (node 24:6002's section title) or an `overline` over a list; `card` puts the content in a flat `Card` |
 | `Chip` | `label`, `selected`, `onPress`, `selection?` | Filters, single/multi choice |

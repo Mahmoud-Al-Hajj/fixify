@@ -63,7 +63,7 @@ export const ProviderCard = memo(function ProviderCard({ provider, onPress }: Pr
               <Typography variant="caption" color="textMuted.default" align="right">
                 from
               </Typography>
-              <Typography variant="heading7Bold" color="text.heading" align="right">
+              <Typography variant="heading6Semibold" color="text.heading" align="right">
                 {formatPrice(baseRate)}
               </Typography>
             </View>

@@ -169,7 +169,8 @@ Settled decisions:
 | V-docs research doc 2 and this section | done | see `git log` |
 | V7 motion basics, all in `lib/motion`: tabs cross-fade (`TAB_ANIMATION` on both roles' `Tabs`); `PRESS_SPRING` is Material's fast spatial spring (stiffness 1400, damping ratio 0.9; was 320 at about 0.65); pushed screens slide in from the right (`STACK_ANIMATION` in `pushedScreenOptions`, the auth forms and onboarding; switching groups keeps the platform default). The slide is reverted if it loses on the phone. Not confirmed from the docs: that the tab fade and the slide stop under Android's "Remove animations" | built; phone check pending | see `git log` |
 | V8 one press language: `ui/ripple.ts` (`RIPPLE_ON_LIGHT`, `_BRAND`, `_TINT`, `_SUBTLE`, existing tokens); `Button` ripples by variant and pressable `Card` in front of its content (`foreground`), both keeping the sink; `Chip`, `DayChip` and `SelectRow` ripple instead of dimming; rounded ones set `overflow: 'hidden'`; `ListRow`, `SwitchRow`, `SegmentTabs` and `PillTabBar` read the shared constant (UI-only, approved 2026-11-11). Not confirmed off the phone: the foreground ripple's clipping on a rounded card | built; phone check pending | see `git log` |
-| V9 one big thing per screen: the price on `ProviderCard` and `QuoteCard`, the visit's day and time on both job screens, the average in `RatingSummary` (UI-only, ~40) | to do | — |
+| V9a one big figure per screen (split from V9, approved 2026-11-11): the job's price in `heading2` on `QuoteCard` and on the provider's Price section (added so both sides match), the average in `RatingSummary` in `heading2`, `ProviderCard`'s price in `heading6Semibold` (UI-only) | built; phone check pending | see `git log` |
+| V9b the next visit's day and time on both job screens: the first visit not done or cancelled (a computed in `JobStore` and `ProviderJobStore`), its day in `heading4` with the time range under it and the status on the right, the other visits as plain rows; nothing big when every visit is done or cancelled (~35 / ~25) | to do | — |
 | V10 avatars coloured by name, three looks from existing tokens (~30 / ~15) | to do | — |
 | V11 flat cards and `ProfileHeader`: a `border.default` hairline (`StyleSheet.hairlineWidth`, as `ListGroup`), no shadow; departs from Figma nodes 24:3300 and 24:6002 on purpose; the then-unused `shadows.lg`, `resolveShadow` and its test are removed (UI-only) | built; phone check pending | see `git log` |
 | V12 cards in a list don't each fade up; built inside V5a (UI-only, ~25) | to do | — |
@@ -181,10 +182,10 @@ Settled decisions:
 
 ## Where the last session stopped (2026-11-11)
 
-Last commit: see `git log` (V8, after V4b `05255f6`); server `e0b81d6` deployed to live
+Last commit: see `git log` (V9a, after V8 `8cabbe4`); server `e0b81d6` deployed to live
 2026-11-10. Phone checks pending: C15-1, C15-2, C15-3, C16, C17, P1, P2, P3, P4, P5, P7,
-UX1–UX6 (UX6: the 4 provider tabs at 360dp), UX7a, UX7b, UX7c, UX8, V1, V2a, V2b, V7, V11, V4a, V3, V4b, V8. The UX pass is
-built; UI pass 2 is at V9. Cleanup C10–C12 still to do, not before the APK. The 2026-11-07 handoff and its open items are in `docs/progress-archive.md`.
+UX1–UX6 (UX6: the 4 provider tabs at 360dp), UX7a, UX7b, UX7c, UX8, V1, V2a, V2b, V7, V11, V4a, V3, V4b, V8, V9a. The UX pass is
+built; UI pass 2 is at V9b. Cleanup C10–C12 still to do, not before the APK. The 2026-11-07 handoff and its open items are in `docs/progress-archive.md`.
 
 ### Step definitions
 

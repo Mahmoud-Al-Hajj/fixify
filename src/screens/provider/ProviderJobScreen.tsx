@@ -401,7 +401,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
               <Typography variant="bodyM" color="textMuted.default">
                 {priceSummary.label}
               </Typography>
-              <Typography variant="heading6Semibold" color="primary.default">
+              <Typography variant="heading2" color="primary.default">
                 {formatPrice(priceSummary.price)}
               </Typography>
             </View>
