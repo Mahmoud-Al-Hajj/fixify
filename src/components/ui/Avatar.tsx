@@ -1,13 +1,14 @@
 import { StyleSheet, View } from 'react-native';
 
 import { Typography } from './Typography';
+import { avatarTone, type AvatarTone } from '@/lib/avatarTone';
 import { theme } from '@/theme/theme';
 import type { ColorPath, FontSizeToken } from '@/theme/types';
 
 export type AvatarSize = keyof typeof theme.avatarSizes;
 
-// subtle: gray, blue initials (cards and profiles). filled: blue, white
-// initials (the Account header).
+// subtle: a light fill with dark initials, its colour picked by the name
+// (cards and profiles). filled: blue, white initials (the Account header).
 export type AvatarVariant = 'subtle' | 'filled';
 
 export interface AvatarProps {
@@ -23,9 +24,11 @@ const TEXT_VARIANT: Record<AvatarSize, FontSizeToken> = {
   lg: 'heading2',
 };
 
-const TEXT_COLOR: Record<AvatarVariant, ColorPath> = {
-  subtle: 'primary.default',
-  filled: 'text.inverse',
+// Initials on each tone's fill: 9.4, 5.2 and 5.8 to 1 (WCAG AA).
+const TONE_TEXT: Record<AvatarTone, ColorPath> = {
+  blue: 'primary.ink',
+  green: 'secondary.ink',
+  grey: 'textMuted.default',
 };
 
 // "Samuel Grant" → "SG"; a single name gives one letter.
@@ -40,12 +43,15 @@ function initials(name: string): string {
 // The person's initials. No one has a photo yet (the server never sets
 // avatarUrl). Decorative: the name next to it is what gets read.
 export function Avatar({ name, size, variant = 'subtle' }: AvatarProps) {
+  const tone = avatarTone(name);
+  const fill = variant === 'filled' ? styles.filled : styles[tone];
+  const color = variant === 'filled' ? 'text.inverse' : TONE_TEXT[tone];
   return (
     <View
-      style={[styles.base, styles[size], styles[variant]]}
+      style={[styles.base, styles[size], fill]}
       accessible={false}
       importantForAccessibility="no-hide-descendants">
-      <Typography variant={TEXT_VARIANT[size]} color={TEXT_COLOR[variant]} align="center">
+      <Typography variant={TEXT_VARIANT[size]} color={color} align="center">
         {initials(name)}
       </Typography>
     </View>
@@ -58,7 +64,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: theme.radii.full,
   },
-  subtle: {
+  blue: {
+    backgroundColor: theme.colors.primary.tint,
+  },
+  green: {
+    backgroundColor: theme.colors.secondary.tint,
+  },
+  grey: {
     backgroundColor: theme.colors.surface.subtle,
   },
   filled: {
