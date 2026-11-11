@@ -45,7 +45,7 @@ export function Link({
         disabled && styles.disabled,
         pressed && !disabled && styles.pressed,
       ]}>
-      <Typography variant="bodyM" color={TEXT_COLOR[variant]}>
+      <Typography variant="label" color={TEXT_COLOR[variant]}>
         {label}
       </Typography>
     </Pressable>

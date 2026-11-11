@@ -41,11 +41,11 @@ export function SwitchRow({
       accessibilityState={{ checked: value, disabled }}
       style={styles.row}>
       <View style={styles.text}>
-        <Typography variant="bodyLMedium" color="text.heading">
+        <Typography variant="label" color="text.heading">
           {label}
         </Typography>
         {supporting ? (
-          <Typography variant="bodyS" color="textMuted.default">
+          <Typography variant="bodySmall" color="textMuted.default">
             {supporting}
           </Typography>
         ) : null}

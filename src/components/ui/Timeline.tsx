@@ -39,10 +39,10 @@ export function Timeline({ items }: TimelineProps) {
               {isLatest ? null : <View style={styles.line} />}
             </View>
             <View style={styles.body}>
-              <Typography variant="bodyM" color="text.heading">
+              <Typography variant="body" color="text.heading">
                 {item.text}
               </Typography>
-              <Typography variant="caption" color="textMuted.default">
+              <Typography variant="bodySmall" color="textMuted.default">
                 {item.meta}
               </Typography>
             </View>

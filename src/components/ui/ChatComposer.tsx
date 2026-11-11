@@ -95,7 +95,7 @@ export function ChatComposer({
       keyboardVerticalOffset={headerHeight}
       style={styles.container}>
       {error ? (
-        <Typography variant="captionS" color="status.error">
+        <Typography variant="bodySmall" color="status.error">
           {error}
         </Typography>
       ) : null}
@@ -121,7 +121,7 @@ export function ChatComposer({
       ) : null}
 
       {photoHint ? (
-        <Typography variant="captionS" color="textMuted.default">
+        <Typography variant="bodySmall" color="textMuted.default">
           {photoHint}
         </Typography>
       ) : null}
@@ -218,15 +218,15 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     minHeight: theme.touchTarget,
-    maxHeight: MAX_ROWS * theme.lineHeights.bodyM + 2 * theme.spacing.sm,
+    maxHeight: MAX_ROWS * theme.lineHeights.body + 2 * theme.spacing.sm,
     borderWidth: theme.borderWidth,
     borderColor: theme.colors.border.default,
     borderRadius: theme.radii.md,
     paddingVertical: theme.spacing.sm,
     paddingHorizontal: theme.spacing.md,
-    fontFamily: resolveFontFamily('bodyM'),
-    fontSize: theme.fontSizes.bodyM,
-    lineHeight: theme.lineHeights.bodyM,
+    fontFamily: resolveFontFamily('body'),
+    fontSize: theme.fontSizes.body,
+    lineHeight: theme.lineHeights.body,
     color: theme.colors.text.primary,
     textAlignVertical: 'center',
   },

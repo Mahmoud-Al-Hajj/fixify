@@ -16,7 +16,7 @@ export function Banner({ text, image }: BannerProps) {
   return (
     <View style={styles.card}>
       <View style={styles.copy}>
-        <Typography variant="bodyLMedium" color="primary.ink">
+        <Typography variant="label" color="primary.ink">
           {text}
         </Typography>
       </View>

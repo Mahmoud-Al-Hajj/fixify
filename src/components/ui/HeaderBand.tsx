@@ -25,11 +25,11 @@ export function HeaderBand({ title, subtitle, bell }: HeaderBandProps) {
     <View style={[styles.band, { paddingTop: insets.top + theme.spacing.md }]}>
       <View style={styles.top}>
         <View style={styles.titles}>
-          <Typography variant="heading2" color="text.inverse">
+          <Typography variant="headline" color="text.inverse">
             {title}
           </Typography>
           {subtitle ? (
-            <Typography variant="bodyM" color="primary.tint">
+            <Typography variant="body" color="primary.tint">
               {subtitle}
             </Typography>
           ) : null}

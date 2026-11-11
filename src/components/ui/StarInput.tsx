@@ -41,7 +41,7 @@ export function StarInput({ value, onChange, error }: StarInputProps) {
         })}
       </View>
       {error ? (
-        <Typography variant="captionS" color="status.error">
+        <Typography variant="bodySmall" color="status.error">
           {error}
         </Typography>
       ) : null}

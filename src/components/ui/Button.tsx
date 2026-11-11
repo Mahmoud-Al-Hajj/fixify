@@ -93,7 +93,7 @@ export function Button({
       ) : (
         <>
           {leftIcon}
-          <Typography variant="buttonLMedium" color={TEXT_COLOR[variant]} align="center">
+          <Typography variant="titleSmall" color={TEXT_COLOR[variant]} align="center">
             {label}
           </Typography>
         </>

@@ -47,7 +47,7 @@ export function HeroHeader({
               accessibilityLabel={locationAccessibilityLabel}
               style={({ pressed }) => [styles.location, pressed && styles.pressed]}>
               <Icon name="location-outline" size="lg" color="text.inverse" />
-              <Typography variant="bodyM" color="text.inverse">
+              <Typography variant="body" color="text.inverse">
                 {location}
               </Typography>
             </Pressable>
@@ -61,7 +61,7 @@ export function HeroHeader({
       ) : null}
 
       <View style={styles.search}>
-        <Typography variant="heading4" color="text.inverse">
+        <Typography variant="title" color="text.inverse">
           {title}
         </Typography>
         <Pressable
@@ -71,7 +71,7 @@ export function HeroHeader({
           style={({ pressed }) => [styles.field, pressed && styles.pressed]}>
           {/* Darker than the design's placeholder gray, which fails AA on white. */}
           <Icon name="sparkles-outline" size="lg" color="textMuted.default" />
-          <Typography variant="captionL" color="textMuted.default">
+          <Typography variant="labelSmall" color="textMuted.default">
             {fieldPlaceholder}
           </Typography>
         </Pressable>

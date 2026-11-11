@@ -21,7 +21,7 @@ export function StatusBand({ label, color, background }: StatusBandProps) {
     <View
       accessibilityLiveRegion="polite"
       style={[styles.band, { backgroundColor: resolveColor(background) }]}>
-      <Typography variant="captionM" color={color} align="center">
+      <Typography variant="labelSmall" color={color} align="center">
         {label}
       </Typography>
     </View>

@@ -18,7 +18,7 @@ export function StatusStamp({ tone, label }: StatusStampProps) {
   return (
     <View style={[styles.stamp, open ? styles.open : styles.closed]}>
       {open ? <Icon name="ellipse" size="sm" color="status.success" /> : null}
-      <Typography variant="captionM" color={open ? 'secondary.ink' : 'textMuted.default'}>
+      <Typography variant="labelSmall" color={open ? 'secondary.ink' : 'textMuted.default'}>
         {label}
       </Typography>
     </View>

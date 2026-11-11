@@ -26,7 +26,7 @@ export function MetaRow({ icon, text, color = 'muted' }: MetaRowProps) {
   return (
     <View style={styles.row}>
       <Icon name={icon} size="sm" color={colors.icon} />
-      <Typography variant="caption" color={colors.text}>
+      <Typography variant="bodySmall" color={colors.text}>
         {text}
       </Typography>
     </View>

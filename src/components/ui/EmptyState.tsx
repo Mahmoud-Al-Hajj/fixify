@@ -24,7 +24,7 @@ export function EmptyState({ message, icon, action }: EmptyStateProps) {
   return (
     <View style={styles.container}>
       {icon ? <Icon name={icon} size="xl" color="textMuted.disabled" /> : null}
-      <Typography variant="bodyM" color="textMuted.default" align="center">
+      <Typography variant="body" color="textMuted.default" align="center">
         {message}
       </Typography>
       {action ? (

@@ -35,7 +35,7 @@ export function Chip({
         selected ? styles.selected : styles.unselected,
         disabled && styles.disabled,
       ]}>
-      <Typography variant="bodyM" color={selected ? 'text.inverse' : 'text.primary'}>
+      <Typography variant="body" color={selected ? 'text.inverse' : 'text.primary'}>
         {label}
       </Typography>
     </Pressable>

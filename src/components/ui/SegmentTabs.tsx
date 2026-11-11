@@ -34,7 +34,7 @@ export function SegmentTabs({ tabs, selectedKey, onSelect }: SegmentTabsProps) {
             accessibilityState={{ selected }}
             style={styles.tab}>
             <Typography
-              variant="bodyLMedium"
+              variant="label"
               color={selected ? 'primary.default' : 'textMuted.default'}
               align="center">
               {tab.label}

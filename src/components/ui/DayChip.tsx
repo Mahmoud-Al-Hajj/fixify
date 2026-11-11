@@ -28,13 +28,13 @@ export function DayChip({ weekday, day, selected, onPress, accessibilityLabel }:
       android_ripple={selected ? RIPPLE_ON_BRAND : RIPPLE_ON_LIGHT}
       style={[styles.base, selected ? styles.selected : styles.unselected]}>
       <Typography
-        variant="captionM"
+        variant="labelSmall"
         color={selected ? 'text.inverse' : 'textMuted.default'}
         align="center">
         {weekday}
       </Typography>
       <Typography
-        variant="heading6Semibold"
+        variant="titleSmall"
         color={selected ? 'text.inverse' : 'text.heading'}
         align="center">
         {day}

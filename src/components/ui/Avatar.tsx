@@ -18,10 +18,10 @@ export interface AvatarProps {
 }
 
 const TEXT_VARIANT: Record<AvatarSize, FontSizeToken> = {
-  sm: 'captionL',
-  md: 'heading7Bold',
-  xlm: 'heading4',
-  lg: 'heading2',
+  sm: 'labelSmall',
+  md: 'label',
+  xlm: 'title',
+  lg: 'headline',
 };
 
 // Initials on each tone's fill: 9.4, 5.2 and 5.8 to 1 (WCAG AA).

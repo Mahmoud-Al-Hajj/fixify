@@ -14,7 +14,7 @@ export interface ErrorStateProps {
 export function ErrorState({ message, onRetry, retrying = false }: ErrorStateProps) {
   return (
     <View style={styles.container}>
-      <Typography variant="bodyM" color="textMuted.default" align="center">
+      <Typography variant="body" color="textMuted.default" align="center">
         {message}
       </Typography>
       <Button label="Try again" onPress={onRetry} loading={retrying} fullWidth />

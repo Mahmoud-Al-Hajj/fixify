@@ -56,7 +56,7 @@ export function TextInput({
   return (
     <View style={styles.container}>
       {label ? (
-        <Typography variant="captionL" color="text.primary">
+        <Typography variant="labelSmall" color="text.primary">
           {label}
         </Typography>
       ) : null}
@@ -85,11 +85,11 @@ export function TextInput({
       />
 
       {error ? (
-        <Typography variant="captionS" color="status.error">
+        <Typography variant="bodySmall" color="status.error">
           {error}
         </Typography>
       ) : helperText ? (
-        <Typography variant="captionS" color="textMuted.default">
+        <Typography variant="bodySmall" color="textMuted.default">
           {helperText}
         </Typography>
       ) : null}
@@ -107,15 +107,15 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.sm,
     paddingVertical: theme.spacing.sm,
     paddingHorizontal: theme.spacing.md,
-    fontFamily: resolveFontFamily('bodyM'),
-    fontSize: theme.fontSizes.bodyM,
-    lineHeight: theme.lineHeights.bodyM,
+    fontFamily: resolveFontFamily('body'),
+    fontSize: theme.fontSizes.body,
+    lineHeight: theme.lineHeights.body,
     color: theme.colors.text.primary,
   },
   // A height, not numberOfLines: Android lays the box out at one line and
   // ignores numberOfLines for its height.
   multiline: {
-    minHeight: MULTILINE_ROWS * theme.lineHeights.bodyM + 2 * theme.spacing.sm,
+    minHeight: MULTILINE_ROWS * theme.lineHeights.body + 2 * theme.spacing.sm,
     textAlignVertical: 'top',
   },
   disabled: {

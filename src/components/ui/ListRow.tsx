@@ -42,25 +42,25 @@ export function ListRow(props: ListRowProps) {
       />
       <View style={styles.text}>
         <Typography
-          variant={destructive ? 'heading7Bold' : 'bodyL'}
+          variant={destructive ? 'label' : 'body'}
           color={destructive ? 'status.error' : 'text.heading'}>
           {title}
         </Typography>
         {supporting ? (
-          <Typography variant="bodyM" color="textMuted.default">
+          <Typography variant="body" color="textMuted.default">
             {supporting}
           </Typography>
         ) : null}
       </View>
       {value ? (
         <View style={styles.value}>
-          <Typography variant="bodyL" color="text.heading">
+          <Typography variant="body" color="text.heading">
             {value}
           </Typography>
         </View>
       ) : null}
       {actionLabel ? (
-        <Typography variant="captionL" color="primary.default">
+        <Typography variant="labelSmall" color="primary.default">
           {actionLabel}
         </Typography>
       ) : null}

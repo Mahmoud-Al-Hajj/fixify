@@ -9,7 +9,7 @@ export type SectionVariant = 'plain' | 'card';
 
 const TITLE_STYLES = {
   // The section title of node 24:6002, on every titled section (P3).
-  default: { variant: 'heading6Semibold', color: 'text.heading' },
+  default: { variant: 'titleSmall', color: 'text.heading' },
   overline: { variant: 'overline', color: 'textMuted.default' },
 } as const;
 

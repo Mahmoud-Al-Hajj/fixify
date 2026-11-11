@@ -60,13 +60,13 @@ function TabItem({ item }: { item: PillTabItem }) {
         {badge > 0 ? (
           // Over the icon's corner, so it overlaps by design.
           <View style={styles.badge}>
-            <Typography variant="captionS" color="text.inverse" align="center">
+            <Typography variant="badge" color="text.inverse" align="center">
               {badge > BADGE_MAX ? `${BADGE_MAX}+` : String(badge)}
             </Typography>
           </View>
         ) : null}
       </View>
-      <Typography variant="captionM" color={color} align="center">
+      <Typography variant="labelSmall" color={color} align="center">
         {item.label}
       </Typography>
     </Pressable>

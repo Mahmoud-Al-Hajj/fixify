@@ -180,11 +180,33 @@ Settled decisions:
 | V16a install `react-native-keyboard-controller` and `lottie-react-native` | cut 2026-11-11: both uninstalled, the native rebuild could not be made (a full disk, then a locked Gradle cache) | see `git log` |
 | V16b `FormScrollView` and the intake composer on `react-native-keyboard-controller` | cut 2026-11-11: built (`d0a7010`), reverted (`61690d7`) | see `git log` |
 
+## UI foundation pass (started 2026-11-11; one item planned and approved at a time)
+
+Order: 1 type scale, 2 layout primitives (`Page`, `Footer`, `ChipRow`, `ContentRow`), 3 sheets,
+4 the remaining skeletons (Home trades, trade chips, `DistrictList`, Intake, ProviderAccount,
+slots), 5 the success moment (Reanimated only). No APK build between 1a and 1c: until 1c, some
+screens are on the new scale and some on the old.
+
+Type scale (approved 2026-11-11): 10 variants, `display` 30/800, `headline` 24/600, `title`
+19/600, `titleSmall` 17/600, `label` 15/600, `body` 15/400, `labelSmall` 13/500, `bodySmall`
+13/400, `overline` 13/700 in capitals, `badge` 11/400 (the tab count only). Old → new:
+`heading2`, `heading3` → `headline`; `heading4`, `heading5` → `title`; `heading6`,
+`heading6Semibold`, `buttonLMedium` → `titleSmall`; `heading7Bold`, `bodyLMedium` → `label`;
+`bodyL`, `bodyM` → `body`; `captionL`, `captionM` → `labelSmall`; `bodyS`, `caption`, `captionS`
+→ `bodySmall` (the tab count → `badge`). `ProfileHeader`'s subtitle is `body` in `secondary.ink`.
+
+| Step | Status | Commit |
+|---|---|---|
+| 1a the 10 variants in `theme.ts` beside the old 18; every `ui/` primitive on them (incl. `TextInput`'s and `ChatComposer`'s own text); `Link` in `label` (15/600) so links read as actions; `letterSpacings` `display` −0.6, `headline` −0.5; `theme.test.ts`; the fixify-ui reference's type paragraph and primitive rows (~110 / 5) | built; phone check pending | — |
+| 1b customer screens on the new variants (~60) | to do | — |
+| 1c provider, shared, auth and onboarding screens (~82) | to do | — |
+| 1d delete the 18 old variants; the fixify-ui reference and `SKILL.md` (~77) | to do | — |
+
 ## Where the last session stopped (2026-11-11)
 
 Last commit: see `git log` (V6b, after V6a and the `QuoteCard` fix); server `e0b81d6` deployed to live
 2026-11-10. Phone checks: none pending; C15-1 … C17, P1–P7, UX1–UX8, V1–V13, the `QuoteCard`
-fix and V6b checked on the phone (2026-11-11). The UX pass and UI pass 2 are done. A second session (2026-11-11) holds an unapproved "UI foundation" plan (sheets, a type scale 18 → 8, more skeleton screens, a success moment, layout primitives): it runs as its own pass, re-planned against HEAD, and edits nothing until Mahmoud starts it; its type scale 18 → 8 replaces V14 (decided 2026-11-11), its mapping still to approve. Open: `npx tsc --noEmit` knows `/hours-day` only once Metro regenerates `.expo/types`; 6 files are CRLF in the working copy only (LF in git), so `format:check` fails until Mahmoud decides on `git checkout -- <them>`. Cleanup C10–C12 still to do, not before the APK. The 2026-11-07 handoff and its open items are in `docs/progress-archive.md`.
+fix and V6b checked on the phone (2026-11-11). The UX pass and UI pass 2 are done. The UI foundation pass started 2026-11-11 (its section above); its type scale replaces V14. No APK build between 1a and 1c. Open: `npx tsc --noEmit` knows `/hours-day` only once Metro regenerates `.expo/types`; 6 files are CRLF in the working copy only (LF in git), so `format:check` fails until Mahmoud decides on `git checkout -- <them>`. Cleanup C10–C12 still to do, not before the APK. The 2026-11-07 handoff and its open items are in `docs/progress-archive.md`.
 
 ### Step definitions
 

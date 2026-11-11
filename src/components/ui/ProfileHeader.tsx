@@ -27,11 +27,11 @@ export function ProfileHeader({ name, subtitle, stats }: ProfileHeaderProps) {
       <View style={styles.identity}>
         <Avatar name={name} size="lg" />
         <View style={styles.names}>
-          <Typography variant="heading4" color="text.heading" align="center">
+          <Typography variant="title" color="text.heading" align="center">
             {name}
           </Typography>
           {subtitle ? (
-            <Typography variant="captionL" color="secondary.ink" align="center">
+            <Typography variant="body" color="secondary.ink" align="center">
               {subtitle}
             </Typography>
           ) : null}
@@ -44,11 +44,11 @@ export function ProfileHeader({ name, subtitle, stats }: ProfileHeaderProps) {
             <View key={stat.label} style={styles.stat}>
               <View style={styles.figure}>
                 {stat.icon ? <Icon name={stat.icon} size="md" color="textMuted.strong" /> : null}
-                <Typography variant="heading6Semibold" color="text.heading">
+                <Typography variant="titleSmall" color="text.heading">
                   {stat.value}
                 </Typography>
               </View>
-              <Typography variant="captionM" color="textMuted.default">
+              <Typography variant="labelSmall" color="textMuted.default">
                 {stat.label}
               </Typography>
             </View>

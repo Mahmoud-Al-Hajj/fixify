@@ -65,12 +65,18 @@ Fonts: Inter in four weights, one family per weight (`theme.fontFamilies`, loade
 set `fontWeight` on text, or Android draws a fake bold. Anything outside `Typography` that
 styles text (header titles, inputs) uses `resolveFontFamily(variant)`.
 
-Type (`Typography variant=`): `display` 30/800 (the Account name), `overline` 13/700 shown in
-capitals with `letterSpacings.overline` 1 (section labels over a `ListGroup`; write the copy in sentence case), `heading2` 24/600 (screen titles), `heading4` 19/600 (big
-figures), `heading6Semibold` 17/600 (section titles, prices), `heading7Bold` 15/700 (card
-titles, names), `bodyLMedium` 15/500, `bodyL` 15, `bodyM` 14 (body), `bodyS` 12 (detail rows),
-`captionL` 14/500, `captionM` 12/500 (status labels, stat labels), `caption` 12 (metadata),
-`captionS` 11 (small errors, dates on reviews).
+Type (`Typography variant=`, size/weight/line height; the 10-variant scale approved 2026-11-11,
+steps of 24, 19, 17, 15 and 13, a departure from node 23:641): `display` 30/800/36 (the Account
+name), `headline` 24/600/30 (screen titles, the one big figure), `title` 19/600/24 (profile
+names, big figures in a card), `titleSmall` 17/600/22 (section titles, header titles, button
+labels, prices), `label` 15/600/20 (card titles, names, emphasised body), `body` 15/400/22
+(body, inputs), `labelSmall` 13/500/18 (status labels, stat labels, field labels, action
+lines), `bodySmall` 13/400/18 (detail rows, metadata, small errors, dates), `overline`
+13/700/18 shown in capitals with `letterSpacings.overline` 1 (section labels over a
+`ListGroup`; write the copy in sentence case), `badge` 11/400/16 (the tab bar's count only;
+`badge.count` is 16 high). `display` and `headline` are tightened by `letterSpacings` −0.6 and
+−0.5 (Inter's dynamic metrics at 30 and 24). The `ui/` primitives use these; screens still name the old variants
+(`heading2` … `captionS`) until steps 1b–1c move them, and 1d deletes the old ones.
 
 Spacing `xs 4, sm 8, md 16, lg 24, xl 32`. Radii `sm 8, md 12, lg 16, xl 24, full`.
 Icons `sm 16, md 20, lg 24, xl 32`. Avatars `sm 30, md 40, xlm 56, lg 80`. `listRowMinHeight` 56. `touchTarget` 44 (every touchable's floor), `opacity` `disabled` 0.5 / `pressed` 0.8, `borderWidth` 1. `tabIndicator` 64×32, `tabUnderline` 2, `badge.count` 16. No shadow
@@ -85,7 +91,7 @@ Screens import UI only from here. Primitives take no `style` prop.
 | `Screen` | `edges?`, `background?: ColorPath` | Every screen's root; tab screens use edges `['top','right','left']`, pushed screens `['right','bottom','left']` |
 | `Typography` | `variant`, `color?`, `align?`, `numberOfLines?` | All text |
 | `Button` | `label`, `onPress`, `variant?` (`primary`, `secondary`, `outline`, `outlinePrimary`, `destructive`, `ghost`), `size?`, `leftIcon?`, `disabled?`, `loading?`, `fullWidth?`, `accessibilityLabel?` | Main and secondary actions |
-| `Link` | `label`, `onPress`, `variant?` (`default`, `muted`, `destructive`), `disabled?` | Inline, minor or destructive actions |
+| `Link` | `label`, `onPress`, `variant?` (`default`, `muted`, `destructive`), `disabled?` | Inline, minor or destructive actions; `label` (15/600) so a link reads as an action, `primary.default` by default (a departure from node 23:641's 17/500, approved 2026-11-11) |
 | `Card` | `variant?` (`default` bordered, `tile`, `flat`, `filled`), `onPress?` + `accessibilityLabel` | Grouping; `flat` (white, hairline edge, no shadow) on gray pages; `filled` (solid `primary.default`, text in `text.inverse`) for the one thing on a screen that waits on the user |
 | `StatusBand` | `label`, `color`, `background` | A tinted status strip at the top of a card; both colors from `lib/jobStatus.ts` |
 | `IconBadge` | `name`, `tone` (`primary`, `secondary`), `popIn?` | An icon in a tinted circle: a card's mark (a job's trade icon); `popIn` for a confirmed success (`lib/motion` `SUCCESS_ENTERING`) |
@@ -101,11 +107,11 @@ Screens import UI only from here. Primitives take no `style` prop.
 | `Banner` | `text`, `image` | Promo card with a photo |
 | `MetaRow` | `icon`, `text`, `color?` (`muted` default, `urgent` = `status.error`) | A small icon before a caption: date, time, next slot; `urgent` for a job that can't wait |
 | `Rating` / `Stars` | `average`, `count` / `value`, `size` | Ratings |
-| `RatingSummary` | `average`, `count` | A provider's overall rating ("Customer Ratings", node 24:6002): the average in `heading2` (one big figure per screen, V9a: also the job's price in `heading2` on `QuoteCard` and the provider's Price section, and `ProviderCard`'s price in `heading6Semibold`), `lg` stars and "Based on N ratings" beside it; one screen-reader stop. Only when there is a rating |
+| `RatingSummary` | `average`, `count` | A provider's overall rating ("Customer Ratings", node 24:6002): the average in `headline` (one big figure per screen, V9a: also the job's price in `heading2` on `QuoteCard` and the provider's Price section, and `ProviderCard`'s price in `heading6Semibold`), `lg` stars and "Based on N ratings" beside it; one screen-reader stop. Only when there is a rating |
 | `LoadState` | `children` | Centres a `Spinner`, `ErrorState` or `EmptyState` in the space the screen has left |
-| `Section` | `title`, `children`, `variant?` (`plain`, `card`), `titleVariant?` (`default`, `overline`) | A title over its content, `heading6Semibold` (node 24:6002's section title) or an `overline` over a list; `card` puts the content in a flat `Card` |
+| `Section` | `title`, `children`, `variant?` (`plain`, `card`), `titleVariant?` (`default`, `overline`) | A title over its content, `titleSmall` (node 24:6002's section title) or an `overline` over a list; `card` puts the content in a flat `Card` |
 | `Chip` | `label`, `selected`, `onPress`, `selection?` | Filters, single/multi choice |
-| `DayChip` | `weekday`, `day`, `selected`, `onPress`, `accessibilityLabel` | One day in a row of days, weekday (`captionM`) over date (`heading6Semibold`), `radii.md`; chosen, filled like a chosen `Chip`. Used by `screens/shared/SlotPicker` `SlotDayPicker`: the days with times in a horizontal row, then the chosen day's time `Chip`s |
+| `DayChip` | `weekday`, `day`, `selected`, `onPress`, `accessibilityLabel` | One day in a row of days, weekday (`labelSmall`) over date (`titleSmall`), `radii.md`; chosen, filled like a chosen `Chip`. Used by `screens/shared/SlotPicker` `SlotDayPicker`: the days with times in a horizontal row, then the chosen day's time `Chip`s |
 | `SelectRow` | `label`, `selected`, `onPress` | One option in a list |
 | `TextInput` | `value`, `onChangeText`, `label?`, `error?`, `helperText?`, … | Form fields, inside `FormScrollView` |
 | `FormScrollView` | `children` | Any screen with inputs (owns the keyboard) |
@@ -113,10 +119,10 @@ Screens import UI only from here. Primitives take no `style` prop.
 | `ErrorState` | `message`, `onRetry`, `retrying?` | A failed load |
 | `Spinner` | `accessibilityLabel` | Loading, wherever no skeleton stands in |
 | `Skeleton` | `shape` `line` (`variant`, `width`: `full`, `long`, `short`) or `circle` (`size`, an avatar size) | A `surface.subtle` stand-in for content still loading, pulsing (`lib/motion` `SKELETON_PULSE`; still under reduce motion), silent to a screen reader. A list's first load is `screens/shared/ListSkeleton` (`accessibilityLabel`): three flat cards of a circle and three lines in the list's padding, on both roles' jobs, the provider list, notifications and the provider's reviews (V5a). A line takes `align?` (`left`, `center`). A job's or a profile's first load is `screens/shared/DetailSkeleton` (`accessibilityLabel`, `lead`: `profile` a centred circle and two lines, `summary` a small circle, a name and three lines; then two titled cards), on both job screens and the provider profile; those screens set `Screen` `entering="none"`, so the content that replaces the skeleton appears in place and only what mounts later fades up (V5b) |
-| `Notice` | `message` | A red alert box, read out as an alert: every action error and failed load or refetch (P1). An error about one field is `captionS` in `status.error` (as `TextInput`'s own `error`), never a `Notice` |
+| `Notice` | `message` | A red alert box, read out as an alert: every action error and failed load or refetch (P1). An error about one field is `bodySmall` in `status.error` (as `TextInput`'s own `error`), never a `Notice` |
 | `ChatBubble`, `ChatComposer` | — | The intake chat only. `ChatComposer` `photoHint?` says why the photo buttons are off (a limit reached) |
 | `SegmentTabs` | `tabs` (`key`, `label`, `accessibilityLabel`), `selectedKey`, `onSelect` | Views of one list, as the "Current / Past" tabs in "Scheduled appointments with tasker.png" and Material 3's secondary tabs: equal widths over a `border.default` hairline, the chosen label in `primary.default` with a `tabUnderline` bar, the rest `textMuted.default`. Not for navigation between screens |
-| `PillTabBar` | `items` (`icon`, `label`, `focused`, `badge?`, …) | Both roles' bottom tabs (through `screens/shared/RoleTabBar`), as Material's navigation bar ("C · Now"): white bar, hairline above, icon over label; the chosen tab in `primary.default` with a `tabIndicator` 64×32 `primary.tint` pill that grows in (`lib/motion` `TAB_INDICATOR`), the rest `textMuted.default`; an item's `badge` count is a `status.error` pill (`badge.count` 16, `captionS` in `text.inverse`, "99+") on the icon's corner, which `RoleTabBar` feeds from `JobsStore.yourTurnCount` on the jobs tab while another tab is open |
+| `PillTabBar` | `items` (`icon`, `label`, `focused`, `badge?`, …) | Both roles' bottom tabs (through `screens/shared/RoleTabBar`), as Material's navigation bar ("C · Now"): white bar, hairline above, icon over label; the chosen tab in `primary.default` with a `tabIndicator` 64×32 `primary.tint` pill that grows in (`lib/motion` `TAB_INDICATOR`), the rest `textMuted.default`; an item's `badge` count is a `status.error` pill (`badge.count` 16, the `badge` variant in `text.inverse`, "99+") on the icon's corner, which `RoleTabBar` feeds from `JobsStore.yourTurnCount` on the jobs tab while another tab is open |
 | `Logo`, `ProgressSteps` | — | Onboarding/auth |
 
 Motion (`lib/motion.ts`, reanimated): a `Card` fades up into place when it first appears, except a
@@ -182,7 +188,7 @@ dark again.
 **Pushed detail screen** (`JobScreen`, `ProviderProfileScreen`): native header with a title
 (set in the group `_layout.tsx`), `Screen` edges `['right','bottom','left']` on
 `surface.background`, a `ScrollView` with `RefreshControl`, content padding `lg`, sections
-`gap: lg`, each a `Section` (`gap: sm`, `heading6Semibold` title). A fixed footer
+`gap: lg`, each a `Section` (`gap: sm`, `titleSmall` title). A fixed footer
 (`paddingHorizontal: lg`, `paddingVertical: md`) holds the main action when there is one.
 
 **Account / hub screen** (customer `AccountScreen`, direction "C · Personal hub"): no band,

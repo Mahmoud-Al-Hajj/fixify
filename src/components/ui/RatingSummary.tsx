@@ -22,12 +22,12 @@ export function RatingSummary({ average, count }: RatingSummaryProps) {
       style={styles.summary}
       accessible
       accessibilityLabel={`Rated ${score} out of ${STAR_COUNT}, based on ${ratings}`}>
-      <Typography variant="heading2" color="text.heading">
+      <Typography variant="headline" color="text.heading">
         {score}
       </Typography>
       <View style={styles.group}>
         <Stars value={average} size="lg" />
-        <Typography variant="bodyS" color="textMuted.strong">
+        <Typography variant="bodySmall" color="textMuted.strong">
           Based on {ratings}
         </Typography>
       </View>

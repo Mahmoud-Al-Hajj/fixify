@@ -12,7 +12,7 @@ export interface NoticeProps {
 export function Notice({ message }: NoticeProps) {
   return (
     <View style={styles.danger} accessibilityRole="alert">
-      <Typography variant="bodyM" color="status.error">
+      <Typography variant="body" color="status.error">
         {message}
       </Typography>
     </View>

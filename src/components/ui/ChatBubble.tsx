@@ -20,12 +20,12 @@ export function ChatBubble({ side, text, photos, time }: ChatBubbleProps) {
     <View style={[styles.bubble, isEnd ? styles.end : styles.start]}>
       {photos.length > 0 ? <PhotoGrid photos={photos} variant="inline" /> : null}
       {text !== null ? (
-        <Typography variant="bodyM" color={isEnd ? 'text.inverse' : 'text.primary'}>
+        <Typography variant="body" color={isEnd ? 'text.inverse' : 'text.primary'}>
           {text}
         </Typography>
       ) : null}
       <Typography
-        variant="captionS"
+        variant="bodySmall"
         color={isEnd ? 'text.inverse' : 'textMuted.default'}
         align="right">
         {time}

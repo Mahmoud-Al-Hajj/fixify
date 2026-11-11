@@ -83,6 +83,18 @@ export const theme = {
     display: 30,
     // Section labels over a list group, shown in capitals (approved 2026-11-07).
     overline: 13,
+    // The type scale, 18 variants to 10 (approved 2026-11-11): steps of
+    // 24, 19, 17, 15 and 13, a departure from node 23:641. The variants below
+    // these are the old ones, removed once every screen has moved (step 1d).
+    headline: 24,
+    title: 19,
+    titleSmall: 17,
+    label: 15,
+    body: 15,
+    labelSmall: 13,
+    bodySmall: 13,
+    // The tab bar's count only: badge.count is 16 high.
+    badge: 11,
     heading2: 24,
     heading3: 22,
     heading4: 19,
@@ -104,6 +116,14 @@ export const theme = {
   fontWeights: {
     display: 800,
     overline: 700,
+    headline: 600,
+    title: 600,
+    titleSmall: 600,
+    label: 600,
+    body: 400,
+    labelSmall: 500,
+    bodySmall: 400,
+    badge: 400,
     heading2: 600,
     heading3: 600,
     heading4: 600,
@@ -136,6 +156,14 @@ export const theme = {
   lineHeights: {
     display: 36,
     overline: 18,
+    headline: 30,
+    title: 24,
+    titleSmall: 22,
+    label: 20,
+    body: 22,
+    labelSmall: 18,
+    bodySmall: 18,
+    badge: 16,
     heading2: 28,
     heading3: 30,
     heading4: 24,
@@ -159,6 +187,10 @@ export const theme = {
   // 2026-11-07).
   letterSpacings: {
     overline: 1,
+    // Inter is spaced for text sizes; its dynamic-metrics formula tightens it
+    // to about -0.02em at 24 and 30 (approved 2026-11-11; M3 keeps 0 here).
+    display: -0.6,
+    headline: -0.5,
   },
 
   // Estimated from the 1x PNG exports (C1-1), not measured in Figma.
