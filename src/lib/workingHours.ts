@@ -11,15 +11,25 @@ export const HALF_HOURS: readonly string[] = Array.from({ length: 33 }, (_, i) =
 
 // The week from Monday, as it reads in Lebanon; weekday 0 is Sunday
 // (fixify-server src/libraries/slot-rules.ts:29).
-export const WEEKDAYS: readonly { weekday: number; label: string }[] = [
-  { weekday: 1, label: 'Mon' },
-  { weekday: 2, label: 'Tue' },
-  { weekday: 3, label: 'Wed' },
-  { weekday: 4, label: 'Thu' },
-  { weekday: 5, label: 'Fri' },
-  { weekday: 6, label: 'Sat' },
-  { weekday: 0, label: 'Sun' },
+export const WEEKDAYS: readonly { weekday: number; label: string; name: string }[] = [
+  { weekday: 1, label: 'Mon', name: 'Monday' },
+  { weekday: 2, label: 'Tue', name: 'Tuesday' },
+  { weekday: 3, label: 'Wed', name: 'Wednesday' },
+  { weekday: 4, label: 'Thu', name: 'Thursday' },
+  { weekday: 5, label: 'Fri', name: 'Friday' },
+  { weekday: 6, label: 'Sat', name: 'Saturday' },
+  { weekday: 0, label: 'Sun', name: 'Sunday' },
 ];
+
+// A route's weekday: "0" to "6", else null.
+export function parseWeekday(value: string | undefined): number | null {
+  return value !== undefined && /^[0-6]$/.test(value) ? Number(value) : null;
+}
+
+// "9:00–17:00" for a day's window.
+export function windowLabel(window: { startTime: string; endTime: string }): string {
+  return `${timeLabel(window.startTime)}–${timeLabel(window.endTime)}`;
+}
 
 // "09:30" → "9:30".
 export function timeLabel(time: string): string {
@@ -49,7 +59,6 @@ function daysLabel(weekdays: ReadonlySet<number>): string {
 export function hoursSummary(hours: readonly WeeklyHours[]): string {
   if (hours.length === 0) return "Not set: customers can't book you";
   if (!isOneWindowEveryDay(hours)) return 'Different hours by day';
-  const { startTime, endTime } = hours[0];
   const days = daysLabel(new Set(hours.map((h) => h.weekday)));
-  return `${days}, ${timeLabel(startTime)}–${timeLabel(endTime)}`;
+  return `${days}, ${windowLabel(hours[0])}`;
 }

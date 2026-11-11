@@ -10,8 +10,10 @@ import { ListRow } from '@/components/ui/ListRow';
 import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
 import { Section } from '@/components/ui/Section';
+import { SwitchRow } from '@/components/ui/SwitchRow';
 import { Typography } from '@/components/ui/Typography';
-import { timeLabel, WEEKDAYS } from '@/lib/workingHours';
+import { WEEKDAYS, windowLabel } from '@/lib/workingHours';
+import { HoursTimeRow } from '@/screens/provider/HoursTimeRow';
 import { workingHoursFormStore } from '@/stores/WorkingHoursFormStore';
 import { theme } from '@/theme/theme';
 
@@ -22,29 +24,78 @@ async function save(): Promise<void> {
   }
 }
 
-interface TimeRowProps {
-  field: 'start' | 'end';
-  label: string;
-  time: string;
+// What saving would lose of the stored hours, in the current mode.
+function lossNote(sameEveryDay: boolean): string {
+  return sameEveryDay
+    ? ' Your days had different hours. Saving sets these hours for every day you pick.'
+    : ' One of your days had two sets of hours. Saving keeps the first.';
 }
 
-// One time, opening the list it is picked from; a row as on the Account (P4).
-function TimeRow({ field, label, time }: TimeRowProps) {
+// One window for the days picked as chips.
+const SharedHours = observer(function SharedHours() {
+  const store = workingHoursFormStore;
   return (
-    <ListRow
-      leadingIcon="time-outline"
-      title={label}
-      value={timeLabel(time)}
-      actionLabel="Change"
-      onPress={() => router.push({ pathname: '/hours-time', params: { field } })}
-      accessibilityLabel={`${label}, ${timeLabel(time)}. Change`}
-    />
-  );
-}
+    <>
+      <Section title="Days you work">
+        <View style={styles.days}>
+          {WEEKDAYS.map(({ weekday, label }) => (
+            <Chip
+              key={weekday}
+              label={label}
+              selected={store.isWorkDay(weekday)}
+              onPress={() => store.toggleDay(weekday)}
+            />
+          ))}
+        </View>
+        {store.days.length === 0 ? (
+          <Typography variant="caption" color="textMuted.default">
+            With no days, customers can&apos;t book you.
+          </Typography>
+        ) : null}
+      </Section>
 
-// The provider's working hours: the days they work and one window for all of
-// them. No design exists; it borrows the booking form's sections. Opened once
-// per visit, so coming back from a time list keeps the draft.
+      <Section title="Hours">
+        <ListGroup>
+          <HoursTimeRow field="start" label="Start" time={store.startTime} />
+          <HoursTimeRow field="end" label="End" time={store.endTime} />
+        </ListGroup>
+      </Section>
+    </>
+  );
+});
+
+// The week, one row per day, each opening that day's hours.
+const WeekHours = observer(function WeekHours() {
+  const store = workingHoursFormStore;
+  return (
+    <Section title="Your week">
+      <ListGroup>
+        {WEEKDAYS.map(({ weekday, name }) => {
+          const window = store.perDay[weekday];
+          const hours = window ? windowLabel(window) : 'Closed';
+          return (
+            <ListRow
+              key={weekday}
+              leadingIcon="calendar-outline"
+              title={name}
+              value={hours}
+              actionLabel="Change"
+              onPress={() =>
+                router.push({ pathname: '/hours-day', params: { weekday: String(weekday) } })
+              }
+              accessibilityLabel={`${name}, ${hours}. Change`}
+            />
+          );
+        })}
+      </ListGroup>
+    </Section>
+  );
+});
+
+// The provider's working hours: one window for the days they work, or each
+// day's own. No design exists; it borrows the booking form's sections and the
+// Account's switch row. Opened once per visit, so coming back from a day or a
+// time list keeps the draft.
 export const WorkingHoursScreen = observer(function WorkingHoursScreen() {
   useEffect(() => {
     workingHoursFormStore.open();
@@ -56,35 +107,23 @@ export const WorkingHoursScreen = observer(function WorkingHoursScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         <Typography variant="bodyM" color="textMuted.default">
           Customers can book times inside these hours.
-          {store.losesStoredHours
-            ? ' Your days had different hours. Saving sets these hours for every day you pick.'
-            : ''}
+          {store.losesStoredHours ? lossNote(store.sameEveryDay) : ''}
         </Typography>
 
-        <Section title="Days you work">
-          <View style={styles.days}>
-            {WEEKDAYS.map(({ weekday, label }) => (
-              <Chip
-                key={weekday}
-                label={label}
-                selected={store.isWorkDay(weekday)}
-                onPress={() => store.toggleDay(weekday)}
-              />
-            ))}
-          </View>
-          {store.days.length === 0 ? (
-            <Typography variant="caption" color="textMuted.default">
-              With no days, customers can&apos;t book you.
-            </Typography>
-          ) : null}
-        </Section>
+        <ListGroup>
+          <SwitchRow
+            label="Same hours every day"
+            supporting={
+              store.sameEveryDay
+                ? 'Turn off to set each day on its own.'
+                : 'Turning on uses one set of hours for every day.'
+            }
+            value={store.sameEveryDay}
+            onValueChange={(on) => store.setSameEveryDay(on)}
+          />
+        </ListGroup>
 
-        <Section title="Hours">
-          <ListGroup>
-            <TimeRow field="start" label="Start" time={store.startTime} />
-            <TimeRow field="end" label="End" time={store.endTime} />
-          </ListGroup>
-        </Section>
+        {store.sameEveryDay ? <SharedHours /> : <WeekHours />}
 
         {store.error ? <Notice message={store.error} /> : null}
         <Button label="Save hours" fullWidth loading={store.isSubmitting} onPress={save} />

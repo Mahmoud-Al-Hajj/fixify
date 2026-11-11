@@ -65,18 +65,20 @@ test('the form opens on the stored days and window', () => {
   expect(store.days).toEqual([1, 2, 3]);
   expect(store.startTime).toBe('08:00');
   expect(store.endTime).toBe('16:30');
+  expect(store.sameEveryDay).toBe(true);
   expect(store.losesStoredHours).toBe(false);
 });
 
-test('hours that differ by day are lost with one window, kept per day', () => {
+test('hours that differ by day open per day, and are lost with one window', () => {
   availabilityStore.setWorkingHours([day(1), day(2, '10:00', '18:00')]);
   const store = new WorkingHoursFormStore();
 
   store.open();
-  expect(store.losesStoredHours).toBe(true);
-
-  store.setSameEveryDay(false);
+  expect(store.sameEveryDay).toBe(false);
   expect(store.losesStoredHours).toBe(false);
+
+  store.setSameEveryDay(true);
+  expect(store.losesStoredHours).toBe(true);
 });
 
 test('each day opens on its stored window; a day with two keeps its first', () => {
@@ -97,10 +99,10 @@ test('each day opens on its stored window; a day with two keeps its first', () =
 test('a stored day with two windows is lost per day too', () => {
   availabilityStore.setWorkingHours([day(1, '08:00', '12:00'), day(1, '14:00', '18:00')]);
   const store = new WorkingHoursFormStore();
+
   store.open();
 
-  store.setSameEveryDay(false);
-
+  expect(store.sameEveryDay).toBe(false);
   expect(store.losesStoredHours).toBe(true);
 });
 

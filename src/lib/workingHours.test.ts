@@ -1,6 +1,12 @@
 import { expect, test } from '@jest/globals';
 
-import { HALF_HOURS, hoursSummary, isOneWindowEveryDay, timeLabel } from './workingHours';
+import {
+  HALF_HOURS,
+  hoursSummary,
+  isOneWindowEveryDay,
+  parseWeekday,
+  timeLabel,
+} from './workingHours';
 
 const day = (weekday: number, startTime = '09:00', endTime = '17:00') => ({
   weekday,
@@ -33,4 +39,15 @@ test.each([
 test('one window on every day is what the form can show', () => {
   expect(isOneWindowEveryDay([day(1), day(2)])).toBe(true);
   expect(isOneWindowEveryDay([day(1), day(1, '18:00', '20:00')])).toBe(false);
+});
+
+test.each([
+  ['0', 0],
+  ['6', 6],
+  ['7', null],
+  ['1.5', null],
+  ['', null],
+  [undefined, null],
+])("a route's weekday %j is %j", (value, expected) => {
+  expect(parseWeekday(value)).toBe(expected);
 });

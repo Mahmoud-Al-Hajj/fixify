@@ -56,11 +56,10 @@ export class WorkingHoursFormStore {
     return new Set(hours.map((h) => h.weekday)).size < hours.length;
   }
 
-  // Always opens on one window for every day; per-day hours open per day once
-  // the screen can show them (V6b).
+  // Opens per day when the stored hours aren't one window every day.
   open(): void {
     const hours = availabilityStore.workingHours ?? [];
-    this.sameEveryDay = true;
+    this.sameEveryDay = hours.length === 0 || isOneWindowEveryDay(hours);
     this.days = [...new Set(hours.map((h) => h.weekday))];
     this.startTime = hours[0]?.startTime ?? DEFAULT_START;
     this.endTime = hours[0]?.endTime ?? DEFAULT_END;

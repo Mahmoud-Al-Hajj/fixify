@@ -13,6 +13,9 @@ import { workingHoursFormStore } from '@/stores/WorkingHoursFormStore';
 export interface WorkingHoursTimeScreenProps {
   // Null when the route's field isn't start or end.
   field: 'start' | 'end' | null;
+  // The day whose time this is; undefined for the time every day shares, null
+  // when the route's weekday isn't 0–6.
+  weekday?: number | null;
 }
 
 // A working-hours time, picked from a list as the district is
@@ -20,11 +23,14 @@ export interface WorkingHoursTimeScreenProps {
 // current time; picking one goes back to the form.
 export const WorkingHoursTimeScreen = observer(function WorkingHoursTimeScreen({
   field,
+  weekday,
 }: WorkingHoursTimeScreenProps) {
   const listRef = useRef<FlatList<string>>(null);
   const store = workingHoursFormStore;
+  // A day's window; null for a closed day.
+  const dayWindow = typeof weekday === 'number' ? store.perDay[weekday] : null;
 
-  if (field === null) {
+  if (field === null || weekday === null || (weekday !== undefined && dayWindow === null)) {
     return (
       <Screen edges={['right', 'bottom', 'left']}>
         <LoadState>
@@ -34,13 +40,26 @@ export const WorkingHoursTimeScreen = observer(function WorkingHoursTimeScreen({
     );
   }
 
+  // Narrowed past null here, so the picker below keeps the type.
+  const day = weekday;
   const isStart = field === 'start';
-  const options = isStart ? store.startOptions : store.endOptions;
-  const selected = isStart ? store.startTime : store.endTime;
+  const options = isStart
+    ? store.startOptions
+    : day === undefined
+      ? store.endOptions
+      : store.endOptionsFor(day);
+  const window = dayWindow ?? { startTime: store.startTime, endTime: store.endTime };
+  const selected = isStart ? window.startTime : window.endTime;
 
   function choose(time: string): void {
-    if (isStart) store.setStart(time);
-    else store.setEnd(time);
+    if (day === undefined) {
+      if (isStart) store.setStart(time);
+      else store.setEnd(time);
+    } else if (isStart) {
+      store.setDayStart(day, time);
+    } else {
+      store.setDayEnd(day, time);
+    }
     router.back();
   }
 
