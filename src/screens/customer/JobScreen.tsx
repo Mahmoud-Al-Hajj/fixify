@@ -13,7 +13,6 @@ import { LoadState } from '@/components/ui/LoadState';
 import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
 import { Section } from '@/components/ui/Section';
-import { Spinner } from '@/components/ui/Spinner';
 import { StatusBand } from '@/components/ui/StatusBand';
 import { Typography } from '@/components/ui/Typography';
 import { confirmDestructive } from '@/lib/confirm';
@@ -22,6 +21,7 @@ import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
 import { jobStatusView } from '@/lib/jobStatus';
 import { CallButton } from '@/screens/shared/CallButton';
 import { DetailRow } from '@/screens/shared/DetailRow';
+import { DetailSkeleton } from '@/screens/shared/DetailSkeleton';
 import { VisitRows } from '@/screens/shared/VisitRows';
 import { JobPhotoGroups } from '@/screens/shared/JobPhotoGroups';
 import { JobTimeline } from '@/screens/shared/JobTimeline';
@@ -88,19 +88,21 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
   if (jobId === null || job === null) {
     return (
       <Screen edges={['right', 'bottom', 'left']} background="surface.background">
-        <LoadState>
-          {jobId === null ? (
+        {jobId === null ? (
+          <LoadState>
             <EmptyState message={JOB_NOT_FOUND_MESSAGE} />
-          ) : isCurrent && store.error ? (
+          </LoadState>
+        ) : isCurrent && store.error ? (
+          <LoadState>
             <ErrorState
               message={store.error}
               onRetry={() => store.refresh()}
               retrying={store.isLoading}
             />
-          ) : (
-            <Spinner accessibilityLabel="Loading the job" />
-          )}
-        </LoadState>
+          </LoadState>
+        ) : (
+          <DetailSkeleton accessibilityLabel="Loading the job" lead="summary" />
+        )}
       </Screen>
     );
   }
@@ -141,7 +143,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
   const actionNotice = store.otherActionError ? <Notice message={store.otherActionError} /> : null;
 
   return (
-    <Screen edges={['right', 'bottom', 'left']} background="surface.background">
+    <Screen edges={['right', 'bottom', 'left']} background="surface.background" entering="none">
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={

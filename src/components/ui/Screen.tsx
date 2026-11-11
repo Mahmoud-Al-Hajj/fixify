@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
+import { LayoutAnimationConfig } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { resolveColor } from '@/theme/theme';
@@ -16,18 +17,27 @@ export interface ScreenProps {
   // the header and the tab bar already pad for those.
   edges?: readonly ScreenEdge[];
   background?: ColorPath;
+  // 'none' on a screen that follows its own skeleton: what arrives with the
+  // screen appears in place, without its entering animation; what mounts
+  // later still animates (V5b).
+  entering?: 'default' | 'none';
 }
 
 export function Screen({
   children,
   edges = ALL_EDGES,
   background = 'surface.default',
+  entering = 'default',
 }: ScreenProps) {
   return (
     <SafeAreaView
       edges={edges}
       style={[styles.safeArea, { backgroundColor: resolveColor(background) }]}>
-      {children}
+      {entering === 'none' ? (
+        <LayoutAnimationConfig skipEntering>{children}</LayoutAnimationConfig>
+      ) : (
+        children
+      )}
     </SafeAreaView>
   );
 }

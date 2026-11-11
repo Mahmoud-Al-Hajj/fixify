@@ -137,7 +137,7 @@ Settled decisions:
 | V4a customer Home leads with one job in place of the banner (`JobsStore.upNext`: the customer's move, then a job under way, then the soonest booked visit; a request still waiting for a quote keeps the banner). `screens/customer/UpNextCard`: filled brand blue "Needs you" with the action line on their turn, otherwise the white card of "Home (1).png" ("Up next" / "In progress", day and time). Jobs load on Home focus; no jobs error on Home (approved 2026-11-10) | built; phone check pending | see `git log` |
 | V4b the provider home's band says today's work under their name: "Today: 2 visits · 1 request to answer" (`JobsStore.visitsOn`: booked and under-way jobs whose `nextVisit` is on the phone's date, so it counts visits left and one per job; `lib/providerText` `todaySummary`; the requests are `yourTurnCount`). "Today: no visits · 3 requests to answer", "No visits today"; "Your jobs" while loading, on a failed load and with no jobs at all (approved 2026-11-11) | built; phone check pending | see `git log` |
 | V5a `ui/Skeleton` (a line of a type variant or an avatar-sized circle, `surface.subtle`, pulsing through `lib/motion` `SKELETON_PULSE`, still under reduce motion) and `screens/shared/ListSkeleton` (three generic flat cards, one screen-reader stop) in place of the first-load spinner on 5 list screens: both roles' jobs, the provider list, notifications, the provider's reviews; the tabs still arrive with the list (UI-only, approved 2026-11-11) | built; phone check pending | see `git log` |
-| V5b skeletons on both job screens and the provider profile (UI-only, ~120) | to do | — |
+| V5b skeletons on both job screens and the provider profile: `screens/shared/DetailSkeleton` (`lead` `profile` or `summary`, then two titled cards; one screen-reader stop) in place of the first-load spinner; `Skeleton` line `align`; `Screen` `entering` (`default`, `none`: Reanimated's `LayoutAnimationConfig skipEntering`) on the three loaded screens, so the content that replaces the skeleton doesn't also rise. The inner spinners (times, photos, timeline) stay; no placeholder for the status band; the profile lead's corners are `radii.lg` against `ProfileHeader`'s `radii.xl`. Not confirmed off the phone: that `skipEntering` behaves as documented on the installed Reanimated (UI-only, approved 2026-11-11) | built; phone check pending | see `git log` |
 | V6a `WorkingHoursFormStore` per day (~100 / ~80) | to do | — |
 | V6b Working hours switch and 7 day rows (~100) | to do | — |
 
@@ -182,10 +182,10 @@ Settled decisions:
 
 ## Where the last session stopped (2026-11-11)
 
-Last commit: see `git log` (V5a with V12, after V9b `1409eb7`); server `e0b81d6` deployed to live
+Last commit: see `git log` (V5b, after V5a with V12 `aa023e2`); server `e0b81d6` deployed to live
 2026-11-10. Phone checks pending: C15-1, C15-2, C15-3, C16, C17, P1, P2, P3, P4, P5, P7,
-UX1–UX6 (UX6: the 4 provider tabs at 360dp), UX7a, UX7b, UX7c, UX8, V1, V2a, V2b, V7, V11, V4a, V3, V4b, V8, V9a, V9b, V5a, V12. The UX pass is
-built; UI pass 2 is at V5b. Cleanup C10–C12 still to do, not before the APK. The 2026-11-07 handoff and its open items are in `docs/progress-archive.md`.
+UX1–UX6 (UX6: the 4 provider tabs at 360dp), UX7a, UX7b, UX7c, UX8, V1, V2a, V2b, V7, V11, V4a, V3, V4b, V8, V9a, V9b, V5a, V12, V5b. The UX pass is
+built; UI pass 2 is at V10. A second session (2026-11-11) holds an unapproved "UI foundation" plan (sheets, a type scale 18 → 8, more skeleton screens, a success moment, layout primitives): it runs after this queue as its own pass, re-planned against HEAD; the type scale (V14's 18 → 14 or its 18 → 8) is decided before either runs. Cleanup C10–C12 still to do, not before the APK. The 2026-11-07 handoff and its open items are in `docs/progress-archive.md`.
 
 ### Step definitions
 

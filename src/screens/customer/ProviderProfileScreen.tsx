@@ -20,6 +20,7 @@ import { providerDetails } from '@/lib/providerText';
 import { formatRating, ratedAverage } from '@/lib/stars';
 import type { SessionBooking } from '@/lib/sessionBooking';
 import { CallButton } from '@/screens/shared/CallButton';
+import { DetailSkeleton } from '@/screens/shared/DetailSkeleton';
 import { ReviewCard } from '@/screens/shared/ReviewCard';
 import { DurationChips, SlotDayPicker } from '@/screens/shared/SlotPicker';
 import { bookingFormStore } from '@/stores/BookingFormStore';
@@ -80,19 +81,21 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
   if (providerId === null || (isCurrent && store.error) || profile === null) {
     return (
       <Screen edges={['right', 'bottom', 'left']} background="surface.background">
-        <LoadState>
-          {providerId === null ? (
+        {providerId === null ? (
+          <LoadState>
             <EmptyState message={PROVIDER_NOT_FOUND_MESSAGE} />
-          ) : isCurrent && store.error ? (
+          </LoadState>
+        ) : isCurrent && store.error ? (
+          <LoadState>
             <ErrorState
               message={store.error}
               onRetry={() => store.refresh()}
               retrying={store.isLoading}
             />
-          ) : (
-            <Spinner accessibilityLabel="Loading profile" />
-          )}
-        </LoadState>
+          </LoadState>
+        ) : (
+          <DetailSkeleton accessibilityLabel="Loading profile" lead="profile" />
+        )}
       </Screen>
     );
   }
@@ -116,7 +119,7 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
     ) : null;
 
   return (
-    <Screen edges={['right', 'bottom', 'left']} background="surface.background">
+    <Screen edges={['right', 'bottom', 'left']} background="surface.background" entering="none">
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={

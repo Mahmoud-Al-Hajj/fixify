@@ -24,6 +24,7 @@ import { PHOTO_KIND, REQUEST_ACTOR_ROLE } from '@/lib/enums';
 import { jobStatusView } from '@/lib/jobStatus';
 import { formatPrice } from '@/lib/price';
 import { DetailRow } from '@/screens/shared/DetailRow';
+import { DetailSkeleton } from '@/screens/shared/DetailSkeleton';
 import { VisitRows } from '@/screens/shared/VisitRows';
 import { JobPhotoGroups } from '@/screens/shared/JobPhotoGroups';
 import { JobTimeline } from '@/screens/shared/JobTimeline';
@@ -254,19 +255,21 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
   if (jobId === null || job === null) {
     return (
       <Screen edges={['right', 'bottom', 'left']} background="surface.background">
-        <LoadState>
-          {jobId === null ? (
+        {jobId === null ? (
+          <LoadState>
             <EmptyState message={REQUEST_NOT_FOUND_MESSAGE} />
-          ) : isCurrent && store.error ? (
+          </LoadState>
+        ) : isCurrent && store.error ? (
+          <LoadState>
             <ErrorState
               message={store.error}
               onRetry={() => store.refresh()}
               retrying={store.isLoading}
             />
-          ) : (
-            <Spinner accessibilityLabel="Loading the job" />
-          )}
-        </LoadState>
+          </LoadState>
+        ) : (
+          <DetailSkeleton accessibilityLabel="Loading the job" lead="profile" />
+        )}
       </Screen>
     );
   }
@@ -282,7 +285,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
         ];
 
   return (
-    <Screen edges={['right', 'bottom', 'left']} background="surface.background">
+    <Screen edges={['right', 'bottom', 'left']} background="surface.background" entering="none">
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={

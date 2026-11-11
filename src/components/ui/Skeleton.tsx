@@ -17,7 +17,8 @@ export type SkeletonWidth = 'full' | 'long' | 'short';
 
 export type SkeletonProps =
   // A line of text: as tall as the variant's letters, inside its line height.
-  | { shape: 'line'; variant: FontSizeToken; width: SkeletonWidth }
+  // Centred where the text it stands for is.
+  | { shape: 'line'; variant: FontSizeToken; width: SkeletonWidth; align?: 'left' | 'center' }
   // An avatar or an icon badge.
   | { shape: 'circle'; size: AvatarSize };
 
@@ -41,7 +42,12 @@ export function Skeleton(props: SkeletonProps) {
     );
   }
   return (
-    <View style={[styles.line, { height: theme.lineHeights[props.variant] }]}>
+    <View
+      style={[
+        styles.line,
+        props.align === 'center' && styles.centred,
+        { height: theme.lineHeights[props.variant] },
+      ]}>
       <Animated.View
         style={[
           styles.fill,
@@ -64,6 +70,9 @@ const styles = StyleSheet.create({
   },
   line: {
     justifyContent: 'center',
+  },
+  centred: {
+    alignItems: 'center',
   },
   bar: {
     borderRadius: theme.radii.sm,
