@@ -68,15 +68,15 @@ styles text (header titles, inputs) uses `resolveFontFamily(variant)`.
 Type (`Typography variant=`, size/weight/line height; the 10-variant scale approved 2026-11-11,
 steps of 24, 19, 17, 15 and 13, a departure from node 23:641): `display` 30/800/36 (the Account
 name), `headline` 24/600/30 (screen titles, the one big figure), `title` 19/600/24 (profile
-names, big figures in a card), `titleSmall` 17/600/22 (section titles, header titles, button
-labels, prices), `label` 15/600/20 (card titles, names, emphasised body), `body` 15/400/22
+names, big figures in a card), `titleSmall` 17/600/22 (section titles, header titles,
+prices), `label` 15/600/20 (card titles, names, emphasised body, button labels), `body` 15/400/22
 (body, inputs), `labelSmall` 13/500/18 (status labels, stat labels, field labels, action
 lines), `bodySmall` 13/400/18 (detail rows, metadata, small errors, dates), `overline`
 13/700/18 shown in capitals with `letterSpacings.overline` 1 (section labels over a
 `ListGroup`; write the copy in sentence case), `badge` 11/400/16 (the tab bar's count only;
 `badge.count` is 16 high). `display` and `headline` are tightened by `letterSpacings` −0.6 and
-−0.5 (Inter's dynamic metrics at 30 and 24). Every `ui/` primitive and screen uses these; the old
-variants (`heading2` … `captionS`) stay in `theme.ts` only until step 1d deletes them.
+−0.5 (Inter's dynamic metrics at 30 and 24). `headline`, `title` and `titleSmall` set figures
+tabular (`theme.tabularVariants`), so prices and times keep their width.
 
 Spacing `xs 4, sm 8, md 16, lg 24, xl 32`. Radii `sm 8, md 12, lg 16, xl 24, full`.
 Icons `sm 16, md 20, lg 24, xl 32`. Avatars `sm 30, md 40, xlm 56, lg 80`. `listRowMinHeight` 56. `touchTarget` 44 (every touchable's floor), `opacity` `disabled` 0.5 / `pressed` 0.8, `borderWidth` 1. `tabIndicator` 64×32, `tabUnderline` 2, `badge.count` 16. No shadow
@@ -90,7 +90,7 @@ Screens import UI only from here. Primitives take no `style` prop.
 |---|---|---|
 | `Screen` | `edges?`, `background?: ColorPath` | Every screen's root; tab screens use edges `['top','right','left']`, pushed screens `['right','bottom','left']` |
 | `Typography` | `variant`, `color?`, `align?`, `numberOfLines?` | All text |
-| `Button` | `label`, `onPress`, `variant?` (`primary`, `secondary`, `outline`, `outlinePrimary`, `destructive`, `ghost`), `size?`, `leftIcon?`, `disabled?`, `loading?`, `fullWidth?`, `accessibilityLabel?` | Main and secondary actions |
+| `Button` | `label`, `onPress`, `variant?` (`primary`, `secondary`, `outline`, `outlinePrimary`, `destructive`, `ghost`), `size?`, `leftIcon?`, `disabled?`, `loading?`, `fullWidth?`, `accessibilityLabel?` | Main and secondary actions; the label in `label` (15/600), as M3's Label Large, a departure from node 23:641's 17/500 (approved 2026-11-12) |
 | `Link` | `label`, `onPress`, `variant?` (`default`, `muted`, `destructive`), `disabled?` | Inline, minor or destructive actions; `label` (15/600) so a link reads as an action, `primary.default` by default (a departure from node 23:641's 17/500, approved 2026-11-11) |
 | `Card` | `variant?` (`default` bordered, `tile`, `flat`, `filled`), `onPress?` + `accessibilityLabel` | Grouping; `flat` (white, hairline edge, no shadow) on gray pages; `filled` (solid `primary.default`, text in `text.inverse`) for the one thing on a screen that waits on the user |
 | `StatusBand` | `label`, `color`, `background` | A tinted status strip at the top of a card; both colors from `lib/jobStatus.ts` |

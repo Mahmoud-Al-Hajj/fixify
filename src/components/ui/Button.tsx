@@ -93,7 +93,9 @@ export function Button({
       ) : (
         <>
           {leftIcon}
-          <Typography variant="titleSmall" color={TEXT_COLOR[variant]} align="center">
+          {/* Under the body text, as M3's Label Large: a button reads as a
+              control, not a heading (approved 2026-11-12). */}
+          <Typography variant="label" color={TEXT_COLOR[variant]} align="center">
             {label}
           </Typography>
         </>

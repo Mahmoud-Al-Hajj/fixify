@@ -83,9 +83,8 @@ export const theme = {
     display: 30,
     // Section labels over a list group, shown in capitals (approved 2026-11-07).
     overline: 13,
-    // The type scale, 18 variants to 10 (approved 2026-11-11): steps of
-    // 24, 19, 17, 15 and 13, a departure from node 23:641. The variants below
-    // these are the old ones, removed once every screen has moved (step 1d).
+    // The type scale (approved 2026-11-11): steps of 24, 19, 17, 15 and 13
+    // replace node 23:641's 16 text styles, a departure from the file.
     headline: 24,
     title: 19,
     titleSmall: 17,
@@ -95,22 +94,6 @@ export const theme = {
     bodySmall: 13,
     // The tab bar's count only: badge.count is 16 high.
     badge: 11,
-    heading2: 24,
-    heading3: 22,
-    heading4: 19,
-    heading5: 19,
-    heading6: 17,
-    heading6Semibold: 17,
-    heading7Bold: 15,
-    bodyL: 15,
-    bodyLMedium: 15,
-    bodyM: 14,
-    bodyS: 12,
-    captionL: 14,
-    captionM: 12,
-    caption: 12,
-    captionS: 11,
-    buttonLMedium: 17,
   },
 
   fontWeights: {
@@ -124,22 +107,6 @@ export const theme = {
     labelSmall: 500,
     bodySmall: 400,
     badge: 400,
-    heading2: 600,
-    heading3: 600,
-    heading4: 600,
-    heading5: 500,
-    heading6: 500,
-    heading6Semibold: 600, // node 24:6002 section titles and header figures
-    heading7Bold: 700,
-    bodyL: 400,
-    bodyLMedium: 500,
-    bodyM: 400,
-    bodyS: 400,
-    captionL: 500,
-    captionM: 500, // node 24:6002 header stat labels
-    caption: 400,
-    captionS: 400,
-    buttonLMedium: 500,
   },
 
   // Inter, one family per weight (approved 2026-11-06). Android can't pick a
@@ -164,22 +131,6 @@ export const theme = {
     labelSmall: 18,
     bodySmall: 18,
     badge: 16,
-    heading2: 28,
-    heading3: 30,
-    heading4: 24,
-    heading5: 28,
-    heading6: 24,
-    heading6Semibold: 20,
-    heading7Bold: 18,
-    bodyL: 20,
-    bodyLMedium: 20,
-    bodyM: 20,
-    bodyS: 18,
-    captionL: 18,
-    captionM: 18,
-    caption: 14,
-    captionS: 16,
-    buttonLMedium: 20,
   },
 
   // Extra space between letters, for the variants that have it. The overline's
@@ -192,6 +143,11 @@ export const theme = {
     display: -0.6,
     headline: -0.5,
   },
+
+  // Variants set in Inter's tabular figures, so a price or time keeps its
+  // width as its digits change and stacked figures line up (approved
+  // 2026-11-12, step 1d).
+  tabularVariants: ['headline', 'title', 'titleSmall'],
 
   // Estimated from the 1x PNG exports (C1-1), not measured in Figma.
   iconSizes: {

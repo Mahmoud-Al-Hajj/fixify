@@ -18,6 +18,8 @@ const UPPERCASE: ReadonlySet<FontSizeToken> = new Set(['overline']);
 
 const LETTER_SPACINGS: Partial<Record<FontSizeToken, number>> = theme.letterSpacings;
 
+const TABULAR: ReadonlySet<FontSizeToken> = new Set(theme.tabularVariants);
+
 export function Typography({
   variant,
   color = 'text.primary',
@@ -36,6 +38,7 @@ export function Typography({
     textAlign: align,
     textTransform: UPPERCASE.has(variant) ? 'uppercase' : 'none',
     letterSpacing: LETTER_SPACINGS[variant] ?? 0,
+    fontVariant: TABULAR.has(variant) ? ['tabular-nums'] : [],
   };
 
   return (

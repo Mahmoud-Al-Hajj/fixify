@@ -55,8 +55,8 @@ wrong, what the design does, and the smallest fix.
 - **A clear first thing.** One element should dominate: a header band, a profile header, a
   big price, the status. If everything is the same size and color, nothing is.
 - **Type hierarchy.** At least three levels are visible: a screen or card title
-  (`heading2`/`heading6Semibold`/`heading7Bold`), body (`bodyM`), and secondary text
-  (`caption`/`bodyS` in a `textMuted.*` color). Labels are muted; values are `text.heading`.
+  (`headline`/`titleSmall`/`label`), body (`body`), and secondary text
+  (`bodySmall`/`labelSmall` in a `textMuted.*` color). Labels are muted; values are `text.heading`.
 - **Brand color where it means something.** `primary.default` for key figures and primary
   actions, `secondary.*` (green) for active/positive states, `primary.deep` for header bands.
   Color on a few things, not everything.
