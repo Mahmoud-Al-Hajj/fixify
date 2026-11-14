@@ -6,7 +6,8 @@ Where the project stands. Rules: CLAUDE.md "Progress tracking". If this file dis
 Finished rows (C1 steps, UI pass, finished Gaps rows, the 2026-11-07 handoff): `docs/progress-archive.md`
 (not read at session start).
 
-**Deadline:** demo on 2026-11-13. Until then, in order: C1-7a, C1-7b, then C2 minimal (inbox,
+**Deadline:** the demo date of 2026-11-13 has passed; quality comes before time, and Mahmoud
+sets the next date (2026-11-14). The original plan was: until 2026-11-13, in order: C1-7a, C1-7b, then C2 minimal (inbox,
 job brief + reject, quote, start/complete). If time remains: C1-9, mark paid. 12 Nov is
 reserved for D: release APK, icon, server smoke, pending phone checks. Everything else is
 under **Later**. The APK on 12 Nov carries what is committed by then; Mahmoud calls the
@@ -201,7 +202,7 @@ Type scale (approved 2026-11-11): 10 variants, `display` 30/800, `headline` 24/6
 | 1a the 10 variants in `theme.ts` beside the old 18; every `ui/` primitive on them (incl. `TextInput`'s and `ChatComposer`'s own text); `Link` in `label` (15/600) so links read as actions; `letterSpacings` `display` −0.6, `headline` −0.5; `theme.test.ts`; the fixify-ui reference's type paragraph and primitive rows (~110 / 5) | done | `8bb45db` |
 | 1b customer screens on the new variants (12 files); two approved moves: `QuoteCard`'s price in `headline` under an `overline` label ("Quote", "New price", "Agreed price") as the card's focal point, the job's title in `title` on the customer's job screen (~60) | done | `c499d52` |
 | 1c provider, shared, auth and onboarding screens on the new variants (27 files, incl. `pushedScreenOptions`' header titles in `titleSmall`); one approved move: the provider's Price card leads with the figure as `QuoteCard` does (an `overline` label over the price in `headline` `primary.default`) (~82) | done; checked on the phone (2026-11-12) | `7fa7ae1` |
-| 1d delete the 16 old variants (`display` and `overline` stay); the fixify-ui reference and `SKILL.md`; one approved move: `headline`, `title` and `titleSmall` in tabular figures (`theme.tabularVariants`), so prices and times keep their width; `Button`'s label in `label` (15/600, M3's Label Large), as 17/600 outweighed the text around it (the revised quote's Accept and Keep agreed price) (~16, −48) | built; phone check pending (whether Inter's `tnum` takes effect, the smaller button labels) | — |
+| 1d delete the 16 old variants (`display` and `overline` stay); the fixify-ui reference and `SKILL.md`; one approved move: `headline`, `title` and `titleSmall` in tabular figures (`theme.tabularVariants`), so prices and times keep their width; `Button`'s label in `label` (15/600, M3's Label Large), as 17/600 outweighed the text around it (the revised quote's Accept and Keep agreed price) (~16, −48) | built; phone check pending (whether Inter's `tnum` takes effect, the smaller button labels) | `ccce202` |
 | 2a `ui/Page`: the scrolling body inside `Screen` (padding and gap `lg`, `refreshing`/`onRefresh`) on 9 screens (Job, ProviderProfile, FollowUpForm, ProviderAccount, ProviderJob, Reviews, WorkingHours, WorkingHoursDay, Account); one approved move: the pull-to-refresh spinner in `primary.default` (~98) | built; phone check pending | `c159f92` |
 | 2b `ui/Footer` on ProviderProfile, FollowUpForm and ProviderJob; two approved moves: the footer as a white dock with a `border.default` hairline that pads the bottom inset itself (each screen leaves out `'bottom'` while it shows; `ProviderJobStore.hasFooterAction`), and the error `Notice` above the button on all three (~80) | built; phone check pending | `3281b94` |
 | 2c `ui/ChipRow` on the 7 chip sets (signup and provider trades, working days, the diagnosis's trade pick, sort, visit length, a day's times); two approved moves: each set named for screen readers ("Your trades", "Working days", "Choose a trade", "Sort providers", "Visit length", "Times on {day}"), a radio group when one is chosen; a `checkmark` on a chosen multi-select `Chip`, as M3's filter chip (~77) | built; phone check pending (whether TalkBack reads the multi-select sets' names) | `b4ef9ab` |
@@ -212,7 +213,7 @@ Type scale (approved 2026-11-11): 10 variants, `display` 30/800, `headline` 24/6
 | 5a `ui/SuccessMark` on "Request sent" (`IconBadge`'s `popIn` and `SUCCESS_ENTERING` removed); two approved moves: a layered moment (circle, check, a ring spreading once; 80 where the badge was 40), the success announced to TalkBack (~76) | built; phone check on `fixify_verify` with 5b–5d (Mahmoud) | `9993f22` |
 | 5b review submitted, inline: `ReviewFormStore.sentRating` (with tests); the review screen thanks the customer in place ("Thanks for your review", "It's on {provider}'s profile now, where other customers can see it.", "Back to the job") instead of going back; two approved moves: the sent stars echoed back, the line saying where the review went (~72) | built; phone check on `fixify_verify` with 5c–5d (Mahmoud) | `d253ab4` |
 | 5c quote accepted, in a sheet: `Sheet` `variant="success"` and `closeLabel`; `JobStore.accepted` (`booked` or `newPrice`, set only once the server took it; `dismissAccepted`; with tests); the job screen's sheet ("You're booked", "{provider} will come on {day} at {time}.", "You'll pay {price} in cash when the job's done."; "New price agreed", "{provider} will carry on at {price}, paid in cash when the job's done."; "Done"); two approved moves: the sheet restates the deal from the refetched job, "Done" slides it out as the other closes do (~106) | built; phone check on `fixify_verify` with 5d (Mahmoud) | `26e72f6` |
-| 5d job completed, in a sheet: `ProviderJobStore`'s `act` returns whether the server took it, `completed` (with tests), `dismissCompleted`; the provider's job screen's sheet ("Job complete", "{customer} can now review your work.", "When {customer} pays you {price} in cash, mark it as paid.", "Done"); one approved move: the sheet hands over the next step, Mark as paid staying in the footer (~69) | built; phone check on `fixify_verify` with 5a–5c (Mahmoud) | — |
+| 5d job completed, in a sheet: `ProviderJobStore`'s `act` returns whether the server took it, `completed` (with tests), `dismissCompleted`; the provider's job screen's sheet ("Job complete", "{customer} can now review your work.", "When {customer} pays you {price} in cash, mark it as paid.", "Done"); one approved move: the sheet hands over the next step, Mark as paid staying in the footer (~69) | built; phone check on `fixify_verify` with 5a–5c (Mahmoud) | `bf63fb9` |
 
 Figma diff tables: the API answered 429 on 2026-11-11 ("retry after 284730 seconds", about
 2026-11-14). Until it lifts, each step's table is built from the recorded extraction (`theme.ts`
@@ -230,11 +231,12 @@ about 23:00 that day). Owed, to fetch and diff once the limit lifts:
 - 1d, node 23:641: which of the 16 old text styles the welcome, onboarding, login and signup
   frames use; the recorded diff maps all 16 to the new scale as intended departures.
 
-## Where the last session stopped (2026-11-11)
+## Where the last session stopped (2026-11-14)
 
-Last commit: see `git log` (V6b, after V6a and the `QuoteCard` fix); server `e0b81d6` deployed to live
-2026-11-10. Phone checks: none pending; C15-1 … C17, P1–P7, UX1–UX8, V1–V13, the `QuoteCard`
-fix and V6b checked on the phone (2026-11-11). The UX pass and UI pass 2 are done. The UI foundation pass started 2026-11-11 (its section above); its type scale replaces V14. No APK build between 1a and 1c. Open: `npx tsc --noEmit` knows `/hours-day` only once Metro regenerates `.expo/types`; 8 files are CRLF in the working copy only (LF in git), so `format:check` fails until Mahmoud decides on `git checkout -- <them>`. Cleanup C10–C12 still to do, not before the APK. The 2026-11-07 handoff and its open items are in `docs/progress-archive.md`.
+Last commit: see `git log` (after 5d, `bf63fb9`); server `e0b81d6` deployed to live
+2026-11-10. The UI foundation pass is built, 1a–5d (its section above). Phone checks pending
+(Mahmoud): 1d–4b browse only on live; 5a–5d on `fixify_verify`, with TalkBack's announcements.
+The Figma diff rows listed under the foundation pass are owed until the API's 429 lifts. Open: `npx tsc --noEmit` knows `/hours-day` only once Metro regenerates `.expo/types`; 8 files are CRLF in the working copy only (LF in git), so `format:check` fails until Mahmoud decides on `git checkout -- <them>`. Cleanup C10–C12 still to do, not before the APK. The 2026-11-07 handoff and its open items are in `docs/progress-archive.md`.
 
 ### Step definitions
 
