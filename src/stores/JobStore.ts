@@ -90,6 +90,10 @@ export class JobStore {
   // time, so the quote card offers one.
   slotTaken = false;
   callError: string | null = null;
+  // A quote the server just took, for the success sheet: a first quote books
+  // the job, a revised one agrees a new price. Never set before the server
+  // answers.
+  accepted: 'booked' | 'newPrice' | null = null;
   // Only the newest load may write its result.
   private loadSeq = 0;
 
@@ -275,7 +279,16 @@ export class JobStore {
   }
 
   async acceptQuote(): Promise<void> {
-    await this.act('accept', acceptQuote);
+    const kind = this.isRevisedQuote ? 'newPrice' : 'booked';
+    if (await this.act('accept', acceptQuote)) {
+      runInAction(() => {
+        this.accepted = kind;
+      });
+    }
+  }
+
+  dismissAccepted(): void {
+    this.accepted = null;
   }
 
   async declineQuote(): Promise<void> {
@@ -319,6 +332,7 @@ export class JobStore {
     this.actionError = null;
     this.slotTaken = false;
     this.callError = null;
+    this.accepted = null;
   }
 
   // Sent once, never retried. Success or failure, the job is fetched again,

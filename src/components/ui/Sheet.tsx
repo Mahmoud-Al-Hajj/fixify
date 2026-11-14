@@ -12,6 +12,8 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { Button } from './Button';
+import { SuccessMark } from './SuccessMark';
 import { Typography } from './Typography';
 import {
   PRESS_SPRING,
@@ -28,6 +30,11 @@ export interface SheetProps {
   // Read out when the sheet opens, and shown at its top.
   title: string;
   children: ReactNode;
+  // 'success': a SuccessMark, announcing the title, over the title centred in
+  // `title`, for a confirmed success (5c).
+  variant?: 'default' | 'success';
+  // A full-width button that closes the sheet with its slide-out.
+  closeLabel?: string;
 }
 
 // A modal bottom sheet, as M3's: it rises over a scrim and holds the screen
@@ -37,7 +44,15 @@ export interface SheetProps {
 // @gorhom/bottom-sheet doesn't support Reanimated 4, docs/decisions.md).
 // A close the user makes slides it out first; a parent that sets visible to
 // false closes it at once.
-export function Sheet({ visible, onClose, title, children }: SheetProps) {
+export function Sheet({
+  visible,
+  onClose,
+  title,
+  children,
+  variant = 'default',
+  closeLabel,
+}: SheetProps) {
+  const success = variant === 'success';
   const { bottom } = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
   // How far the panel sits below its place: the window's height while closed.
@@ -115,10 +130,17 @@ export function Sheet({ visible, onClose, title, children }: SheetProps) {
             style={[styles.panel, { paddingBottom: theme.spacing.lg + bottom }, panelStyle]}>
             {/* M3's drag handle; decorative, as the scrim closes for screen readers. */}
             <View style={styles.handle} accessible={false} importantForAccessibility="no" />
-            <Typography variant="titleSmall" color="text.heading">
+            {success ? <SuccessMark announcement={title} /> : null}
+            <Typography
+              variant={success ? 'title' : 'titleSmall'}
+              color="text.heading"
+              align={success ? 'center' : 'left'}>
               {title}
             </Typography>
             {children}
+            {closeLabel !== undefined ? (
+              <Button label={closeLabel} fullWidth onPress={slideOut} />
+            ) : null}
           </Animated.View>
         </GestureDetector>
       </GestureHandlerRootView>

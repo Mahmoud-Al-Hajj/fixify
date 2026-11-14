@@ -398,6 +398,48 @@ test('accept shows what the refetch returns, not the action response', async () 
   expect(jobTimelineStore.reloadFor).toHaveBeenCalledWith('r-1');
 });
 
+test('an accepted first quote is a booking, for the success sheet, only once the server took it', async () => {
+  const store = await opened();
+  const answer = deferred<RequestActionResponse>();
+  acceptQuoteMock.mockReturnValue(answer.promise);
+  getRequestMock.mockResolvedValueOnce({ request: scheduled });
+
+  const accepting = store.acceptQuote();
+  expect(store.accepted).toBeNull();
+  answer.resolve(actionResponse({ status: 'scheduled' }));
+  await accepting;
+
+  expect(store.accepted).toBe('booked');
+  store.dismissAccepted();
+  expect(store.accepted).toBeNull();
+});
+
+test('an accepted revised quote agrees a new price', async () => {
+  const revised = details({
+    status: 'in_progress',
+    priceStatus: 'proposed',
+    revisedPrice: '65.00',
+  });
+  const store = await opened(revised);
+  acceptQuoteMock.mockResolvedValue(actionResponse({ status: 'in_progress' }));
+  getRequestMock.mockResolvedValueOnce({
+    request: { ...revised, priceStatus: 'accepted', price: '65.00', revisedPrice: null },
+  });
+
+  await store.acceptQuote();
+
+  expect(store.accepted).toBe('newPrice');
+});
+
+test('a refused accept opens no success sheet', async () => {
+  const store = await opened();
+  acceptQuoteMock.mockRejectedValue(new ApiError(409, 'CONFLICT', 'That time overlaps'));
+
+  await store.acceptQuote();
+
+  expect(store.accepted).toBeNull();
+});
+
 test('nothing changes on screen until the server answers', async () => {
   const store = await opened();
   const answer = deferred<RequestActionResponse>();

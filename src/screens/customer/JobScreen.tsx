@@ -14,12 +14,14 @@ import { Notice } from '@/components/ui/Notice';
 import { Page } from '@/components/ui/Page';
 import { Screen } from '@/components/ui/Screen';
 import { Section } from '@/components/ui/Section';
+import { Sheet } from '@/components/ui/Sheet';
 import { StatusBand } from '@/components/ui/StatusBand';
 import { Typography } from '@/components/ui/Typography';
 import { confirmDestructive } from '@/lib/confirm';
 import { formatDay, formatTime } from '@/lib/dateTime';
 import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
 import { jobStatusView } from '@/lib/jobStatus';
+import { formatPrice } from '@/lib/price';
 import { CallButton } from '@/screens/shared/CallButton';
 import { DetailRow } from '@/screens/shared/DetailRow';
 import { DetailSkeleton } from '@/screens/shared/DetailSkeleton';
@@ -65,6 +67,43 @@ function declineQuote(name: string): void {
     onConfirm: () => jobStore.declineQuote(),
   });
 }
+
+// The quote the server just took (approved 2026-11-14, step 5c): it restates
+// the deal, when and how much, from the job as refetched.
+const AcceptedSheet = observer(function AcceptedSheet() {
+  const store = jobStore;
+  const { accepted, job, nextVisit } = store;
+  const name = job?.otherPartyName ?? 'Your provider';
+  const price = job?.price ?? null;
+  return (
+    <Sheet
+      visible={accepted !== null}
+      onClose={() => store.dismissAccepted()}
+      title={accepted === 'newPrice' ? 'New price agreed' : "You're booked"}
+      variant="success"
+      closeLabel="Done">
+      {accepted === 'newPrice' ? (
+        <Typography variant="body" color="text.heading" align="center">
+          {name} will carry on at {price === null ? 'the new price' : formatPrice(price)}, paid in
+          cash when the job&apos;s done.
+        </Typography>
+      ) : (
+        <>
+          <Typography variant="body" color="text.heading" align="center">
+            {nextVisit !== null
+              ? `${name} will come on ${formatDay(nextVisit.scheduledStart)} at ${formatTime(nextVisit.scheduledStart)}.`
+              : `${name} has your booking.`}
+          </Typography>
+          {price !== null ? (
+            <Typography variant="body" color="textMuted.default" align="center">
+              You&apos;ll pay {formatPrice(price)} in cash when the job&apos;s done.
+            </Typography>
+          ) : null}
+        </>
+      )}
+    </Sheet>
+  );
+});
 
 // "Scheduled appointments with tasker.png", Task Info: who, what, when and
 // where, then the visits, the price and the customer's actions; a quote waiting
@@ -242,6 +281,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
           />
         ) : null}
       </Page>
+      <AcceptedSheet />
     </Screen>
   );
 });
