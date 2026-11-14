@@ -202,12 +202,14 @@ Type scale (approved 2026-11-11): 10 variants, `display` 30/800, `headline` 24/6
 | 1b customer screens on the new variants (12 files); two approved moves: `QuoteCard`'s price in `headline` under an `overline` label ("Quote", "New price", "Agreed price") as the card's focal point, the job's title in `title` on the customer's job screen (~60) | done | `c499d52` |
 | 1c provider, shared, auth and onboarding screens on the new variants (27 files, incl. `pushedScreenOptions`' header titles in `titleSmall`); one approved move: the provider's Price card leads with the figure as `QuoteCard` does (an `overline` label over the price in `headline` `primary.default`) (~82) | done; checked on the phone (2026-11-12) | `7fa7ae1` |
 | 1d delete the 16 old variants (`display` and `overline` stay); the fixify-ui reference and `SKILL.md`; one approved move: `headline`, `title` and `titleSmall` in tabular figures (`theme.tabularVariants`), so prices and times keep their width; `Button`'s label in `label` (15/600, M3's Label Large), as 17/600 outweighed the text around it (the revised quote's Accept and Keep agreed price) (~16, −48) | built; phone check pending (whether Inter's `tnum` takes effect, the smaller button labels) | — |
-| 2a `ui/Page`: the scrolling body inside `Screen` (padding and gap `lg`, `refreshing`/`onRefresh`) on 9 screens (Job, ProviderProfile, FollowUpForm, ProviderAccount, ProviderJob, Reviews, WorkingHours, WorkingHoursDay, Account); one approved move: the pull-to-refresh spinner in `primary.default` (~98) | built; phone check pending | — |
+| 2a `ui/Page`: the scrolling body inside `Screen` (padding and gap `lg`, `refreshing`/`onRefresh`) on 9 screens (Job, ProviderProfile, FollowUpForm, ProviderAccount, ProviderJob, Reviews, WorkingHours, WorkingHoursDay, Account); one approved move: the pull-to-refresh spinner in `primary.default` (~98) | built; phone check pending | `c159f92` |
+| 2b `ui/Footer` on ProviderProfile, FollowUpForm and ProviderJob; two approved moves: the footer as a white dock with a `border.default` hairline that pads the bottom inset itself (each screen leaves out `'bottom'` while it shows; `ProviderJobStore.hasFooterAction`), and the error `Notice` above the button on all three (~80) | built; phone check pending | — |
 
 Figma diff tables: the API answered 429 on 2026-11-11 ("retry after 284730 seconds", about
 2026-11-14). Until it lifts, each step's table is built from the recorded extraction (`theme.ts`
 and the fixify-ui reference as of `66c43ee`, `docs/progress-archive.md`), each row marked
-"recorded, not re-fetched". Owed, to fetch and diff once the limit lifts:
+"recorded, not re-fetched". On 2026-11-14 it answered 429 again ("retry after 32881 seconds",
+about 23:00 that day). Owed, to fetch and diff once the limit lifts:
 - 1b, node 32:5579: the "Trades" heading, trade tile labels, `UpNextCard`'s label, title and
   action lines.
 - 1b, node 24:3300: `ProviderCard`'s name, trade line, "from" and price, the results line.

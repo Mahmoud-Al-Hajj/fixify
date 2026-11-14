@@ -10,6 +10,7 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { Icon } from '@/components/ui/Icon';
 import { Link } from '@/components/ui/Link';
 import { LoadState } from '@/components/ui/LoadState';
+import { Footer } from '@/components/ui/Footer';
 import { Notice } from '@/components/ui/Notice';
 import { Page } from '@/components/ui/Page';
 import { ProfileHeader, type ProfileStat } from '@/components/ui/ProfileHeader';
@@ -169,14 +170,13 @@ interface FooterActionProps {
 // An action's error shows here, next to the button that failed and in view
 // whatever the scroll; decline and cancel end the scroll just above it.
 const FooterAction = observer(function FooterAction({ jobId }: FooterActionProps) {
-  const button = nextStepButton(jobId);
   const error = providerJobStore.actionError;
-  if (button === null && error === null) return null;
+  if (!providerJobStore.hasFooterAction) return null;
   return (
-    <View style={styles.footer}>
+    <Footer>
       {error !== null ? <Notice message={error} /> : null}
-      {button}
-    </View>
+      {nextStepButton(jobId)}
+    </Footer>
   );
 });
 
@@ -286,7 +286,11 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
         ];
 
   return (
-    <Screen edges={['right', 'bottom', 'left']} background="surface.background" entering="none">
+    <Screen
+      // The footer pads the bottom inset while it shows.
+      edges={store.hasFooterAction ? ['right', 'left'] : ['right', 'bottom', 'left']}
+      background="surface.background"
+      entering="none">
       <Page
         refreshing={store.pull.isPulling}
         onRefresh={() =>
@@ -479,10 +483,5 @@ const styles = StyleSheet.create({
   },
   figure: {
     gap: theme.spacing.xs,
-  },
-  footer: {
-    paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.md,
-    gap: theme.spacing.sm,
   },
 });

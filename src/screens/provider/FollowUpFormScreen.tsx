@@ -1,12 +1,12 @@
 import { router, useFocusEffect } from 'expo-router';
 import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
-import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { LoadState } from '@/components/ui/LoadState';
+import { Footer } from '@/components/ui/Footer';
 import { Notice } from '@/components/ui/Notice';
 import { Page } from '@/components/ui/Page';
 import { Screen } from '@/components/ui/Screen';
@@ -17,7 +17,6 @@ import { formatDuration } from '@/lib/dateTime';
 import { DurationChips, SlotDayPicker } from '@/screens/shared/SlotPicker';
 import { followUpFormStore } from '@/stores/FollowUpFormStore';
 import { providerJobStore, REQUEST_NOT_FOUND_MESSAGE } from '@/stores/ProviderJobStore';
-import { theme } from '@/theme/theme';
 
 export interface FollowUpFormScreenProps {
   // Null when the route's id isn't a request id.
@@ -68,8 +67,14 @@ export const FollowUpFormScreen = observer(function FollowUpFormScreen({
     );
   }
 
+  // Outside hasTimes: a refused booking can leave no times to pick.
+  const showFooter = store.submitError !== null || store.hasTimes;
+
   return (
-    <Screen edges={['right', 'bottom', 'left']} background="surface.background">
+    <Screen
+      // The footer pads the bottom inset while it shows.
+      edges={showFooter ? ['right', 'left'] : ['right', 'bottom', 'left']}
+      background="surface.background">
       <Page
         refreshing={store.pull.isPulling}
         onRefresh={() => store.pull.run(() => store.loadSlots())}>
@@ -112,9 +117,8 @@ export const FollowUpFormScreen = observer(function FollowUpFormScreen({
         </Section>
       </Page>
 
-      {/* Outside hasTimes: a refused booking can leave no times to pick. */}
-      {store.submitError !== null || store.hasTimes ? (
-        <View style={styles.footer}>
+      {showFooter ? (
+        <Footer>
           {store.submitError !== null ? <Notice message={store.submitError} /> : null}
           {store.hasTimes ? (
             <Button
@@ -130,16 +134,8 @@ export const FollowUpFormScreen = observer(function FollowUpFormScreen({
               Pick a time above.
             </Typography>
           ) : null}
-        </View>
+        </Footer>
       ) : null}
     </Screen>
   );
-});
-
-const styles = StyleSheet.create({
-  footer: {
-    paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.md,
-    gap: theme.spacing.sm,
-  },
 });

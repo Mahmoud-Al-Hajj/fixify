@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { LoadState } from '@/components/ui/LoadState';
+import { Footer } from '@/components/ui/Footer';
 import { Notice } from '@/components/ui/Notice';
 import { Page } from '@/components/ui/Page';
 import { ProfileHeader, type ProfileStat } from '@/components/ui/ProfileHeader';
@@ -118,9 +119,14 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
         Pick a time above.
       </Typography>
     ) : null;
+  const showFooter = canBook && store.slotsByDay.length > 0;
 
   return (
-    <Screen edges={['right', 'bottom', 'left']} background="surface.background" entering="none">
+    <Screen
+      // The footer pads the bottom inset while it shows.
+      edges={showFooter ? ['right', 'left'] : ['right', 'bottom', 'left']}
+      background="surface.background"
+      entering="none">
       <Page
         refreshing={store.pull.isPulling}
         onRefresh={() => store.pull.run(() => store.refresh())}>
@@ -228,10 +234,11 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
       </Page>
 
       {/* Fixed below the scroll, like the design's Select button. */}
-      {canBook && store.slotsByDay.length > 0 ? (
-        <View style={styles.footer}>
+      {showFooter ? (
+        <Footer>
           {retiming ? (
             <>
+              {jobStore.otherActionError ? <Notice message={jobStore.otherActionError} /> : null}
               <Button
                 label="Use this time"
                 fullWidth
@@ -242,7 +249,6 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
                 }}
               />
               {pickHint}
-              {jobStore.otherActionError ? <Notice message={jobStore.otherActionError} /> : null}
             </>
           ) : (
             <>
@@ -260,7 +266,7 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
               {pickHint}
             </>
           )}
-        </View>
+        </Footer>
       ) : null}
     </Screen>
   );
@@ -275,11 +281,6 @@ const styles = StyleSheet.create({
   },
   reviews: {
     gap: theme.spacing.md,
-  },
-  footer: {
-    paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.md,
-    gap: theme.spacing.sm,
   },
   spread: {
     flexDirection: 'row',

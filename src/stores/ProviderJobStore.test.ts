@@ -352,6 +352,8 @@ test('a stale reject says the job changed and shows the latest, without retrying
   expect(store.actionError).toBe(JOB_CHANGED_MESSAGE);
   expect(store.job).toEqual(cancelled);
   expect(rejectRequestMock).toHaveBeenCalledTimes(1);
+  // No next step on a cancelled job, but the error keeps the footer.
+  expect(store.hasFooterAction).toBe(true);
 });
 
 test.each<[RequestStatus, boolean]>([
@@ -554,6 +556,28 @@ test.each<[string, Partial<RequestDetails>, boolean]>([
 
   expect(store.isYourTurn).toBe(expected);
 });
+
+test.each<[RequestStatus, PriceStatus, string | null, boolean]>([
+  ['pending', 'none', null, true],
+  ['pending', 'proposed', null, false],
+  ['scheduled', 'accepted', null, true],
+  ['in_progress', 'accepted', null, true],
+  ['completed', 'accepted', null, true],
+  ['completed', 'accepted', '2026-11-09T12:30:00.000', false],
+  ['cancelled', 'accepted', null, false],
+])(
+  '%s with a %s quote, paid %p: a footer action %p',
+  async (status, priceStatus, paidAt, expected) => {
+    const visits = status === 'in_progress' ? [visit('in_progress')] : [];
+    getRequestMock.mockResolvedValue({ request: { ...job, status, priceStatus, paidAt, visits } });
+    const store = new ProviderJobStore();
+    expect(store.hasFooterAction).toBe(false);
+
+    await store.open('r-1');
+
+    expect(store.hasFooterAction).toBe(expected);
+  },
+);
 
 test.each<[RequestStatus, PriceStatus, string | null, [boolean, boolean, boolean]]>([
   ['pending', 'proposed', null, [false, false, false]],

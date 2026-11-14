@@ -237,6 +237,18 @@ export class ProviderJobStore {
     return job?.status === REQUEST_STATUS.COMPLETED && job.paidAt === null;
   }
 
+  // The job screen's footer shows: a next step to take, or the error of the
+  // action that failed. The screen pads the bottom inset only without it.
+  get hasFooterAction(): boolean {
+    return (
+      this.canQuote ||
+      this.canStart ||
+      this.canComplete ||
+      this.canMarkPaid ||
+      this.actionError !== null
+    );
+  }
+
   // Job photos, from booking until after the job is done (fixify-server
   // src/libraries/request-photos.ts:36-42).
   get canAddPhotos(): boolean {
