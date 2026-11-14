@@ -4,7 +4,6 @@ import {
   ReduceMotion,
   type WithSpringConfig,
   type WithTimingConfig,
-  ZoomIn,
 } from 'react-native-reanimated';
 
 // The one place the app's motion is defined, so every pressable and every
@@ -50,11 +49,15 @@ export const SHEET_CLOSE: WithTimingConfig = {
 export const SHEET_DISMISS_FRACTION = 0.3;
 export const SHEET_DISMISS_VELOCITY = 1000;
 
-// A confirmed success's check popping into place, with a slight overshoot.
-export const SUCCESS_ENTERING = ZoomIn.springify()
-  .damping(14)
-  .stiffness(220)
-  .reduceMotion(ReduceMotion.System);
+// A confirmed success (ui/SuccessMark, 5a): the circle springs in with a
+// slight overshoot, the check follows a beat later, and a ring spreads from
+// it once.
+export const SUCCESS_SPRING: WithSpringConfig = { damping: 14, stiffness: 220, mass: 1 };
+export const SUCCESS_CHECK_DELAY = 120;
+export const SUCCESS_RING: WithTimingConfig = {
+  duration: 600,
+  easing: Easing.out(Easing.cubic),
+};
 
 // One half of a skeleton's pulse, from dim to full and back, for as long as a
 // first load takes (V5a). Still, at full, with reduce motion.

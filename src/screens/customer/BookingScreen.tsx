@@ -7,10 +7,10 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { FormScrollView } from '@/components/ui/FormScrollView';
-import { IconBadge } from '@/components/ui/IconBadge';
 import { ListGroup } from '@/components/ui/ListGroup';
 import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
+import { SuccessMark } from '@/components/ui/SuccessMark';
 import { SwitchRow } from '@/components/ui/SwitchRow';
 import { TextInput } from '@/components/ui/TextInput';
 import { Typography } from '@/components/ui/Typography';
@@ -50,7 +50,7 @@ export const BookingScreen = observer(function BookingScreen() {
       <Screen edges={['right', 'bottom', 'left']}>
         <View style={styles.state}>
           <View style={styles.centered}>
-            <IconBadge name="checkmark" tone="secondary" popIn />
+            <SuccessMark announcement="Request sent" />
           </View>
           <Typography variant="title" color="text.heading" align="center">
             Request sent
