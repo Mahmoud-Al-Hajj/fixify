@@ -112,7 +112,8 @@ Screens import UI only from here. Primitives take no `style` prop.
 | `RatingSummary` | `average`, `count` | A provider's overall rating ("Customer Ratings", node 24:6002): the average in `headline` (one big figure per screen, V9a: also the job's price on `QuoteCard`, in `headline` under an `overline` label ("Quote", "New price", "Agreed price") as the card's focal point (1b, approved 2026-11-11), and on the provider's Price section, and `ProviderCard`'s price in `titleSmall`), `lg` stars and "Based on N ratings" beside it; one screen-reader stop. Only when there is a rating |
 | `LoadState` | `children` | Centres a `Spinner`, `ErrorState` or `EmptyState` in the space the screen has left |
 | `Section` | `title`, `children`, `variant?` (`plain`, `card`), `titleVariant?` (`default`, `overline`) | A title over its content, `titleSmall` (node 24:6002's section title) or an `overline` over a list; `card` puts the content in a flat `Card` |
-| `Chip` | `label`, `selected`, `onPress`, `selection?` | Filters, single/multi choice |
+| `Chip` | `label`, `selected`, `onPress`, `selection?` | Filters, single/multi choice; a chosen `multiple` chip shows a `checkmark`, as M3's filter chip, so selected isn't told by colour alone |
+| `ChipRow` | `accessibilityLabel`, `selection?` | A wrapping set of chips, gap `sm`, named for screen readers; `single` reads as a radio group. Every chip set goes in one |
 | `DayChip` | `weekday`, `day`, `selected`, `onPress`, `accessibilityLabel` | One day in a row of days, weekday (`labelSmall`) over date (`titleSmall`), `radii.md`; chosen, filled like a chosen `Chip`. Used by `screens/shared/SlotPicker` `SlotDayPicker`: the days with times in a horizontal row, then the chosen day's time `Chip`s |
 | `SelectRow` | `label`, `selected`, `onPress` | One option in a list |
 | `TextInput` | `value`, `onChangeText`, `label?`, `error?`, `helperText?`, … | Form fields, inside `FormScrollView` |

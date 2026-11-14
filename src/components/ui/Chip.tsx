@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet } from 'react-native';
 
 import { theme } from '@/theme/theme';
+import { Icon } from './Icon';
 import { RIPPLE_ON_BRAND, RIPPLE_ON_LIGHT } from './ripple';
 import { Typography } from './Typography';
 
@@ -35,6 +36,11 @@ export function Chip({
         selected ? styles.selected : styles.unselected,
         disabled && styles.disabled,
       ]}>
+      {/* A chosen chip of several shows a check, as M3's filter chip, so
+          selected isn't told by colour alone (WCAG 1.4.1; approved 2026-11-14). */}
+      {selected && selection === 'multiple' ? (
+        <Icon name="checkmark" size="sm" color="text.inverse" />
+      ) : null}
       <Typography variant="body" color={selected ? 'text.inverse' : 'text.primary'}>
         {label}
       </Typography>
@@ -45,7 +51,10 @@ export function Chip({
 const styles = StyleSheet.create({
   base: {
     minHeight: theme.touchTarget,
+    flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'center',
+    gap: theme.spacing.xs,
     paddingVertical: theme.spacing.sm,
     paddingHorizontal: theme.spacing.md,
     borderRadius: theme.radii.full,

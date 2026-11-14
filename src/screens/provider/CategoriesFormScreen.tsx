@@ -6,6 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Chip } from '@/components/ui/Chip';
+import { ChipRow } from '@/components/ui/ChipRow';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { FormScrollView } from '@/components/ui/FormScrollView';
@@ -79,7 +80,7 @@ export const CategoriesFormScreen = observer(function CategoriesFormScreen() {
           </Typography>
 
           <Section title="Trades you offer">
-            <View style={styles.chips}>
+            <ChipRow accessibilityLabel="Your trades">
               {categoriesStore.categories.map(({ id, name }) => (
                 <Chip
                   key={id}
@@ -89,7 +90,7 @@ export const CategoriesFormScreen = observer(function CategoriesFormScreen() {
                   onPress={() => store.toggle(id)}
                 />
               ))}
-            </View>
+            </ChipRow>
             {store.selectionError ? (
               <Typography variant="bodySmall" color="status.error">
                 {store.selectionError}
@@ -128,10 +129,5 @@ const styles = StyleSheet.create({
   content: {
     paddingVertical: theme.spacing.lg,
     gap: theme.spacing.lg,
-  },
-  chips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: theme.spacing.sm,
   },
 });

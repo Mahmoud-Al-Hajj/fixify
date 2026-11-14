@@ -1,7 +1,8 @@
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 
 import type { Slot } from '@/api/providers';
 import { Chip } from '@/components/ui/Chip';
+import { ChipRow } from '@/components/ui/ChipRow';
 import { DayChip } from '@/components/ui/DayChip';
 import { Typography } from '@/components/ui/Typography';
 import {
@@ -22,7 +23,7 @@ export interface DurationChipsProps {
 // How long the time being picked lasts: the lengths the slots endpoint takes.
 export function DurationChips({ selected, onSelect }: DurationChipsProps) {
   return (
-    <View style={styles.wrap}>
+    <ChipRow accessibilityLabel="Visit length" selection="single">
       {SLOT_DURATIONS.map((minutes) => (
         <Chip
           key={minutes}
@@ -32,7 +33,7 @@ export function DurationChips({ selected, onSelect }: DurationChipsProps) {
           onPress={() => onSelect(minutes)}
         />
       ))}
-    </View>
+    </ChipRow>
   );
 }
 
@@ -82,7 +83,10 @@ export function SlotDayPicker({
         ))}
       </ScrollView>
       {shownDay !== null ? (
-        <View style={styles.wrap}>
+        <ChipRow
+          accessibilityLabel={`Times on ${formatDay(shownDay.slots[0].start)}`}
+          // Plain text where a time can't be booked: no choice to make.
+          selection={onSelect !== null ? 'single' : 'multiple'}>
           {shownDay.slots.map((slot) =>
             onSelect !== null ? (
               <Chip
@@ -98,7 +102,7 @@ export function SlotDayPicker({
               </Typography>
             ),
           )}
-        </View>
+        </ChipRow>
       ) : null}
     </>
   );
@@ -106,11 +110,6 @@ export function SlotDayPicker({
 
 const styles = StyleSheet.create({
   days: {
-    gap: theme.spacing.sm,
-  },
-  wrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: theme.spacing.sm,
   },
 });

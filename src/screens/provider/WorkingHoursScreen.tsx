@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
 import { observer } from 'mobx-react-lite';
 import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
+import { ChipRow } from '@/components/ui/ChipRow';
 import { ListGroup } from '@/components/ui/ListGroup';
 import { ListRow } from '@/components/ui/ListRow';
 import { Notice } from '@/components/ui/Notice';
@@ -16,7 +16,6 @@ import { Typography } from '@/components/ui/Typography';
 import { WEEKDAYS, windowLabel } from '@/lib/workingHours';
 import { HoursTimeRow } from '@/screens/provider/HoursTimeRow';
 import { workingHoursFormStore } from '@/stores/WorkingHoursFormStore';
-import { theme } from '@/theme/theme';
 
 // Back to the home once the server stored the hours; it shows them.
 async function save(): Promise<void> {
@@ -38,7 +37,7 @@ const SharedHours = observer(function SharedHours() {
   return (
     <>
       <Section title="Days you work">
-        <View style={styles.days}>
+        <ChipRow accessibilityLabel="Working days">
           {WEEKDAYS.map(({ weekday, label }) => (
             <Chip
               key={weekday}
@@ -47,7 +46,7 @@ const SharedHours = observer(function SharedHours() {
               onPress={() => store.toggleDay(weekday)}
             />
           ))}
-        </View>
+        </ChipRow>
         {store.days.length === 0 ? (
           <Typography variant="bodySmall" color="textMuted.default">
             With no days, customers can&apos;t book you.
@@ -131,12 +130,4 @@ export const WorkingHoursScreen = observer(function WorkingHoursScreen() {
       </Page>
     </Screen>
   );
-});
-
-const styles = StyleSheet.create({
-  days: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: theme.spacing.sm,
-  },
 });

@@ -4,6 +4,7 @@ import { useCallback } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
 import { Chip } from '@/components/ui/Chip';
+import { ChipRow } from '@/components/ui/ChipRow';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { LoadState } from '@/components/ui/LoadState';
@@ -95,15 +96,17 @@ export const ProviderListScreen = observer(function ProviderListScreen({
     <Screen edges={['right', 'bottom', 'left']} background="surface.background">
       <Stack.Screen options={{ title }} />
       <View style={styles.sorts}>
-        {SORTS.map((sort) => (
-          <Chip
-            key={sort}
-            label={SORT_LABELS[sort]}
-            selected={store.sort === sort}
-            selection="single"
-            onPress={() => store.setSort(sort)}
-          />
-        ))}
+        <ChipRow accessibilityLabel="Sort providers" selection="single">
+          {SORTS.map((sort) => (
+            <Chip
+              key={sort}
+              label={SORT_LABELS[sort]}
+              selected={store.sort === sort}
+              selection="single"
+              onPress={() => store.setSort(sort)}
+            />
+          ))}
+        </ChipRow>
       </View>
 
       {isCurrent && store.error ? (
@@ -152,9 +155,6 @@ export const ProviderListScreen = observer(function ProviderListScreen({
 
 const styles = StyleSheet.create({
   sorts: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: theme.spacing.sm,
     paddingHorizontal: theme.spacing.lg,
     paddingTop: theme.spacing.md,
   },

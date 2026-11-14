@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Chip } from '@/components/ui/Chip';
+import { ChipRow } from '@/components/ui/ChipRow';
 import { Notice } from '@/components/ui/Notice';
 import { Spinner } from '@/components/ui/Spinner';
 import { StatusBand } from '@/components/ui/StatusBand';
@@ -68,7 +69,7 @@ export function DiagnosisCard({
   ) : trades.length === 0 ? (
     <Spinner accessibilityLabel="Loading trades" />
   ) : (
-    <View style={styles.trades}>
+    <ChipRow accessibilityLabel="Choose a trade" selection="single">
       {trades.map((trade) => (
         <Chip
           key={trade.id}
@@ -78,7 +79,7 @@ export function DiagnosisCard({
           onPress={() => onPickTrade(trade.id)}
         />
       ))}
-    </View>
+    </ChipRow>
   );
   const chooseTrade = (label: string) =>
     !onChooseTrade ? null : isChoosingTrade ? (
@@ -232,10 +233,5 @@ const styles = StyleSheet.create({
   },
   facts: {
     gap: theme.spacing.xs,
-  },
-  trades: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: theme.spacing.sm,
   },
 });
