@@ -14,11 +14,11 @@ import { LoadState } from '@/components/ui/LoadState';
 import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
 import { Section } from '@/components/ui/Section';
-import { Spinner } from '@/components/ui/Spinner';
 import { TextInput } from '@/components/ui/TextInput';
 import { Typography } from '@/components/ui/Typography';
 import { availabilityStore } from '@/stores/AvailabilityStore';
 import { categoriesFormStore } from '@/stores/CategoriesFormStore';
+import { ChipsSkeleton } from '@/screens/shared/ChipsSkeleton';
 import { categoriesStore } from '@/stores/CategoriesStore';
 import { theme } from '@/theme/theme';
 
@@ -43,7 +43,7 @@ function blockingState() {
         retrying={categoriesStore.isLoading}
       />
     ) : (
-      <Spinner accessibilityLabel="Loading trades" />
+      <ChipsSkeleton accessibilityLabel="Loading trades" />
     );
   }
   return categoriesStore.isEmpty ? (

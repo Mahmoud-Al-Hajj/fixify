@@ -13,7 +13,6 @@ import { Page } from '@/components/ui/Page';
 import { ProfileHeader, type ProfileStat } from '@/components/ui/ProfileHeader';
 import { Screen } from '@/components/ui/Screen';
 import { Section } from '@/components/ui/Section';
-import { Spinner } from '@/components/ui/Spinner';
 import { RatingSummary } from '@/components/ui/RatingSummary';
 import { Typography } from '@/components/ui/Typography';
 import { formatDuration } from '@/lib/dateTime';
@@ -22,6 +21,7 @@ import { providerDetails } from '@/lib/providerText';
 import { formatRating, ratedAverage } from '@/lib/stars';
 import type { SessionBooking } from '@/lib/sessionBooking';
 import { CallButton } from '@/screens/shared/CallButton';
+import { ChipsSkeleton } from '@/screens/shared/ChipsSkeleton';
 import { DetailSkeleton } from '@/screens/shared/DetailSkeleton';
 import { ReviewCard } from '@/screens/shared/ReviewCard';
 import { DurationChips, SlotDayPicker } from '@/screens/shared/SlotPicker';
@@ -191,7 +191,7 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
               retrying={store.slotsLoading}
             />
           ) : !store.slotsLoaded ? (
-            <Spinner accessibilityLabel="Loading available times" />
+            <ChipsSkeleton accessibilityLabel="Loading available times" days />
           ) : store.isSlotsEmpty ? (
             <EmptyState
               message={`No free time in the next 7 days for a job of ${formatDuration(store.durationMinutes)}.`}

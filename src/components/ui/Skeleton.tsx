@@ -20,7 +20,10 @@ export type SkeletonProps =
   // Centred where the text it stands for is.
   | { shape: 'line'; variant: FontSizeToken; width: SkeletonWidth; align?: 'left' | 'center' }
   // An avatar or an icon badge.
-  | { shape: 'circle'; size: AvatarSize };
+  | { shape: 'circle'; size: AvatarSize }
+  // A chip's footprint, touchTarget high: 'short' and 'long' a Chip's pill,
+  // 'day' a DayChip's square (4a).
+  | { shape: 'chip'; width: 'short' | 'long' | 'day' };
 
 // A gray stand-in for content still loading, in the shape of what will replace
 // it. It pulses (lib/motion) and says nothing to a screen reader: the group it
@@ -39,6 +42,18 @@ export function Skeleton(props: SkeletonProps) {
     const size = theme.avatarSizes[props.size];
     return (
       <Animated.View style={[styles.fill, styles.circle, { width: size, height: size }, pulse]} />
+    );
+  }
+  if (props.shape === 'chip') {
+    return (
+      <Animated.View
+        style={[
+          styles.fill,
+          styles.chip,
+          props.width === 'day' ? styles.day : [styles.pill, styles[props.width]],
+          pulse,
+        ]}
+      />
     );
   }
   return (
@@ -76,6 +91,16 @@ const styles = StyleSheet.create({
   },
   bar: {
     borderRadius: theme.radii.sm,
+  },
+  chip: {
+    height: theme.touchTarget,
+  },
+  pill: {
+    borderRadius: theme.radii.full,
+  },
+  day: {
+    width: theme.touchTarget,
+    borderRadius: theme.radii.md,
   },
   // Shares of the row, so lines end at different points as text does.
   full: {

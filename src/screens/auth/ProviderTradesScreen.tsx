@@ -10,8 +10,8 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
-import { Spinner } from '@/components/ui/Spinner';
 import { Typography } from '@/components/ui/Typography';
+import { ChipsSkeleton } from '@/screens/shared/ChipsSkeleton';
 import { authStore } from '@/stores/AuthStore';
 import { categoriesStore } from '@/stores/CategoriesStore';
 import { signupFormStore } from '@/stores/SignupFormStore';
@@ -48,7 +48,7 @@ export const ProviderTradesScreen = observer(function ProviderTradesScreen() {
             retrying={categoriesStore.isLoading}
           />
         ) : !categoriesStore.hasLoaded ? (
-          <Spinner accessibilityLabel="Loading trades" />
+          <ChipsSkeleton accessibilityLabel="Loading trades" />
         ) : categoriesStore.isEmpty ? (
           <EmptyState message="No trades are available right now." />
         ) : (

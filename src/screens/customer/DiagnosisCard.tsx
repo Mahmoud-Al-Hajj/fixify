@@ -11,6 +11,7 @@ import { Typography } from '@/components/ui/Typography';
 import type { IntakeDiagnosis } from '@/api/intake';
 import { confidenceLabel, confidenceTone } from '@/lib/confidence';
 import { formatDuration } from '@/lib/dateTime';
+import { ChipsSkeleton } from '@/screens/shared/ChipsSkeleton';
 import { DetailRow } from '@/screens/shared/DetailRow';
 import type { AnalysisView } from '@/stores/IntakeStore';
 import { theme } from '@/theme/theme';
@@ -67,7 +68,7 @@ export function DiagnosisCard({
   const tradeList = tradesError ? (
     <Notice message={tradesError} />
   ) : trades.length === 0 ? (
-    <Spinner accessibilityLabel="Loading trades" />
+    <ChipsSkeleton accessibilityLabel="Loading trades" />
   ) : (
     <ChipRow accessibilityLabel="Choose a trade" selection="single">
       {trades.map((trade) => (

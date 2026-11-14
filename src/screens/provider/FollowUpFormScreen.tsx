@@ -14,6 +14,7 @@ import { Section } from '@/components/ui/Section';
 import { Spinner } from '@/components/ui/Spinner';
 import { Typography } from '@/components/ui/Typography';
 import { formatDuration } from '@/lib/dateTime';
+import { ChipsSkeleton } from '@/screens/shared/ChipsSkeleton';
 import { DurationChips, SlotDayPicker } from '@/screens/shared/SlotPicker';
 import { followUpFormStore } from '@/stores/FollowUpFormStore';
 import { providerJobStore, REQUEST_NOT_FOUND_MESSAGE } from '@/stores/ProviderJobStore';
@@ -100,7 +101,7 @@ export const FollowUpFormScreen = observer(function FollowUpFormScreen({
               retrying={store.slotsLoading}
             />
           ) : !store.slotsLoaded ? (
-            <Spinner accessibilityLabel="Loading available times" />
+            <ChipsSkeleton accessibilityLabel="Loading available times" days />
           ) : store.isSlotsEmpty ? (
             <EmptyState
               message={`No free time in the next 7 days for a visit of ${formatDuration(store.durationMinutes)}.`}
