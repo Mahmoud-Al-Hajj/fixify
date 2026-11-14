@@ -131,6 +131,9 @@ export class ProviderJobStore {
   // The action waiting on the server, and its refetch.
   actionInFlight: ProviderJobAction | null = null;
   actionError: string | null = null;
+  // The server just took Mark as complete, for the success sheet. Never set
+  // before it answers.
+  completed = false;
   // Only the newest load may write its result.
   private loadSeq = 0;
 
@@ -417,24 +420,32 @@ export class ProviderJobStore {
     }
   }
 
-  reject(): Promise<void> {
-    return this.act('reject', rejectRequest);
+  async reject(): Promise<void> {
+    await this.act('reject', rejectRequest);
   }
 
-  cancel(): Promise<void> {
-    return this.act('cancel', cancelRequest);
+  async cancel(): Promise<void> {
+    await this.act('cancel', cancelRequest);
   }
 
-  start(): Promise<void> {
-    return this.act('start', startRequest);
+  async start(): Promise<void> {
+    await this.act('start', startRequest);
   }
 
-  complete(): Promise<void> {
-    return this.act('complete', completeRequest);
+  async complete(): Promise<void> {
+    if (await this.act('complete', completeRequest)) {
+      runInAction(() => {
+        this.completed = true;
+      });
+    }
   }
 
-  markPaid(): Promise<void> {
-    return this.act('markPaid', markRequestPaid);
+  dismissCompleted(): void {
+    this.completed = false;
+  }
+
+  async markPaid(): Promise<void> {
+    await this.act('markPaid', markRequestPaid);
   }
 
   reset(): void {
@@ -450,34 +461,39 @@ export class ProviderJobStore {
     this.error = null;
     this.actionInFlight = null;
     this.actionError = null;
+    this.completed = false;
   }
 
   // Sent once, never retried. Success or failure, the job is fetched again,
-  // and the action stays in flight until that refetch settles.
+  // and the action stays in flight until that refetch settles. True when the
+  // server took the action.
   private async act(
     action: ProviderJobAction,
     send: (id: string) => Promise<RequestActionResponse>,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const id = this.jobId;
-    if (id === null || this.actionInFlight !== null) return;
+    if (id === null || this.actionInFlight !== null) return false;
     this.actionInFlight = action;
     this.actionError = null;
+    let sent = true;
     try {
       await send(id);
     } catch (err) {
-      if (id !== this.jobId) return;
+      sent = false;
+      if (id !== this.jobId) return false;
       runInAction(() => {
         this.actionError = actionErrorMessage(err);
       });
     }
     // Signed out or moved to another job while waiting.
-    if (id !== this.jobId) return;
+    if (id !== this.jobId) return false;
     await this.refresh();
-    if (id !== this.jobId) return;
+    if (id !== this.jobId) return false;
     jobTimelineStore.reloadFor(id);
     runInAction(() => {
       this.actionInFlight = null;
     });
+    return sent;
   }
 }
 

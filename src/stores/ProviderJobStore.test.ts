@@ -722,6 +722,33 @@ test.each<[string, typeof startRequestMock, (store: ProviderJobStore) => Promise
   expect(jobTimelineStore.reloadFor).toHaveBeenCalledWith('r-1');
 });
 
+test('a complete the server took opens the success sheet, once it answered', async () => {
+  getRequestMock.mockResolvedValue({ request: { ...job, status: 'in_progress' } });
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+  completeRequestMock.mockResolvedValue({ request: bareRequest });
+  getRequestMock.mockResolvedValueOnce({ request: { ...job, status: 'completed' } });
+
+  const completing = store.complete();
+  expect(store.completed).toBe(false);
+  await completing;
+
+  expect(store.completed).toBe(true);
+  store.dismissCompleted();
+  expect(store.completed).toBe(false);
+});
+
+test('a refused complete opens no success sheet', async () => {
+  getRequestMock.mockResolvedValue({ request: { ...job, status: 'in_progress' } });
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+  completeRequestMock.mockRejectedValue(new ApiError(409, 'CONFLICT', 'Job changed'));
+
+  await store.complete();
+
+  expect(store.completed).toBe(false);
+});
+
 test('a complete the server refuses says the job changed and shows the latest', async () => {
   getRequestMock.mockResolvedValue({ request: { ...job, status: 'in_progress' } });
   const store = new ProviderJobStore();
