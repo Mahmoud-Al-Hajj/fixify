@@ -210,6 +210,13 @@ export const theme = {
   // approved 2026-11-08, N2).
   tabUnderline: 2,
 
+  // The bar at the top of a sheet that shows it can be dragged, as M3's drag
+  // handle (32x4dp; approved 2026-11-14, step 3b).
+  sheetHandle: {
+    width: 32,
+    height: 4,
+  },
+
   // The count over a tab's icon, as Material 3's large badge (16dp high;
   // approved 2026-11-10, V3).
   badge: {

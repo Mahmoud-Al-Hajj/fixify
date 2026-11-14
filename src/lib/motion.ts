@@ -1,9 +1,7 @@
 import {
   Easing,
-  FadeIn,
   FadeInDown,
   ReduceMotion,
-  SlideInDown,
   type WithSpringConfig,
   type WithTimingConfig,
   ZoomIn,
@@ -34,11 +32,23 @@ export const TAB_ANIMATION = 'fade' as const;
 export const CARD_ENTERING = FadeInDown.duration(260).reduceMotion(ReduceMotion.System);
 
 // A sheet rising from the bottom edge on M3's emphasized decelerate curve,
-// while the scrim behind it fades in (3a). In place with reduce motion.
-export const SHEET_ENTERING = SlideInDown.duration(300)
-  .easing(Easing.bezier(0.05, 0.7, 0.1, 1))
-  .reduceMotion(ReduceMotion.System);
-export const SCRIM_ENTERING = FadeIn.duration(200).reduceMotion(ReduceMotion.System);
+// and leaving faster on its emphasized accelerate one (3a, 3b). In place with
+// reduce motion.
+export const SHEET_OPEN: WithTimingConfig = {
+  duration: 300,
+  easing: Easing.bezier(0.05, 0.7, 0.1, 1),
+  reduceMotion: ReduceMotion.System,
+};
+export const SHEET_CLOSE: WithTimingConfig = {
+  duration: 200,
+  easing: Easing.bezier(0.3, 0, 0.8, 0.15),
+  reduceMotion: ReduceMotion.System,
+};
+
+// A sheet let go past this share of its height, or flicked down faster than
+// this (points per second), closes; otherwise it springs back.
+export const SHEET_DISMISS_FRACTION = 0.3;
+export const SHEET_DISMISS_VELOCITY = 1000;
 
 // A confirmed success's check popping into place, with a slight overshoot.
 export const SUCCESS_ENTERING = ZoomIn.springify()
