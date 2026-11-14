@@ -11,6 +11,8 @@ import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
 import { Spinner } from '@/components/ui/Spinner';
 import { StarInput } from '@/components/ui/StarInput';
+import { Stars } from '@/components/ui/Stars';
+import { SuccessMark } from '@/components/ui/SuccessMark';
 import { TextInput } from '@/components/ui/TextInput';
 import { Typography } from '@/components/ui/Typography';
 import { JOB_NOT_FOUND_MESSAGE, jobStore } from '@/stores/JobStore';
@@ -22,12 +24,38 @@ export interface ReviewFormScreenProps {
   jobId: string | null;
 }
 
-// Back to the job once the server took the review; the job screen refetches
-// on focus and shows it was reviewed.
-async function send(): Promise<void> {
-  if (await reviewFormStore.submit()) {
-    router.back();
-  }
+// Once the server took the review, the screen thanks the customer in place;
+// back on the job, it refetches on focus and shows it was reviewed.
+function send(): void {
+  void reviewFormStore.submit();
+}
+
+interface ReviewSentProps {
+  rating: number;
+  providerName: string | undefined;
+}
+
+// The review arrived (approved 2026-11-14, step 5b): the mark, the stars that
+// were sent, and where the review now shows.
+function ReviewSent({ rating, providerName }: ReviewSentProps) {
+  const profile = providerName ? `${providerName}'s profile` : "the provider's profile";
+  return (
+    <Screen edges={['right', 'bottom', 'left']}>
+      <View style={styles.sent}>
+        <SuccessMark announcement="Review sent" />
+        <Typography variant="title" color="text.heading" align="center">
+          Thanks for your review
+        </Typography>
+        <View style={styles.stars}>
+          <Stars value={rating} size="lg" />
+        </View>
+        <Typography variant="body" color="textMuted.default" align="center">
+          It&apos;s on {profile} now, where other customers can see it.
+        </Typography>
+        <Button label="Back to the job" fullWidth onPress={() => router.back()} />
+      </View>
+    </Screen>
+  );
 }
 
 // The customer's review of a completed job ("Final payment.png", Leave a
@@ -70,6 +98,10 @@ export const ReviewFormScreen = observer(function ReviewFormScreen({
   // works without it.
   const providerName = jobStore.isOpen(jobId) ? jobStore.job?.otherPartyName : undefined;
 
+  if (store.sentRating !== null) {
+    return <ReviewSent rating={store.sentRating} providerName={providerName} />;
+  }
+
   return (
     <Screen edges={['right', 'bottom', 'left']}>
       <FormScrollView>
@@ -103,5 +135,15 @@ export const ReviewFormScreen = observer(function ReviewFormScreen({
 const styles = StyleSheet.create({
   section: {
     gap: theme.spacing.sm,
+  },
+  // As the booking's "Request sent".
+  sent: {
+    flex: 1,
+    justifyContent: 'center',
+    gap: theme.spacing.md,
+    padding: theme.spacing.lg,
+  },
+  stars: {
+    alignItems: 'center',
   },
 });

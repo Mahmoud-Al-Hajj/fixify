@@ -64,6 +64,30 @@ test('sends the rating and the trimmed comment, then empties the form', async ()
   expect(store.isSubmitting).toBe(false);
 });
 
+test('a sent review keeps the rating the server took, for the success state', async () => {
+  const store = openedWith(4, 'Great');
+  expect(store.sentRating).toBeNull();
+
+  await store.submit();
+
+  expect(store.sentRating).toBe(4);
+  expect(store.rating).toBeNull();
+});
+
+test('a refused review records nothing, and another job clears a sent one', async () => {
+  const refused = openedWith(4);
+  createReviewMock.mockRejectedValueOnce(new ApiError(500, 'INTERNAL', 'Server error'));
+  await refused.submit();
+  expect(refused.sentRating).toBeNull();
+
+  const sent = openedWith(5);
+  await sent.submit();
+  sent.open('r-1');
+  expect(sent.sentRating).toBe(5);
+  sent.open('r-2');
+  expect(sent.sentRating).toBeNull();
+});
+
 test('a blank comment is sent as none', async () => {
   const store = openedWith(5, '   ');
 

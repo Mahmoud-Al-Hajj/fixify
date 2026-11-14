@@ -33,6 +33,8 @@ export class ReviewFormStore {
   showErrors = false;
   isSubmitting = false;
   error: string | null = null;
+  // The rating the server took, shown back on the success state.
+  sentRating: number | null = null;
   // Only the newest submit may write its result.
   private submitSeq = 0;
 
@@ -83,6 +85,7 @@ export class ReviewFormStore {
       if (seq !== this.submitSeq) return false;
       runInAction(() => {
         this.clear();
+        this.sentRating = rating;
       });
       return true;
     } catch (err) {
@@ -112,6 +115,7 @@ export class ReviewFormStore {
     this.showErrors = false;
     this.isSubmitting = false;
     this.error = null;
+    this.sentRating = null;
   }
 }
 
