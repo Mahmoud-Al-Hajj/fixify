@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { observer } from 'mobx-react-lite';
-import { useCallback, type ReactNode } from 'react';
+import { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
@@ -9,33 +9,30 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Icon } from '@/components/ui/Icon';
 import { Link } from '@/components/ui/Link';
-import { ListGroup } from '@/components/ui/ListGroup';
-import { ListRow } from '@/components/ui/ListRow';
 import { LoadState } from '@/components/ui/LoadState';
-import { Footer } from '@/components/ui/Footer';
 import { Notice } from '@/components/ui/Notice';
 import { Page } from '@/components/ui/Page';
 import { ProfileHeader, type ProfileStat } from '@/components/ui/ProfileHeader';
 import { Screen } from '@/components/ui/Screen';
 import { Section } from '@/components/ui/Section';
-import { Sheet } from '@/components/ui/Sheet';
-import { Spinner } from '@/components/ui/Spinner';
 import { StatusBand } from '@/components/ui/StatusBand';
 import { Typography } from '@/components/ui/Typography';
 import { confidenceLabel } from '@/lib/confidence';
-import { confirmAction, confirmDestructive } from '@/lib/confirm';
+import { confirmDestructive } from '@/lib/confirm';
 import { formatDate, formatDay, formatDuration, formatTime } from '@/lib/dateTime';
-import { PHOTO_KIND, REQUEST_ACTOR_ROLE, type PhotoKind } from '@/lib/enums';
+import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
 import { jobStatusView } from '@/lib/jobStatus';
 import { formatPrice } from '@/lib/price';
+import { JobCompletedSheet } from '@/screens/provider/JobCompletedSheet';
+import { JobFooterAction } from '@/screens/provider/JobFooterAction';
+import { JobPhotosSection } from '@/screens/provider/JobPhotosSection';
 import { DetailRow } from '@/screens/shared/DetailRow';
 import { DetailSkeleton } from '@/screens/shared/DetailSkeleton';
 import { VisitRows } from '@/screens/shared/VisitRows';
-import { JobPhotoGroups } from '@/screens/shared/JobPhotoGroups';
 import { JobTimeline } from '@/screens/shared/JobTimeline';
 import { NextStepCard } from '@/screens/shared/NextStepCard';
 import { PartRows } from '@/screens/shared/PartRows';
-import { jobPhotosStore, MAX_JOB_PHOTOS } from '@/stores/JobPhotosStore';
+import { jobPhotosStore } from '@/stores/JobPhotosStore';
 import { jobTimelineStore } from '@/stores/JobTimelineStore';
 import { providerJobStore, REQUEST_NOT_FOUND_MESSAGE } from '@/stores/ProviderJobStore';
 import { theme } from '@/theme/theme';
@@ -63,224 +60,6 @@ function confirmCancel(): void {
     keepLabel: 'Keep job',
     onConfirm: () => providerJobStore.cancel(),
   });
-}
-
-// Completing can't be undone, and it opens the job to the customer's review.
-function confirmComplete(): void {
-  confirmAction({
-    title: 'Mark this job complete?',
-    message: 'The customer can then review it.',
-    confirmLabel: 'Mark complete',
-    keepLabel: 'Not yet',
-    onConfirm: () => providerJobStore.complete(),
-  });
-}
-
-// Starting can't be undone and the customer sees it at once, so a start on
-// another day than the booking asks first; on the day it starts straight away.
-function confirmStart(): void {
-  const start = providerJobStore.offDayStart();
-  if (start === null) {
-    void providerJobStore.start();
-    return;
-  }
-  confirmAction({
-    title: 'Start this job now?',
-    message: `It's booked for ${formatDay(start)}, ${formatTime(start)}. The customer will see it as in progress.`,
-    confirmLabel: 'Start now',
-    keepLabel: 'Not yet',
-    onConfirm: () => providerJobStore.start(),
-  });
-}
-
-// Recorded once, with no undo, so it names who and how much.
-function confirmMarkPaid(): void {
-  const store = providerJobStore;
-  const name = store.job?.otherPartyName ?? 'the customer';
-  const price = store.job?.price ?? null;
-  const amount = price === null ? '' : ` ${formatPrice(price)}`;
-  confirmAction({
-    title: 'Mark as paid?',
-    message: `Only once ${name} has paid you${amount} in cash. This can't be undone.`,
-    confirmLabel: 'Mark paid',
-    keepLabel: 'Not yet',
-    onConfirm: () => store.markPaid(),
-  });
-}
-
-const ADD_PHOTO_KINDS = [PHOTO_KIND.BEFORE, PHOTO_KIND.AFTER] as const;
-
-const PHOTO_KIND_NAMES: Record<PhotoKind, string> = {
-  [PHOTO_KIND.BEFORE]: 'before',
-  [PHOTO_KIND.AFTER]: 'after',
-  [PHOTO_KIND.EXTRA]: 'extra',
-};
-
-// Where a new batch comes from, in a sheet in thumb reach, as M3 lists a few
-// actions (approved 2026-11-14, step 3a).
-const PhotoSourceSheet = observer(function PhotoSourceSheet() {
-  const photos = jobPhotosStore;
-  const kind = photos.sourceKind;
-  return (
-    <Sheet
-      visible={kind !== null}
-      onClose={() => photos.closeSource()}
-      title={kind === null ? '' : `Add ${PHOTO_KIND_NAMES[kind]} photos`}>
-      {kind !== null ? (
-        <ListGroup>
-          <ListRow
-            leadingIcon="camera-outline"
-            title="Take a photo"
-            accessibilityLabel="Take a photo"
-            onPress={() => void photos.addFromCamera(kind)}
-          />
-          <ListRow
-            leadingIcon="images-outline"
-            title="Choose from library"
-            accessibilityLabel="Choose from library"
-            onPress={() => void photos.addFromLibrary(kind)}
-          />
-        </ListGroup>
-      ) : null}
-    </Sheet>
-  );
-});
-
-// The provider's before and after photos of the job, and adding more: one
-// batch at a time, with one sending state.
-const PhotosSection = observer(function PhotosSection() {
-  const photos = jobPhotosStore;
-  return (
-    <Section title="Photos" variant="card">
-      <PhotoSourceSheet />
-      {photos.photos.length > 0 ? (
-        <JobPhotoGroups
-          photosByKind={photos.photosByKind}
-          photoSource={(url) => photos.photoSource(url)}
-        />
-      ) : photos.isLoading ? (
-        <Spinner accessibilityLabel="Loading the job's photos" />
-      ) : (
-        <Typography variant="body" color="textMuted.default">
-          {photos.error ?? 'No photos yet. Show the customer the job before and after.'}
-        </Typography>
-      )}
-      <View style={styles.photoActions}>
-        {ADD_PHOTO_KINDS.map((kind) => (
-          <View key={kind} style={styles.grow}>
-            <Button
-              label={`Add ${PHOTO_KIND_NAMES[kind]}`}
-              variant="outlinePrimary"
-              fullWidth
-              loading={photos.sendingKind === kind}
-              disabled={!photos.canAdd}
-              onPress={() => photos.chooseSource(kind)}
-            />
-          </View>
-        ))}
-      </View>
-      {photos.isFull ? (
-        <Typography variant="body" color="textMuted.default" align="center">
-          A job can hold up to {MAX_JOB_PHOTOS} photos.
-        </Typography>
-      ) : null}
-      {photos.sendError ? <Notice message={photos.sendError} /> : null}
-    </Section>
-  );
-});
-
-// The server took Mark as complete (approved 2026-11-14, step 5d): the sheet
-// hands over the next step, the cash to collect, which stays the footer's
-// Mark as paid, asked about first.
-const CompletedSheet = observer(function CompletedSheet() {
-  const store = providerJobStore;
-  const name = store.job?.otherPartyName ?? 'The customer';
-  const price = store.job?.price ?? null;
-  const amount = price === null ? '' : ` ${formatPrice(price)}`;
-  return (
-    <Sheet
-      visible={store.completed}
-      onClose={() => store.dismissCompleted()}
-      title="Job complete"
-      variant="success"
-      closeLabel="Done">
-      <Typography variant="body" color="text.heading" align="center">
-        {name} can now review your work.
-      </Typography>
-      <Typography variant="body" color="textMuted.default" align="center">
-        When {name} pays you{amount} in cash, mark it as paid.
-      </Typography>
-    </Sheet>
-  );
-});
-
-interface FooterActionProps {
-  jobId: string;
-}
-
-// The one next step for the provider, fixed below the scroll in thumb reach
-// like the profile's Book bar: quote a pending job, start a booked one,
-// complete one under way, then record the cash. Nothing once it's all done.
-// An action's error shows here, next to the button that failed and in view
-// whatever the scroll; decline and cancel end the scroll just above it.
-const FooterAction = observer(function FooterAction({ jobId }: FooterActionProps) {
-  const error = providerJobStore.actionError;
-  if (!providerJobStore.hasFooterAction) return null;
-  return (
-    <Footer>
-      {error !== null ? <Notice message={error} /> : null}
-      {nextStepButton(jobId)}
-    </Footer>
-  );
-});
-
-function nextStepButton(jobId: string): ReactNode {
-  const store = providerJobStore;
-  const busy = store.actionInFlight !== null;
-  if (store.canQuote) {
-    return (
-      <Button
-        label={store.quoteButtonLabel}
-        fullWidth
-        disabled={busy}
-        onPress={() => router.push({ pathname: '/quote/[id]', params: { id: jobId } })}
-      />
-    );
-  }
-  if (store.canStart) {
-    return (
-      <Button
-        label={store.startLabel}
-        fullWidth
-        disabled={busy}
-        loading={store.actionInFlight === 'start'}
-        onPress={confirmStart}
-      />
-    );
-  }
-  if (store.canComplete) {
-    return (
-      <Button
-        label="Mark as complete"
-        fullWidth
-        disabled={busy}
-        loading={store.actionInFlight === 'complete'}
-        onPress={confirmComplete}
-      />
-    );
-  }
-  if (store.canMarkPaid) {
-    return (
-      <Button
-        label="Mark as paid (cash)"
-        fullWidth
-        disabled={busy}
-        loading={store.actionInFlight === 'markPaid'}
-        onPress={confirmMarkPaid}
-      />
-    );
-  }
-  return null;
 }
 
 // A job as its provider reads it. No provider design exists, so it borrows
@@ -450,7 +229,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
           </Section>
         ) : null}
 
-        {store.canAddPhotos ? <PhotosSection /> : null}
+        {store.canAddPhotos ? <JobPhotosSection /> : null}
 
         {priceSummary !== null ? (
           <Section title="Price" variant="card">
@@ -514,8 +293,8 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
         ) : null}
       </Page>
 
-      <FooterAction jobId={job.id} />
-      <CompletedSheet />
+      <JobFooterAction jobId={job.id} />
+      <JobCompletedSheet />
     </Screen>
   );
 });
@@ -531,10 +310,6 @@ const styles = StyleSheet.create({
   },
   grow: {
     flex: 1,
-  },
-  photoActions: {
-    flexDirection: 'row',
-    gap: theme.spacing.sm,
   },
   figure: {
     gap: theme.spacing.xs,
