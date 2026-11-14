@@ -71,7 +71,7 @@ moves to Later; 12 Nov stays the APK.
 | P7 the onboarding image is marked decorative (`accessible={false}`, `importantForAccessibility="no"`): TalkBack goes Skip → title → subtitle → Next; nothing visible changes | built; checked on the phone (2026-11-11; TalkBack, fresh install) | — |
 | P8 unused tokens removed: `primary.light/subtle/dark/darkest`, `secondary.darkest`, `textMuted.ios`, `heading7Medium`, `spacing.none`, `radii.none/xs`, shadows `sm`/`hairline`; nothing visible changes | built; type-checked, no phone check needed | — |
 | Cleanup C3 … C13, C15 from the 2026-11-08 audit (Mahmoud, 2026-11-08: "do all the cleanup"), resumed 2026-11-08 and stopping the evening of 11 Nov (C10–C12 not before the APK), each planned and approved on its own: C3a/b `ui/LoadState`; C4a/b `ui/Section`; C5 `formatTimeRange` + `shared/VisitRows`; C6 `ui/MetaRow`; C7 `shared/AccountRows`; C10–C12 split ProviderJobScreen, ProviderProfileScreen, ProviderAccountScreen; C13 provider text formatters to `lib`; C15 store computeds (one store per commit). Audit proposals P1–P8 (visual or token changes) are decided one by one | done (C10–C12 on 2026-11-14; C10 and C11 phone checks pending); C10 built (2026-11-14): `ProviderJobScreen`'s photos section, footer action (with the start, complete and mark-paid confirms) and completed sheet move to `screens/provider/JobPhotosSection`, `JobFooterAction`, `JobCompletedSheet`; nothing visible changes; phone check pending (`27136ef`). C11 built (2026-11-14): `ProviderProfileScreen`'s "Available times" section and its footer (Request this time, Use this time, the pick hint) move to `screens/customer/ProfileSlotsSection` and `ProfileBookFooter`; nothing visible changes; phone check pending (`67bd262`). C12 not needed (2026-11-14): `ProviderAccountScreen` is 211 lines, already split into `AcceptingSwitch` and `RateRows` inside the file; its header comment now says it's the Account tab (since D-P4). The cleanup is done (`94b5b9f`) | — |
-| Two design moves (UI-only, approved 2026-11-14): the provider's "Decline this request" and "Cancel this job" become destructive `Link`s ("Declining…", "Cancelling…"), as the customer's Cancel since UX5 and `fixify-ui` SKILL.md's rule, still confirmed; a provider's profile's "Customer ratings" and "Customer reviews" on `ui/Section`, so the title-to-content gap is `sm` as on the page's other sections (was `md`) | built; phone check pending | — |
+| Two design moves (UI-only, approved 2026-11-14): the provider's "Decline this request" and "Cancel this job" become destructive `Link`s ("Declining…", "Cancelling…"), as the customer's Cancel since UX5 and `fixify-ui` SKILL.md's rule, still confirmed; a provider's profile's "Customer ratings" and "Customer reviews" on `ui/Section`, so the title-to-content gap is `sm` as on the page's other sections (was `md`) | built; phone check pending | `a897fa2` |
 ## Audit proposals P1–P8 (2026-11-08 audit; visual or token changes, decided one by one)
 
 - **P1** one error style (`Notice` for action errors, `captionS` for field errors; includes D7, a shared Call button): built, see the table.
@@ -232,12 +232,31 @@ about 23:00 that day). Owed, to fetch and diff once the limit lifts:
 - 1d, node 23:641: which of the 16 old text styles the welcome, onboarding, login and signup
   frames use; the recorded diff maps all 16 to the new scale as intended departures.
 
+## Next pass (approved 2026-11-14; each step planned and approved on its own)
+
+Plan: notifications by day first (no native code, no server change), then a native build on
+EAS, then Add to calendar, then the map-pinned address. Decided 2026-11-14: OpenFreeMap tiles
+(free, no key) in MapLibre; the provider opens the pin in Google Maps through `Linking` (no
+Google key or billing); native builds on EAS in the cloud (the local rebuild failed,
+`docs/decisions.md`). Every new library is still asked for in its step's plan.
+
+| Step | Status | Commit |
+|---|---|---|
+| N2 notifications by day, with icons: `lib/dateTime` `dayHeading` ("Today", "Yesterday", the weekday within 7 days, else the date; wall-clock digits only, with tests); one `JOB_EVENT_TYPE` → icon map (the list approved in N2's plan); `NotificationsStore.sections` (with tests), each row's meta "who · 9:00"; day headings in `overline` and an icon per card on `NotificationsScreen`; one design move: sticky day headings (`SectionList`) (~130 / 60) | to do | — |
+| B1 a working dev build on EAS: `expo-dev-client` (to approve), `eas.json` with a `development` profile, `eas-cli` through npx; Mahmoud logs in (`npx eas login`); the dev APK runs on the phone from Metro; `docs/decisions.md` records EAS and lifts the native-library hold. No feature code | to do | — |
+| K1 Add to calendar: `expo-calendar` (to approve) `createEventInCalendarAsync` (Android's own event screen, no permission); a `Link` under the next visit on both job screens; the visit's wall-clock start and end, unshifted, the address as the location (~50) | to do | — |
+| M0 server change (Mahmoud, `fixify-server`): `requests.latitude`/`longitude` `DECIMAL(9,6)` NULL and `addressDetails` `VARCHAR(300)` NULL, validated inside Lebanon, returned on request details to both parties; the exact contract written in M0's plan; on `fixify_verify` and live before M2 | to do | — |
+| M1 the map picker: `@maplibre/maplibre-react-native` (to approve) with OpenFreeMap's style, "© OpenStreetMap" shown; a full-screen map with a fixed centre pin, opening on Beirut, held to Lebanon; "Use this location"; `BookingFormStore` holds the point. Open: "Use my location" (`expo-location`, native) | to do | — |
+| M2 booking with pin and directions: a small pin preview on the booking screen opening the picker; "Directions for the provider" (building, floor, landmark) validated with a visible error; `addressText` stays required (whether the pin is required is decided in M2's plan); `api/requests`, `docs/server-contract.md`; CLAUDE.md's out-of-scope line on a free-text address changes in this commit | to do | — |
+| M3 the provider sees where: the "Where" card shows the address, the directions and a "Directions" button (`https://www.google.com/maps/search/?api=1&query=lat,lng` through `Linking`: the Google Maps app, else the browser); old requests without a pin show text only | to do | — |
+
 ## Where the last session stopped (2026-11-14)
 
 Last commit: see `git log` (after 5d, `bf63fb9`); server `e0b81d6` deployed to live
 2026-11-10. The UI foundation pass is built, 1a–5d (its section above). Phone checks pending
 (Mahmoud): 1d–4b browse only on live; 5a–5d on `fixify_verify`, with TalkBack's announcements.
-The Figma diff rows listed under the foundation pass are owed until the API's 429 lifts. Open: `npx tsc --noEmit` knows `/hours-day` only once Metro regenerates `.expo/types`; 8 files are CRLF in the working copy only (LF in git), so `format:check` fails until Mahmoud decides on `git checkout -- <them>`. Cleanup C10–C12 still to do, not before the APK. The 2026-11-07 handoff and its open items are in `docs/progress-archive.md`.
+The Figma diff rows listed under the foundation pass are owed until the API's 429 lifts. Cleanup
+C10–C12 and two design moves done the same day. Next: N2 (the "Next pass" section above). Open: `npx tsc --noEmit` knows `/hours-day` only once Metro regenerates `.expo/types`; 8 files are CRLF in the working copy only (LF in git), so `format:check` fails until Mahmoud decides on `git checkout -- <them>`. Cleanup C10–C12 still to do, not before the APK. The 2026-11-07 handoff and its open items are in `docs/progress-archive.md`.
 
 ### Step definitions
 
@@ -269,7 +288,10 @@ The Figma diff rows listed under the foundation pass are owed until the API's 42
 
 ## Later
 
-- C1-8 — Reschedule + Add to calendar (needs `expo-calendar`: ask before installing).
+- C1-8's other half: reschedule a visit (the server has the `visit_reschedule_*` events); Add to calendar is K1 in the next pass.
+- U3 pairs with M2's booking change (node 26:9583).
+- Search within a district matched to the pin, if the pin proves useful (after M3).
+- Candidates for M0's server change, decided in its plan: `customerPhone` (the provider's Call button) and the customer's own photos and diagnosis on their job.
 - C15's remainder (cut 2026-11-08): before the demo C15 is `JobStore`, `JobsStore` and `ProviderJobStore`'s repeated checks; the rest of the sweep (105 items across 19 stores, many of them one-comparison checks) waits.
 - U3 — booking summary and order confirmation.
 - Job screen, from the U5 critique: sections grouped in cards, with "Paid in cash" in the price
@@ -288,10 +310,5 @@ The Figma diff rows listed under the foundation pass are owed until the API's 42
 - The Jobs tab's blue band follows whatever Home's redesign decides about the band (Account
   dropped it in D-C1).
 - A UI pass over every screen, beyond the 2026-11-07 critique's fixes (asked 2026-11-07).
-- The booking address picked as a pin on a map (like Google Maps) instead of typed (asked
-  2026-11-07). It reverses CLAUDE.md's out-of-scope line ("maps … a booking address is free
-  text"), so that line changes when this is taken on. It needs a server change (coordinates on
-  a request; the server repo is read-only from here), a maps library (ask before installing)
-  and a Google Maps API key.
 
 Items rejected for good are in CLAUDE.md "Explicitly out of scope" and are not repeated here.
