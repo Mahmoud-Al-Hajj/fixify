@@ -111,9 +111,9 @@ function RateRows({ categories }: { categories: OfferedCategory[] }) {
   );
 }
 
-// The provider's own profile, pushed from their home under the native header
-// "Your profile", opening on the card customers see (borrows "Tasker's
-// Profile.png", node 24:6002). Read from their own GET /providers/:id through
+// The provider's own profile, their Account tab, with no native header,
+// opening on the card customers see (borrows "Tasker's Profile.png", node
+// 24:6002). Read from their own GET /providers/:id through
 // AvailabilityStore, on every visit and on pull.
 export const ProviderAccountScreen = observer(function ProviderAccountScreen() {
   useFocusEffect(useCallback(() => reload(), []));
