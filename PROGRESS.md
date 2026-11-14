@@ -1,0 +1,314 @@
+# Progress
+
+Where the project stands. Rules: CLAUDE.md "Progress tracking". If this file disagrees with
+`git log`, git wins.
+
+Finished rows (C1 steps, UI pass, finished Gaps rows, the 2026-11-07 handoff): `docs/progress-archive.md`
+(not read at session start).
+
+**Deadline:** the demo date of 2026-11-13 has passed; quality comes before time, and Mahmoud
+sets the next date (2026-11-14). The original plan was: until 2026-11-13, in order: C1-7a, C1-7b, then C2 minimal (inbox,
+job brief + reject, quote, start/complete). If time remains: C1-9, mark paid. 12 Nov is
+reserved for D: release APK, icon, server smoke, pending phone checks. Everything else is
+under **Later**. The APK on 12 Nov carries what is committed by then; Mahmoud calls the
+deadline.
+
+## Phases
+
+| Phase | Done when | Status |
+|---|---|---|
+| S  | Server API complete | done — `fixify-server` `dev` at `04b8b07` (trust loopback proxy); deployed on an Oracle VM behind Caddy, `https://fixify-api.duckdns.org` (`Fixify-deploy.md`) |
+| C0 | Auth + app shell | done — last step C0-4 `09686af` |
+| C1 | A customer can describe a problem, get a diagnosis, book, track, and review, with the provider driven by API calls on `fixify_verify` | done — C1-1 … C1-7 and C1-9 committed; C1-8 cut to Later |
+| C2 | A provider can do their side in the app: working hours, quote, start/complete, mark paid, ratings | minimal set done (C2-1 … C2-4): inbox, job brief + reject, quote, start/complete, mark paid |
+| C3 | Job timeline + notification centre | done — timeline T1a–T1c, notifications N1; refetch on focus and pull only; T1c checked on the phone (2026-11-08) |
+| D  | Before the demo: `npm run smoke` passes on the server, live `fixify` clean | in progress — production server up on HTTPS; D1 app icon done and the release APK build checked (final build 12 Nov); smoke passed on `fixify_verify` (2026-11-07, 65 steps); cleaning live `fixify` dropped |
+
+## C2 steps (minimal, before the demo)
+
+| Step | Status | Commit |
+|---|---|---|
+| C2-1 provider inbox on `/dashboard`, provider status labels, shared `JobCard` | done; checked on the phone (2026-11-07) | `5bcb48f` |
+| C2-2a issue card and reject API, `ProviderJobStore` (job and brief loaded together) | done — jest, and the live issue-card shape on `fixify_verify` | `f9a5cfe` |
+| C2-2b provider job screen: brief, diagnosis, photos, decline | done; checked on the phone (2026-11-07) | `fb94d88` |
+| C2-3 send a quote: `quotePriceProblem`, `proposeQuote`, `QuoteFormStore`, the `/quote/<id>` form with the job and the AI's suggested parts, a Price section and a "Send a quote" footer on the job (built with the `fixify-cd` session, merged here) | done; checked on the phone (2026-11-07) | `7989765` |
+| C2-4 start, complete, mark paid: the API calls, `confirmAction`, `ProviderJobStore` `start` / `complete` / `markPaid`, the job's footer button following the job (Send a quote, Start job, Mark as complete after a confirm, Mark as paid (cash)), "Paid in cash" with the date in the Price section | done — jest, and start → complete → mark paid with each early or repeated call refused, over the API on `fixify_verify`; checked on the phone (2026-11-07) | `7c874e1` |
+| C2-5a `MyReviewsStore` (the provider's own rating and recent reviews from `GET /providers/:id`), `screens/shared/ReviewCard` taken out of the profile | done — jest, and the provider reading their own profile over the API on `fixify_verify` | `7a8f033` |
+| C2-5b the `/reviews` screen (average, stars, cards, "most recent" note) and "Your reviews" on the provider home | done; checked on the phone (2026-11-07) | `e0011e3` |
+| C2-6 revised quote mid-job: `reason` on `proposeQuote`, `revisionReason` on the job (server `305b1b3`), `canRevise` / `revisionSent`, the quote form's revision mode ("Why the price changed", "Send new price"), "Revise the price" and "New price sent" in the provider's Price section, the reason on the customer's revised quote card | done — jest, and the revision flow over the API on `fixify_verify`; checked on the phone (2026-11-07). Live needs server `305b1b3` deployed | `23d92f4` |
+| C2-7 pause and resume new jobs: `updateOwnProvider` (`PATCH /providers/me`), `AvailabilityStore` (read from the provider's own profile, never optimistic), the availability card at the top of the provider home | done — jest, and pause → slots refused → resume over the API on `fixify_verify`; checked on the phone (2026-11-07) | `d06d216` |
+| C2-8a job photos data layer: `PHOTO_KIND`, `listRequestPhotos` / `addRequestPhotos` (multipart) / `requestPhotoSource`, `JobPhotosStore` (pick, compress, one upload per batch, capped at 5 and at 30 per job), `ProviderJobStore.canAddPhotos` | done — jest, and an upload and list over the API on `fixify_verify` | `d06d216` |
+| C2-8b `ui/PhotoGrid` (from `ChatBubble`), `screens/shared/JobPhotoGroups`, `choosePhotoSource` in `lib/confirm`, a Photos section on the provider's job (Add before / Add after, camera or library) and on the customer's job (read-only) | done; checked on the phone (2026-11-07) | `d06d216` |
+
+## D steps (before the demo)
+
+| Step | Status | Commit |
+|---|---|---|
+| D-P1 profile fixes (approved 2026-11-07): `ProfileHeader` and `HeaderBand` stats wrap at a large font scale; on the public profile, the searched trade's rate in brand blue, a long trade name wraps, the Call error as a `Notice` | built; checked on the phone (2026-11-08) | `21a67a0` |
+| D-C1 customer Account, direction "C · Personal hub": no band, the name in `display` (30/800, `Inter_800ExtraBold` loaded) beside a filled `xlm` 56 `Avatar`, "Details" (`overline`, 13/700 in capitals) over one `ui/ListGroup` of `ui/ListRow`s (email, phone, search district opening the picker), Log out in its own group behind `lib/confirm` ("Log out?", Log out / Stay); `listRowMinHeight` 56; rows ripple in `surface.subtle` | done; Mahmoud: matches "C · Now" on the phone (2026-11-07) | `f2a6ff0` |
+| D-C2 customer tab bar to "C · Now": white bar with a hairline above, icon over label, the chosen tab in brand blue with a `tabIndicator` 64×32 `primary.tint` pill that grows in while the old one fades (reanimated, `lib/motion` `TAB_INDICATOR`, instant with reduce motion), the rest `textMuted.default`, a ripple per tab; `tabBarItem` removed. The Account district row shows the district over "Search district", as in the PNG | built; checked on the phone (2026-11-08) | `3a4bbf3` |
+| D-P2 the provider's own profile to "P2 · Pro badge" (one commit, approved 2026-11-07): `AvailabilityStore.profile` (set by load and save, cleared on sign-out); `screens/shared/confirmLogout`; `/profile` ("Your profile", `ProviderAccountScreen`): a `ui/BrandCard` ("Fixify profile" overline, a `ui/StatusStamp` Open for jobs / Closed from the saved value, a rounded `inverse` 56 `Avatar`, the name in `display`, the area, the trades as `ui/Tag`s, then Rating / Reviews / Experience with "New" and "<1 yr"), a non-optimistic `ui/SwitchRow` "Taking new jobs" (disabled while saving, a `Notice` on failure), About when set, email and phone, Log out behind the confirm; letter-spaced overlines; "Your profile" replaces Log out on the home. Not built: the preview row and the decorative ring. The "Rates" section is built in D-P3 | built; checked on the phone (2026-11-08) | `c03db77` |
+| D-P3 provider Account and Home, from the 2026-11-08 critique (UI-only, approved): "Rates" after the switch row as a `ui/ListGroup` of `ui/ListRow`s (trade icon, trade, `value` "from $25.00" via `formatPrice`; "No rate set" as the supporting line for a null rate; no rate editing); `ListRow` gets an optional `value`; Home's availability card and its Pause button become a `PausedNotice`, shown only while paused (a "Closed" `StatusStamp`, "Customers can't book you", a chevron to `/profile`), nothing while taking jobs; the switch lives only on the profile | built; checked on the phone (2026-11-08) | `ddfeefd` |
+| D-P4 provider tab bar (approved 2026-11-08): `(provider)/(tabs)` with Jobs (`/dashboard`), Reviews (`/reviews`), Account (`/profile`) through `ui/PillTabBar`; the customer's tab-bar adapter extracted to `screens/shared/RoleTabBar` and used by both roles; the native headers on Reviews and Account are gone (Reviews has an in-screen `heading4` "Your reviews", Account leads with the brand card); Working hours moves from Home to an Account row (with `authStore.error` as a `Notice`); the Reviews and Profile buttons leave Home; the Home paused card uses `router.navigate('/profile')` | built; checked on the phone (2026-11-08) | `ddfeefd` |
+
+## Gaps (approved 2026-11-08, in this order)
+
+Server features the app didn't use. If G4 or later isn't done by the evening of 11 Nov, it
+moves to Later; 12 Nov stays the APK.
+
+| Step | Status | Commit |
+|---|---|---|
+| C15-1 `JobStore` computeds: `isOpen(id)` replaces the "is this the open job?" check written on three screens; `quoteBusy` and `slotTakenMessage` leave the job screen; `retimeError` is now `otherActionError`, as the job screen uses it too; nothing visible changes | built; checked on the phone (2026-11-11) | see `git log` |
+| C15-2 `JobsStore` `hasJobsFor(role)`: the role guard written on the customer's Jobs tab and the provider's home; nothing visible changes | built; checked on the phone (2026-11-11) | see `git log` |
+| C15-3 `ProviderJobStore` `isOpen(id)`: the "is this the open job?" check written six times on the provider's job, quote, follow-up and parts screens; the quote form reads `parts`; nothing visible changes | built; checked on the phone (2026-11-11) | see `git log` |
+| C16 `screens/shared/JobList`: the tabs, list and per-tab empty message written on the customer's Jobs tab and the provider's home; each screen keeps its band, loading and error states; nothing visible changes | built; checked on the phone (2026-11-11) | see `git log` |
+| C17 an overlapping time on booking or on changing a pending job's time (server `a97532b`) shows the server's message, read from a new `409 TIME_OVERLAP` code; every other 409 there keeps the client's copy. Server `e0b81d6` (code only on the requested-time guard; accept and follow-up stay `CONFLICT`), deployed to live 2026-11-10 | built; checked on the phone (2026-11-11) | see `git log` |
+| P1 one error style: every action error and failed load in a `Notice` (read out as an alert), field errors in `captionS`. Booking, the provider's photo upload, slot taken in the quote card, the profile's "Use this time", `DiagnosisCard`'s analysis and trades errors, and the server's refusal on login, signup and the signup trades step move into a `Notice`; the trades form's selection error to `captionS`; `screens/shared/CallButton` holds Call and its error on the customer's job and a provider's profile (D7). Left out: the signed-out message on `LoginScreen` (information, not a failed action) | built; checked on the phone (2026-11-11) | — |
+| P2 tokens `touchTarget` 44, `opacity` `disabled` 0.5 / `pressed` 0.8, `borderWidth` 1 replace the literals in the `ui/` primitives and the onboarding Skip row; `ChatComposer`'s `MIN_TOUCH` goes. Visible: `Link` pressed dims to 0.8 (was 0.7) | built; checked on the phone (2026-11-11) | — |
+| P3 one section title: `Section`'s title is `heading6Semibold` (node 24:6002) everywhere; the `large` variant goes. Visible: section titles on both job screens, Trades & rates and Working hours grow from 15/700 to 17/600; the customer job's trade line matches them until the Later item "the trade as the header title". Also P2's last two `border…Width: 1` (`ChatComposer`, `SelectRow`) | built; checked on the phone (2026-11-11) | — |
+| P4 working hours: Start and End are `ListRow`s (clock icon, time, "Change") in one `ListGroup`, as the Account's Working hours row, not a `Card` each | built; checked on the phone (2026-11-11) | — |
+| P5 `screens/shared/JobsEmpty`: with no jobs at all, the provider's home shows one centred "No jobs yet. Customers who book you will show up here." under the paused and district notices, instead of three empty tabs; the customer's Jobs tab uses it too and gains pull-to-refresh and a failed-refetch `Notice` | built; checked on the phone (2026-11-11) | — |
+| P7 the onboarding image is marked decorative (`accessible={false}`, `importantForAccessibility="no"`): TalkBack goes Skip → title → subtitle → Next; nothing visible changes | built; checked on the phone (2026-11-11; TalkBack, fresh install) | — |
+| P8 unused tokens removed: `primary.light/subtle/dark/darkest`, `secondary.darkest`, `textMuted.ios`, `heading7Medium`, `spacing.none`, `radii.none/xs`, shadows `sm`/`hairline`; nothing visible changes | built; type-checked, no phone check needed | — |
+| Cleanup C3 … C13, C15 from the 2026-11-08 audit (Mahmoud, 2026-11-08: "do all the cleanup"), resumed 2026-11-08 and stopping the evening of 11 Nov (C10–C12 not before the APK), each planned and approved on its own: C3a/b `ui/LoadState`; C4a/b `ui/Section`; C5 `formatTimeRange` + `shared/VisitRows`; C6 `ui/MetaRow`; C7 `shared/AccountRows`; C10–C12 split ProviderJobScreen, ProviderProfileScreen, ProviderAccountScreen; C13 provider text formatters to `lib`; C15 store computeds (one store per commit). Audit proposals P1–P8 (visual or token changes) are decided one by one | done (C10–C12 on 2026-11-14; C10 and C11 phone checks pending); C10 built (2026-11-14): `ProviderJobScreen`'s photos section, footer action (with the start, complete and mark-paid confirms) and completed sheet move to `screens/provider/JobPhotosSection`, `JobFooterAction`, `JobCompletedSheet`; nothing visible changes; phone check pending (`27136ef`). C11 built (2026-11-14): `ProviderProfileScreen`'s "Available times" section and its footer (Request this time, Use this time, the pick hint) move to `screens/customer/ProfileSlotsSection` and `ProfileBookFooter`; nothing visible changes; phone check pending (`67bd262`). C12 not needed (2026-11-14): `ProviderAccountScreen` is 211 lines, already split into `AcceptingSwitch` and `RateRows` inside the file; its header comment now says it's the Account tab (since D-P4). The cleanup is done (`94b5b9f`) | — |
+| Two design moves (UI-only, approved 2026-11-14): the provider's "Decline this request" and "Cancel this job" become destructive `Link`s ("Declining…", "Cancelling…"), as the customer's Cancel since UX5 and `fixify-ui` SKILL.md's rule, still confirmed; a provider's profile's "Customer ratings" and "Customer reviews" on `ui/Section`, so the title-to-content gap is `sm` as on the page's other sections (was `md`) | built; phone check pending | `a897fa2` |
+## Audit proposals P1–P8 (2026-11-08 audit; visual or token changes, decided one by one)
+
+- **P1** one error style (`Notice` for action errors, `captionS` for field errors; includes D7, a shared Call button): built, see the table.
+- **P2** tokens: `touchTarget` 44, opacity `disabled` 0.5 / `pressed` 0.8, `borderWidth`; `Link`'s pressed 0.7 changes to match: built, see the table.
+- **P3** one section title style: `heading7Bold` (both job screens) vs `heading6Semibold` (provider profile, quote form): `heading6Semibold` chosen, built, see the table.
+- **P4** working hours rows as `ListRow`s in a `ListGroup`, not a `Card` per row: built, see the table.
+- **P5** a whole-screen empty state on the provider home, as the customer's Jobs tab has: built, see the table.
+- **P6** experience copy: "6 yrs" (provider Account) vs "6 years experience" (`ProviderCard`): already one form, "N years experience" from `lib/providerText` (U9 `bae4cbf`, C13 `42534bd`); nothing to build.
+- **P7** the onboarding image on `expo-image` (or a primitive), and marked decorative: marked decorative, stays on React Native's `Image` (`expo-image` needs an explicit size; no visible gain for bundled PNGs), see the table.
+- **P8** remove unused tokens: `primary.light/subtle/dark/darkest`, `secondary.darkest`, `textMuted.ios`, `heading7Medium`, `spacing.none`, `radii.none/xs`, shadows `sm`/`hairline` (recheck each before removing): each rechecked with no use outside `theme.ts`, all removed, see the table.
+
+## UX pass (approved 2026-11-10; Mahmoud calls the deadline)
+
+From the 2026-11-10 research (NN/g, Google PAIR, WCAG 2.2) and the customer and provider audits.
+Order: UX1 labels that say what happens · UX2 provider next-step line, footer errors at the
+footer · UX3 confirm Mark paid, Start off-day, customer decline + its next step · UX4 provider
+setup (hours prompt, Working hours row always shown) · UX5 customer job screen (who/when card
+with Call first, Cancel as a destructive Link, Paid in the price card) · UX6 list triage ·
+UX7 (split 2026-11-10: 7a pull spinner only on a pull, 7b `EmptyState` action, 7c reasons
+under disabled buttons) · UX8 slot picker by day. Each is planned and approved on its own. The
+decisions it left open are settled in UI pass 2 below; server asks still open: `customerPhone`,
+the customer's own diagnosis on the job, `hasReview` on list items.
+
+| Step | Status | Commit |
+|---|---|---|
+| UX1 labels that say what happens: the booking screen is "Send a request" and its button "Send request"; the profile's "Book this time" is "Request this time"; the customer's first Jobs tab is "Requests" ("No open requests."; "No jobs yet. Find a provider from Home."); a revised price's Decline reads "Keep agreed price"; Urgent is a `SwitchRow` ("Tells the provider this can't wait") in a `ListGroup`, not a lone `Chip` | built; checked on the phone (2026-11-11) | see `git log` |
+| UX2 the provider's next-step line: `ProviderJobStore.nextStep` under the status says where the job stands and what to do ("Waiting for Rana Khoury to accept your quote of $40.00.", "Booked for …. Start the job when you arrive.", "Job done. Mark it paid once … pays you $40.00 in cash.", …), so the empty footer is explained; `screens/shared/NextStepCard` holds it and the customer's headline; an action's error shows in the fixed footer above its button, not mid-scroll | built; checked on the phone (2026-11-11) | see `git log` |
+| UX3 actions that can't be undone ask first: the provider's Start, only when the visit is booked for another day than the phone's date ("Start this job now?", the booked day and time; `lib/dateTime` `isOnDate`, `ProviderJobStore.offDayStart`); Mark as paid, naming the customer and the amount ("Only once … has paid you $40.00 in cash. This can't be undone."); the customer's Decline of a first quote ("Decline this quote?", Decline quote / Keep quote; a revision's Keep agreed price isn't asked). After a declined quote the customer's line says "You declined the quote. … may send a new price, or you can cancel this request." | built; checked on the phone (2026-11-11) | see `git log` |
+| UX4 provider setup: the home shows "Set your working hours so customers can book you" (opens Working hours) under the district card when no hours are set (`AvailabilityStore.hoursMissing`); the empty jobs copy says why nobody can book (`AvailabilityStore.bookingBlock`): "You're closed, so customers can't book you." or "Finish the steps above so customers can book you.", otherwise "Customers who book you will show up here."; the profile's Working hours row reads Set when empty, Change otherwise (it was already always shown once the profile loads) | built; checked on the phone (2026-11-11) | see `git log` |
+| UX5 customer job screen: who, trade, Asked for/Time, address and urgency in one flat card with Call as its last row (Call was at the bottom of the page); Job details is a card as on the provider side; "Paid in cash" sits in the price card (`QuoteCard` `paidAt`); Cancel this job is a destructive `Link` ("Cancelling…" while sent), still confirmed, not a full-width red button. Both job screens show the asked-for time only until a visit is booked (`JobStore.askedFor`, `ProviderJobStore.askedFor`), so it never disagrees with the visits | built; checked on the phone (2026-11-11) | see `git log` |
+| UX6 list triage: the provider's home has a Waiting tab ("To do · Waiting · Booked · Past") for pending jobs with a quote sent, so To do holds only what needs them (a declined quote stays in To do); the user's move first: the provider's urgent requests and the customer's quotes to review lead their first tab, Booked has jobs under way and then the soonest visit first (`JobsStore` `JOB_GROUPS`, `selectedJobs`); the provider's card shows the address and a red "Urgent" (`MetaRow` `color`), the customer's a line of their description | built; checked on the phone (2026-11-11) | see `git log` |
+| UX7a the pull spinner shows only on a pull: a focus refetch no longer drops it in on every visit. `helpers/PullState` (`isPulling`, `run`) is held by each pulled store; the jobs lists, both job screens, the provider list and profile, notifications, reviews, the provider's profile and the follow-up form use it. First loads keep their `Spinner` | built; checked on the phone (2026-11-11) | see `git log` |
+| UX7b empty states offer the next step: `EmptyState` `action` (a full-width primary `Button`); the customer's Jobs with no jobs ("No jobs yet. Jobs you book will show here.") and an empty Requests tab show **Find a provider** (Home; `JobList` `emptyActions`, `JobsEmpty` `action`); a provider list empty in a district shows **Change district** | built; checked on the phone (2026-11-11) | see `git log` |
+| UX7c a button that stays off until the user acts says why under it (`bodyM`, `textMuted.default`, centred, as Parts' limit line): "Pick a time above." under Request this time, Use this time and Book this visit; Get diagnosis "Send a message about the problem first.", Diagnose again "Send a photo or more detail, then diagnose again." (`IntakeStore.analysisHint`; replaces the low-confidence line); the composer's photo limit (`IntakeStore.photoHint`, `ChatComposer` `photoHint`); "A job can hold up to 30 photos." (`JobPhotosStore.isFull`). Never while busy, after an error or at the cap | built; checked on the phone (2026-11-11) | see `git log` |
+| UX8 slot picker by day, as the schedule sheet in "Tasker's Profile.png" (a date, then its times): a row of `ui/DayChip`s ("Wed / 11"), only the days with times, the first chosen on open; under it only that day's times (`screens/shared/SlotPicker` `SlotDayPicker`, on the provider profile and Book follow-up). Another day drops a time chosen on the one before; a reload that loses the chosen day, or a new length, shows the first day (`pickShownDay`, `shownDay`, `selectDay` in `ProviderProfileStore` and `FollowUpFormStore`) | built; checked on the phone (2026-11-11) | see `git log` |
+
+## UI pass 2 "your move" (approved 2026-11-10, all recommendations taken)
+
+Research, sources, contrast ratios and file:line: `docs/ui-research-2026-11-10.md`. Each step
+is still planned and approved on its own; about 3 steps per session.
+
+Settled decisions:
+
+- `textMuted.subtle` → #67737B (4.87:1 on white, 4.53:1 on `surface.background`).
+- Sentence case for all UI text; 8 strings change case only (onboarding steps 1–3, login,
+  "Customer ratings" / "Customer reviews" on the provider profile).
+- A fourth status tone ACTION = `text.inverse` on `primary.default` (5.70:1); the status wording
+  stays the non-colour cue. `isYourTurn(job, role)` in `lib/jobStatus`, also used by
+  `JobsStore` ordering.
+- Your turn: customer "Quote to review", "New price to review"; provider "New request",
+  "Quote declined". Urgent stays sort-only.
+- Jobs tab badge: the your-turn count; tokens `badge.dot` 6, `badge.count` 16; `status.error`
+  with `text.inverse` (4.98:1); "99+"; hidden while Jobs is open; jobs load on Home focus.
+- Action-line copy is written in V2b's plan for approval.
+- Per-day hours: a "Same hours every day" `SwitchRow`; off shows 7 day `ListRow`s, each
+  opening the time picker for that day.
+
+| Step | Status | Commit |
+|---|---|---|
+| V0 research doc and this section | done | `b515849` |
+| V1 `textMuted.subtle` → #67737B (no longer a Figma Neutral swatch; accepted 2026-11-10); 8 strings to sentence case | built; checked on the phone (2026-11-11) | see `git log` |
+| V2a ACTION tone (`text.inverse` on `primary.default`) and `isYourTurn` in `lib/jobStatus`: "Quote to review", "New price to review", "New request" and "Quote declined" get a solid blue band on the cards and both job screens; `JobsStore` ordering uses it, and a customer's new price to review leads Booked (approved 2026-11-10) | built; checked on the phone (2026-11-11) | see `git log` |
+| V2b a your-turn job's card ends with its next move in brand blue with a chevron (`lib/jobStatus` `yourTurnAction`: "Review the quote of $40.00", "Review the new price of $55.00", "Send a quote", "Send a new quote"; read out in place of "Open job"); the provider's next-step card is filled brand blue on a new request or a declined quote (`Card` `filled`, `NextStepCard` `tone`, `ProviderJobStore.isYourTurn`). The customer's job screen shows no next-step card on their turn: the quote card leads. No hairline above the action line (no colour in a screen stylesheet; approved 2026-11-10) | built; checked on the phone (2026-11-11) | see `git log` |
+| V3a + V3b, one step: `PillTabBar` item `badge` (a `status.error` count on the icon's corner, token `badge.count` 16, "99+"; `badge.dot` not added, nothing uses it); `JobsStore.yourTurnCount`; `RoleTabBar` puts it on each role's Jobs tab (`RoleTab.showsYourTurn`) while another tab is open, spoken as "Jobs, 2 need you"; as fresh as the last jobs load (the customer's Home focus since V4a) (approved 2026-11-10) | built; checked on the phone (2026-11-11) | see `git log` |
+| V4a customer Home leads with one job in place of the banner (`JobsStore.upNext`: the customer's move, then a job under way, then the soonest booked visit; a request still waiting for a quote keeps the banner). `screens/customer/UpNextCard`: filled brand blue "Needs you" with the action line on their turn, otherwise the white card of "Home (1).png" ("Up next" / "In progress", day and time). Jobs load on Home focus; no jobs error on Home (approved 2026-11-10) | built; checked on the phone (2026-11-11) | see `git log` |
+| V4b the provider home's band says today's work under their name: "Today: 2 visits · 1 request to answer" (`JobsStore.visitsOn`: booked and under-way jobs whose `nextVisit` is on the phone's date, so it counts visits left and one per job; `lib/providerText` `todaySummary`; the requests are `yourTurnCount`). "Today: no visits · 3 requests to answer", "No visits today"; "Your jobs" while loading, on a failed load and with no jobs at all (approved 2026-11-11) | built; checked on the phone (2026-11-11) | see `git log` |
+| V5a `ui/Skeleton` (a line of a type variant or an avatar-sized circle, `surface.subtle`, pulsing through `lib/motion` `SKELETON_PULSE`, still under reduce motion) and `screens/shared/ListSkeleton` (three generic flat cards, one screen-reader stop) in place of the first-load spinner on 5 list screens: both roles' jobs, the provider list, notifications, the provider's reviews; the tabs still arrive with the list (UI-only, approved 2026-11-11) | built; checked on the phone (2026-11-11) | see `git log` |
+| V5b skeletons on both job screens and the provider profile: `screens/shared/DetailSkeleton` (`lead` `profile` or `summary`, then two titled cards; one screen-reader stop) in place of the first-load spinner; `Skeleton` line `align`; `Screen` `entering` (`default`, `none`: Reanimated's `LayoutAnimationConfig skipEntering`) on the three loaded screens, so the content that replaces the skeleton doesn't also rise. The inner spinners (times, photos, timeline) stay; no placeholder for the status band; the profile lead's corners are `radii.lg` against `ProfileHeader`'s `radii.xl`. Not confirmed off the phone: that `skipEntering` behaves as documented on the installed Reanimated (UI-only, approved 2026-11-11) | built; checked on the phone (2026-11-11) | see `git log` |
+| V6a `WorkingHoursFormStore` per day: `sameEveryDay` and a `perDay` draft (a window or closed per weekday) beside the one-window draft; `open()` seeds both, a stored day with two windows keeps its first; `setSameEveryDay` copies the shared window onto the chosen days, or back takes the open days and the first window from Monday; `setDayOpen` (9:00–17:00), `setDayStart` (moves the end), `setDayEnd`, `endOptionsFor`; submit sends the current mode's draft; `hadMixedHours` is `losesStoredHours` (per mode). Always opens on one window for now, so nothing visible changes until V6b | done — jest | see `git log` |
+| V6b Working hours per day: a "Same hours every day" `SwitchRow` on `/hours`; off, "Your week" lists 7 `ListRow`s (the day, "9:00–17:00" or "Closed", "Change") opening `/hours-day` (new `WorkingHoursDayScreen`: "Open on Monday" switch, Start and End rows, "Saved with the rest of your week.", Done), whose times open `/hours-time?weekday=`; the day screen sits between the row and the time list because one list can't close a day (A5 said the row opens the time list); `screens/provider/HoursTimeRow` shared by both forms; `lib/workingHours` `parseWeekday`, `windowLabel`, day names; stored hours that differ by day open per day; the loss note per mode | built; checked on the phone (2026-11-11) | see `git log` |
+
+### Smoothness and "too boring" (decided 2026-11-10)
+
+Research, sources and the decisions: `docs/ui-research-2-2026-11-10.md`. Nothing from it goes
+to Later: each item is a step below or cut (FlashList and list tuning, the Reanimated flags,
+predictive back, a "Top rated" label, more avatar colours, trade drawings). Each step is still
+planned and approved on its own.
+
+Order: V2b, V7, V11, V4a, V8, V9, V5a (with V12), V5b, V10, V13 (V14, V16a, V16b and V15 cut). V3a/b,
+V4b and V6a/b keep their places in the table above.
+
+Settled decisions:
+
+- Perf-monitor readings are not a gate: V11 and V12 remove both suspects.
+- Flat cards: no shadow, a `border.default` hairline. A deliberate departure from Figma node
+  24:3300.
+- One press language: a ripple wherever a surface is pressed; text and icon targets keep the
+  `pressed` opacity.
+- Avatars: three looks from existing tokens; no new tokens.
+- Libraries: `react-native-keyboard-controller` and `lottie-react-native` (approved
+  2026-11-10) were removed on 2026-11-11: the native rebuild could not be made
+  (`docs/decisions.md`).
+
+| Step | Status | Commit |
+|---|---|---|
+| V-docs research doc 2 and this section | done | see `git log` |
+| V7 motion basics, all in `lib/motion`: tabs cross-fade (`TAB_ANIMATION` on both roles' `Tabs`); `PRESS_SPRING` is Material's fast spatial spring (stiffness 1400, damping ratio 0.9; was 320 at about 0.65); pushed screens slide in from the right (`STACK_ANIMATION` in `pushedScreenOptions`, the auth forms and onboarding; switching groups keeps the platform default). The slide is reverted if it loses on the phone. Not confirmed from the docs: that the tab fade and the slide stop under Android's "Remove animations" | built; checked on the phone (2026-11-11) | see `git log` |
+| V8 one press language: `ui/ripple.ts` (`RIPPLE_ON_LIGHT`, `_BRAND`, `_TINT`, `_SUBTLE`, existing tokens); `Button` ripples by variant and pressable `Card` in front of its content (`foreground`), both keeping the sink; `Chip`, `DayChip` and `SelectRow` ripple instead of dimming; rounded ones set `overflow: 'hidden'`; `ListRow`, `SwitchRow`, `SegmentTabs` and `PillTabBar` read the shared constant (UI-only, approved 2026-11-11). Not confirmed off the phone: the foreground ripple's clipping on a rounded card | built; checked on the phone (2026-11-11) | see `git log` |
+| V9a one big figure per screen (split from V9, approved 2026-11-11): the job's price in `heading2` on `QuoteCard` and on the provider's Price section (added so both sides match), the average in `RatingSummary` in `heading2`, `ProviderCard`'s price in `heading6Semibold` (UI-only) | built; checked on the phone (2026-11-11) | see `git log` |
+| V9b the next visit's day and time on both job screens: the first visit not done or cancelled (a computed in `JobStore` and `ProviderJobStore`), its day in `heading4` with the time range under it and the status on the right, the other visits as plain rows under it in the server's order; nothing big when every visit is done or cancelled, or once the job itself is completed, cancelled or rejected; `lib/jobStatus` `isOpenVisit`; a proposed new time is not shown, the booked time is (as before) | built; checked on the phone (2026-11-11) | see `git log` |
+| V10 avatars coloured by name: `lib/avatarTone` (the name's character codes mod 3; spacing and case ignored; a blank name is grey); `Avatar` `subtle` takes `primary.ink` on `primary.tint`, `secondary.ink` on `secondary.tint` or `textMuted.default` on `surface.subtle` (9.4, 5.2, 5.8 to 1); `filled` unchanged; no new tokens, no border; the fills against a white card are 1.05–1.15 to 1, carried by the initials | built; checked on the phone (2026-11-11) | see `git log` |
+| V11 flat cards and `ProfileHeader`: a `border.default` hairline (`StyleSheet.hairlineWidth`, as `ListGroup`), no shadow; departs from Figma nodes 24:3300 and 24:6002 on purpose; the then-unused `shadows.lg`, `resolveShadow` and its test are removed (UI-only) | built; checked on the phone (2026-11-11) | see `git log` |
+| V12 cards in a list don't each fade up: `Card` `entering` (`fade` default, `none`), `none` on `JobCard`, `ProviderCard`, `ReviewCard` and the skeleton's cards; built inside V5a (UI-only) | built; checked on the phone (2026-11-11) | see `git log` |
+| V13 "Available today" on `ProviderCard`: `lib/providerText` `isAvailableToday` (the earliest slot falls on the phone's date via `isOnDate`; the server offers only slots from now on); a `StatusStamp` `open` at the right end of the rating row; the "Next available" line stays; TalkBack adds "available today"; a list loaded before midnight keeps its stamp until the next focus or pull | built; checked on the phone (2026-11-11) | see `git log` |
+| V14 type scale 18 → 14 variants: `heading5` → `heading4`, `heading6` → `heading6Semibold`, `bodyS` → `caption`, `heading3` → `heading2` (UI-only, ~60) | cut 2026-11-11: the second session's 18 → 8 runs instead, re-planned against HEAD (doing both would touch every call site twice) | — |
+| Fix: `QuoteCard`'s answer buttons stacked, main action first; side by side, "Keep agreed price" wrapped and stretched both | done; checked on the phone (2026-11-11) | `5f66d84` |
+| V15 `ui/Animation` (Lottie); AI analysing and booking sent | cut 2026-11-11 (no native rebuild) | — |
+| V16a install `react-native-keyboard-controller` and `lottie-react-native` | cut 2026-11-11: both uninstalled, the native rebuild could not be made (a full disk, then a locked Gradle cache) | see `git log` |
+| V16b `FormScrollView` and the intake composer on `react-native-keyboard-controller` | cut 2026-11-11: built (`d0a7010`), reverted (`61690d7`) | see `git log` |
+
+## UI foundation pass (started 2026-11-11; one item planned and approved at a time)
+
+Order: 1 type scale, 2 layout primitives (2a `Page`, 2b `Footer`, 2c `ChipRow`; `ContentRow` dropped 2026-11-14: no
+row pattern repeats enough for a primitive), 3 sheets,
+4 the remaining skeletons (Home trades, trade chips, `DistrictList`, Intake, ProviderAccount,
+slots), 5 the success moment (Reanimated only). No APK build between 1a and 1c: until 1c, some
+screens are on the new scale and some on the old.
+
+Type scale (approved 2026-11-11): 10 variants, `display` 30/800, `headline` 24/600, `title`
+19/600, `titleSmall` 17/600, `label` 15/600, `body` 15/400, `labelSmall` 13/500, `bodySmall`
+13/400, `overline` 13/700 in capitals, `badge` 11/400 (the tab count only). Old → new:
+`heading2`, `heading3` → `headline`; `heading4`, `heading5` → `title`; `heading6`,
+`heading6Semibold`, `buttonLMedium` → `titleSmall`; `heading7Bold`, `bodyLMedium` → `label`;
+`bodyL`, `bodyM` → `body`; `captionL`, `captionM` → `labelSmall`; `bodyS`, `caption`, `captionS`
+→ `bodySmall` (the tab count → `badge`). `ProfileHeader`'s subtitle is `body` in `secondary.ink`.
+
+| Step | Status | Commit |
+|---|---|---|
+| 1a the 10 variants in `theme.ts` beside the old 18; every `ui/` primitive on them (incl. `TextInput`'s and `ChatComposer`'s own text); `Link` in `label` (15/600) so links read as actions; `letterSpacings` `display` −0.6, `headline` −0.5; `theme.test.ts`; the fixify-ui reference's type paragraph and primitive rows (~110 / 5) | done | `8bb45db` |
+| 1b customer screens on the new variants (12 files); two approved moves: `QuoteCard`'s price in `headline` under an `overline` label ("Quote", "New price", "Agreed price") as the card's focal point, the job's title in `title` on the customer's job screen (~60) | done | `c499d52` |
+| 1c provider, shared, auth and onboarding screens on the new variants (27 files, incl. `pushedScreenOptions`' header titles in `titleSmall`); one approved move: the provider's Price card leads with the figure as `QuoteCard` does (an `overline` label over the price in `headline` `primary.default`) (~82) | done; checked on the phone (2026-11-12) | `7fa7ae1` |
+| 1d delete the 16 old variants (`display` and `overline` stay); the fixify-ui reference and `SKILL.md`; one approved move: `headline`, `title` and `titleSmall` in tabular figures (`theme.tabularVariants`), so prices and times keep their width; `Button`'s label in `label` (15/600, M3's Label Large), as 17/600 outweighed the text around it (the revised quote's Accept and Keep agreed price) (~16, −48) | built; phone check pending (whether Inter's `tnum` takes effect, the smaller button labels) | `ccce202` |
+| 2a `ui/Page`: the scrolling body inside `Screen` (padding and gap `lg`, `refreshing`/`onRefresh`) on 9 screens (Job, ProviderProfile, FollowUpForm, ProviderAccount, ProviderJob, Reviews, WorkingHours, WorkingHoursDay, Account); one approved move: the pull-to-refresh spinner in `primary.default` (~98) | built; phone check pending | `c159f92` |
+| 2b `ui/Footer` on ProviderProfile, FollowUpForm and ProviderJob; two approved moves: the footer as a white dock with a `border.default` hairline that pads the bottom inset itself (each screen leaves out `'bottom'` while it shows; `ProviderJobStore.hasFooterAction`), and the error `Notice` above the button on all three (~80) | built; phone check pending | `3281b94` |
+| 2c `ui/ChipRow` on the 7 chip sets (signup and provider trades, working days, the diagnosis's trade pick, sort, visit length, a day's times); two approved moves: each set named for screen readers ("Your trades", "Working days", "Choose a trade", "Sort providers", "Visit length", "Times on {day}"), a radio group when one is chosen; a `checkmark` on a chosen multi-select `Chip`, as M3's filter chip (~77) | built; phone check pending (whether TalkBack reads the multi-select sets' names) | `b4ef9ab` |
+| 3a `ui/Sheet` (RN `Modal`: a `surface.scrim` scrim, a white panel rising with `SHEET_ENTERING`, closed by the scrim or back; `@gorhom/bottom-sheet` not adopted, `docs/decisions.md`); two approved moves: the provider's photo source (camera or library) moves from a dialog to a sheet of two rows (`JobPhotosStore.sourceKind`, `chooseSource`, `closeSource`; `choosePhotoSource` removed), and the scrim at 32% black (~120; ~193 written, the 50% rule flagged and approved as one commit) | built; phone check pending | `0e5540b` |
+| 3b the sheet's drag handle (`sheetHandle` 32×4) and drag to dismiss; open and close on shared values (`SHEET_OPEN` 300ms decelerate, `SHEET_CLOSE` 200ms accelerate), so the scrim, back and a drag slide it out; two approved moves: the scrim fades with the drag, a faster close than open (~74) | built; phone check pending | `cf0309d` |
+| 4a `Skeleton` `chip` shape (`short`/`long` pills, `day` squares, `touchTarget` high) and `screens/shared/ChipsSkeleton` on the trade chips (signup, the provider's trades, the diagnosis) and both slot pickers; two approved moves: the slot picker loads as its own outline (days over times), the chips in mixed widths (~74) | built; phone check pending | `8b05968` |
+| 4b `Skeleton` `bubble` shape; skeletons for the Home trades (6 tiles), `DistrictList` (8 rows), the intake conversation and ProviderAccount (`DetailSkeleton`, Log out kept below); one approved move: the intake loads as a conversation, bubbles alternating sides from the bottom (~116) | built; phone check pending | `7c8bffa` |
+| 5a `ui/SuccessMark` on "Request sent" (`IconBadge`'s `popIn` and `SUCCESS_ENTERING` removed); two approved moves: a layered moment (circle, check, a ring spreading once; 80 where the badge was 40), the success announced to TalkBack (~76) | built; phone check on `fixify_verify` with 5b–5d (Mahmoud) | `9993f22` |
+| 5b review submitted, inline: `ReviewFormStore.sentRating` (with tests); the review screen thanks the customer in place ("Thanks for your review", "It's on {provider}'s profile now, where other customers can see it.", "Back to the job") instead of going back; two approved moves: the sent stars echoed back, the line saying where the review went (~72) | built; phone check on `fixify_verify` with 5c–5d (Mahmoud) | `d253ab4` |
+| 5c quote accepted, in a sheet: `Sheet` `variant="success"` and `closeLabel`; `JobStore.accepted` (`booked` or `newPrice`, set only once the server took it; `dismissAccepted`; with tests); the job screen's sheet ("You're booked", "{provider} will come on {day} at {time}.", "You'll pay {price} in cash when the job's done."; "New price agreed", "{provider} will carry on at {price}, paid in cash when the job's done."; "Done"); two approved moves: the sheet restates the deal from the refetched job, "Done" slides it out as the other closes do (~106) | built; phone check on `fixify_verify` with 5d (Mahmoud) | `26e72f6` |
+| 5d job completed, in a sheet: `ProviderJobStore`'s `act` returns whether the server took it, `completed` (with tests), `dismissCompleted`; the provider's job screen's sheet ("Job complete", "{customer} can now review your work.", "When {customer} pays you {price} in cash, mark it as paid.", "Done"); one approved move: the sheet hands over the next step, Mark as paid staying in the footer (~69) | built; phone check on `fixify_verify` with 5a–5c (Mahmoud) | `bf63fb9` |
+
+Figma diff tables: the API answered 429 on 2026-11-11 ("retry after 284730 seconds", about
+2026-11-14). Until it lifts, each step's table is built from the recorded extraction (`theme.ts`
+and the fixify-ui reference as of `66c43ee`, `docs/progress-archive.md`), each row marked
+"recorded, not re-fetched". On 2026-11-14 it answered 429 again ("retry after 32881 seconds",
+about 23:00 that day). Owed, to fetch and diff once the limit lifts:
+- 1b, node 32:5579: the "Trades" heading, trade tile labels, `UpNextCard`'s label, title and
+  action lines.
+- 1b, node 24:3300: `ProviderCard`'s name, trade line, "from" and price, the results line.
+- 1b, node 24:6002: the profile's body text (Experience & Specialities, trades and rates,
+  available times).
+- 1b, node 26:9583: the Booking summary card (built as one form, U3).
+- 1c, node 24:6002: the header title ("Tasker Profile" over a pushed screen) and the review
+  card's name, date and text (`ReviewCard`).
+- 1d, node 23:641: which of the 16 old text styles the welcome, onboarding, login and signup
+  frames use; the recorded diff maps all 16 to the new scale as intended departures.
+
+## Next pass (approved 2026-11-14; each step planned and approved on its own)
+
+Plan: notifications by day first (no native code, no server change), then a native build on
+EAS, then Add to calendar, then the map-pinned address. Decided 2026-11-14: OpenFreeMap tiles
+(free, no key) in MapLibre; the provider opens the pin in Google Maps through `Linking` (no
+Google key or billing); native builds on EAS in the cloud (the local rebuild failed,
+`docs/decisions.md`). Every new library is still asked for in its step's plan.
+
+| Step | Status | Commit |
+|---|---|---|
+| N2 notifications by day, with icons: `lib/dateTime` `dayHeading` ("Today", "Yesterday", the weekday within 7 days, else the date; wall-clock digits only, with tests); one `JOB_EVENT_TYPE` → icon map (the list approved in N2's plan); `NotificationsStore.sections` (with tests), each row's meta "who · 9:00"; day headings in `overline` and an icon per card on `NotificationsScreen`; one design move: sticky day headings (`SectionList`) (~130 / 60). Built 2026-11-14 as planned with three approved moves (sticky headings in a new `ui/ListSectionHeader`; green `IconBadge` for a step forward (accepted, completed, paid, reviewed), blue otherwise; the unread dot on the badge's corner, `IconBadge` `dot?`); 9 Ionicons glyphs added | built — jest; phone check pending | `de57f81` |
+| B1 a working dev build on EAS: `expo-dev-client` (to approve), `eas.json` with a `development` profile, `eas-cli` through npx; Mahmoud logs in (`npx eas login`); the dev APK runs on the phone from Metro; `docs/decisions.md` records EAS and lifts the native-library hold. No feature code. Built 2026-11-14 as one package (`com.mahjooj.fixify`, EAS-managed keystore; the old app uninstalled), `expo-dev-client` ~57.0.21, `eas-cli` through npx, project `@mahjooj/fixify`; `.eas/workflows/development-build.yml` (by hand, or a push to `main` touching native config; Android only) | built — first EAS build queued; install and phone check pending | — |
+| K1 Add to calendar: `expo-calendar` (to approve) `createEventInCalendarAsync` (Android's own event screen, no permission); a `Link` under the next visit on both job screens; the visit's wall-clock start and end, unshifted, the address as the location (~50) | to do | — |
+| M0 server change (Mahmoud, `fixify-server`): `requests.latitude`/`longitude` `DECIMAL(9,6)` NULL and `addressDetails` `VARCHAR(300)` NULL, validated inside Lebanon, returned on request details to both parties; the exact contract written in M0's plan; on `fixify_verify` and live before M2 | to do | — |
+| M1 the map picker: `@maplibre/maplibre-react-native` (to approve) with OpenFreeMap's style, "© OpenStreetMap" shown; a full-screen map with a fixed centre pin, opening on Beirut, held to Lebanon; "Use this location"; `BookingFormStore` holds the point. Open: "Use my location" (`expo-location`, native) | to do | — |
+| M2 booking with pin and directions: a small pin preview on the booking screen opening the picker; "Directions for the provider" (building, floor, landmark) validated with a visible error; `addressText` stays required (whether the pin is required is decided in M2's plan); `api/requests`, `docs/server-contract.md`; CLAUDE.md's out-of-scope line on a free-text address changes in this commit | to do | — |
+| M3 the provider sees where: the "Where" card shows the address, the directions and a "Directions" button (`https://www.google.com/maps/search/?api=1&query=lat,lng` through `Linking`: the Google Maps app, else the browser); old requests without a pin show text only | to do | — |
+
+## Where the last session stopped (2026-11-14)
+
+Last commit: see `git log` (after 5d, `bf63fb9`); server `e0b81d6` deployed to live
+2026-11-10. The UI foundation pass is built, 1a–5d (its section above). Phone checks pending
+(Mahmoud): 1d–4b browse only on live; 5a–5d on `fixify_verify`, with TalkBack's announcements.
+The Figma diff rows listed under the foundation pass are owed until the API's 429 lifts. Cleanup
+C10–C12 and two design moves done the same day. Next: N2 (the "Next pass" section above). Open: `npx tsc --noEmit` knows `/hours-day` only once Metro regenerates `.expo/types`; 8 files are CRLF in the working copy only (LF in git), so `format:check` fails until Mahmoud decides on `git checkout -- <them>`. Cleanup C10–C12 still to do, not before the APK. The 2026-11-07 handoff and its open items are in `docs/progress-archive.md`.
+
+### Step definitions
+
+- **C1-6 — AI flow.** Analysis polling → diagnosis: the customer edits only the trade, confirms
+  urgency at booking, and there are no tags. Matching reuses the C1-2 provider list with the
+  diagnosed trade and duration. Booking from the session. A failed analysis or a null category
+  leads to the trade picker.
+  - C1-6a: analysis + diagnosis card.
+  - C1-6b: trade choice, Find providers, booking with `intakeSessionId`.
+
+- **C1-7 — My jobs + job screen.** Adds the Jobs tab. The job screen shows status and visits;
+  quote accept/decline (a revised quote shows its price only); cancel; call; "Paid". A 409 on
+  accept shows a message only, with no requested-start flow: `CONFLICT` → "This time was just
+  taken. Cancel this request and book another time."; `INVALID_TRANSITION` → "This job
+  changed. Here's the latest." and a refetch.
+  - C1-7a: requests API (list, details, accept, decline, cancel), `JobsStore`, `JobStore`.
+  - C1-7b: Jobs tab and job screen.
+- **C1-9 — Review.** One star rating and an optional comment, the server's whole review; the
+  design's sub-ratings are out.
+  - C1-9a: review API, `ReviewFormStore`, `JobStore.canReview`.
+  - C1-9b: `ui/StarInput`, the review form, its entry on the job screen.
+- **C2 minimal — Provider side in the app:** inbox, job brief + reject, quote, start/complete;
+  mark paid if time remains.
+- **D (12 Nov):** release APK (the production API is HTTPS, so no cleartext setting), app icon,
+  server smoke, pending phone checks.
+  - D1: app icon (the wordmark's X-with-check in white on `primary.default`), launcher name
+    "Fixify", release APK build checked. The APK is rebuilt on 12 Nov, after the phone fixes,
+    and installed only when Mahmoud says.
+
+## Later
+
+- C1-8's other half: reschedule a visit (the server has the `visit_reschedule_*` events); Add to calendar is K1 in the next pass.
+- U3 pairs with M2's booking change (node 26:9583).
+- Search within a district matched to the pin, if the pin proves useful (after M3).
+- Candidates for M0's server change, decided in its plan: `customerPhone` (the provider's Call button) and the customer's own photos and diagnosis on their job.
+- C15's remainder (cut 2026-11-08): before the demo C15 is `JobStore`, `JobsStore` and `ProviderJobStore`'s repeated checks; the rest of the sweep (105 items across 19 stores, many of them one-comparison checks) waits.
+- U3 — booking summary and order confirmation.
+- Job screen, from the U5 critique: sections grouped in cards, with "Paid in cash" in the price
+  card; a next-step line under the status; visit dates in the value column; `Notice` (an alert) used for "Here's the latest"; the trade
+  as the header title; Call on cancelled and declined jobs; the customer's photos and diagnosis
+  on their own job.
+- From the 2026-11-07 demo-path critique (P3): a next-step line on the provider's job.
+- From the W1b simplify pass: a `ui/` navigation row (a pressable card with a chevron), now
+  built once (the home's Working hours card; the hours form's rows are `ListRow`s since P4); store
+  accessors by field for the hours time list, so the screen stops branching on Start/End.
+- From the T1a simplify pass: one per-job list loader for `JobTimelineStore` and
+  `JobPhotosStore`, whose open/load/clear are nearly the same (~35 lines).
+- A Call button for the provider: the server sends only `providerPhone`, so it needs a
+  `customerPhone` (server change).
+- Onboarding step-3 image without chat bubbles.
+- The Jobs tab's blue band follows whatever Home's redesign decides about the band (Account
+  dropped it in D-C1).
+- A UI pass over every screen, beyond the 2026-11-07 critique's fixes (asked 2026-11-07).
+
+Items rejected for good are in CLAUDE.md "Explicitly out of scope" and are not repeated here.

@@ -1,0 +1,69 @@
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { RIPPLE_ON_LIGHT } from './ripple';
+import { Typography } from './Typography';
+import { theme } from '@/theme/theme';
+
+export interface SegmentTab {
+  key: string;
+  label: string;
+  accessibilityLabel: string;
+}
+
+export interface SegmentTabsProps {
+  tabs: readonly SegmentTab[];
+  selectedKey: string;
+  onSelect: (key: string) => void;
+}
+
+// Views of one list, side by side, as the "Current / Past" tabs in "Scheduled
+// appointments with tasker.png" and Material 3's secondary tabs: equal widths
+// over a hairline, the chosen one in brand blue with a bar beneath it.
+export function SegmentTabs({ tabs, selectedKey, onSelect }: SegmentTabsProps) {
+  return (
+    <View style={styles.bar} accessibilityRole="tablist">
+      {tabs.map((tab) => {
+        const selected = tab.key === selectedKey;
+        return (
+          <Pressable
+            key={tab.key}
+            onPress={() => onSelect(tab.key)}
+            android_ripple={RIPPLE_ON_LIGHT}
+            accessibilityRole="tab"
+            accessibilityLabel={tab.accessibilityLabel}
+            accessibilityState={{ selected }}
+            style={styles.tab}>
+            <Typography
+              variant="label"
+              color={selected ? 'primary.default' : 'textMuted.default'}
+              align="center">
+              {tab.label}
+            </Typography>
+            <View style={[styles.underline, selected && styles.underlineSelected]} />
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  bar: {
+    flexDirection: 'row',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: theme.colors.border.default,
+  },
+  tab: {
+    flex: 1,
+    minHeight: theme.touchTarget,
+    justifyContent: 'flex-end',
+    gap: theme.spacing.sm,
+    paddingTop: theme.spacing.sm,
+  },
+  underline: {
+    height: theme.tabUnderline,
+  },
+  underlineSelected: {
+    backgroundColor: theme.colors.primary.default,
+  },
+});

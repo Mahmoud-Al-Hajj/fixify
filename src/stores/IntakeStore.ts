@@ -1,0 +1,575 @@
+import { makeAutoObservable, runInAction } from 'mobx';
+
+import {
+  addIntakeMessage,
+  createIntakeSession,
+  getIntakeSession,
+  intakePhotoSource,
+  SESSION_ALREADY_BOOKED_CODE,
+  startIntakeAnalysis,
+  type IntakeDiagnosis,
+  type IntakeMessage,
+} from '@/api/intake';
+import { ApiError, toUserMessage } from '@/lib/apiClient';
+import { AI_STATUS, MESSAGE_SENDER, type AiStatus } from '@/lib/enums';
+import { compressPhoto, pickFromLibrary, takeWithCamera, type PickResult } from '@/lib/photos';
+import { DEFAULT_JOB_MINUTES, type SessionBooking } from '@/lib/sessionBooking';
+import { authStore } from '@/stores/AuthStore';
+
+// Refusal codes the store acts on: fixify-server src/constants/errors.ts:55-64.
+const ANALYSIS_PENDING_CODE = 'ANALYSIS_PENDING';
+const ANALYSIS_CAP_REACHED_CODE = 'ANALYSIS_CAP_REACHED';
+const AI_NOT_CONFIGURED_CODE = 'AI_NOT_CONFIGURED';
+
+// The one sanctioned poll (CLAUDE.md "Staying up to date"): every 2 s while
+// the chat is focused, given up 60 s after the analysis started.
+const POLL_INTERVAL_MS = 2_000;
+const ANALYSIS_DEADLINE_MS = 60_000;
+
+// What the chat shows for the analysis. noTrade: a diagnosis with no trade
+// that fits. failed also covers a pending analysis past the deadline, and a
+// done one whose diagnosis the server could no longer read.
+export type AnalysisView = 'none' | 'pending' | 'done' | 'noTrade' | 'failed';
+
+function hasCode(err: unknown, code: string): boolean {
+  return err instanceof ApiError && err.code === code;
+}
+
+// Limits mirror fixify-server: the text is trimmed and at most 2000
+// characters (src/routes/intake.schema.ts:5), at most 5 photos per message
+// (src/middlewares/upload.ts:6) and 20 per session (src/libraries/intake.ts:34).
+const MAX_TEXT_LENGTH = 2000;
+const MAX_PHOTOS_PER_MESSAGE = 5;
+const MAX_PHOTOS_PER_SESSION = 20;
+
+const CAMERA_DENIED_MESSAGE = 'Allow camera access in Settings to take a photo.';
+const PHOTO_FAILED_MESSAGE = "We couldn't add a photo. Try again.";
+
+// A compressed photo waiting in the composer; key identifies it for removal.
+export interface DraftPhoto {
+  key: string;
+  uri: string;
+}
+
+// The customer's intake conversation: the session, its messages as the server
+// returned them, and the turn being composed. The session lives in memory
+// until sign-out (the server has no way to list a customer's sessions).
+// User-scoped, so it is cleared on sign-out.
+export class IntakeStore {
+  sessionId: string | null = null;
+  messages: IntakeMessage[] = [];
+  // Whether messages reflect the server since the session was created.
+  hasLoaded = false;
+  isLoading = false;
+  loadError: string | null = null;
+  draftText = '';
+  draftPhotos: DraftPhoto[] = [];
+  isAddingPhotos = false;
+  isSending = false;
+  // A failed send or photo; the draft is kept.
+  sendError: string | null = null;
+  // The analysis, as the last GET (or the 202) reported it.
+  aiStatus: AiStatus = AI_STATUS.NONE;
+  diagnosis: IntakeDiagnosis | null = null;
+  // The request booked from this session; the server then refuses new turns
+  // and analyses.
+  requestId: string | null = null;
+  // A SESSION_ALREADY_BOOKED refusal, which can arrive before a GET shows it.
+  bookedRefused = false;
+  isStarting = false;
+  analysisError: string | null = null;
+  // Learnt only from the 429: GET doesn't return the attempt count.
+  capReached = false;
+  analysisTimedOut = false;
+  // The server has no AI configured (503): the customer picks the trade.
+  aiUnavailable = false;
+  isChoosingTrade = false;
+  // Each bumped by reset, so nothing in flight lands afterwards.
+  private loadSeq = 0;
+  private sendSeq = 0;
+  private pickSeq = 0;
+  private startSeq = 0;
+  private photoKeySeq = 0;
+  // When the analysis being followed started; the deadline counts from here.
+  private analysisStartedAt: number | null = null;
+  private pollTimer: ReturnType<typeof setTimeout> | null = null;
+  private isFocused = false;
+
+  constructor() {
+    makeAutoObservable<
+      this,
+      | 'loadSeq'
+      | 'sendSeq'
+      | 'pickSeq'
+      | 'startSeq'
+      | 'photoKeySeq'
+      | 'analysisStartedAt'
+      | 'pollTimer'
+      | 'isFocused'
+    >(this, {
+      loadSeq: false,
+      sendSeq: false,
+      pickSeq: false,
+      startSeq: false,
+      photoKeySeq: false,
+      analysisStartedAt: false,
+      pollTimer: false,
+      isFocused: false,
+      photoSource: false,
+    });
+  }
+
+  // A sent photo's image source, built on each render so the token is never
+  // kept here.
+  photoSource(url: string): { uri: string; headers: Record<string, string> } {
+    return intakePhotoSource(url);
+  }
+
+  // Before the first send, or once the conversation has loaded. Until then
+  // the session's photo count isn't known and a new turn would be appended to
+  // a list that isn't there. The server also refuses turns while an analysis
+  // runs and once the session is booked.
+  get isReady(): boolean {
+    return (
+      (this.sessionId === null || this.hasLoaded) &&
+      this.aiStatus !== AI_STATUS.PENDING &&
+      !this.isBooked
+    );
+  }
+
+  get isBooked(): boolean {
+    return this.requestId !== null || this.bookedRefused;
+  }
+
+  get hasCustomerText(): boolean {
+    return this.messages.some(
+      (message) => message.sender === MESSAGE_SENDER.CUSTOMER && message.body !== null,
+    );
+  }
+
+  // The customer wrote since the last diagnosis, so running it again can
+  // change the answer. Failed runs write no AI message.
+  get hasNewDetails(): boolean {
+    let lastAi = -1;
+    let lastCustomer = -1;
+    this.messages.forEach((message, index) => {
+      if (message.sender === MESSAGE_SENDER.CUSTOMER) lastCustomer = index;
+      else lastAi = index;
+    });
+    return lastCustomer > lastAi;
+  }
+
+  get analysisView(): AnalysisView {
+    switch (this.aiStatus) {
+      case AI_STATUS.NONE:
+        return 'none';
+      case AI_STATUS.PENDING:
+        return this.analysisTimedOut ? 'failed' : 'pending';
+      case AI_STATUS.DONE:
+        if (this.diagnosis === null) return 'failed';
+        return this.diagnosis.categoryId === null ? 'noTrade' : 'done';
+      default:
+        return 'failed';
+    }
+  }
+
+  // Get diagnosis, Diagnose again and Try again. After a result, only when
+  // there is something new to read; never past the cap.
+  get canStartAnalysis(): boolean {
+    const view = this.analysisView;
+    return (
+      this.sessionId !== null &&
+      this.hasLoaded &&
+      this.hasCustomerText &&
+      !this.isBooked &&
+      !this.capReached &&
+      !this.isStarting &&
+      !this.isSending &&
+      view !== 'pending' &&
+      (view === 'none' || view === 'failed' || this.hasNewDetails)
+    );
+  }
+
+  // Why Get diagnosis or Diagnose again is off, when the customer can fix it.
+  // Null while busy, at the cap or after an error, which say why themselves.
+  get analysisHint(): string | null {
+    if (
+      this.sessionId === null ||
+      !this.hasLoaded ||
+      this.isBooked ||
+      this.capReached ||
+      this.isStarting ||
+      this.isSending ||
+      this.analysisError !== null
+    ) {
+      return null;
+    }
+    const view = this.analysisView;
+    if (view === 'none' && !this.hasCustomerText) {
+      return 'Send a message about the problem first.';
+    }
+    if ((view === 'done' || view === 'noTrade') && !this.hasNewDetails) {
+      return 'Send a photo or more detail, then diagnose again.';
+    }
+    return null;
+  }
+
+  // The server books a session only once it has the customer's words.
+  get canChooseTrade(): boolean {
+    return this.sessionId !== null && this.hasLoaded && this.hasCustomerText && !this.isBooked;
+  }
+
+  // The trade the diagnosis suggests; null without a usable diagnosis.
+  get diagnosedTrade(): number | null {
+    return this.analysisView === 'done' ? (this.diagnosis?.categoryId ?? null) : null;
+  }
+
+  // Booking this session in a trade: the diagnosed length when the customer
+  // kept the diagnosed trade, otherwise the default, as the server records it
+  // (fixify-server src/libraries/booking-from-session.ts:23-37).
+  bookingFor(categoryId: number): SessionBooking | null {
+    if (this.sessionId === null || !this.canChooseTrade) return null;
+    const { diagnosis } = this;
+    const kept = diagnosis !== null && this.diagnosedTrade === categoryId;
+    return {
+      intakeSessionId: this.sessionId,
+      durationMinutes: kept ? diagnosis.durationMinutes : DEFAULT_JOB_MINUTES,
+      isUrgent: kept && diagnosis.isUrgent,
+    };
+  }
+
+  openTradePicker(): void {
+    this.isChoosingTrade = true;
+  }
+
+  get sessionPhotoCount(): number {
+    return this.messages.reduce((count, message) => count + message.photos.length, 0);
+  }
+
+  get photosLeft(): number {
+    const draft = this.draftPhotos.length;
+    return Math.max(
+      0,
+      Math.min(
+        MAX_PHOTOS_PER_MESSAGE - draft,
+        MAX_PHOTOS_PER_SESSION - this.sessionPhotoCount - draft,
+      ),
+    );
+  }
+
+  get canAddPhotos(): boolean {
+    return this.isReady && this.photosLeft > 0 && !this.isAddingPhotos && !this.isSending;
+  }
+
+  // Why the photo buttons are off once a limit is reached; null while busy.
+  get photoHint(): string | null {
+    if (!this.isReady || this.isAddingPhotos || this.isSending) return null;
+    const draft = this.draftPhotos.length;
+    if (this.sessionPhotoCount + draft >= MAX_PHOTOS_PER_SESSION) {
+      return `This problem already has ${MAX_PHOTOS_PER_SESSION} photos.`;
+    }
+    if (draft >= MAX_PHOTOS_PER_MESSAGE) {
+      return `Up to ${MAX_PHOTOS_PER_MESSAGE} photos per message.`;
+    }
+    return null;
+  }
+
+  get textError(): string | undefined {
+    return this.draftText.trim().length > MAX_TEXT_LENGTH
+      ? `Message must be ${MAX_TEXT_LENGTH} characters or fewer`
+      : undefined;
+  }
+
+  get canSend(): boolean {
+    const hasContent = this.draftText.trim() !== '' || this.draftPhotos.length > 0;
+    return (
+      this.isReady &&
+      hasContent &&
+      this.textError === undefined &&
+      !this.isSending &&
+      !this.isAddingPhotos
+    );
+  }
+
+  // For an inverted list, which keeps the newest message at the bottom.
+  get messagesNewestFirst(): IntakeMessage[] {
+    return this.messages.slice().reverse();
+  }
+
+  setDraftText(value: string): void {
+    this.draftText = value;
+  }
+
+  removePhoto(key: string): void {
+    if (this.isSending) return;
+    this.draftPhotos = this.draftPhotos.filter((photo) => photo.key !== key);
+  }
+
+  addFromLibrary(): Promise<void> {
+    return this.addPhotos(() => pickFromLibrary(this.photosLeft));
+  }
+
+  addFromCamera(): Promise<void> {
+    return this.addPhotos(takeWithCamera);
+  }
+
+  // Each photo is compressed as it is added; one that fails is left out and
+  // the others are kept.
+  private async addPhotos(pick: () => Promise<PickResult>): Promise<void> {
+    if (!this.canAddPhotos) return;
+    const seq = ++this.pickSeq;
+    this.isAddingPhotos = true;
+    this.sendError = null;
+    try {
+      const result = await pick();
+      if (seq !== this.pickSeq) return;
+      if (result.status === 'denied') {
+        runInAction(() => {
+          this.sendError = CAMERA_DENIED_MESSAGE;
+        });
+        return;
+      }
+      if (result.status === 'cancelled') return;
+      for (const uri of result.uris) {
+        try {
+          const compressed = await compressPhoto(uri);
+          if (seq !== this.pickSeq) return;
+          runInAction(() => {
+            this.draftPhotos.push({ key: String(++this.photoKeySeq), uri: compressed });
+          });
+        } catch {
+          if (seq !== this.pickSeq) return;
+          runInAction(() => {
+            this.sendError = PHOTO_FAILED_MESSAGE;
+          });
+        }
+      }
+    } catch {
+      if (seq !== this.pickSeq) return;
+      runInAction(() => {
+        this.sendError = PHOTO_FAILED_MESSAGE;
+      });
+    } finally {
+      if (seq === this.pickSeq) {
+        runInAction(() => {
+          this.isAddingPhotos = false;
+        });
+      }
+    }
+  }
+
+  // One send at a time. The first turn creates the session, whose response
+  // carries no message, so the conversation is then read from the server.
+  // The draft is cleared only once the server has the turn.
+  async send(): Promise<void> {
+    if (!this.canSend) return;
+    const { sessionId } = this;
+    const turn = {
+      body: this.draftText.trim() || null,
+      photoUris: this.draftPhotos.map((photo) => photo.uri),
+    };
+    const seq = ++this.sendSeq;
+    this.isSending = true;
+    this.sendError = null;
+    try {
+      if (sessionId === null) {
+        const { session } = await createIntakeSession(turn);
+        if (seq !== this.sendSeq) return;
+        runInAction(() => {
+          this.sessionId = session.id;
+          this.clearDraft();
+        });
+        await this.load();
+      } else {
+        const { message } = await addIntakeMessage(sessionId, turn);
+        if (seq !== this.sendSeq) return;
+        runInAction(() => {
+          this.messages.push(message);
+          // A load that started before this turn would drop it.
+          this.loadSeq++;
+          this.isLoading = false;
+          this.clearDraft();
+        });
+      }
+    } catch (err) {
+      if (seq !== this.sendSeq) return;
+      runInAction(() => {
+        if (hasCode(err, SESSION_ALREADY_BOOKED_CODE)) this.bookedRefused = true;
+        this.sendError = toUserMessage(err);
+      });
+    } finally {
+      if (seq === this.sendSeq) {
+        runInAction(() => {
+          this.isSending = false;
+        });
+      }
+    }
+  }
+
+  // Refetches the conversation; on focus, and as the retry after a failed
+  // load. Never throws: a failure is kept in loadError.
+  async load(): Promise<void> {
+    const { sessionId } = this;
+    if (sessionId === null) return;
+    const seq = ++this.loadSeq;
+    this.isLoading = true;
+    this.loadError = null;
+    try {
+      const { session } = await getIntakeSession(sessionId);
+      if (seq !== this.loadSeq) return;
+      runInAction(() => {
+        this.messages = session.messages;
+        this.aiStatus = session.aiStatus;
+        this.diagnosis = session.diagnosis;
+        this.requestId = session.requestId;
+        this.hasLoaded = true;
+      });
+    } catch (err) {
+      if (seq !== this.loadSeq) return;
+      runInAction(() => {
+        this.loadError = toUserMessage(err);
+      });
+    } finally {
+      if (seq === this.loadSeq) {
+        runInAction(() => {
+          this.isLoading = false;
+        });
+      }
+    }
+  }
+
+  // Asks for a diagnosis; the 202 means it runs in the background, followed
+  // by polling. An analysis already running is followed instead.
+  async startAnalysis(): Promise<void> {
+    const { sessionId } = this;
+    if (sessionId === null || !this.canStartAnalysis) return;
+    const seq = ++this.startSeq;
+    this.isStarting = true;
+    this.analysisError = null;
+    this.aiUnavailable = false;
+    try {
+      const { aiStatus } = await startIntakeAnalysis(sessionId);
+      if (seq !== this.startSeq) return;
+      runInAction(() => {
+        this.aiStatus = aiStatus;
+        this.diagnosis = null;
+        this.followAnalysis();
+      });
+      this.schedulePoll();
+    } catch (err) {
+      if (seq !== this.startSeq) return;
+      if (hasCode(err, ANALYSIS_PENDING_CODE)) {
+        runInAction(() => this.followAnalysis());
+        await this.refreshAnalysis();
+        return;
+      }
+      runInAction(() => {
+        if (hasCode(err, SESSION_ALREADY_BOOKED_CODE)) {
+          this.bookedRefused = true;
+          return;
+        }
+        if (hasCode(err, ANALYSIS_CAP_REACHED_CODE)) this.capReached = true;
+        if (hasCode(err, AI_NOT_CONFIGURED_CODE)) this.aiUnavailable = true;
+        this.analysisError = toUserMessage(err);
+      });
+    } finally {
+      if (seq === this.startSeq) {
+        runInAction(() => {
+          this.isStarting = false;
+        });
+      }
+    }
+  }
+
+  // The chat came into focus: read the session once, then poll if an
+  // analysis is still running.
+  focus(): Promise<void> {
+    this.isFocused = true;
+    return this.refreshAnalysis();
+  }
+
+  // Polling stops whenever the chat loses focus.
+  blur(): void {
+    this.isFocused = false;
+    this.stopPolling();
+  }
+
+  // After a booking: the session is frozen, so the next problem starts a new one.
+  startNew(): void {
+    this.reset();
+  }
+
+  // On sign-out, and through startNew.
+  reset(): void {
+    this.stopPolling();
+    this.loadSeq++;
+    this.sendSeq++;
+    this.pickSeq++;
+    this.startSeq++;
+    this.sessionId = null;
+    this.messages = [];
+    this.hasLoaded = false;
+    this.isLoading = false;
+    this.loadError = null;
+    this.isAddingPhotos = false;
+    this.isSending = false;
+    this.aiStatus = AI_STATUS.NONE;
+    this.diagnosis = null;
+    this.requestId = null;
+    this.bookedRefused = false;
+    this.isStarting = false;
+    this.analysisError = null;
+    this.capReached = false;
+    this.analysisTimedOut = false;
+    this.analysisStartedAt = null;
+    this.aiUnavailable = false;
+    this.isChoosingTrade = false;
+    this.clearDraft();
+  }
+
+  // Starts the 60 s deadline for the analysis now running.
+  private followAnalysis(): void {
+    this.analysisStartedAt = Date.now();
+    this.analysisTimedOut = false;
+  }
+
+  // One GET; then, while the analysis is pending, another in 2 s, until the
+  // deadline turns it into the failed state.
+  private async refreshAnalysis(): Promise<void> {
+    this.stopPolling();
+    await this.load();
+    if (this.aiStatus !== AI_STATUS.PENDING) return;
+    const startedAt = this.analysisStartedAt ?? Date.now();
+    if (Date.now() - startedAt >= ANALYSIS_DEADLINE_MS) {
+      runInAction(() => {
+        this.analysisTimedOut = true;
+      });
+      return;
+    }
+    this.analysisStartedAt = startedAt;
+    this.schedulePoll();
+  }
+
+  private schedulePoll(): void {
+    this.stopPolling();
+    if (!this.isFocused) return;
+    this.pollTimer = setTimeout(() => {
+      this.pollTimer = null;
+      this.refreshAnalysis();
+    }, POLL_INTERVAL_MS);
+  }
+
+  private stopPolling(): void {
+    if (this.pollTimer !== null) clearTimeout(this.pollTimer);
+    this.pollTimer = null;
+  }
+
+  private clearDraft(): void {
+    this.draftText = '';
+    this.draftPhotos = [];
+    this.sendError = null;
+  }
+}
+
+export const intakeStore = new IntakeStore();
+authStore.onSignOut(() => intakeStore.reset());

@@ -1,0 +1,99 @@
+# Server contract and feature rules
+
+What the client needs to know about the API, beyond the core rules in CLAUDE.md ("Server and
+state"). Server-side rules live in `../fixify-server/CLAUDE.md`: do not restate or reason about
+them here. Before typing any endpoint, read that file and the server's `src/routes/*.schema.ts`.
+
+## API basics
+
+- **No `/api` prefix.** Routes are mounted at the root (`/auth`, `/users`, …).
+- **Errors are `{ error: { code, message } }`.** Every 401 on an authenticated call goes to
+  `AuthStore.handleUnauthorized` and signs the user out.
+- **Status transitions can legitimately fail.** The server validates against persisted state,
+  so a stale screen can send an invalid transition. Surface the error and refetch; do not
+  retry.
+- **Accepting a quote can return a conflict.** Booking doesn't reserve the slot; accepting the
+  quote does, and someone else may have taken it since. On a 409, show a clear message and
+  refetch the request. This is an expected path, not an edge case.
+- **An overlapping time is `409 TIME_OVERLAP`** on `POST /requests` (also from a session) and
+  `POST /requests/:id/requested-start`: the time clashes with a provider's open visit or the
+  customer's own pending request to them. Its message is customer-readable and shown as is;
+  every other 409 there keeps the client's own copy. Quote accept and follow-up visits stay
+  `CONFLICT`. Server `e0b81d6`, deployed to live 2026-11-10.
+- **Prices are exact decimals, delivered as strings.** Never parse a price into a float, never
+  do arithmetic on it in the client. Format for display only.
+
+## `api/` types
+
+Every `api/` type cites the server `file:line` it mirrors. Request bodies and query types cite
+`src/routes/*.schema.ts`; response types cite the controller or model that shapes them.
+Re-check a type whenever its source changes, and fix an `api/` file's older citations when
+that file is touched.
+
+## Domain constants (`src/lib/enums.ts`)
+
+Every server vocabulary the client uses (request status, price status, visit status, event
+types, sort values, …) is an `as const` object with a derived union, e.g.
+`export type RequestStatus = (typeof REQUEST_STATUS)[keyof typeof REQUEST_STATUS]`.
+
+- No TypeScript `enum`: server JSON is plain strings, and an enum would need a cast at the API
+  boundary.
+- Values match the server exactly, and each cites the server constant it copies
+  (`src/constants/*.ts`, or `schema.sql` where none exists).
+- Code compares against the constant, never a string literal.
+- An unrecognised value is a bug to surface, not a value to render raw.
+
+## Staying up to date
+
+There is no websocket layer and no push, and there will not be. A screen learns about changes
+by refetching on focus and by pull-to-refresh where the user expects it. The notification feed
+works the same way. No polling interval, no retry layer; if a screen genuinely needs faster
+updates, stop and ask.
+
+**The one sanctioned exception is AI intake analysis.** While an analysis is pending, the store
+that owns it polls its status every 2 s, only while that screen is focused, and stops at the
+first result that isn't pending. If 60 s pass without a result, polling stops and the screen
+shows the failed state, the same as `aiStatus = failed`. No other screen polls; a new case
+needs its own decision recorded in CLAUDE.md first.
+
+## AI intake in the UI
+
+Analysis runs server-side on the intake session when the customer asks for a diagnosis, before
+any request exists, so the customer's flow has a genuine pending state. Treat it as a
+first-class state, not a spinner over nothing.
+
+- **Analyzing**: show progress and "usually takes 10–20 seconds". This pause is part of the
+  experience.
+- **Done**: render the suspected problem, confidence, explanation and suggested trade. There
+  are no tags. The customer may change the trade, and confirms urgency at booking; nothing
+  else is editable. Booking from the session sends only the trade, urgency, address, provider
+  and slot. The AI proposes, the customer confirms.
+- **Failed**: the request is still valid. Show the customer's own description and let them
+  pick a category manually. Never block submission or show an error screen.
+
+Never present an AI suggestion as a settled fact. Confidence is displayed, not hidden.
+
+## Photos
+
+- Use the Expo image picker. Cap the count and compress on the phone before upload: long edge
+  about 1280 px, JPEG quality about 80%.
+- A message's photos upload in one multipart request with its text, and `fetch` reports no
+  upload progress, so a sending message shows one sending state, not per-photo progress.
+  Photos can be removed until it is sent.
+- A failed photo upload must not lose the request being composed.
+
+## Contact, calendar and notifications
+
+- Contact with the provider is a Call button that opens the phone dialer. There is no chat.
+- "Add to calendar" appears only once the job is `scheduled`.
+- Opening the feed marks nothing. Tapping a notification marks only that one
+  (`POST /notifications/:id/read`); "Mark all as read" sends the `at` of the newest
+  notification shown, unchanged. Either updates the row only once the server confirms.
+
+## Quote card and timeline
+
+- **The quote card is one component, used twice**: for the initial quote and for a revised
+  mid-job quote. Do not build a second one. The difference is a reason string and a photo.
+- **The timeline renders unknown event types gracefully.** New event types will arrive without
+  the client changing. An unrecognised type renders as a generic entry with its timestamp,
+  never as a crash or a blank row.

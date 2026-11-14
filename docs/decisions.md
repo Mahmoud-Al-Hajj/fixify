@@ -1,0 +1,65 @@
+# Decisions
+
+Choices already made, with their reasons. Reopen one only with a new reason.
+
+## Libraries
+
+- **React Native Paper: not adopted** (C0-3, 2026-10-17). Its theme is the fixed Material 3
+  role and type scale, so our tokens map onto it only partially; every component takes an
+  open `style` prop, which our primitives forbid; 5.x is unverified on RN 0.86 and 6.x is an
+  alpha with breaking changes. Primitives stay custom. A targeted library for one hard
+  component (date picker, bottom sheet) needs its own decision.
+- **`@likashefqet/react-native-image-zoom` 4.3.0: adopted** (U10c, 2026-11-07) for the
+  full-screen photo viewer (`ui/PhotoViewer`): pinch and double-tap zoom on the UI thread over
+  the Reanimated and Gesture Handler already installed. `react-native-awesome-gallery` needs
+  Reanimated 3, and `react-native-image-viewing` was last published in 2022.
+- **`react-native-keyboard-controller` and `lottie-react-native`: removed** (2026-11-11).
+  Installed in V16a for the keyboard (V16b) and two animations (V15); both need a new native
+  dev build, and the rebuild could not be made on this machine (a full disk, then a locked
+  Gradle cache). V16b was reverted and both uninstalled. Keyboard handling stays on React
+  Native's `KeyboardAvoidingView` in `ui/FormScrollView` and `ui/ChatComposer`. Any library
+  with native code needs a working rebuild before it is reconsidered.
+- **Native builds on EAS: adopted** (B1, 2026-11-14), replacing the local rebuild above.
+  `eas.json`'s `development` profile builds a dev-client APK (`expo-dev-client`, the SDK 57
+  version `expo install` picks) in Expo's cloud; `eas-cli` runs through npx at a pinned
+  version, never installed. Same package `com.mahjooj.fixify`, signed with an EAS-managed
+  keystore (so it can't install over the template-key APKs built before; the old app is
+  uninstalled once). The native-library hold is lifted: a library with native code is still
+  asked for in its step's plan, and takes a new dev build. `.env*` is gitignored, so never
+  uploaded; a dev build reads its JS and env from Metro.
+- **Reanimated: in use** (`react-native-reanimated` 4.5.1). `src/lib/motion.ts` (press
+  springs, card fade-ins, L3) and the image-zoom viewer depend on it. A design skill
+  recommending a different animation library does not override this.
+- **`@gorhom/bottom-sheet`: not adopted** (3a, 2026-11-14). Its latest release (5.2.14,
+  2026-05-09) is written for Reanimated 3; Reanimated 4 support is an unmerged PR (#2727), and
+  a project on Expo 57 with Reanimated 4.5.1 reports it incompatible (ankhorage/surface#163).
+  Expo Router's `formSheet` is a route, and has an open Android detent bug. Sheets are
+  `ui/Sheet`: RN's `Modal`, Reanimated and Gesture Handler, all installed.
+- **Not used:** Tailwind, NativeWind, styled-components, React Native Reusables, Tamagui, any
+  UI component library, axios.
+
+## Deliberate catches
+
+The "no empty catch, no swallowed promise" rule has these exceptions only:
+
+- **`OnboardingStore`'s storage catches** (`OnboardingStore.ts:31-39,44-48,53-55`). The
+  in-memory state is already correct for the session; a failed write only means onboarding
+  may show again on the next launch, and a failed read falls back to showing onboarding. No
+  user data is lost and the server isn't involved.
+- **`DistrictStore`'s storage catches** (`DistrictStore.ts:47-53,84-87,93-96`). A failed read
+  or write means the customer picks a district again; a failed removal on sign-out can leave
+  that district pre-selected on the next launch.
+- **`FontStore.load`'s catch** (`FontStore.ts:21`). The fonts are bundled assets, so a failed
+  load leaves the app in the system font, which the user can't act on; the store records
+  `didFail` and the app opens anyway.
+
+## Process
+
+- **Edit with the Edit tool, never with scripts.** A scripted replace corrupted the login
+  screen in C0-3.
+- **Distinct paths per role.** Two route groups cannot resolve to the same path (Expo Router
+  throws on conflicting patterns), so the customer side owns `/`, `/jobs`, `/account`,
+  `/district`, `/providers`, `/book`, `/intake` and `/review`, and provider screens use other
+  paths.
+- **Out of scope by decision**: the list in CLAUDE.md. The map-pin booking address asked for
+  on 2026-11-07 would reverse it and sits under Later in PROGRESS.md.

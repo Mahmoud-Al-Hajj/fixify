@@ -1,18 +1,72 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
+import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { when } from 'mobx';
+import { observer } from 'mobx-react-lite';
+import { StyleSheet } from 'react-native';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { STACK_ANIMATION } from '@/lib/motion';
+import { authStore } from '@/stores/AuthStore';
+import { fontStore } from '@/stores/FontStore';
+import { onboardingStore } from '@/stores/OnboardingStore';
+import { resolveColor, theme } from '@/theme/theme';
 
 SplashScreen.preventAutoHideAsync();
+fontStore.load();
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+// Hold the native splash until the fonts have settled, onboarding state has
+// loaded from storage and the stored session has been checked with the
+// server, so the app never flashes the wrong screen or font before routing.
+when(
+  () => fontStore.isSettled && onboardingStore.isHydrated && !authStore.isRestoring,
+  () => {
+    SplashScreen.hideAsync();
+  },
+);
+
+// Each group is reachable only while its guard holds. When a guard flips
+// (onboarding done, signed in, signed out), the router leaves the screen
+// that just became unreachable on its own — no screen navigates after auth.
+export default observer(function RootLayout() {
+  // Text drawn before Inter loads would keep the fallback font.
+  if (!fontStore.isSettled) return null;
+
+  // The auth forms pushed from Login get a back arrow and no title, as in
+  // "Signup + Onboarding.png"; each form carries its own heading.
+  const authFormOptions = {
+    headerShown: true,
+    animation: STACK_ANIMATION,
+    title: '',
+    headerShadowVisible: false,
+    headerTintColor: resolveColor('text.primary'),
+    headerStyle: styles.header,
+  };
+
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
-    </ThemeProvider>
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Protected guard={authStore.restoreError !== null}>
+        <Stack.Screen name="session-error" />
+      </Stack.Protected>
+      <Stack.Protected guard={!onboardingStore.hasCompletedOnboarding}>
+        <Stack.Screen name="(onboarding)" />
+      </Stack.Protected>
+      <Stack.Protected guard={onboardingStore.hasCompletedOnboarding && authStore.isSignedOut}>
+        <Stack.Screen name="login" />
+        <Stack.Screen name="login-email" options={authFormOptions} />
+        <Stack.Screen name="signup" options={authFormOptions} />
+        <Stack.Screen name="signup-trades" options={authFormOptions} />
+      </Stack.Protected>
+      <Stack.Protected guard={authStore.isCustomer}>
+        <Stack.Screen name="(customer)" />
+      </Stack.Protected>
+      <Stack.Protected guard={authStore.isProvider}>
+        <Stack.Screen name="(provider)" />
+      </Stack.Protected>
+    </Stack>
   );
-}
+});
+
+const styles = StyleSheet.create({
+  header: {
+    backgroundColor: theme.colors.surface.default,
+  },
+});

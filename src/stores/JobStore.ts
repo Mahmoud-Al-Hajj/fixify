@@ -1,0 +1,374 @@
+import { makeAutoObservable, runInAction } from 'mobx';
+
+import {
+  acceptQuote,
+  cancelRequest,
+  changeRequestedStart,
+  declineQuote,
+  getRequest,
+  type RequestActionResponse,
+  type RequestDetails,
+  type RequestItem,
+  type RequestVisit,
+} from '@/api/requests';
+import { PullState } from '@/helpers/PullState';
+import { ApiError, toUserMessage } from '@/lib/apiClient';
+import { formatDay, formatTime } from '@/lib/dateTime';
+import {
+  CONFLICT_CODE,
+  PRICE_STATUS,
+  REQUEST_ACTOR_ROLE,
+  REQUEST_STATUS,
+  VISIT_STATUS,
+  type RequestStatus,
+} from '@/lib/enums';
+import { timelineItems, type TimelineRow } from '@/lib/jobEvents';
+import { isOpenVisit } from '@/lib/jobStatus';
+import { openDialer } from '@/lib/phone';
+import { DEFAULT_JOB_MINUTES } from '@/lib/sessionBooking';
+import { authStore } from '@/stores/AuthStore';
+import { isWellFormedRequest, isWellFormedVisit } from '@/stores/JobsStore';
+import { jobTimelineStore } from '@/stores/JobTimelineStore';
+
+export const SLOT_TAKEN_MESSAGE = 'This time was just taken. Pick another time, then accept again.';
+export const JOB_CHANGED_MESSAGE = "This job changed. Here's the latest.";
+export const JOB_NOT_FOUND_MESSAGE = "This job couldn't be found.";
+// Picking a new time happens on the provider's profile, away from the job.
+export const TIME_NOT_CHANGED_MESSAGE =
+  "This job changed, so its time wasn't changed. Go back to see it.";
+export const TIME_REFUSED_MESSAGE = "That time can't be booked any more. Pick another one.";
+
+type JobAction = 'accept' | 'decline' | 'cancel' | 'retime';
+
+// The customer may cancel from these (fixify-server
+// src/libraries/request-state-machine.ts:13-39).
+const CANCELLABLE: ReadonlySet<RequestStatus> = new Set<RequestStatus>([
+  REQUEST_STATUS.PENDING,
+  REQUEST_STATUS.SCHEDULED,
+  REQUEST_STATUS.IN_PROGRESS,
+]);
+
+function loadErrorMessage(err: unknown): string {
+  return err instanceof ApiError && err.status === 404 ? JOB_NOT_FOUND_MESSAGE : toUserMessage(err);
+}
+
+// A 409 on accept is the slot taken, the requested time passed, or another
+// write first; none of them can be fixed from this screen. Any other 409
+// means the screen was stale.
+function actionErrorMessage(action: JobAction, err: unknown): string {
+  // A slot is in the future and inside working hours when listed, so a 400 on
+  // a new time means it went stale (src/libraries/requests.ts:802-813).
+  if (action === 'retime' && err instanceof ApiError) {
+    // The server's text says whose booking the time overlaps.
+    if (err.code === CONFLICT_CODE.TIME_OVERLAP) return toUserMessage(err);
+    if (err.status === 409) return TIME_NOT_CHANGED_MESSAGE;
+    if (err.status === 400) return TIME_REFUSED_MESSAGE;
+  }
+  if (err instanceof ApiError && err.status === 409) {
+    if (err.code === CONFLICT_CODE.CONFLICT && action === 'accept') return SLOT_TAKEN_MESSAGE;
+    if (err.code === CONFLICT_CODE.CONFLICT || err.code === CONFLICT_CODE.INVALID_TRANSITION) {
+      return JOB_CHANGED_MESSAGE;
+    }
+  }
+  return loadErrorMessage(err);
+}
+
+// One job as the customer sees it, and the customer's actions on it. Never
+// optimistic: an action's response says only whether it worked, and the job
+// shown is always the next GET /requests/:id. User-scoped, so it is cleared
+// on sign-out.
+export class JobStore {
+  jobId: string | null = null;
+  job: RequestDetails | null = null;
+  isLoading = false;
+  readonly pull = new PullState();
+  error: string | null = null;
+  // The action waiting on the server, and its refetch.
+  actionInFlight: JobAction | null = null;
+  actionError: string | null = null;
+  // The last accept failed because its time was taken; the way out is a new
+  // time, so the quote card offers one.
+  slotTaken = false;
+  callError: string | null = null;
+  // A quote the server just took, for the success sheet: a first quote books
+  // the job, a revised one agrees a new price. Never set before the server
+  // answers.
+  accepted: 'booked' | 'newPrice' | null = null;
+  // Only the newest load may write its result.
+  private loadSeq = 0;
+
+  constructor() {
+    makeAutoObservable<this, 'loadSeq'>(this, { loadSeq: false });
+  }
+
+  // A new price the provider proposed mid-job, waiting on the customer.
+  get isRevisedQuote(): boolean {
+    const { job } = this;
+    return (
+      job !== null &&
+      job.status === REQUEST_STATUS.IN_PROGRESS &&
+      job.priceStatus === PRICE_STATUS.PROPOSED &&
+      job.revisedPrice !== null
+    );
+  }
+
+  // A quote the customer can accept or decline (fixify-server
+  // src/libraries/quote-rules.ts:11-41).
+  get canRespondToQuote(): boolean {
+    const { job } = this;
+    if (job === null || job.priceStatus !== PRICE_STATUS.PROPOSED) return false;
+    return job.status === REQUEST_STATUS.PENDING || this.isRevisedQuote;
+  }
+
+  // The price to show: the one waiting on the customer, or the agreed one.
+  // Null with no quote yet, or after the customer declined one. A string, for
+  // display only.
+  get quotedPrice(): string | null {
+    const { job } = this;
+    if (job === null) return null;
+    if (this.isRevisedQuote) return job.revisedPrice;
+    return job.priceStatus === PRICE_STATUS.PROPOSED || job.priceStatus === PRICE_STATUS.ACCEPTED
+      ? job.price
+      : null;
+  }
+
+  get parts(): RequestItem[] {
+    return this.job?.items ?? [];
+  }
+
+  // The time the customer asked for, until a visit is booked; after that the
+  // visits are the times, and the two may differ.
+  get askedFor(): string | null {
+    const { job } = this;
+    return job === null || job.visits.length > 0 ? null : job.requestedStart;
+  }
+
+  // The visit shown big: the first one still open, in the server's order (by
+  // booked start). None once the job is closed, whatever its visits say.
+  get nextVisit(): RequestVisit | null {
+    const { job } = this;
+    if (job?.status !== REQUEST_STATUS.SCHEDULED && job?.status !== REQUEST_STATUS.IN_PROGRESS) {
+      return null;
+    }
+    return job.visits.find(({ status }) => isOpenVisit(status)) ?? null;
+  }
+
+  get canCancel(): boolean {
+    return this.job !== null && CANCELLABLE.has(this.job.status);
+  }
+
+  get isPaid(): boolean {
+    return this.job?.paidAt != null;
+  }
+
+  // This job's history, worded for the customer.
+  get timeline(): TimelineRow[] {
+    const { job } = this;
+    if (job === null || jobTimelineStore.jobId !== job.id) return [];
+    return timelineItems(jobTimelineStore.entries, REQUEST_ACTOR_ROLE.CUSTOMER, job.otherPartyName);
+  }
+
+  // One review per completed job (fixify-server src/models-db/reviews.ts:55-75).
+  get canReview(): boolean {
+    return this.job?.status === REQUEST_STATUS.COMPLETED && !this.job.hasReview;
+  }
+
+  // What happens next, in one line, from the job the server last returned, so
+  // it changes only once the server confirms. Null where the quote card or
+  // the status band already says it.
+  get headline(): string | null {
+    const { job } = this;
+    if (job === null || this.canRespondToQuote) return null;
+    const name = job.otherPartyName;
+    switch (job.status) {
+      case REQUEST_STATUS.PENDING:
+        if (job.priceStatus === PRICE_STATUS.DECLINED) {
+          return `You declined the quote. ${name} may send a new price, or you can cancel this request.`;
+        }
+        return job.priceStatus === PRICE_STATUS.NONE
+          ? `Sent to ${name}. They'll reply with a price.`
+          : null;
+      case REQUEST_STATUS.SCHEDULED: {
+        const visit = job.visits.find((v) => v.status === VISIT_STATUS.SCHEDULED);
+        if (visit === undefined) return null;
+        return `Booked for ${formatDay(visit.scheduledStart)}, ${formatTime(visit.scheduledStart)}.`;
+      }
+      case REQUEST_STATUS.IN_PROGRESS: {
+        const next = job.visits.find((v) => v.status === VISIT_STATUS.SCHEDULED);
+        if (next === undefined || job.visits.some((v) => v.status === VISIT_STATUS.IN_PROGRESS)) {
+          return `${name} is on the job.`;
+        }
+        return `Next visit: ${formatDay(next.scheduledStart)}, ${formatTime(next.scheduledStart)}.`;
+      }
+      case REQUEST_STATUS.COMPLETED:
+        return job.hasReview
+          ? `Thanks. Your review is on ${name}'s profile, tied to this job.`
+          : `Job done. How did ${name} do?`;
+      default:
+        return null;
+    }
+  }
+
+  // How long the visit at a new time would be: the server checks this length
+  // against the provider's hours (src/libraries/requests.ts:805-806).
+  get visitMinutes(): number | null {
+    return this.job === null ? null : (this.job.estimatedDurationMinutes ?? DEFAULT_JOB_MINUTES);
+  }
+
+  // The quote answer waiting on the server, for the quote card's buttons.
+  get quoteBusy(): 'accept' | 'decline' | null {
+    const action = this.actionInFlight;
+    return action === 'accept' || action === 'decline' ? action : null;
+  }
+
+  // Shown in the quote card, next to the way out.
+  get slotTakenMessage(): string | null {
+    return this.slotTaken ? this.actionError : null;
+  }
+
+  // Any other failed action, shown on the screen it happened on.
+  get otherActionError(): string | null {
+    return this.slotTaken ? null : this.actionError;
+  }
+
+  // Whether the store holds this job. Until open() runs it may hold another.
+  isOpen(id: string | null): boolean {
+    return id !== null && this.jobId === id;
+  }
+
+  // Runs on every focus. Another job starts from nothing.
+  open(id: string): Promise<void> {
+    if (id !== this.jobId) {
+      this.clear();
+      this.jobId = id;
+    }
+    this.actionError = null;
+    this.slotTaken = false;
+    return this.refresh();
+  }
+
+  async refresh(): Promise<void> {
+    const id = this.jobId;
+    if (id === null) return;
+    const seq = ++this.loadSeq;
+    this.isLoading = true;
+    this.error = null;
+    try {
+      const { request } = await getRequest(id);
+      if (seq !== this.loadSeq) return;
+      if (!isWellFormedRequest(request) || !request.visits.every(isWellFormedVisit)) {
+        throw new Error(
+          'GET /requests/:id returned an unknown status or a malformed price or time',
+        );
+      }
+      runInAction(() => {
+        this.job = request;
+      });
+    } catch (err) {
+      if (seq !== this.loadSeq) return;
+      runInAction(() => {
+        this.error = loadErrorMessage(err);
+      });
+    } finally {
+      if (seq === this.loadSeq) {
+        runInAction(() => {
+          this.isLoading = false;
+        });
+      }
+    }
+  }
+
+  async acceptQuote(): Promise<void> {
+    const kind = this.isRevisedQuote ? 'newPrice' : 'booked';
+    if (await this.act('accept', acceptQuote)) {
+      runInAction(() => {
+        this.accepted = kind;
+      });
+    }
+  }
+
+  dismissAccepted(): void {
+    this.accepted = null;
+  }
+
+  async declineQuote(): Promise<void> {
+    await this.act('decline', declineQuote);
+  }
+
+  async cancel(): Promise<void> {
+    await this.act('cancel', cancelRequest);
+  }
+
+  // A new time for a pending job, a slot's start sent unchanged. True when the
+  // server took it.
+  changeRequestedStart(start: string): Promise<boolean> {
+    return this.act('retime', (id) => changeRequestedStart(id, { requestedStart: start }));
+  }
+
+  async call(): Promise<void> {
+    if (this.job === null) return;
+    const phone = this.job.providerPhone;
+    this.callError = null;
+    try {
+      await openDialer(phone);
+    } catch {
+      runInAction(() => {
+        this.callError = `Couldn't open your phone app. The number is ${phone}.`;
+      });
+    }
+  }
+
+  reset(): void {
+    this.loadSeq++;
+    this.jobId = null;
+    this.clear();
+  }
+
+  private clear(): void {
+    this.job = null;
+    this.isLoading = false;
+    this.error = null;
+    this.actionInFlight = null;
+    this.actionError = null;
+    this.slotTaken = false;
+    this.callError = null;
+    this.accepted = null;
+  }
+
+  // Sent once, never retried. Success or failure, the job is fetched again,
+  // and the action stays in flight until that refetch settles. True when the
+  // server took the action.
+  private async act(
+    action: JobAction,
+    send: (id: string) => Promise<RequestActionResponse>,
+  ): Promise<boolean> {
+    const id = this.jobId;
+    if (id === null || this.actionInFlight !== null) return false;
+    this.actionInFlight = action;
+    this.actionError = null;
+    this.slotTaken = false;
+    let sent = true;
+    try {
+      await send(id);
+    } catch (err) {
+      sent = false;
+      if (id !== this.jobId) return false;
+      runInAction(() => {
+        this.actionError = actionErrorMessage(action, err);
+        this.slotTaken = this.actionError === SLOT_TAKEN_MESSAGE;
+      });
+    }
+    // Signed out or moved to another job while waiting.
+    if (id !== this.jobId) return false;
+    await this.refresh();
+    if (id !== this.jobId) return false;
+    jobTimelineStore.reloadFor(id);
+    runInAction(() => {
+      this.actionInFlight = null;
+    });
+    return sent;
+  }
+}
+
+export const jobStore = new JobStore();
+authStore.onSignOut(() => jobStore.reset());

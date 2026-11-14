@@ -1,0 +1,101 @@
+import { useFocusEffect } from 'expo-router';
+import { observer } from 'mobx-react-lite';
+import { useCallback, useEffect } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
+
+import { Button } from '@/components/ui/Button';
+import { Chip } from '@/components/ui/Chip';
+import { ChipRow } from '@/components/ui/ChipRow';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorState } from '@/components/ui/ErrorState';
+import { Notice } from '@/components/ui/Notice';
+import { Screen } from '@/components/ui/Screen';
+import { Typography } from '@/components/ui/Typography';
+import { ChipsSkeleton } from '@/screens/shared/ChipsSkeleton';
+import { authStore } from '@/stores/AuthStore';
+import { categoriesStore } from '@/stores/CategoriesStore';
+import { signupFormStore } from '@/stores/SignupFormStore';
+import { theme } from '@/theme/theme';
+
+// Provider signup, step 2. No Figma frame; built from tokens. The details
+// from step 1 stay in SignupFormStore, so a failed load loses nothing.
+export const ProviderTradesScreen = observer(function ProviderTradesScreen() {
+  useFocusEffect(
+    useCallback(() => {
+      authStore.clearError();
+    }, []),
+  );
+  useEffect(() => {
+    categoriesStore.load();
+  }, []);
+
+  return (
+    <Screen edges={['right', 'bottom', 'left']}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.header}>
+          <Typography variant="headline" color="text.secondary">
+            Choose your trades
+          </Typography>
+          <Typography variant="body" color="textMuted.default">
+            Select every service you offer.
+          </Typography>
+        </View>
+
+        {categoriesStore.error ? (
+          <ErrorState
+            message={categoriesStore.error}
+            onRetry={() => categoriesStore.load()}
+            retrying={categoriesStore.isLoading}
+          />
+        ) : !categoriesStore.hasLoaded ? (
+          <ChipsSkeleton accessibilityLabel="Loading trades" />
+        ) : categoriesStore.isEmpty ? (
+          <EmptyState message="No trades are available right now." />
+        ) : (
+          <View style={styles.form}>
+            <ChipRow accessibilityLabel="Your trades">
+              {categoriesStore.categories.map((category) => (
+                <Chip
+                  key={category.id}
+                  label={category.name}
+                  selected={signupFormStore.isCategorySelected(category.id)}
+                  onPress={() => signupFormStore.toggleCategory(category.id)}
+                />
+              ))}
+            </ChipRow>
+
+            {signupFormStore.categoryError ? (
+              <Typography variant="bodySmall" color="status.error">
+                {signupFormStore.categoryError}
+              </Typography>
+            ) : null}
+
+            {authStore.error ? <Notice message={authStore.error} /> : null}
+
+            <Button
+              label="Create account"
+              onPress={() => signupFormStore.submitTrades()}
+              loading={authStore.isLoading}
+              fullWidth
+            />
+          </View>
+        )}
+      </ScrollView>
+    </Screen>
+  );
+});
+
+const styles = StyleSheet.create({
+  content: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    padding: theme.spacing.lg,
+    gap: theme.spacing.xl,
+  },
+  header: {
+    gap: theme.spacing.xs,
+  },
+  form: {
+    gap: theme.spacing.md,
+  },
+});

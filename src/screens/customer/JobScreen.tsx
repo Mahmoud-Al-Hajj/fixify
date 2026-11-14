@@ -1,0 +1,298 @@
+import { router, useFocusEffect } from 'expo-router';
+import { observer } from 'mobx-react-lite';
+import { useCallback } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { Avatar } from '@/components/ui/Avatar';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorState } from '@/components/ui/ErrorState';
+import { Link } from '@/components/ui/Link';
+import { LoadState } from '@/components/ui/LoadState';
+import { Notice } from '@/components/ui/Notice';
+import { Page } from '@/components/ui/Page';
+import { Screen } from '@/components/ui/Screen';
+import { Section } from '@/components/ui/Section';
+import { Sheet } from '@/components/ui/Sheet';
+import { StatusBand } from '@/components/ui/StatusBand';
+import { Typography } from '@/components/ui/Typography';
+import { confirmDestructive } from '@/lib/confirm';
+import { formatDay, formatTime } from '@/lib/dateTime';
+import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
+import { jobStatusView } from '@/lib/jobStatus';
+import { formatPrice } from '@/lib/price';
+import { CallButton } from '@/screens/shared/CallButton';
+import { DetailRow } from '@/screens/shared/DetailRow';
+import { DetailSkeleton } from '@/screens/shared/DetailSkeleton';
+import { VisitRows } from '@/screens/shared/VisitRows';
+import { JobPhotoGroups } from '@/screens/shared/JobPhotoGroups';
+import { JobTimeline } from '@/screens/shared/JobTimeline';
+import { NextStepCard } from '@/screens/shared/NextStepCard';
+import { jobPhotosStore } from '@/stores/JobPhotosStore';
+import { JOB_NOT_FOUND_MESSAGE, jobStore } from '@/stores/JobStore';
+import { jobTimelineStore } from '@/stores/JobTimelineStore';
+import { theme } from '@/theme/theme';
+
+import { QuoteCard } from './QuoteCard';
+
+export interface JobScreenProps {
+  // Null when the route's id isn't a request id.
+  jobId: string | null;
+}
+
+function confirmCancel(): void {
+  confirmDestructive({
+    title: 'Cancel this job?',
+    message: 'The provider will see that you cancelled.',
+    confirmLabel: 'Cancel job',
+    keepLabel: 'Keep job',
+    onConfirm: () => jobStore.cancel(),
+  });
+}
+
+// Declining a first quote can't be taken back; the provider decides whether to
+// send another. A revision's "Keep agreed price" leaves the job as it was, so
+// it isn't asked about.
+function declineQuote(name: string): void {
+  if (jobStore.isRevisedQuote) {
+    void jobStore.declineQuote();
+    return;
+  }
+  confirmDestructive({
+    title: 'Decline this quote?',
+    message: `${name} may send a new price, or you can cancel the request.`,
+    confirmLabel: 'Decline quote',
+    keepLabel: 'Keep quote',
+    onConfirm: () => jobStore.declineQuote(),
+  });
+}
+
+// The quote the server just took (approved 2026-11-14, step 5c): it restates
+// the deal, when and how much, from the job as refetched.
+const AcceptedSheet = observer(function AcceptedSheet() {
+  const store = jobStore;
+  const { accepted, job, nextVisit } = store;
+  const name = job?.otherPartyName ?? 'Your provider';
+  const price = job?.price ?? null;
+  return (
+    <Sheet
+      visible={accepted !== null}
+      onClose={() => store.dismissAccepted()}
+      title={accepted === 'newPrice' ? 'New price agreed' : "You're booked"}
+      variant="success"
+      closeLabel="Done">
+      {accepted === 'newPrice' ? (
+        <Typography variant="body" color="text.heading" align="center">
+          {name} will carry on at {price === null ? 'the new price' : formatPrice(price)}, paid in
+          cash when the job&apos;s done.
+        </Typography>
+      ) : (
+        <>
+          <Typography variant="body" color="text.heading" align="center">
+            {nextVisit !== null
+              ? `${name} will come on ${formatDay(nextVisit.scheduledStart)} at ${formatTime(nextVisit.scheduledStart)}.`
+              : `${name} has your booking.`}
+          </Typography>
+          {price !== null ? (
+            <Typography variant="body" color="textMuted.default" align="center">
+              You&apos;ll pay {formatPrice(price)} in cash when the job&apos;s done.
+            </Typography>
+          ) : null}
+        </>
+      )}
+    </Sheet>
+  );
+});
+
+// "Scheduled appointments with tasker.png", Task Info: who, what, when and
+// where, then the visits, the price and the customer's actions; a quote waiting
+// on the customer moves up under the status. Fetched again
+// on every visit, on pull, and after every action.
+export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) {
+  useFocusEffect(
+    useCallback(() => {
+      if (jobId !== null) {
+        jobStore.open(jobId);
+        jobPhotosStore.open(jobId);
+        jobTimelineStore.open(jobId);
+      }
+    }, [jobId]),
+  );
+
+  const store = jobStore;
+  // Until open() runs, the store may still hold the previous job.
+  const isCurrent = store.isOpen(jobId);
+  const job = isCurrent ? store.job : null;
+
+  if (jobId === null || job === null) {
+    return (
+      <Screen edges={['right', 'bottom', 'left']} background="surface.background">
+        {jobId === null ? (
+          <LoadState>
+            <EmptyState message={JOB_NOT_FOUND_MESSAGE} />
+          </LoadState>
+        ) : isCurrent && store.error ? (
+          <LoadState>
+            <ErrorState
+              message={store.error}
+              onRetry={() => store.refresh()}
+              retrying={store.isLoading}
+            />
+          </LoadState>
+        ) : (
+          <DetailSkeleton accessibilityLabel="Loading the job" lead="summary" />
+        )}
+      </Screen>
+    );
+  }
+
+  const status = jobStatusView(job.status, job.priceStatus, REQUEST_ACTOR_ROLE.CUSTOMER);
+  const price = store.quotedPrice;
+  const { actionInFlight, askedFor } = store;
+  // A price waiting on the customer is the one decision here, so it leads,
+  // with the answer's error under it; an agreed price stays with the record.
+  const quoteFirst = store.canRespondToQuote;
+  const quote =
+    price !== null ? (
+      <QuoteCard
+        price={price}
+        isRevision={store.isRevisedQuote}
+        reason={job.revisionReason}
+        parts={store.parts}
+        canRespond={quoteFirst}
+        requestedStart={job.requestedStart}
+        paidAt={job.paidAt}
+        busy={store.quoteBusy}
+        slotTakenMessage={store.slotTakenMessage}
+        onAccept={() => store.acceptQuote()}
+        onDecline={() => declineQuote(job.otherPartyName)}
+        onPickTime={() =>
+          router.push({
+            pathname: '/providers/[id]',
+            params: {
+              id: job.providerId,
+              categoryId: String(job.categoryId),
+              retimeJobId: job.id,
+            },
+          })
+        }
+      />
+    ) : null;
+  // The slot-taken message is in the quote card, next to its way out.
+  const actionNotice = store.otherActionError ? <Notice message={store.otherActionError} /> : null;
+
+  return (
+    <Screen edges={['right', 'bottom', 'left']} background="surface.background" entering="none">
+      <Page
+        refreshing={store.pull.isPulling}
+        onRefresh={() =>
+          store.pull.run(() =>
+            Promise.all([store.refresh(), jobPhotosStore.load(), jobTimelineStore.load()]),
+          )
+        }>
+        {store.error ? <Notice message={store.error} /> : null}
+        <StatusBand label={status.label} color={status.color} background={status.background} />
+        {store.headline !== null ? (
+          <NextStepCard text={store.headline}>
+            {store.canReview ? (
+              <Button
+                label="Leave a review"
+                fullWidth
+                onPress={() => router.push({ pathname: '/review/[id]', params: { id: job.id } })}
+              />
+            ) : null}
+          </NextStepCard>
+        ) : null}
+        {quoteFirst ? quote : null}
+        {quoteFirst ? actionNotice : null}
+
+        {/* Who, what, when and where, with the call next to the person. */}
+        <Card variant="flat">
+          <View style={styles.section}>
+            <View style={styles.person}>
+              <Avatar name={job.otherPartyName} size="sm" />
+              <Typography variant="label" color="text.heading">
+                {job.otherPartyName}
+              </Typography>
+            </View>
+            <Typography variant="title" color="text.heading">
+              {job.categoryName}
+            </Typography>
+            {askedFor !== null ? (
+              <>
+                <DetailRow label="Asked for" value={formatDay(askedFor)} />
+                <DetailRow label="Time" value={formatTime(askedFor)} />
+              </>
+            ) : null}
+            <DetailRow label="Address" value={job.addressText} />
+            {job.isUrgent ? <DetailRow label="Urgency" value="Urgent" /> : null}
+            <CallButton
+              name={job.otherPartyName}
+              onPress={() => store.call()}
+              error={store.callError}
+            />
+          </View>
+        </Card>
+
+        <Section title="Job details" variant="card">
+          <Typography variant="body" color="text.secondary">
+            {job.description}
+          </Typography>
+        </Section>
+
+        {job.visits.length > 0 ? (
+          <Section title="Visits">
+            <VisitRows visits={job.visits} next={store.nextVisit} />
+          </Section>
+        ) : null}
+
+        {/* The provider's before and after photos, once there are any. */}
+        {jobPhotosStore.photos.length > 0 ? (
+          <Section title="Photos">
+            <JobPhotoGroups
+              photosByKind={jobPhotosStore.photosByKind}
+              photoSource={(url) => jobPhotosStore.photoSource(url)}
+            />
+          </Section>
+        ) : null}
+
+        {quoteFirst ? null : quote}
+
+        {quoteFirst ? null : actionNotice}
+
+        {jobTimelineStore.isEmpty ? null : (
+          <Section title="Timeline">
+            <JobTimeline
+              rows={store.timeline}
+              isLoading={jobTimelineStore.isLoading}
+              error={jobTimelineStore.error}
+            />
+          </Section>
+        )}
+
+        {/* Can't be undone and rarely wanted, so it is quiet; it still asks first. */}
+        {store.canCancel ? (
+          <Link
+            label={actionInFlight === 'cancel' ? 'Cancelling…' : 'Cancel this job'}
+            variant="destructive"
+            disabled={actionInFlight !== null}
+            onPress={confirmCancel}
+          />
+        ) : null}
+      </Page>
+      <AcceptedSheet />
+    </Screen>
+  );
+});
+
+const styles = StyleSheet.create({
+  section: {
+    gap: theme.spacing.sm,
+  },
+  person: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+  },
+});

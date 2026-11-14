@@ -1,0 +1,129 @@
+import {
+  PRICE_STATUS,
+  REQUEST_ACTOR_ROLE,
+  REQUEST_STATUS,
+  VISIT_STATUS,
+  type PriceStatus,
+  type RequestActorRole,
+  type RequestStatus,
+  type VisitStatus,
+} from '@/lib/enums';
+import { formatPrice } from '@/lib/price';
+import type { ColorPath } from '@/theme/types';
+
+// The one place a job's status becomes words and a color, worded for the
+// side looking at it. The quote has its own state, so a pending or
+// in-progress job reads differently while a price waits; there is no
+// "quoted" status. A request doesn't say who cancelled it, so neither does
+// the label.
+
+export interface Tone {
+  color: ColorPath;
+  background: ColorPath;
+}
+
+export interface JobStatusView extends Tone {
+  label: string;
+}
+
+// Still moving, finished, or ended without being done: green, blue and gray,
+// as the status bands in "Scheduled appointments with tasker.png". The green
+// text is a shade darker than the design's so it passes WCAG AA on its tint.
+// Also the diagnosis card's confidence band (lib/confidence).
+export const ACTIVE: Tone = { color: 'secondary.ink', background: 'secondary.tint' };
+export const COMPLETED: Tone = { color: 'primary.default', background: 'primary.tint' };
+export const ENDED: Tone = { color: 'textMuted.default', background: 'surface.subtle' };
+// The user's move: solid brand blue, so it stands out from the tinted bands
+// (5.70:1). The label still says what to do, so color is never the only cue.
+export const ACTION: Tone = { color: 'text.inverse', background: 'primary.default' };
+
+// The job waits on this side: a quote or new price for the customer to
+// answer, or a request for the provider to quote (again, after a decline).
+// Urgent changes only the order, not whose turn it is.
+export function isYourTurn(
+  status: RequestStatus,
+  priceStatus: PriceStatus,
+  role: RequestActorRole,
+): boolean {
+  if (role === REQUEST_ACTOR_ROLE.CUSTOMER) {
+    return (
+      priceStatus === PRICE_STATUS.PROPOSED &&
+      (status === REQUEST_STATUS.PENDING || status === REQUEST_STATUS.IN_PROGRESS)
+    );
+  }
+  return status === REQUEST_STATUS.PENDING && priceStatus !== PRICE_STATUS.PROPOSED;
+}
+
+// What a job's card needs to name its next move.
+export interface YourTurnJob {
+  status: RequestStatus;
+  priceStatus: PriceStatus;
+  price: string | null;
+  revisedPrice: string | null;
+}
+
+// The one thing to do on a job that waits on this side, for its card in a
+// list. Null when it isn't their turn. A price waiting mid-job is the revised
+// one.
+export function yourTurnAction(job: YourTurnJob, role: RequestActorRole): string | null {
+  if (!isYourTurn(job.status, job.priceStatus, role)) return null;
+  if (role === REQUEST_ACTOR_ROLE.PROVIDER) {
+    return job.priceStatus === PRICE_STATUS.DECLINED ? 'Send a new quote' : 'Send a quote';
+  }
+  const revised = job.status === REQUEST_STATUS.IN_PROGRESS;
+  const price = revised ? job.revisedPrice : job.price;
+  const action = revised ? 'Review the new price' : 'Review the quote';
+  return price === null ? action : `${action} of ${formatPrice(price)}`;
+}
+
+function view(label: string, tone: Tone): JobStatusView {
+  return { label, ...tone };
+}
+
+function pendingLabel(priceStatus: PriceStatus, forCustomer: boolean): string {
+  if (priceStatus === PRICE_STATUS.PROPOSED) return forCustomer ? 'Quote to review' : 'Quote sent';
+  if (forCustomer) return 'Waiting for a quote';
+  return priceStatus === PRICE_STATUS.DECLINED ? 'Quote declined' : 'New request';
+}
+
+export function jobStatusView(
+  status: RequestStatus,
+  priceStatus: PriceStatus,
+  role: RequestActorRole,
+): JobStatusView {
+  const forCustomer = role === REQUEST_ACTOR_ROLE.CUSTOMER;
+  const moving = isYourTurn(status, priceStatus, role) ? ACTION : ACTIVE;
+  switch (status) {
+    case REQUEST_STATUS.PENDING:
+      return view(pendingLabel(priceStatus, forCustomer), moving);
+    case REQUEST_STATUS.SCHEDULED:
+      return view('Booked', ACTIVE);
+    case REQUEST_STATUS.IN_PROGRESS:
+      if (priceStatus !== PRICE_STATUS.PROPOSED) return view('In progress', ACTIVE);
+      return view(forCustomer ? 'New price to review' : 'New price sent', moving);
+    case REQUEST_STATUS.COMPLETED:
+      return view('Completed', COMPLETED);
+    case REQUEST_STATUS.REJECTED:
+      return view(forCustomer ? 'Declined by the provider' : 'You declined', ENDED);
+    case REQUEST_STATUS.CANCELLED:
+      return view('Cancelled', ENDED);
+  }
+}
+
+// One visit's state, in the job's visit list.
+const VISIT_LABELS: Record<VisitStatus, string> = {
+  [VISIT_STATUS.SCHEDULED]: 'Scheduled',
+  [VISIT_STATUS.EN_ROUTE]: 'On the way',
+  [VISIT_STATUS.IN_PROGRESS]: 'In progress',
+  [VISIT_STATUS.DONE]: 'Done',
+  [VISIT_STATUS.CANCELLED]: 'Cancelled',
+};
+
+export function visitStatusLabel(status: VisitStatus): string {
+  return VISIT_LABELS[status];
+}
+
+// A visit still to happen or under way: neither done nor cancelled.
+export function isOpenVisit(status: VisitStatus): boolean {
+  return status !== VISIT_STATUS.DONE && status !== VISIT_STATUS.CANCELLED;
+}
