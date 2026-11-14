@@ -1,0 +1,26 @@
+# The Android dev client (eas.json "development"), built on EAS. A dev build
+# loads its JS from Metro, so it needs rebuilding only when native code or
+# native config changes: a pushed change to main touching the files below
+# starts it, and `npx eas-cli@latest workflow:run .eas/workflows/development-build.yml`
+# starts it by hand. Android only (CLAUDE.md). Push runs need the GitHub repo
+# linked on expo.dev (project > GitHub).
+name: Development build
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - package.json
+      - package-lock.json
+      - app.json
+      - eas.json
+      - assets/images/**
+
+jobs:
+  build_android:
+    name: Build Android dev client
+    type: build
+    params:
+      platform: android
+      profile: development

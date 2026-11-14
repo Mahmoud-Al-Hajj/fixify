@@ -1,0 +1,69 @@
+import { expect, test } from '@jest/globals';
+
+import {
+  formatPrice,
+  isPrice,
+  partPriceProblem,
+  quotePriceProblem,
+  ratePriceProblem,
+} from './price';
+
+test.each(['', '   ', '35', '35.50', ' 0.01 '])('a rate of %p is fine', (text) => {
+  expect(ratePriceProblem(text)).toBeUndefined();
+});
+
+test.each([
+  ['0', 'The price must be more than 0'],
+  ['0.00', 'The price must be more than 0'],
+  ['abc', 'Enter a price like 40 or 40.50'],
+])('a rate of %p says: %s', (text, problem) => {
+  expect(ratePriceProblem(text)).toBe(problem);
+});
+
+test.each(['', '   ', '0', '0.00', '12.5', ' 12.50 '])('a part price of %p is fine', (text) => {
+  expect(partPriceProblem(text)).toBeUndefined();
+});
+
+test.each(['abc', '12.345', '-1', '123456789'])('a part price of %p is refused', (text) => {
+  expect(partPriceProblem(text)).toBe('Enter a price like 40 or 40.50');
+});
+
+test.each([
+  ['55.50', '$55.50'],
+  ['0.00', '$0.00'],
+  ['999.99', '$999.99'],
+  ['1250.00', '$1,250.00'],
+  ['12345678.90', '$12,345,678.90'],
+])('formats %s as %s', (value, expected) => {
+  expect(isPrice(value)).toBe(true);
+  expect(formatPrice(value)).toBe(expected);
+});
+
+test.each(['55.5', '55', '-1.00', '1e3', '123456789.00', ' 55.50', '', 'abc'])(
+  'refuses %p',
+  (value) => {
+    expect(isPrice(value)).toBe(false);
+    expect(() => formatPrice(value)).toThrow('Not a price');
+  },
+);
+
+test.each(['40', '40.5', '40.50', ' 40 ', '0.01', '12345678.99'])(
+  'a quote of "%s" is accepted, as the server accepts it',
+  (text) => {
+    expect(quotePriceProblem(text)).toBeUndefined();
+  },
+);
+
+test.each([
+  ['', 'Enter a price'],
+  ['   ', 'Enter a price'],
+  ['40.555', 'Enter a price like 40 or 40.50'],
+  ['$40', 'Enter a price like 40 or 40.50'],
+  ['40,5', 'Enter a price like 40 or 40.50'],
+  ['123456789', 'Enter a price like 40 or 40.50'],
+  ['-5', 'Enter a price like 40 or 40.50'],
+  ['0', 'The price must be more than 0'],
+  ['0.00', 'The price must be more than 0'],
+])('a quote of "%s" says: %s', (text, problem) => {
+  expect(quotePriceProblem(text)).toBe(problem);
+});

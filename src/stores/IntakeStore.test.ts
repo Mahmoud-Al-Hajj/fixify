@@ -1,0 +1,664 @@
+import { afterEach, beforeEach, expect, jest, test } from '@jest/globals';
+
+import {
+  addIntakeMessage,
+  createIntakeSession,
+  getIntakeSession,
+  startIntakeAnalysis,
+  type IntakeDiagnosis,
+  type IntakeMessage,
+  type IntakeSession,
+} from '@/api/intake';
+import { ApiError } from '@/lib/apiClient';
+import { compressPhoto, pickFromLibrary, takeWithCamera } from '@/lib/photos';
+import { authStore } from '@/stores/AuthStore';
+
+import { IntakeStore, intakeStore } from './IntakeStore';
+
+jest.mock('@/api/intake', () => ({
+  createIntakeSession: jest.fn(),
+  addIntakeMessage: jest.fn(),
+  getIntakeSession: jest.fn(),
+  startIntakeAnalysis: jest.fn(),
+  SESSION_ALREADY_BOOKED_CODE: 'SESSION_ALREADY_BOOKED',
+}));
+jest.mock('@/lib/photos', () => ({
+  pickFromLibrary: jest.fn(),
+  takeWithCamera: jest.fn(),
+  compressPhoto: jest.fn(),
+}));
+// Only the sign-out hook is used; the real store would restore a session.
+jest.mock('@/stores/AuthStore', () => ({ authStore: { onSignOut: jest.fn() } }));
+
+const createMock = jest.mocked(createIntakeSession);
+const addMock = jest.mocked(addIntakeMessage);
+const getMock = jest.mocked(getIntakeSession);
+const startMock = jest.mocked(startIntakeAnalysis);
+const pickMock = jest.mocked(pickFromLibrary);
+const cameraMock = jest.mocked(takeWithCamera);
+const compressMock = jest.mocked(compressPhoto);
+
+// Captured before beforeEach resets the mocks: the module registers its
+// reset once, when it is first imported.
+const signOut = jest.mocked(authStore.onSignOut).mock.calls[0][0];
+
+const NETWORK_ERROR = new ApiError(0, 'NETWORK_ERROR', 'Could not reach the server.');
+
+function message(id: number, body: string | null, photoCount = 0): IntakeMessage {
+  return {
+    id,
+    sender: 'customer',
+    body,
+    createdAt: '2026-10-18T15:02:11.000',
+    photos: Array.from({ length: photoCount }, (_, index) => ({
+      id: id * 100 + index,
+      url: `/intake-sessions/s-1/photos/${id * 100 + index}`,
+    })),
+  };
+}
+
+function session(
+  messages: IntakeMessage[],
+  overrides: Partial<IntakeSession> = {},
+): { session: IntakeSession } {
+  return {
+    session: {
+      id: 's-1',
+      aiStatus: 'none',
+      diagnosis: null,
+      requestId: null,
+      createdAt: '2026-10-18T15:02:11.000',
+      messages,
+      ...overrides,
+    },
+  };
+}
+
+function deferred<T>() {
+  let resolve: (value: T) => void = () => {};
+  const promise = new Promise<T>((res) => {
+    resolve = res;
+  });
+  return { promise, resolve };
+}
+
+// A store whose session already holds these messages.
+async function storeWith(messages: IntakeMessage[]): Promise<IntakeStore> {
+  const store = new IntakeStore();
+  store.setDraftText('first');
+  createMock.mockResolvedValueOnce({
+    session: { id: 's-1', aiStatus: 'none', createdAt: '2026-10-18T15:02:11.000' },
+  });
+  getMock.mockResolvedValueOnce(session(messages));
+  await store.send();
+  return store;
+}
+
+function pickPhotos(...uris: string[]): void {
+  pickMock.mockResolvedValueOnce({ status: 'picked', uris });
+}
+
+beforeEach(() => {
+  jest.resetAllMocks();
+  compressMock.mockImplementation((uri) => Promise.resolve(`${uri}.small.jpg`));
+});
+
+afterEach(() => {
+  jest.useRealTimers();
+});
+
+test('the first send creates the session, then reads the conversation from the server', async () => {
+  const store = new IntakeStore();
+  store.setDraftText('  Water under the kitchen sink  ');
+  pickPhotos('file:///a');
+  await store.addFromLibrary();
+  createMock.mockResolvedValue({
+    session: { id: 's-1', aiStatus: 'none', createdAt: '2026-10-18T15:02:11.000' },
+  });
+  getMock.mockResolvedValue(session([message(1, 'Water under the kitchen sink', 1)]));
+
+  await store.send();
+
+  expect(createMock).toHaveBeenCalledWith({
+    body: 'Water under the kitchen sink',
+    photoUris: ['file:///a.small.jpg'],
+  });
+  expect(getMock).toHaveBeenCalledWith('s-1');
+  expect(store.sessionId).toBe('s-1');
+  expect(store.messages).toEqual([message(1, 'Water under the kitchen sink', 1)]);
+  expect(store.draftText).toBe('');
+  expect(store.draftPhotos).toEqual([]);
+  expect(store.isSending).toBe(false);
+});
+
+test('a later send appends the message the server returned, without reading the session again', async () => {
+  const store = await storeWith([message(1, 'first')]);
+  store.setDraftText('It drips faster at night');
+  addMock.mockResolvedValue({ message: message(2, 'It drips faster at night') });
+
+  await store.send();
+
+  expect(addMock).toHaveBeenCalledWith('s-1', {
+    body: 'It drips faster at night',
+    photoUris: [],
+  });
+  expect(getMock).toHaveBeenCalledTimes(1);
+  expect(store.messagesNewestFirst.map((m) => m.id)).toEqual([2, 1]);
+  expect(store.draftText).toBe('');
+});
+
+test('a failed send keeps the text and photos and shows why', async () => {
+  const store = await storeWith([message(1, 'first')]);
+  store.setDraftText('Here is the pipe');
+  pickPhotos('file:///pipe');
+  await store.addFromLibrary();
+  addMock.mockRejectedValue(NETWORK_ERROR);
+
+  await store.send();
+
+  expect(store.sendError).toBe('Could not reach the server.');
+  expect(store.draftText).toBe('Here is the pipe');
+  expect(store.draftPhotos.map((photo) => photo.uri)).toEqual(['file:///pipe.small.jpg']);
+  expect(store.messages).toHaveLength(1);
+  expect(store.canSend).toBe(true);
+});
+
+test('when the session is created but reading it fails, the draft is gone and sending waits for a reload', async () => {
+  const store = new IntakeStore();
+  store.setDraftText('Water under the sink');
+  createMock.mockResolvedValue({
+    session: { id: 's-1', aiStatus: 'none', createdAt: '2026-10-18T15:02:11.000' },
+  });
+  getMock.mockRejectedValueOnce(NETWORK_ERROR);
+
+  await store.send();
+
+  expect(store.sessionId).toBe('s-1');
+  expect(store.draftText).toBe('');
+  expect(store.sendError).toBeNull();
+  expect(store.loadError).toBe('Could not reach the server.');
+  store.setDraftText('More detail');
+  expect(store.canSend).toBe(false);
+  expect(store.canAddPhotos).toBe(false);
+
+  getMock.mockResolvedValueOnce(session([message(1, 'Water under the sink')]));
+  await store.load();
+
+  expect(store.loadError).toBeNull();
+  expect(store.messages).toHaveLength(1);
+  expect(store.canSend).toBe(true);
+});
+
+test('a second send while one is in flight does nothing', async () => {
+  const store = await storeWith([message(1, 'first')]);
+  store.setDraftText('Second');
+  const response = deferred<{ message: IntakeMessage }>();
+  addMock.mockReturnValue(response.promise);
+
+  const first = store.send();
+  const second = store.send();
+  response.resolve({ message: message(2, 'Second') });
+  await Promise.all([first, second]);
+
+  expect(addMock).toHaveBeenCalledTimes(1);
+  expect(store.messages).toHaveLength(2);
+});
+
+test('a message holds at most 5 photos', async () => {
+  const store = new IntakeStore();
+  pickPhotos('1', '2', '3');
+  await store.addFromLibrary();
+  expect(pickMock).toHaveBeenLastCalledWith(5);
+
+  pickPhotos('4', '5');
+  await store.addFromLibrary();
+  expect(pickMock).toHaveBeenLastCalledWith(2);
+
+  expect(store.draftPhotos).toHaveLength(5);
+  expect(store.photosLeft).toBe(0);
+  expect(store.canAddPhotos).toBe(false);
+  expect(store.photoHint).toBe('Up to 5 photos per message.');
+  await store.addFromLibrary();
+  await store.addFromCamera();
+  expect(pickMock).toHaveBeenCalledTimes(2);
+  expect(cameraMock).not.toHaveBeenCalled();
+
+  store.removePhoto(store.draftPhotos[0].key);
+  expect(store.photosLeft).toBe(1);
+  expect(store.photoHint).toBeNull();
+});
+
+test('a session holds at most 20 photos, counting the ones already sent', async () => {
+  const store = await storeWith([
+    message(1, 'first', 5),
+    message(2, null, 5),
+    message(3, null, 5),
+    message(4, null, 3),
+  ]);
+  expect(store.sessionPhotoCount).toBe(18);
+  expect(store.photosLeft).toBe(2);
+  expect(store.photoHint).toBeNull();
+
+  pickPhotos('a', 'b');
+  await store.addFromLibrary();
+
+  expect(pickMock).toHaveBeenCalledWith(2);
+  expect(store.photosLeft).toBe(0);
+  expect(store.canAddPhotos).toBe(false);
+  expect(store.photoHint).toBe('This problem already has 20 photos.');
+});
+
+test('no photo limit is named while a message is sending', async () => {
+  const store = new IntakeStore();
+  pickPhotos('1', '2', '3', '4', '5');
+  await store.addFromLibrary();
+  const created = deferred<Awaited<ReturnType<typeof createIntakeSession>>>();
+  createMock.mockReturnValue(created.promise);
+  getMock.mockResolvedValue(session([message(1, null, 5)]));
+
+  const sending = store.send();
+  expect(store.photoHint).toBeNull();
+  created.resolve({
+    session: { id: 's-1', aiStatus: 'none', createdAt: '2026-10-18T15:02:11.000' },
+  });
+  await sending;
+});
+
+test('a refused camera permission says how to allow it and adds nothing', async () => {
+  const store = new IntakeStore();
+  cameraMock.mockResolvedValue({ status: 'denied' });
+
+  await store.addFromCamera();
+
+  expect(store.sendError).toBe('Allow camera access in Settings to take a photo.');
+  expect(store.draftPhotos).toEqual([]);
+  expect(store.isAddingPhotos).toBe(false);
+});
+
+test('a photo that fails to compress is left out and the others are kept', async () => {
+  const store = new IntakeStore();
+  pickPhotos('a', 'broken', 'c');
+  compressMock.mockImplementation((uri) =>
+    uri === 'broken'
+      ? Promise.reject(new Error('decode failed'))
+      : Promise.resolve(`${uri}.small.jpg`),
+  );
+
+  await store.addFromLibrary();
+
+  expect(store.draftPhotos.map((photo) => photo.uri)).toEqual(['a.small.jpg', 'c.small.jpg']);
+  expect(store.sendError).toBe("We couldn't add a photo. Try again.");
+});
+
+test('a message over 2000 characters is not sent', async () => {
+  const store = new IntakeStore();
+  store.setDraftText('x'.repeat(2001));
+
+  expect(store.textError).toBe('Message must be 2000 characters or fewer');
+  expect(store.canSend).toBe(false);
+  await store.send();
+  expect(createMock).not.toHaveBeenCalled();
+});
+
+test('a load that started before a send does not drop the sent message', async () => {
+  const store = await storeWith([message(1, 'first')]);
+  const staleLoad = deferred<{ session: IntakeSession }>();
+  getMock.mockReturnValueOnce(staleLoad.promise);
+  const loading = store.load();
+  store.setDraftText('Second');
+  addMock.mockResolvedValue({ message: message(2, 'Second') });
+
+  await store.send();
+  staleLoad.resolve(session([message(1, 'first')]));
+  await loading;
+
+  expect(store.messages.map((m) => m.id)).toEqual([1, 2]);
+  expect(store.isLoading).toBe(false);
+});
+
+test('sign-out during a send clears everything, and the send never lands', async () => {
+  const store = await storeWith([message(1, 'first')]);
+  store.setDraftText('Second');
+  const response = deferred<{ message: IntakeMessage }>();
+  addMock.mockReturnValue(response.promise);
+
+  const sending = store.send();
+  store.reset();
+  response.resolve({ message: message(2, 'Second') });
+  await sending;
+
+  expect(store.sessionId).toBeNull();
+  expect(store.messages).toEqual([]);
+  expect(store.draftText).toBe('');
+  expect(store.isSending).toBe(false);
+});
+
+test('the shared store resets on sign-out', async () => {
+  intakeStore.setDraftText('Water under the sink');
+
+  signOut();
+
+  expect(intakeStore.draftText).toBe('');
+});
+
+// --- Analysis (C1-6a) ---
+
+const diagnosis: IntakeDiagnosis = {
+  title: 'Leaking trap under the sink',
+  confidence: 'medium',
+  category: 'Plumber',
+  categoryId: 2,
+  serviceType: 'repair',
+  durationMinutes: 90,
+  explanation: 'The slip nut on the trap is probably loose.',
+  isUrgent: false,
+  safetyNote: null,
+  suggestedParts: [],
+};
+
+function aiMessage(id: number): IntakeMessage {
+  return { ...message(id, diagnosis.explanation), sender: 'ai' };
+}
+
+const pending = (messages: IntakeMessage[]) => session(messages, { aiStatus: 'pending' });
+
+// A focused chat whose session holds one message with text; GET answers
+// with `next` from then on unless a test queues something else.
+async function focusedStore(
+  next = session([message(1, 'Water under the sink')]),
+): Promise<IntakeStore> {
+  const store = await storeWith([message(1, 'Water under the sink')]);
+  getMock.mockResolvedValue(next);
+  await store.focus();
+  return store;
+}
+
+async function startedStore(): Promise<IntakeStore> {
+  const store = await focusedStore();
+  startMock.mockResolvedValue({ aiStatus: 'pending' });
+  getMock.mockResolvedValue(pending([message(1, 'Water under the sink')]));
+  await store.startAnalysis();
+  getMock.mockClear();
+  return store;
+}
+
+test('Get diagnosis starts the analysis, then polls every 2 s until there is a result', async () => {
+  jest.useFakeTimers();
+  const store = await startedStore();
+  expect(startMock).toHaveBeenCalledWith('s-1');
+  expect(store.analysisView).toBe('pending');
+  expect(store.canSend).toBe(false);
+
+  await jest.advanceTimersByTimeAsync(2_000);
+  expect(getMock).toHaveBeenCalledTimes(1);
+  expect(store.analysisView).toBe('pending');
+
+  getMock.mockResolvedValue(
+    session([message(1, 'Water under the sink'), aiMessage(2)], { aiStatus: 'done', diagnosis }),
+  );
+  await jest.advanceTimersByTimeAsync(2_000);
+  expect(getMock).toHaveBeenCalledTimes(2);
+  expect(store.analysisView).toBe('done');
+  expect(store.diagnosis).toEqual(diagnosis);
+
+  await jest.advanceTimersByTimeAsync(10_000);
+  expect(getMock).toHaveBeenCalledTimes(2);
+});
+
+test('still pending 60 s after the 202, the analysis shows as failed and polling stops', async () => {
+  jest.useFakeTimers();
+  const store = await startedStore();
+
+  await jest.advanceTimersByTimeAsync(58_000);
+  expect(store.analysisView).toBe('pending');
+  await jest.advanceTimersByTimeAsync(2_000);
+
+  expect(store.analysisView).toBe('failed');
+  expect(store.analysisTimedOut).toBe(true);
+  expect(getMock).toHaveBeenCalledTimes(30);
+  await jest.advanceTimersByTimeAsync(10_000);
+  expect(getMock).toHaveBeenCalledTimes(30);
+});
+
+test('leaving the chat stops polling; coming back reads once, then polls again', async () => {
+  jest.useFakeTimers();
+  const store = await startedStore();
+  await jest.advanceTimersByTimeAsync(2_000);
+  expect(getMock).toHaveBeenCalledTimes(1);
+
+  store.blur();
+  await jest.advanceTimersByTimeAsync(10_000);
+  expect(getMock).toHaveBeenCalledTimes(1);
+
+  await store.focus();
+  expect(getMock).toHaveBeenCalledTimes(2);
+  await jest.advanceTimersByTimeAsync(2_000);
+  expect(getMock).toHaveBeenCalledTimes(3);
+});
+
+test('the deadline counts from the 202, not from coming back to the chat', async () => {
+  jest.useFakeTimers();
+  const store = await startedStore();
+  await jest.advanceTimersByTimeAsync(10_000);
+  store.blur();
+  await jest.advanceTimersByTimeAsync(55_000);
+  getMock.mockClear();
+
+  await store.focus();
+
+  expect(getMock).toHaveBeenCalledTimes(1);
+  expect(store.analysisView).toBe('failed');
+  await jest.advanceTimersByTimeAsync(10_000);
+  expect(getMock).toHaveBeenCalledTimes(1);
+});
+
+test('an analysis already running is followed instead of refused', async () => {
+  jest.useFakeTimers();
+  const store = await focusedStore();
+  startMock.mockRejectedValue(new ApiError(409, 'ANALYSIS_PENDING', 'Already running'));
+  getMock.mockResolvedValue(pending([message(1, 'Water under the sink')]));
+  getMock.mockClear();
+
+  await store.startAnalysis();
+
+  expect(getMock).toHaveBeenCalledTimes(1);
+  expect(store.analysisView).toBe('pending');
+  expect(store.analysisError).toBeNull();
+  await jest.advanceTimersByTimeAsync(2_000);
+  expect(getMock).toHaveBeenCalledTimes(2);
+});
+
+test('a booked refusal shows the booked state, not an error', async () => {
+  const store = await focusedStore();
+  startMock.mockRejectedValue(new ApiError(409, 'SESSION_ALREADY_BOOKED', 'Already booked'));
+
+  await store.startAnalysis();
+
+  expect(store.isBooked).toBe(true);
+  expect(store.analysisError).toBeNull();
+  store.setDraftText('More detail');
+  expect(store.canSend).toBe(false);
+  expect(store.canStartAnalysis).toBe(false);
+});
+
+test('the attempt cap hides every way to run the diagnosis again', async () => {
+  const store = await focusedStore();
+  startMock.mockRejectedValue(
+    new ApiError(429, 'ANALYSIS_CAP_REACHED', 'A problem can be diagnosed at most 3 times'),
+  );
+
+  await store.startAnalysis();
+
+  expect(store.capReached).toBe(true);
+  expect(store.analysisError).toBe('A problem can be diagnosed at most 3 times');
+  expect(store.canStartAnalysis).toBe(false);
+  expect(store.analysisHint).toBeNull();
+});
+
+test('Get diagnosis says the customer must write first, until a message has text', async () => {
+  const store = await focusedStore(session([message(1, null, 1)]));
+  expect(store.canStartAnalysis).toBe(false);
+  expect(store.analysisHint).toBe('Send a message about the problem first.');
+
+  getMock.mockResolvedValue(session([message(1, null, 1), message(2, 'Water under the sink')]));
+  await store.load();
+
+  expect(store.canStartAnalysis).toBe(true);
+  expect(store.analysisHint).toBeNull();
+});
+
+test.each([
+  [429, 'ANALYSIS_RATE_LIMITED', 'Too many diagnoses this hour; try again later'],
+  [503, 'AI_NOT_CONFIGURED', 'The diagnosis is not available right now; choose a trade instead'],
+  [0, 'NETWORK_ERROR', 'Could not reach the server.'],
+])('a %p %s refusal shows its message and leaves Try again', async (status, code, text) => {
+  const store = await focusedStore();
+  startMock.mockRejectedValue(new ApiError(status, code, text));
+
+  await store.startAnalysis();
+
+  expect(store.analysisError).toBe(text);
+  expect(store.capReached).toBe(false);
+  expect(store.isStarting).toBe(false);
+  expect(store.canStartAnalysis).toBe(true);
+});
+
+test('a diagnosis with no trade, or one the server could not read, has its own view', async () => {
+  const noTrade = await focusedStore(
+    session([message(1, 'Odd noise'), aiMessage(2)], {
+      aiStatus: 'done',
+      diagnosis: { ...diagnosis, category: null, categoryId: null },
+    }),
+  );
+  expect(noTrade.analysisView).toBe('noTrade');
+
+  const unreadable = await focusedStore(
+    session([message(1, 'Odd noise')], { aiStatus: 'done', diagnosis: null }),
+  );
+  expect(unreadable.analysisView).toBe('failed');
+});
+
+test('Diagnose again waits for something new from the customer', async () => {
+  const done = { aiStatus: 'done' as const, diagnosis };
+  const store = await focusedStore(session([message(1, 'Leak'), aiMessage(2)], done));
+  expect(store.canStartAnalysis).toBe(false);
+  expect(store.analysisHint).toBe('Send a photo or more detail, then diagnose again.');
+
+  getMock.mockResolvedValue(session([message(1, 'Leak'), aiMessage(2), message(3, null, 1)], done));
+  await store.load();
+
+  expect(store.hasNewDetails).toBe(true);
+  expect(store.canStartAnalysis).toBe(true);
+  expect(store.analysisHint).toBeNull();
+});
+
+test('a session the server shows as booked is frozen until a new one starts', async () => {
+  jest.useFakeTimers();
+  const store = await focusedStore(
+    session([message(1, 'Water under the sink')], { requestId: 'r-1' }),
+  );
+  expect(store.isBooked).toBe(true);
+  store.setDraftText('One more thing');
+  expect(store.canSend).toBe(false);
+  expect(store.canStartAnalysis).toBe(false);
+
+  store.startNew();
+
+  expect(store.sessionId).toBeNull();
+  expect(store.isBooked).toBe(false);
+  expect(store.analysisView).toBe('none');
+  expect(store.messages).toEqual([]);
+  store.setDraftText('A new problem');
+  expect(store.canSend).toBe(true);
+});
+
+test('starting over while polling stops the polling', async () => {
+  jest.useFakeTimers();
+  const store = await startedStore();
+
+  store.startNew();
+  await jest.advanceTimersByTimeAsync(10_000);
+
+  expect(getMock).not.toHaveBeenCalled();
+  expect(store.analysisView).toBe('none');
+});
+
+// --- Trade choice and booking from the session (C1-6b) ---
+
+test('keeping the diagnosed trade books its length; another trade books 60 minutes', async () => {
+  const store = await focusedStore(
+    session([message(1, 'Water under the sink'), aiMessage(2)], { aiStatus: 'done', diagnosis }),
+  );
+
+  expect(store.diagnosedTrade).toBe(2);
+  expect(store.bookingFor(2)).toEqual({
+    intakeSessionId: 's-1',
+    durationMinutes: 90,
+    isUrgent: false,
+  });
+  expect(store.bookingFor(5)).toEqual({
+    intakeSessionId: 's-1',
+    durationMinutes: 60,
+    isUrgent: false,
+  });
+});
+
+test('an urgent diagnosis presets urgency only while its trade is kept', async () => {
+  const store = await focusedStore(
+    session([message(1, 'Water under the sink'), aiMessage(2)], {
+      aiStatus: 'done',
+      diagnosis: { ...diagnosis, isUrgent: true },
+    }),
+  );
+
+  expect(store.bookingFor(2)?.isUrgent).toBe(true);
+  expect(store.bookingFor(5)?.isUrgent).toBe(false);
+});
+
+test('a diagnosis with no trade suggests none and books 60 minutes', async () => {
+  const store = await focusedStore(
+    session([message(1, 'My cat stopped eating'), aiMessage(2)], {
+      aiStatus: 'done',
+      diagnosis: { ...diagnosis, category: null, categoryId: null },
+    }),
+  );
+
+  expect(store.analysisView).toBe('noTrade');
+  expect(store.diagnosedTrade).toBeNull();
+  expect(store.bookingFor(2)).toEqual({
+    intakeSessionId: 's-1',
+    durationMinutes: 60,
+    isUrgent: false,
+  });
+});
+
+test('no trade can be chosen before the customer has written, or once booked', async () => {
+  const store = await storeWith([message(1, null, 1)]);
+  getMock.mockResolvedValue(session([message(1, null, 1)]));
+  await store.focus();
+  expect(store.canChooseTrade).toBe(false);
+  expect(store.bookingFor(2)).toBeNull();
+
+  getMock.mockResolvedValue(session([message(1, 'Water under the sink')], { requestId: 'r-1' }));
+  await store.focus();
+  expect(store.canChooseTrade).toBe(false);
+});
+
+test('a 503 from an unconfigured AI offers the trade choice; starting over clears it', async () => {
+  const store = await focusedStore();
+  startMock.mockRejectedValue(
+    new ApiError(503, 'AI_NOT_CONFIGURED', 'The diagnosis is not available right now'),
+  );
+
+  await store.startAnalysis();
+
+  expect(store.aiUnavailable).toBe(true);
+  expect(store.analysisView).toBe('none');
+  expect(store.canChooseTrade).toBe(true);
+  store.openTradePicker();
+  expect(store.isChoosingTrade).toBe(true);
+
+  store.startNew();
+  expect(store.aiUnavailable).toBe(false);
+  expect(store.isChoosingTrade).toBe(false);
+});

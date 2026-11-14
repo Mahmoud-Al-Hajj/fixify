@@ -1,0 +1,160 @@
+// The server's enum vocabularies the client uses, mirrored in one place. Each
+// cites the fixify-server constant it copies.
+
+// fixify-server src/constants/provider-sort.ts:3-9. Query values for
+// GET /providers?sort=.
+export const PROVIDER_SORT = {
+  RATING: 'rating',
+  PRICE: 'price',
+  AVAILABILITY: 'availability',
+} as const;
+
+export type ProviderSort = (typeof PROVIDER_SORT)[keyof typeof PROVIDER_SORT];
+
+// fixify-server src/constants/request-status.ts:1-11. A request's status.
+export const REQUEST_STATUS = {
+  PENDING: 'pending',
+  SCHEDULED: 'scheduled',
+  IN_PROGRESS: 'in_progress',
+  COMPLETED: 'completed',
+  REJECTED: 'rejected',
+  CANCELLED: 'cancelled',
+} as const;
+
+export type RequestStatus = (typeof REQUEST_STATUS)[keyof typeof REQUEST_STATUS];
+
+// fixify-server src/constants/price-status.ts:1-8. Quote state, separate from
+// the status.
+export const PRICE_STATUS = {
+  NONE: 'none',
+  PROPOSED: 'proposed',
+  ACCEPTED: 'accepted',
+  DECLINED: 'declined',
+} as const;
+
+export type PriceStatus = (typeof PRICE_STATUS)[keyof typeof PRICE_STATUS];
+
+// fixify-server src/constants/service-type.ts:1-9.
+export const SERVICE_TYPE = {
+  REPAIR: 'repair',
+  INSTALLATION: 'installation',
+  MAINTENANCE: 'maintenance',
+  INSPECTION: 'inspection',
+  OTHER: 'other',
+} as const;
+
+export type ServiceType = (typeof SERVICE_TYPE)[keyof typeof SERVICE_TYPE];
+
+// fixify-server src/constants/ai-status.ts:1-8. An intake session's analysis
+// state.
+export const AI_STATUS = {
+  NONE: 'none',
+  PENDING: 'pending',
+  DONE: 'done',
+  FAILED: 'failed',
+} as const;
+
+export type AiStatus = (typeof AI_STATUS)[keyof typeof AI_STATUS];
+
+// fixify-server src/constants/message-sender.ts:1-7. Who wrote an intake
+// message.
+export const MESSAGE_SENDER = {
+  CUSTOMER: 'customer',
+  AI: 'ai',
+} as const;
+
+export type MessageSender = (typeof MESSAGE_SENDER)[keyof typeof MESSAGE_SENDER];
+
+// fixify-server src/libraries/ai/diagnosis-schema.ts:5-7. How sure the
+// diagnosis is.
+export const CONFIDENCE = {
+  LOW: 'low',
+  MEDIUM: 'medium',
+  HIGH: 'high',
+} as const;
+
+export type Confidence = (typeof CONFIDENCE)[keyof typeof CONFIDENCE];
+
+// fixify-server src/constants/visit-status.ts:1-9. A visit's state. en_route is
+// the server's word; nothing in the app sets it.
+export const VISIT_STATUS = {
+  SCHEDULED: 'scheduled',
+  EN_ROUTE: 'en_route',
+  IN_PROGRESS: 'in_progress',
+  DONE: 'done',
+  CANCELLED: 'cancelled',
+} as const;
+
+export type VisitStatus = (typeof VISIT_STATUS)[keyof typeof VISIT_STATUS];
+
+// fixify-server src/constants/request-status.ts:13-19. A party to a request:
+// GET /requests?role= and a visit's proposedBy.
+export const REQUEST_ACTOR_ROLE = {
+  CUSTOMER: 'customer',
+  PROVIDER: 'provider',
+} as const;
+
+export type RequestActorRole = (typeof REQUEST_ACTOR_ROLE)[keyof typeof REQUEST_ACTOR_ROLE];
+
+// fixify-server src/constants/job-event-type.ts:1-22. One entry on a job's
+// timeline and in the notification feed. New types arrive without the client
+// changing, so an unknown one is shown as a generic entry, never dropped.
+export const JOB_EVENT_TYPE = {
+  REQUEST_CREATED: 'request_created',
+  REQUEST_REJECTED: 'request_rejected',
+  REQUEST_CANCELLED: 'request_cancelled',
+  REQUEST_STARTED: 'request_started',
+  REQUEST_COMPLETED: 'request_completed',
+  REQUEST_PAID: 'request_paid',
+  REQUESTED_START_CHANGED: 'requested_start_changed',
+  QUOTE_PROPOSED: 'quote_proposed',
+  QUOTE_ACCEPTED: 'quote_accepted',
+  QUOTE_DECLINED: 'quote_declined',
+  REVIEW_CREATED: 'review_created',
+  REQUEST_ITEMS_UPDATED: 'request_items_updated',
+  VISIT_RESCHEDULE_PROPOSED: 'visit_reschedule_proposed',
+  VISIT_RESCHEDULED: 'visit_rescheduled',
+  VISIT_RESCHEDULE_DECLINED: 'visit_reschedule_declined',
+  VISIT_RESCHEDULE_WITHDRAWN: 'visit_reschedule_withdrawn',
+  VISIT_ADDED: 'visit_added',
+  PHOTOS_ADDED: 'photos_added',
+} as const;
+
+export type JobEventType = (typeof JOB_EVENT_TYPE)[keyof typeof JOB_EVENT_TYPE];
+
+// fixify-server src/constants/item-source.ts:1-6. Who put a part on a job's
+// parts list.
+export const ITEM_SOURCE = {
+  AI: 'ai',
+  PROVIDER: 'provider',
+} as const;
+
+export type ItemSource = (typeof ITEM_SOURCE)[keyof typeof ITEM_SOURCE];
+
+// fixify-server src/constants/errors.ts:28-32,38-42. The 409 codes a job
+// action can meet: another write got there first, the move isn't allowed
+// from the state the server holds, or a proposed time overlaps a booking
+// (booking and changing a pending job's time only; needs the server change).
+export const CONFLICT_CODE = {
+  CONFLICT: 'CONFLICT',
+  INVALID_TRANSITION: 'INVALID_TRANSITION',
+  TIME_OVERLAP: 'TIME_OVERLAP',
+} as const;
+
+// fixify-server src/constants/photo-kind.ts. What a provider's job photo shows.
+export const PHOTO_KIND = {
+  BEFORE: 'before',
+  AFTER: 'after',
+  EXTRA: 'extra',
+} as const;
+
+export type PhotoKind = (typeof PHOTO_KIND)[keyof typeof PHOTO_KIND];
+
+// Whether a value the server sent is in one of the vocabularies above. One
+// that isn't is a bug to surface, never a value to render.
+export function isEnumValue<T extends string>(
+  vocabulary: Readonly<Record<string, T>>,
+  value: unknown,
+): value is T {
+  return (Object.values(vocabulary) as unknown[]).includes(value);
+}

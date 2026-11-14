@@ -1,0 +1,501 @@
+import { makeAutoObservable, runInAction } from 'mobx';
+
+import { intakePhotoSource, type IntakeDiagnosis, type IntakeMessage } from '@/api/intake';
+import {
+  cancelRequest,
+  completeRequest,
+  getIssueCard,
+  getRequest,
+  markRequestPaid,
+  rejectRequest,
+  startRequest,
+  type IssueCard,
+  type RequestActionResponse,
+  type RequestDetails,
+  type RequestItem,
+  type RequestVisit,
+} from '@/api/requests';
+import { PullState } from '@/helpers/PullState';
+import { ApiError, toUserMessage } from '@/lib/apiClient';
+import { formatDate, formatDay, formatTime, isOnDate, isWallClock } from '@/lib/dateTime';
+import {
+  AI_STATUS,
+  CONFIDENCE,
+  CONFLICT_CODE,
+  isEnumValue,
+  ITEM_SOURCE,
+  MESSAGE_SENDER,
+  PRICE_STATUS,
+  REQUEST_ACTOR_ROLE,
+  REQUEST_STATUS,
+  SERVICE_TYPE,
+  VISIT_STATUS,
+  type RequestStatus,
+} from '@/lib/enums';
+import { timelineItems, type TimelineRow } from '@/lib/jobEvents';
+import { isOpenVisit, isYourTurn } from '@/lib/jobStatus';
+import { formatPrice, isPrice } from '@/lib/price';
+import { authStore } from '@/stores/AuthStore';
+import { JOB_CHANGED_MESSAGE } from '@/stores/JobStore';
+import { isWellFormedRequest, isWellFormedVisit } from '@/stores/JobsStore';
+import { jobTimelineStore } from '@/stores/JobTimelineStore';
+
+export const REQUEST_NOT_FOUND_MESSAGE = "This request couldn't be found.";
+
+type ProviderJobAction = 'reject' | 'cancel' | 'start' | 'complete' | 'markPaid';
+
+// The provider may cancel only once the job is booked; a pending one is
+// declined instead (fixify-server src/libraries/request-state-machine.ts:17-38).
+const PROVIDER_CANCELLABLE: ReadonlySet<RequestStatus> = new Set<RequestStatus>([
+  REQUEST_STATUS.SCHEDULED,
+  REQUEST_STATUS.IN_PROGRESS,
+]);
+
+// The parts list can change until the job closes (fixify-server
+// src/libraries/requests.ts:395-399).
+const PARTS_EDITABLE: ReadonlySet<RequestStatus> = new Set<RequestStatus>([
+  REQUEST_STATUS.PENDING,
+  REQUEST_STATUS.SCHEDULED,
+  REQUEST_STATUS.IN_PROGRESS,
+]);
+
+// One visit running and no other open: what completing and adding a follow-up
+// both need (fixify-server src/libraries/visit-rules.ts:121-131).
+function isOnlyOpenVisitRunning({ visits }: RequestDetails): boolean {
+  const open = visits.filter(
+    ({ status }) => status !== VISIT_STATUS.DONE && status !== VISIT_STATUS.CANCELLED,
+  );
+  return open.length === 1 && open[0].status === VISIT_STATUS.IN_PROGRESS;
+}
+
+function isWellFormedDiagnosis(diagnosis: IntakeDiagnosis): boolean {
+  return (
+    isEnumValue(CONFIDENCE, diagnosis.confidence) &&
+    isEnumValue(SERVICE_TYPE, diagnosis.serviceType)
+  );
+}
+
+function isWellFormedMessage(message: IntakeMessage): boolean {
+  return isEnumValue(MESSAGE_SENDER, message.sender) && isWallClock(message.createdAt);
+}
+
+// Checked when a response arrives, so an unknown value, or a price or time
+// the formatters would refuse, becomes the store's error instead of a raw
+// value or a throw while rendering.
+function isWellFormedBrief(brief: IssueCard): boolean {
+  return (
+    (brief.aiStatus === null || isEnumValue(AI_STATUS, brief.aiStatus)) &&
+    (brief.diagnosis === null || isWellFormedDiagnosis(brief.diagnosis)) &&
+    brief.messages.every(isWellFormedMessage) &&
+    brief.items.every(
+      (item) =>
+        isEnumValue(ITEM_SOURCE, item.source) &&
+        (item.estimatedUnitPrice === null || isPrice(item.estimatedUnitPrice)),
+    )
+  );
+}
+
+function loadErrorMessage(err: unknown): string {
+  // 403: the request isn't assigned to this provider; 404: it doesn't exist.
+  return err instanceof ApiError && (err.status === 404 || err.status === 403)
+    ? REQUEST_NOT_FOUND_MESSAGE
+    : toUserMessage(err);
+}
+
+// A 409 means the screen was stale: the customer cancelled, or the request
+// moved on, since it loaded.
+function actionErrorMessage(err: unknown): string {
+  if (
+    err instanceof ApiError &&
+    err.status === 409 &&
+    (err.code === CONFLICT_CODE.CONFLICT || err.code === CONFLICT_CODE.INVALID_TRANSITION)
+  ) {
+    return JOB_CHANGED_MESSAGE;
+  }
+  return loadErrorMessage(err);
+}
+
+// One job as its provider sees it: the job itself (GET /requests/:id: status,
+// the customer's name, visits) and the customer's problem (GET
+// /requests/:id/issue-card: description, diagnosis, photos), loaded together
+// so the screen never shows one without the other. Never optimistic: an
+// action's response says only whether it worked, then both are fetched again.
+// User-scoped, so it is cleared on sign-out.
+export class ProviderJobStore {
+  jobId: string | null = null;
+  job: RequestDetails | null = null;
+  brief: IssueCard | null = null;
+  isLoading = false;
+  readonly pull = new PullState();
+  error: string | null = null;
+  // The action waiting on the server, and its refetch.
+  actionInFlight: ProviderJobAction | null = null;
+  actionError: string | null = null;
+  // The server just took Mark as complete, for the success sheet. Never set
+  // before it answers.
+  completed = false;
+  // Only the newest load may write its result.
+  private loadSeq = 0;
+
+  constructor() {
+    makeAutoObservable<this, 'loadSeq'>(this, { loadSeq: false, photoSource: false });
+  }
+
+  // A customer photo's image source, built on each render so the token is
+  // never kept here.
+  photoSource(url: string): { uri: string; headers: Record<string, string> } {
+    return intakePhotoSource(url);
+  }
+
+  // This job's history, worded for the provider.
+  get timeline(): TimelineRow[] {
+    const { job } = this;
+    if (job === null || jobTimelineStore.jobId !== job.id) return [];
+    return timelineItems(jobTimelineStore.entries, REQUEST_ACTOR_ROLE.PROVIDER, job.otherPartyName);
+  }
+
+  // The time the customer asked for, until a visit is booked; after that the
+  // visits are the times, and the two may differ.
+  get askedFor(): string | null {
+    const { job } = this;
+    return job === null || job.visits.length > 0 ? null : job.requestedStart;
+  }
+
+  // The visit shown big: the first one still open, in the server's order (by
+  // booked start). None once the job is closed, whatever its visits say.
+  get nextVisit(): RequestVisit | null {
+    const { job } = this;
+    if (job?.status !== REQUEST_STATUS.SCHEDULED && job?.status !== REQUEST_STATUS.IN_PROGRESS) {
+      return null;
+    }
+    return job.visits.find(({ status }) => isOpenVisit(status)) ?? null;
+  }
+
+  // The provider may decline only a request still waiting on them
+  // (fixify-server src/libraries/request-state-machine.ts:13-39).
+  get canReject(): boolean {
+    return this.job?.status === REQUEST_STATUS.PENDING;
+  }
+
+  get canCancel(): boolean {
+    return this.job !== null && PROVIDER_CANCELLABLE.has(this.job.status);
+  }
+
+  // A first quote, or a new one after the customer declined
+  // (fixify-server src/libraries/quote-rules.ts:16-25).
+  get canQuote(): boolean {
+    const { job } = this;
+    return (
+      job?.status === REQUEST_STATUS.PENDING &&
+      (job.priceStatus === PRICE_STATUS.NONE || job.priceStatus === PRICE_STATUS.DECLINED)
+    );
+  }
+
+  // A booked job, its first visit due, or a job under way between visits with
+  // a follow-up booked (fixify-server src/libraries/requests.ts:635-642,671-673).
+  get canStart(): boolean {
+    const { job } = this;
+    if (job?.status === REQUEST_STATUS.SCHEDULED) return true;
+    return (
+      job?.status === REQUEST_STATUS.IN_PROGRESS &&
+      job.visits.some(({ status }) => status === VISIT_STATUS.SCHEDULED) &&
+      !job.visits.some(({ status }) => status === VISIT_STATUS.IN_PROGRESS)
+    );
+  }
+
+  get startLabel(): string {
+    return this.job?.status === REQUEST_STATUS.IN_PROGRESS ? 'Start next visit' : 'Start job';
+  }
+
+  // The visit's start when Start is tapped on another day than it is booked
+  // for, so the screen can ask first; null when it is today or there is none.
+  // A method, not a getter: it reads the phone's date at the moment of the tap.
+  offDayStart(now: Date = new Date()): string | null {
+    const visit = this.job?.visits.find(({ status }) => status === VISIT_STATUS.SCHEDULED);
+    if (visit === undefined || isOnDate(visit.scheduledStart, now)) return null;
+    return visit.scheduledStart;
+  }
+
+  // A visit under way and no follow-up booked, unless a revised quote still
+  // waits on the customer (fixify-server src/libraries/requests.ts:711-726).
+  get canComplete(): boolean {
+    const { job } = this;
+    return (
+      job?.status === REQUEST_STATUS.IN_PROGRESS &&
+      job.priceStatus !== PRICE_STATUS.PROPOSED &&
+      isOnlyOpenVisitRunning(job)
+    );
+  }
+
+  // Coming back another time (fixify-server src/libraries/visit-rules.ts:112-135).
+  get canAddFollowUp(): boolean {
+    const { job } = this;
+    return job?.status === REQUEST_STATUS.IN_PROGRESS && isOnlyOpenVisitRunning(job);
+  }
+
+  // The cash was handed over: a completed job, once
+  // (fixify-server src/libraries/requests.ts:738-745).
+  get canMarkPaid(): boolean {
+    const { job } = this;
+    return job?.status === REQUEST_STATUS.COMPLETED && job.paidAt === null;
+  }
+
+  // The job screen's footer shows: a next step to take, or the error of the
+  // action that failed. The screen pads the bottom inset only without it.
+  get hasFooterAction(): boolean {
+    return (
+      this.canQuote ||
+      this.canStart ||
+      this.canComplete ||
+      this.canMarkPaid ||
+      this.actionError !== null
+    );
+  }
+
+  // Job photos, from booking until after the job is done (fixify-server
+  // src/libraries/request-photos.ts:36-42).
+  get canAddPhotos(): boolean {
+    const status = this.job?.status;
+    return (
+      status === REQUEST_STATUS.SCHEDULED ||
+      status === REQUEST_STATUS.IN_PROGRESS ||
+      status === REQUEST_STATUS.COMPLETED
+    );
+  }
+
+  // A new price for extra work found mid-job, with a reason: only while in
+  // progress on an agreed price (fixify-server src/libraries/quote-rules.ts:36-40).
+  get canRevise(): boolean {
+    const { job } = this;
+    return job?.status === REQUEST_STATUS.IN_PROGRESS && job.priceStatus === PRICE_STATUS.ACCEPTED;
+  }
+
+  // The revised price waiting on the customer, for display only; null with none.
+  get revisionSent(): string | null {
+    const { job } = this;
+    return job?.status === REQUEST_STATUS.IN_PROGRESS && job.priceStatus === PRICE_STATUS.PROPOSED
+      ? job.revisedPrice
+      : null;
+  }
+
+  get quoteButtonLabel(): string {
+    return this.job?.priceStatus === PRICE_STATUS.DECLINED ? 'Send a new quote' : 'Send a quote';
+  }
+
+  // The price the customer has: a quote waiting on them, or the agreed one.
+  // Null with none, or after they declined. A revision waiting mid-job leaves
+  // the agreed price in place, so that is what shows.
+  get priceSummary(): { label: string; price: string } | null {
+    const { job } = this;
+    if (job === null || job.price === null) return null;
+    if (job.priceStatus !== PRICE_STATUS.PROPOSED && job.priceStatus !== PRICE_STATUS.ACCEPTED) {
+      return null;
+    }
+    const label = job.status === REQUEST_STATUS.PENDING ? 'Quote sent' : 'Agreed price';
+    return { label, price: job.price };
+  }
+
+  // Whether the job waits on the provider: a request to quote, or to quote
+  // again after a decline. The next-step card is filled while it does.
+  get isYourTurn(): boolean {
+    const { job } = this;
+    return job !== null && isYourTurn(job.status, job.priceStatus, REQUEST_ACTOR_ROLE.PROVIDER);
+  }
+
+  // Where the job stands and what the provider does next, under the status;
+  // it also says why the footer is empty while the customer has to answer.
+  // Null where the status band says it all.
+  get nextStep(): string | null {
+    const { job } = this;
+    if (job === null) return null;
+    const name = job.otherPartyName;
+    const amount = job.price === null ? '' : ` ${formatPrice(job.price)}`;
+    const quote = `your quote${job.price === null ? '' : ` of${amount}`}`;
+    const scheduled = job.visits.find(({ status }) => status === VISIT_STATUS.SCHEDULED);
+    const when =
+      scheduled === undefined
+        ? null
+        : `${formatDay(scheduled.scheduledStart)}, ${formatTime(scheduled.scheduledStart)}`;
+    switch (job.status) {
+      case REQUEST_STATUS.PENDING:
+        if (job.priceStatus === PRICE_STATUS.PROPOSED) {
+          return `Waiting for ${name} to accept ${quote}.`;
+        }
+        if (job.priceStatus === PRICE_STATUS.DECLINED) {
+          return `${name} declined ${quote}. Send a new one or decline the request.`;
+        }
+        return `${name} is waiting for your quote.`;
+      case REQUEST_STATUS.SCHEDULED:
+        return when === null ? null : `Booked for ${when}. Start the job when you arrive.`;
+      case REQUEST_STATUS.IN_PROGRESS:
+        if (job.priceStatus === PRICE_STATUS.PROPOSED && job.revisedPrice !== null) {
+          return `Waiting for ${name} to accept the new price of ${formatPrice(job.revisedPrice)}. You can complete the job once they answer.`;
+        }
+        if (isOnlyOpenVisitRunning(job)) {
+          return 'Visit under way. Mark the job complete when the work is done, or add a follow-up visit.';
+        }
+        return when === null ? null : `Next visit: ${when}. Start it when you arrive.`;
+      case REQUEST_STATUS.COMPLETED:
+        return job.paidAt === null
+          ? `Job done. Mark it paid once ${name} pays you${amount} in cash.`
+          : `Paid in cash on ${formatDate(job.paidAt)}. Nothing left to do.`;
+      default:
+        return null;
+    }
+  }
+
+  get canEditParts(): boolean {
+    return this.job !== null && PARTS_EDITABLE.has(this.job.status);
+  }
+
+  get parts(): RequestItem[] {
+    return this.brief?.items ?? [];
+  }
+
+  // Whether the store holds this job. Until open() runs it may hold another.
+  isOpen(id: string | null): boolean {
+    return id !== null && this.jobId === id;
+  }
+
+  // What the customer wrote and photographed, without the AI's replies.
+  get customerMessages(): IntakeMessage[] {
+    return (this.brief?.messages ?? []).filter(
+      (message) => message.sender === MESSAGE_SENDER.CUSTOMER,
+    );
+  }
+
+  get diagnosis(): IntakeDiagnosis | null {
+    return this.brief?.diagnosis ?? null;
+  }
+
+  // The diagnosis finished after the customer booked, so the booking didn't
+  // use it (fixify-server docs/ai-plan.md §7).
+  get isLateDiagnosis(): boolean {
+    return this.diagnosis !== null && this.brief?.isLate === true;
+  }
+
+  // Runs on every focus. Another job starts from nothing.
+  open(id: string): Promise<void> {
+    if (id !== this.jobId) {
+      this.clear();
+      this.jobId = id;
+    }
+    this.actionError = null;
+    return this.refresh();
+  }
+
+  async refresh(): Promise<void> {
+    const id = this.jobId;
+    if (id === null) return;
+    const seq = ++this.loadSeq;
+    this.isLoading = true;
+    this.error = null;
+    try {
+      const [{ request }, { issueCard }] = await Promise.all([getRequest(id), getIssueCard(id)]);
+      if (seq !== this.loadSeq) return;
+      if (
+        !isWellFormedRequest(request) ||
+        !request.visits.every(isWellFormedVisit) ||
+        !isWellFormedBrief(issueCard)
+      ) {
+        throw new Error(
+          'GET /requests/:id or its issue card returned an unknown value or a malformed price or time',
+        );
+      }
+      runInAction(() => {
+        this.job = request;
+        this.brief = issueCard;
+      });
+    } catch (err) {
+      if (seq !== this.loadSeq) return;
+      runInAction(() => {
+        this.error = loadErrorMessage(err);
+      });
+    } finally {
+      if (seq === this.loadSeq) {
+        runInAction(() => {
+          this.isLoading = false;
+        });
+      }
+    }
+  }
+
+  async reject(): Promise<void> {
+    await this.act('reject', rejectRequest);
+  }
+
+  async cancel(): Promise<void> {
+    await this.act('cancel', cancelRequest);
+  }
+
+  async start(): Promise<void> {
+    await this.act('start', startRequest);
+  }
+
+  async complete(): Promise<void> {
+    if (await this.act('complete', completeRequest)) {
+      runInAction(() => {
+        this.completed = true;
+      });
+    }
+  }
+
+  dismissCompleted(): void {
+    this.completed = false;
+  }
+
+  async markPaid(): Promise<void> {
+    await this.act('markPaid', markRequestPaid);
+  }
+
+  reset(): void {
+    this.loadSeq++;
+    this.jobId = null;
+    this.clear();
+  }
+
+  private clear(): void {
+    this.job = null;
+    this.brief = null;
+    this.isLoading = false;
+    this.error = null;
+    this.actionInFlight = null;
+    this.actionError = null;
+    this.completed = false;
+  }
+
+  // Sent once, never retried. Success or failure, the job is fetched again,
+  // and the action stays in flight until that refetch settles. True when the
+  // server took the action.
+  private async act(
+    action: ProviderJobAction,
+    send: (id: string) => Promise<RequestActionResponse>,
+  ): Promise<boolean> {
+    const id = this.jobId;
+    if (id === null || this.actionInFlight !== null) return false;
+    this.actionInFlight = action;
+    this.actionError = null;
+    let sent = true;
+    try {
+      await send(id);
+    } catch (err) {
+      sent = false;
+      if (id !== this.jobId) return false;
+      runInAction(() => {
+        this.actionError = actionErrorMessage(err);
+      });
+    }
+    // Signed out or moved to another job while waiting.
+    if (id !== this.jobId) return false;
+    await this.refresh();
+    if (id !== this.jobId) return false;
+    jobTimelineStore.reloadFor(id);
+    runInAction(() => {
+      this.actionInFlight = null;
+    });
+    return sent;
+  }
+}
+
+export const providerJobStore = new ProviderJobStore();
+authStore.onSignOut(() => providerJobStore.reset());

@@ -1,0 +1,831 @@
+import { beforeEach, expect, jest, test } from '@jest/globals';
+
+import type { IntakeDiagnosis, IntakeMessage } from '@/api/intake';
+import {
+  cancelRequest,
+  completeRequest,
+  getIssueCard,
+  getRequest,
+  markRequestPaid,
+  rejectRequest,
+  startRequest,
+  type IssueCard,
+  type IssueCardResponse,
+  type RequestActionResponse,
+  type RequestDetails,
+  type RequestDetailsResponse,
+  type RequestVisit,
+  type ServiceRequest,
+} from '@/api/requests';
+import { ApiError } from '@/lib/apiClient';
+import { formatDate, formatDay, formatTime } from '@/lib/dateTime';
+import type { PriceStatus, RequestStatus, VisitStatus } from '@/lib/enums';
+import { authStore } from '@/stores/AuthStore';
+import { jobTimelineStore } from '@/stores/JobTimelineStore';
+
+import { JOB_CHANGED_MESSAGE } from './JobStore';
+import { ProviderJobStore, providerJobStore, REQUEST_NOT_FOUND_MESSAGE } from './ProviderJobStore';
+
+jest.mock('@/api/requests', () => ({
+  cancelRequest: jest.fn(),
+  getRequest: jest.fn(),
+  getIssueCard: jest.fn(),
+  rejectRequest: jest.fn(),
+  startRequest: jest.fn(),
+  completeRequest: jest.fn(),
+  markRequestPaid: jest.fn(),
+}));
+// Only the sign-out hook is used; the real store would restore a session.
+jest.mock('@/stores/AuthStore', () => ({ authStore: { onSignOut: jest.fn() } }));
+jest.mock('@/stores/JobTimelineStore', () => ({ jobTimelineStore: { reloadFor: jest.fn() } }));
+
+const cancelRequestMock = jest.mocked(cancelRequest);
+const getRequestMock = jest.mocked(getRequest);
+const getIssueCardMock = jest.mocked(getIssueCard);
+const rejectRequestMock = jest.mocked(rejectRequest);
+const startRequestMock = jest.mocked(startRequest);
+const completeRequestMock = jest.mocked(completeRequest);
+const markRequestPaidMock = jest.mocked(markRequestPaid);
+
+// Captured before beforeEach resets the mocks. JobsStore and JobStore are
+// imported first and register their own resets, so this store's is the last.
+const signOut = jest.mocked(authStore.onSignOut).mock.calls.at(-1)![0];
+
+const GENERIC_MESSAGE = 'Something went wrong. Please try again.';
+
+const bareRequest: ServiceRequest = {
+  id: 'r-1',
+  customerId: 'c-1',
+  providerId: 'p-1',
+  providerPhone: '+961 3 555 012',
+  categoryId: 1,
+  intakeSessionId: 's-1',
+  serviceType: 'repair',
+  description: 'Water under the kitchen sink',
+  addressText: 'Hamra, Bliss St',
+  requestedStart: '2026-11-09T10:00:00.000',
+  estimatedDurationMinutes: 60,
+  isUrgent: false,
+  status: 'pending',
+  price: null,
+  revisedPrice: null,
+  priceStatus: 'none',
+  paidAt: null,
+  createdAt: '2026-11-06T09:12:40.118',
+  respondedAt: null,
+  completedAt: null,
+};
+
+const job: RequestDetails = {
+  ...bareRequest,
+  categoryName: 'Plumber',
+  otherPartyName: 'Rana Khoury',
+  visits: [],
+  hasReview: false,
+  revisionReason: null,
+  items: [],
+};
+
+function visit(status: VisitStatus): RequestVisit {
+  return {
+    id: `v-${status}`,
+    status,
+    scheduledStart: '2026-11-09T10:00:00.000',
+    scheduledEnd: '2026-11-09T11:00:00.000',
+    actualStart: null,
+    proposedStart: null,
+    proposedBy: null,
+  };
+}
+
+const diagnosis: IntakeDiagnosis = {
+  title: 'Leaking sink trap',
+  confidence: 'medium',
+  category: 'Plumber',
+  categoryId: 1,
+  serviceType: 'repair',
+  durationMinutes: 60,
+  explanation: 'The trap joint is loose.',
+  isUrgent: false,
+  safetyNote: null,
+  suggestedParts: [],
+};
+
+const customerMessage: IntakeMessage = {
+  id: 1,
+  sender: 'customer',
+  body: 'Water under the sink',
+  createdAt: '2026-11-06T09:00:00.000',
+  photos: [{ id: 7, url: '/intake-sessions/s-1/photos/7' }],
+};
+const aiMessage: IntakeMessage = {
+  id: 2,
+  sender: 'ai',
+  body: 'The trap joint is loose.',
+  createdAt: '2026-11-06T09:00:20.000',
+  photos: [],
+};
+
+function brief(overrides: Partial<IssueCard> = {}): IssueCard {
+  return {
+    request: bareRequest,
+    aiStatus: 'done',
+    diagnosis,
+    isLate: false,
+    messages: [customerMessage, aiMessage],
+    items: [
+      {
+        id: 'i-1',
+        name: 'Trap washer',
+        quantity: 1,
+        unit: null,
+        estimatedUnitPrice: '2.50',
+        source: 'ai',
+      },
+    ],
+    ...overrides,
+  };
+}
+
+function deferred<T>() {
+  let resolve: (value: T) => void = () => {};
+  const promise = new Promise<T>((res) => {
+    resolve = res;
+  });
+  return { promise, resolve };
+}
+
+beforeEach(() => {
+  jest.resetAllMocks();
+  getRequestMock.mockResolvedValue({ request: job });
+  getIssueCardMock.mockResolvedValue({ issueCard: brief() });
+});
+
+test('open loads the job and its brief together', async () => {
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect(getRequestMock).toHaveBeenCalledWith('r-1');
+  expect(getIssueCardMock).toHaveBeenCalledWith('r-1');
+  expect(store.job).toEqual(job);
+  expect(store.brief).toEqual(brief());
+  expect(store.isLoading).toBe(false);
+  expect(store.error).toBeNull();
+});
+
+test('isOpen is true only for the job the store holds', async () => {
+  const store = new ProviderJobStore();
+  expect(store.isOpen(null)).toBe(false);
+  expect(store.isOpen('r-1')).toBe(false);
+
+  await store.open('r-1');
+
+  expect(store.isOpen('r-1')).toBe(true);
+  expect(store.isOpen('r-2')).toBe(false);
+  expect(store.isOpen(null)).toBe(false);
+});
+
+test('askedFor is the requested start until a visit is booked', async () => {
+  const store = new ProviderJobStore();
+  expect(store.askedFor).toBeNull();
+
+  await store.open('r-1');
+  expect(store.askedFor).toBe('2026-11-09T10:00:00.000');
+
+  getRequestMock.mockResolvedValue({
+    request: { ...job, status: 'scheduled', visits: [visit('scheduled')] },
+  });
+  await store.refresh();
+  expect(store.askedFor).toBeNull();
+});
+
+test('if either half fails, neither is shown', async () => {
+  getIssueCardMock.mockRejectedValue(new ApiError(0, 'NETWORK_ERROR', 'Could not reach'));
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect(store.job).toBeNull();
+  expect(store.brief).toBeNull();
+  expect(store.error).toBe('Could not reach');
+});
+
+test.each([
+  [404, 'NOT_FOUND'],
+  [403, 'FORBIDDEN'],
+])('a %s says the request could not be found', async (status, code) => {
+  getRequestMock.mockRejectedValue(new ApiError(status, code, 'nope'));
+  const store = new ProviderJobStore();
+
+  await store.open('r-9');
+
+  expect(store.error).toBe(REQUEST_NOT_FOUND_MESSAGE);
+});
+
+test('an older response never overwrites a newer one', async () => {
+  const store = new ProviderJobStore();
+  const first = deferred<RequestDetailsResponse>();
+  getRequestMock.mockReturnValueOnce(first.promise);
+  const older = store.open('r-1');
+  const booked = { ...job, status: 'scheduled' as const, priceStatus: 'accepted' as const };
+  getRequestMock.mockResolvedValueOnce({ request: booked });
+
+  await store.refresh();
+  first.resolve({ request: job });
+  await older;
+
+  expect(store.job).toEqual(booked);
+  expect(store.isLoading).toBe(false);
+});
+
+test.each<[string, Partial<IssueCard>]>([
+  ['an unknown AI status', { aiStatus: 'thinking' as IssueCard['aiStatus'] }],
+  [
+    'an unknown confidence',
+    { diagnosis: { ...diagnosis, confidence: 'sure' as IntakeDiagnosis['confidence'] } },
+  ],
+  [
+    'an unknown message sender',
+    { messages: [{ ...customerMessage, sender: 'bot' as IntakeMessage['sender'] }] },
+  ],
+  [
+    'a message time with an offset',
+    { messages: [{ ...customerMessage, createdAt: '2026-11-06T09:00Z' }] },
+  ],
+  [
+    'an unknown part source',
+    {
+      items: [
+        {
+          id: 'i-1',
+          name: 'Washer',
+          quantity: 1,
+          unit: null,
+          estimatedUnitPrice: null,
+          source: 'guess' as 'ai',
+        },
+      ],
+    },
+  ],
+])('%s in the brief is an error, never rendered', async (_, overrides) => {
+  getIssueCardMock.mockResolvedValue({ issueCard: brief(overrides) });
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect(store.error).toBe(GENERIC_MESSAGE);
+  expect(store.brief).toBeNull();
+});
+
+test('a booking from search has no session, and that is well formed', async () => {
+  const fromSearch = brief({ aiStatus: null, diagnosis: null, messages: [], items: [] });
+  getIssueCardMock.mockResolvedValue({ issueCard: fromSearch });
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect(store.error).toBeNull();
+  expect(store.diagnosis).toBeNull();
+  expect(store.customerMessages).toEqual([]);
+});
+
+test("the customer's messages leave out the AI's", async () => {
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect(store.customerMessages).toEqual([customerMessage]);
+  expect(store.diagnosis).toEqual(diagnosis);
+});
+
+test('a diagnosis that came after booking is marked late', async () => {
+  getIssueCardMock.mockResolvedValue({ issueCard: brief({ isLate: true }) });
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect(store.isLateDiagnosis).toBe(true);
+});
+
+test.each<[RequestStatus, boolean]>([
+  ['pending', true],
+  ['scheduled', false],
+  ['rejected', false],
+])('a %s request can be declined: %s', async (status, expected) => {
+  getRequestMock.mockResolvedValue({ request: { ...job, status } });
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect(store.canReject).toBe(expected);
+});
+
+test('reject shows what the refetch returns', async () => {
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+  rejectRequestMock.mockResolvedValue({ request: { ...bareRequest, status: 'rejected' } });
+  const rejected = { ...job, status: 'rejected' as const };
+  getRequestMock.mockResolvedValueOnce({ request: rejected });
+
+  await store.reject();
+
+  expect(rejectRequestMock).toHaveBeenCalledWith('r-1');
+  expect(getRequestMock).toHaveBeenCalledTimes(2);
+  expect(getIssueCardMock).toHaveBeenCalledTimes(2);
+  expect(store.job).toEqual(rejected);
+  expect(store.actionInFlight).toBeNull();
+  expect(store.actionError).toBeNull();
+});
+
+test('a stale reject says the job changed and shows the latest, without retrying', async () => {
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+  rejectRequestMock.mockRejectedValue(
+    new ApiError(409, 'INVALID_TRANSITION', "Cannot move from 'cancelled' to 'rejected'"),
+  );
+  const cancelled = { ...job, status: 'cancelled' as const };
+  getRequestMock.mockResolvedValueOnce({ request: cancelled });
+
+  await store.reject();
+
+  expect(store.actionError).toBe(JOB_CHANGED_MESSAGE);
+  expect(store.job).toEqual(cancelled);
+  expect(rejectRequestMock).toHaveBeenCalledTimes(1);
+  // No next step on a cancelled job, but the error keeps the footer.
+  expect(store.hasFooterAction).toBe(true);
+});
+
+test.each<[RequestStatus, boolean]>([
+  ['pending', false],
+  ['scheduled', true],
+  ['in_progress', true],
+  ['completed', false],
+  ['rejected', false],
+  ['cancelled', false],
+])('a %s job can be cancelled by the provider: %s', async (status, expected) => {
+  getRequestMock.mockResolvedValue({ request: { ...job, status } });
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect(store.canCancel).toBe(expected);
+});
+
+test('cancel shows what the refetch returns', async () => {
+  getRequestMock.mockResolvedValue({ request: { ...job, status: 'scheduled' } });
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+  cancelRequestMock.mockResolvedValue({ request: { ...bareRequest, status: 'cancelled' } });
+  const cancelled = { ...job, status: 'cancelled' as const };
+  getRequestMock.mockResolvedValueOnce({ request: cancelled });
+
+  await store.cancel();
+
+  expect(cancelRequestMock).toHaveBeenCalledWith('r-1');
+  expect(store.job).toEqual(cancelled);
+  expect(store.actionInFlight).toBeNull();
+  expect(store.actionError).toBeNull();
+});
+
+test('a stale cancel says the job changed and shows the latest, without retrying', async () => {
+  getRequestMock.mockResolvedValue({ request: { ...job, status: 'scheduled' } });
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+  cancelRequestMock.mockRejectedValue(
+    new ApiError(409, 'INVALID_TRANSITION', "Cannot move from 'completed' to 'cancelled'"),
+  );
+  const completed = { ...job, status: 'completed' as const };
+  getRequestMock.mockResolvedValueOnce({ request: completed });
+
+  await store.cancel();
+
+  expect(store.actionError).toBe(JOB_CHANGED_MESSAGE);
+  expect(store.job).toEqual(completed);
+  expect(cancelRequestMock).toHaveBeenCalledTimes(1);
+});
+
+test('a second tap while declining sends nothing', async () => {
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+  rejectRequestMock.mockReturnValue(deferred<RequestActionResponse>().promise);
+
+  void store.reject();
+  await store.reject();
+
+  expect(rejectRequestMock).toHaveBeenCalledTimes(1);
+  expect(store.actionInFlight).toBe('reject');
+});
+
+test.each<[RequestStatus, PriceStatus, boolean, string]>([
+  ['pending', 'none', true, 'Send a quote'],
+  ['pending', 'declined', true, 'Send a new quote'],
+  ['pending', 'proposed', false, 'Send a quote'],
+  ['scheduled', 'accepted', false, 'Send a quote'],
+  ['in_progress', 'accepted', false, 'Send a quote'],
+  ['cancelled', 'none', false, 'Send a quote'],
+])('%s with a %s quote: can quote %s, button %p', async (status, priceStatus, can, label) => {
+  getRequestMock.mockResolvedValue({ request: { ...job, status, priceStatus } });
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect(store.canQuote).toBe(can);
+  expect(store.quoteButtonLabel).toBe(label);
+});
+
+test.each<[RequestStatus, PriceStatus, string | null, { label: string; price: string } | null]>([
+  ['pending', 'none', null, null],
+  ['pending', 'proposed', '40.00', { label: 'Quote sent', price: '40.00' }],
+  ['pending', 'declined', '40.00', null],
+  ['scheduled', 'accepted', '40.00', { label: 'Agreed price', price: '40.00' }],
+  ['in_progress', 'proposed', '40.00', { label: 'Agreed price', price: '40.00' }],
+])('%s with a %s quote of %p shows %p', async (status, priceStatus, price, expected) => {
+  getRequestMock.mockResolvedValue({ request: { ...job, status, priceStatus, price } });
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect(store.priceSummary).toEqual(expected);
+});
+
+const START = '2026-11-09T10:00:00.000';
+const when = `${formatDay(START)}, ${formatTime(START)}`;
+
+test.each<[string, RequestVisit[], Date, string | null]>([
+  ['booked for today', [visit('scheduled')], new Date(2026, 10, 9, 8, 0), null],
+  ['booked for another day', [visit('scheduled')], new Date(2026, 10, 7, 8, 0), START],
+  ['no visit waiting', [visit('in_progress')], new Date(2026, 10, 7, 8, 0), null],
+])('offDayStart, %s', async (_name, visits, now, expected) => {
+  getRequestMock.mockResolvedValue({
+    request: { ...job, status: 'scheduled', priceStatus: 'accepted', visits },
+  });
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect(store.offDayStart(now)).toBe(expected);
+});
+
+test.each<[string, Partial<RequestDetails>, string | null]>([
+  ['a request to quote', {}, 'Rana Khoury is waiting for your quote.'],
+  [
+    'a quote sent',
+    { priceStatus: 'proposed', price: '40.00' },
+    'Waiting for Rana Khoury to accept your quote of $40.00.',
+  ],
+  [
+    'a declined quote',
+    { priceStatus: 'declined', price: '40.00' },
+    'Rana Khoury declined your quote of $40.00. Send a new one or decline the request.',
+  ],
+  [
+    'a declined quote without a price',
+    { priceStatus: 'declined' },
+    'Rana Khoury declined your quote. Send a new one or decline the request.',
+  ],
+  [
+    'booked',
+    { status: 'scheduled', priceStatus: 'accepted', price: '40.00', visits: [visit('scheduled')] },
+    `Booked for ${when}. Start the job when you arrive.`,
+  ],
+  ['booked, no visit yet', { status: 'scheduled', priceStatus: 'accepted', price: '40.00' }, null],
+  [
+    'a new price waiting',
+    {
+      status: 'in_progress',
+      priceStatus: 'proposed',
+      price: '40.00',
+      revisedPrice: '55.00',
+      visits: [visit('in_progress')],
+    },
+    'Waiting for Rana Khoury to accept the new price of $55.00. You can complete the job once they answer.',
+  ],
+  [
+    'a visit under way',
+    {
+      status: 'in_progress',
+      priceStatus: 'accepted',
+      price: '40.00',
+      visits: [visit('in_progress')],
+    },
+    'Visit under way. Mark the job complete when the work is done, or add a follow-up visit.',
+  ],
+  [
+    'between visits',
+    {
+      status: 'in_progress',
+      priceStatus: 'accepted',
+      price: '40.00',
+      visits: [visit('done'), visit('scheduled')],
+    },
+    `Next visit: ${when}. Start it when you arrive.`,
+  ],
+  [
+    'done, not paid',
+    { status: 'completed', priceStatus: 'accepted', price: '40.00' },
+    'Job done. Mark it paid once Rana Khoury pays you $40.00 in cash.',
+  ],
+  [
+    'done and paid',
+    { status: 'completed', priceStatus: 'accepted', price: '40.00', paidAt: START },
+    `Paid in cash on ${formatDate(START)}. Nothing left to do.`,
+  ],
+  ['declined by the provider', { status: 'rejected' }, null],
+  ['cancelled', { status: 'cancelled' }, null],
+])('next step, %s', async (_name, overrides, expected) => {
+  getRequestMock.mockResolvedValue({ request: { ...job, ...overrides } });
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect(store.nextStep).toBe(expected);
+});
+
+test.each<[string, Partial<RequestDetails>, boolean]>([
+  ['a request to quote', {}, true],
+  ['a declined quote', { priceStatus: 'declined', price: '40.00' }, true],
+  ['a quote sent', { priceStatus: 'proposed', price: '40.00' }, false],
+  ['a booked job', { status: 'scheduled', priceStatus: 'accepted', price: '40.00' }, false],
+])('isYourTurn, %s', async (_name, overrides, expected) => {
+  const store = new ProviderJobStore();
+  expect(store.isYourTurn).toBe(false);
+  getRequestMock.mockResolvedValue({ request: { ...job, ...overrides } });
+
+  await store.open('r-1');
+
+  expect(store.isYourTurn).toBe(expected);
+});
+
+test.each<[RequestStatus, PriceStatus, string | null, boolean]>([
+  ['pending', 'none', null, true],
+  ['pending', 'proposed', null, false],
+  ['scheduled', 'accepted', null, true],
+  ['in_progress', 'accepted', null, true],
+  ['completed', 'accepted', null, true],
+  ['completed', 'accepted', '2026-11-09T12:30:00.000', false],
+  ['cancelled', 'accepted', null, false],
+])(
+  '%s with a %s quote, paid %p: a footer action %p',
+  async (status, priceStatus, paidAt, expected) => {
+    const visits = status === 'in_progress' ? [visit('in_progress')] : [];
+    getRequestMock.mockResolvedValue({ request: { ...job, status, priceStatus, paidAt, visits } });
+    const store = new ProviderJobStore();
+    expect(store.hasFooterAction).toBe(false);
+
+    await store.open('r-1');
+
+    expect(store.hasFooterAction).toBe(expected);
+  },
+);
+
+test.each<[RequestStatus, PriceStatus, string | null, [boolean, boolean, boolean]]>([
+  ['pending', 'proposed', null, [false, false, false]],
+  ['scheduled', 'accepted', null, [true, false, false]],
+  ['in_progress', 'accepted', null, [false, true, false]],
+  ['in_progress', 'proposed', null, [false, false, false]],
+  ['completed', 'accepted', null, [false, false, true]],
+  ['completed', 'accepted', '2026-11-09T12:30:00.000', [false, false, false]],
+  ['cancelled', 'accepted', null, [false, false, false]],
+])(
+  '%s with a %s quote, paid %p: start, complete, mark paid %p',
+  async (status, priceStatus, paidAt, [start, complete, markPaid]) => {
+    const visits = status === 'in_progress' ? [visit('in_progress')] : [];
+    getRequestMock.mockResolvedValue({ request: { ...job, status, priceStatus, paidAt, visits } });
+    const store = new ProviderJobStore();
+
+    await store.open('r-1');
+
+    expect([store.canStart, store.canComplete, store.canMarkPaid]).toEqual([
+      start,
+      complete,
+      markPaid,
+    ]);
+  },
+);
+
+test.each<[VisitStatus[], [boolean, boolean, boolean]]>([
+  [['in_progress'], [false, true, true]],
+  [
+    ['done', 'in_progress'],
+    [false, true, true],
+  ],
+  [
+    ['done', 'scheduled'],
+    [true, false, false],
+  ],
+  [
+    ['in_progress', 'scheduled'],
+    [false, false, false],
+  ],
+  [['done'], [false, false, false]],
+  [[], [false, false, false]],
+])('in progress with visits %j: start, complete, add follow-up %j', async (statuses, expected) => {
+  const visits = statuses.map(visit);
+  getRequestMock.mockResolvedValue({
+    request: { ...job, status: 'in_progress', priceStatus: 'accepted', visits },
+  });
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect([store.canStart, store.canComplete, store.canAddFollowUp]).toEqual(expected);
+});
+
+test.each<[string, RequestStatus, VisitStatus[], string | null]>([
+  ['no visits', 'scheduled', [], null],
+  ['a booked visit', 'scheduled', ['scheduled'], 'v-scheduled'],
+  ['a done visit and a follow-up', 'in_progress', ['done', 'scheduled'], 'v-scheduled'],
+  ['a running visit first', 'in_progress', ['in_progress', 'scheduled'], 'v-in_progress'],
+  ['a visit on the way', 'scheduled', ['en_route'], 'v-en_route'],
+  ['every visit closed', 'in_progress', ['done', 'cancelled'], null],
+  ['a completed job', 'completed', ['done'], null],
+  ['a cancelled job, its visit still open', 'cancelled', ['scheduled'], null],
+])('nextVisit, %s', async (_name, status, statuses, expected) => {
+  getRequestMock.mockResolvedValue({
+    request: { ...job, status, priceStatus: 'accepted', visits: statuses.map(visit) },
+  });
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+
+  expect(store.nextVisit?.id ?? null).toBe(expected);
+});
+
+test('nextVisit is null before a job loads', () => {
+  expect(new ProviderJobStore().nextVisit).toBeNull();
+});
+
+test.each<[RequestStatus, string]>([
+  ['scheduled', 'Start job'],
+  ['in_progress', 'Start next visit'],
+])('a %s job starts with "%s"', async (status, expected) => {
+  getRequestMock.mockResolvedValue({
+    request: { ...job, status, priceStatus: 'accepted', visits: [visit('scheduled')] },
+  });
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect(store.startLabel).toBe(expected);
+});
+
+test.each<[RequestStatus, boolean]>([
+  ['pending', true],
+  ['scheduled', true],
+  ['in_progress', true],
+  ['completed', false],
+  ['rejected', false],
+  ['cancelled', false],
+])('a %s job, parts editable: %s', async (status, expected) => {
+  getRequestMock.mockResolvedValue({ request: { ...job, status } });
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect(store.canEditParts).toBe(expected);
+  expect(store.parts).toEqual(brief().items);
+});
+
+test.each<RequestStatus>(['pending', 'scheduled', 'completed', 'cancelled'])(
+  'a %s job takes no follow-up, even with a visit running',
+  async (status) => {
+    getRequestMock.mockResolvedValue({
+      request: { ...job, status, visits: [visit('in_progress')] },
+    });
+    const store = new ProviderJobStore();
+
+    await store.open('r-1');
+
+    expect(store.canAddFollowUp).toBe(false);
+  },
+);
+
+test.each<[string, typeof startRequestMock, (store: ProviderJobStore) => Promise<void>]>([
+  ['start', startRequestMock, (store) => store.start()],
+  ['complete', completeRequestMock, (store) => store.complete()],
+  ['markPaid', markRequestPaidMock, (store) => store.markPaid()],
+])('%s sends once and shows what the refetch returns', async (_, mock, run) => {
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+  mock.mockResolvedValue({ request: bareRequest });
+  const next = { ...job, status: 'in_progress' as const };
+  getRequestMock.mockResolvedValueOnce({ request: next });
+
+  await run(store);
+
+  expect(mock).toHaveBeenCalledTimes(1);
+  expect(mock).toHaveBeenCalledWith('r-1');
+  expect(getRequestMock).toHaveBeenCalledTimes(2);
+  expect(store.job).toEqual(next);
+  expect(store.actionInFlight).toBeNull();
+  expect(store.actionError).toBeNull();
+  expect(jobTimelineStore.reloadFor).toHaveBeenCalledWith('r-1');
+});
+
+test('a complete the server took opens the success sheet, once it answered', async () => {
+  getRequestMock.mockResolvedValue({ request: { ...job, status: 'in_progress' } });
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+  completeRequestMock.mockResolvedValue({ request: bareRequest });
+  getRequestMock.mockResolvedValueOnce({ request: { ...job, status: 'completed' } });
+
+  const completing = store.complete();
+  expect(store.completed).toBe(false);
+  await completing;
+
+  expect(store.completed).toBe(true);
+  store.dismissCompleted();
+  expect(store.completed).toBe(false);
+});
+
+test('a refused complete opens no success sheet', async () => {
+  getRequestMock.mockResolvedValue({ request: { ...job, status: 'in_progress' } });
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+  completeRequestMock.mockRejectedValue(new ApiError(409, 'CONFLICT', 'Job changed'));
+
+  await store.complete();
+
+  expect(store.completed).toBe(false);
+});
+
+test('a complete the server refuses says the job changed and shows the latest', async () => {
+  getRequestMock.mockResolvedValue({ request: { ...job, status: 'in_progress' } });
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+  completeRequestMock.mockRejectedValue(
+    new ApiError(409, 'CONFLICT', "A revised quote is still waiting for the customer's answer"),
+  );
+  const cancelled = { ...job, status: 'cancelled' as const };
+  getRequestMock.mockResolvedValueOnce({ request: cancelled });
+
+  await store.complete();
+
+  expect(store.actionError).toBe(JOB_CHANGED_MESSAGE);
+  expect(store.job).toEqual(cancelled);
+  expect(completeRequestMock).toHaveBeenCalledTimes(1);
+});
+
+test('a tap on mark paid while starting sends nothing', async () => {
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+  startRequestMock.mockReturnValue(deferred<RequestActionResponse>().promise);
+
+  void store.start();
+  await store.markPaid();
+
+  expect(markRequestPaidMock).not.toHaveBeenCalled();
+  expect(store.actionInFlight).toBe('start');
+});
+
+test.each<[RequestStatus, PriceStatus, string | null, boolean, string | null]>([
+  ['in_progress', 'accepted', null, true, null],
+  ['in_progress', 'proposed', '60.00', false, '60.00'],
+  ['scheduled', 'accepted', null, false, null],
+  ['pending', 'proposed', null, false, null],
+  ['completed', 'accepted', null, false, null],
+])(
+  '%s with a %s quote, revised %p: can revise %s, revision sent %p',
+  async (status, priceStatus, revisedPrice, canRevise, sent) => {
+    getRequestMock.mockResolvedValue({
+      request: { ...job, status, priceStatus, price: '40.00', revisedPrice },
+    });
+    const store = new ProviderJobStore();
+
+    await store.open('r-1');
+
+    expect(store.canRevise).toBe(canRevise);
+    expect(store.revisionSent).toBe(sent);
+  },
+);
+
+test.each<[RequestStatus, boolean]>([
+  ['pending', false],
+  ['scheduled', true],
+  ['in_progress', true],
+  ['completed', true],
+  ['cancelled', false],
+  ['rejected', false],
+])('a %s job takes photos: %s', async (status, expected) => {
+  getRequestMock.mockResolvedValue({ request: { ...job, status } });
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect(store.canAddPhotos).toBe(expected);
+});
+
+test('sign-out during a load drops it', async () => {
+  const late = deferred<IssueCardResponse>();
+  getIssueCardMock.mockReturnValueOnce(late.promise);
+  const loading = providerJobStore.open('r-1');
+
+  signOut();
+  late.resolve({ issueCard: brief() });
+  await loading;
+
+  expect(providerJobStore.jobId).toBeNull();
+  expect(providerJobStore.job).toBeNull();
+  expect(providerJobStore.brief).toBeNull();
+  expect(providerJobStore.isLoading).toBe(false);
+});

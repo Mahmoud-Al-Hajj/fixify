@@ -1,0 +1,225 @@
+# Fixify design system: what exists
+
+A map of the design sources, tokens, primitives and layouts as of C2-1 (2026-11-06). The code
+is the truth: check `src/theme/theme.ts` and the primitive's file when a detail matters.
+
+## Contents
+
+1. Design sources
+2. Tokens by role
+3. Primitives (`src/components/ui/`)
+4. Shared compositions
+5. Standard layouts
+6. Copy
+7. Known drift, kept on purpose
+
+## 1. Design sources
+
+Figma file `Lh6ZmllxF1t4Sxi8aC1Prm` (the API is rate-limited at times; then use the PNGs in
+`../fixify-design/`, and mark values read from them as estimates).
+
+| Frame | Node | Shows | Built as |
+|---|---|---|---|
+| Signup + Onboarding.png | 23:641 | welcome, onboarding steps, login, signup | `(onboarding)`, `login*`, `signup*`; the token source |
+| Home (1).png | 32:5579 | blue header band with location and search field, banner (or the "Upcoming Task" card in its place: `UpNextCard`, filled blue when the job waits on the customer), 3-column trade tiles, pill tab bar | `CustomerHomeScreen`, `HeroHeader`, `Banner`, `UpNextCard`, `PillTabBar` |
+| Tasker list.png | 24:3300 | provider cards on a gray page | `ProviderListScreen`, `ProviderCard` |
+| Tasker's Profile.png | 24:6002 | profile header card with stats, ratings, reviews, fixed Book bar | `ProviderProfileScreen`, `ProviderAccountScreen` (borrowed), `ProfileHeader`, `Stars`, `Rating` |
+| Sample Booking Process.png | 26:9583 | booking summary, confirmation | `BookingScreen` (summary/confirmation cut to Later, U3) |
+| Scheduled appointments with tasker.png | — | My Tasks list (status-banded cards, empty state with icon + "Schedule a Task"), Task Info detail | `JobsScreen`, `JobCard`, `JobScreen` |
+| Final payment.png | — | invoice, leave a review, thank-you card | review is C1-9; invoice/payment out of scope |
+
+Out of scope in these frames, never built: chat tabs, voice notes, reschedule sheet, card
+payment, promo codes, tax lines, "Find another Tasker".
+
+The design's visual language, in one paragraph: a light gray page, white rounded cards without
+borders, one strong blue (`primary`) for headers, key figures and primary buttons, green
+(`secondary`) for active/positive status, small gray icons before metadata, initials or photos
+beside every person, and generous `lg` padding.
+
+## 2. Tokens by role
+
+Colors (`theme.colors`, typed as `ColorPath` like `'text.heading'`):
+
+| Role | Token |
+|---|---|
+| Page behind cards | `surface.background` |
+| Card, header, sheet | `surface.default` |
+| Neutral fill (ended status band, chips) | `surface.subtle` |
+| Brand: primary buttons, key figures, links | `primary.default` |
+| Light primary fill (completed band, icon badges) | `primary.tint` (#E8F5FC) |
+| Header band | `primary.deep`; banner text `primary.ink` |
+| Active / positive | `secondary.default`, `secondary.dark` |
+| Light active fill (active status band) | `secondary.tint` (#F5FCE8) |
+| Titles and values | `text.heading` (`text.primary` is pure black, rarely right) |
+| Screen titles on gray | `text.secondary` |
+| Labels, metadata | `textMuted.default` / `textMuted.subtle` / `textMuted.faint` |
+| Disabled | `textMuted.disabled` |
+| Lines | `border.default` |
+| Errors | `status.error`; success `status.success` |
+
+The two tints were sampled from the design PNG (L2, 2026-11-06). There are no warning/info
+colors and no gradients; needing one means stopping to ask.
+
+Fonts: Inter in four weights, one family per weight (`theme.fontFamilies`, loaded by
+`FontStore` before anything renders). `Typography` resolves the family from the variant; never
+set `fontWeight` on text, or Android draws a fake bold. Anything outside `Typography` that
+styles text (header titles, inputs) uses `resolveFontFamily(variant)`.
+
+Type (`Typography variant=`, size/weight/line height; the 10-variant scale approved 2026-11-11,
+steps of 24, 19, 17, 15 and 13, a departure from node 23:641): `display` 30/800/36 (the Account
+name), `headline` 24/600/30 (screen titles, the one big figure), `title` 19/600/24 (profile
+names, big figures in a card), `titleSmall` 17/600/22 (section titles, header titles,
+prices), `label` 15/600/20 (card titles, names, emphasised body, button labels), `body` 15/400/22
+(body, inputs), `labelSmall` 13/500/18 (status labels, stat labels, field labels, action
+lines), `bodySmall` 13/400/18 (detail rows, metadata, small errors, dates), `overline`
+13/700/18 shown in capitals with `letterSpacings.overline` 1 (section labels over a
+`ListGroup`; write the copy in sentence case), `badge` 11/400/16 (the tab bar's count only;
+`badge.count` is 16 high). `display` and `headline` are tightened by `letterSpacings` −0.6 and
+−0.5 (Inter's dynamic metrics at 30 and 24). `headline`, `title` and `titleSmall` set figures
+tabular (`theme.tabularVariants`), so prices and times keep their width.
+
+Spacing `xs 4, sm 8, md 16, lg 24, xl 32`. Radii `sm 8, md 12, lg 16, xl 24, full`.
+Icons `sm 16, md 20, lg 24, xl 32`. Avatars `sm 30, md 40, xlm 56, lg 80`. `listRowMinHeight` 56. `touchTarget` 44 (every touchable's floor), `opacity` `disabled` 0.5 / `pressed` 0.8, `borderWidth` 1. `tabIndicator` 64×32, `tabUnderline` 2, `badge.count` 16. No shadow
+tokens: flat cards, `ProfileHeader` and `ListGroup` take a `border.default` hairline (`StyleSheet.hairlineWidth`) instead.
+
+## 3. Primitives (`src/components/ui/`)
+
+Screens import UI only from here. Primitives take no `style` prop.
+
+| Primitive | Props | Use for |
+|---|---|---|
+| `Screen` | `edges?`, `background?: ColorPath` | Every screen's root; tab screens use edges `['top','right','left']`, pushed screens `['right','bottom','left']` |
+| `Page` | `refreshing?`, `onRefresh?` | A screen's scrolling body inside `Screen`: padding and gap `lg`; with `onRefresh`, pull-to-refresh in `primary.default`. `FlatList` screens and centred forms keep their own layout |
+| `Footer` | `children` | A screen's main action fixed below its `Page`: white with a `border.default` hairline on top, padding the bottom inset itself, so its `Screen` leaves out `'bottom'` while it shows; an error `Notice` goes above the button |
+| `Typography` | `variant`, `color?`, `align?`, `numberOfLines?` | All text |
+| `Button` | `label`, `onPress`, `variant?` (`primary`, `secondary`, `outline`, `outlinePrimary`, `destructive`, `ghost`), `size?`, `leftIcon?`, `disabled?`, `loading?`, `fullWidth?`, `accessibilityLabel?` | Main and secondary actions; the label in `label` (15/600), as M3's Label Large, a departure from node 23:641's 17/500 (approved 2026-11-12) |
+| `Link` | `label`, `onPress`, `variant?` (`default`, `muted`, `destructive`), `disabled?` | Inline, minor or destructive actions; `label` (15/600) so a link reads as an action, `primary.default` by default (a departure from node 23:641's 17/500, approved 2026-11-11) |
+| `Card` | `variant?` (`default` bordered, `tile`, `flat`, `filled`), `onPress?` + `accessibilityLabel` | Grouping; `flat` (white, hairline edge, no shadow) on gray pages; `filled` (solid `primary.default`, text in `text.inverse`) for the one thing on a screen that waits on the user |
+| `StatusBand` | `label`, `color`, `background` | A tinted status strip at the top of a card; both colors from `lib/jobStatus.ts` |
+| `IconBadge` | `name`, `tone` (`primary`, `secondary`), `dot?` | An icon in a tinted circle: a card's mark (a job's trade icon, a notification's event from `lib/jobEvents` `eventMark`, green for a step forward); `dot` puts a white-ringed `status.success` dot on its corner for something unread (N2) |
+| `SuccessMark` | `announcement` | A confirmed success, only after the server answered: an 80 `secondary.tint` circle springs in, its `xl` check follows, a ring spreads once (`lib/motion` `SUCCESS_*`); announced to TalkBack; still with reduce motion. On "Request sent" (5a) and "Thanks for your review" with the sent `Stars` (5b), inline; in a success `Sheet` for a quote accepted ("You're booked", "New price agreed", 5c) and a job completed ("Job complete", the cash to collect, 5d) |
+| `Icon` | `name: IconName`, `size?`, `color?` | Decorative glyphs (Ionicons); add a name to the union when needed |
+| `Avatar` | `name`, `size`, `variant?` (`subtle`: coloured by the name through `lib/avatarTone`, `primary.ink` on `primary.tint`, `secondary.ink` on `secondary.tint` or `textMuted.default` on `surface.subtle`; `filled` blue with white initials) | Initials beside a person's name |
+| `StatusStamp` | `tone` (`open`, `closed`), `label` | A saved status in a tinted pill: `secondary.tint` + dot when open, `surface.subtle` when closed. Used for "Closed" on the provider home and "Available today" on `ProviderCard`'s rating row |
+| `SwitchRow` | `label`, `supporting?`, `value`, `disabled?`, `onValueChange` | An on/off setting as one row of a `ListGroup`; the whole row is the switch. `value` is the saved value: never optimistic, disabled while saving |
+| `ListGroup` | `children` (ListRows) | Related rows in one white group: hairline edge, `radii.lg`, no shadow, dividers inset to the text. Use instead of a card per row |
+| `ListRow` | `title`, `supporting?`, `leadingIcon`, `actionLabel?`, `tone?` (`default`, `destructive`), `onPress?` + `accessibilityLabel` | One row of a `ListGroup`, ≥56 tall; a pressable row ripples (`surface.subtle`) |
+| `ProfileHeader` | `name`, `subtitle`, `stats: {value,label,icon?}[]` | A person's summary card with figures |
+| `HeroHeader` | `location`, `title`, `fieldPlaceholder`, `onFieldPress`, … | Customer Home's blue band only (its props are Home-specific) |
+| `HeaderBand` | `title`, `subtitle?`, `bell?` | The blue band on any other main screen (My jobs, provider home): a title, an optional subtitle and the notifications bell. Figures go elsewhere (the Jobs counts are on `SegmentTabs`); the provider's subtitle is one line of today's work ("Today: 2 visits · 1 request to answer", `lib/providerText` `todaySummary`). Runs under the status bar: leave out the `top` edge and set light status bar icons on focus |
+| `Banner` | `text`, `image` | Promo card with a photo |
+| `MetaRow` | `icon`, `text`, `color?` (`muted` default, `urgent` = `status.error`) | A small icon before a caption: date, time, next slot; `urgent` for a job that can't wait |
+| `Rating` / `Stars` | `average`, `count` / `value`, `size` | Ratings |
+| `RatingSummary` | `average`, `count` | A provider's overall rating ("Customer Ratings", node 24:6002): the average in `headline` (one big figure per screen, V9a: also the job's price on `QuoteCard`, in `headline` under an `overline` label ("Quote", "New price", "Agreed price") as the card's focal point (1b, approved 2026-11-11), and on the provider's Price section, and `ProviderCard`'s price in `titleSmall`), `lg` stars and "Based on N ratings" beside it; one screen-reader stop. Only when there is a rating |
+| `LoadState` | `children` | Centres a `Spinner`, `ErrorState` or `EmptyState` in the space the screen has left |
+| `Section` | `title`, `children`, `variant?` (`plain`, `card`), `titleVariant?` (`default`, `overline`) | A title over its content, `titleSmall` (node 24:6002's section title) or an `overline` over a list; `card` puts the content in a flat `Card` |
+| `ListSectionHeader` | `title` | A `SectionList`'s group heading: an `overline` on the page background (opaque, so it can stick), padding `md` above and `sm` below, announced as a heading. The notification feed's days ("Today", "Yesterday", `lib/dateTime` `dayHeading`; N2) |
+| `Chip` | `label`, `selected`, `onPress`, `selection?` | Filters, single/multi choice; a chosen `multiple` chip shows a `checkmark`, as M3's filter chip, so selected isn't told by colour alone |
+| `ChipRow` | `accessibilityLabel`, `selection?` | A wrapping set of chips, gap `sm`, named for screen readers; `single` reads as a radio group. Every chip set goes in one |
+| `DayChip` | `weekday`, `day`, `selected`, `onPress`, `accessibilityLabel` | One day in a row of days, weekday (`labelSmall`) over date (`titleSmall`), `radii.md`; chosen, filled like a chosen `Chip`. Used by `screens/shared/SlotPicker` `SlotDayPicker`: the days with times in a horizontal row, then the chosen day's time `Chip`s |
+| `SelectRow` | `label`, `selected`, `onPress` | One option in a list |
+| `Sheet` | `visible`, `onClose`, `title`, `children`, `variant?` (`default`, `success`: a `SuccessMark` over the title in `title`, centred), `closeLabel?` (a full-width button that slides it out) | A modal bottom sheet over a `surface.scrim` scrim, with a `sheetHandle` (32×4): a few actions in thumb reach (the provider's photo source). The scrim, back and a drag down (past 30%, or a flick) slide it out on `SHEET_CLOSE`, the scrim fading with the drag; a choice that closes it from the store closes it at once; its open state lives in a store. Confirmations stay Android's dialog (`lib/confirm`) |
+| `TextInput` | `value`, `onChangeText`, `label?`, `error?`, `helperText?`, … | Form fields, inside `FormScrollView` |
+| `FormScrollView` | `children` | Any screen with inputs (owns the keyboard) |
+| `EmptyState` | `message`, `icon?`, `action?` (`label`, `onPress`) | A load that returned nothing; give it an icon on a main list. `action` is a full-width primary `Button` for the one next step, only when the screen doesn't already show it |
+| `ErrorState` | `message`, `onRetry`, `retrying?` | A failed load |
+| `Spinner` | `accessibilityLabel` | Loading, wherever no skeleton stands in |
+| `Skeleton` | `shape` `line` (`variant`, `width`: `full`, `long`, `short`), `circle` (`size`, an avatar size), `chip` (`width`: `short`, `long` a `Chip`'s pill, `day` a `DayChip`'s square; `touchTarget` high) or `bubble` (`width`, `side`: a `ChatBubble` of two body lines) | A `surface.subtle` stand-in for content still loading, pulsing (`lib/motion` `SKELETON_PULSE`; still under reduce motion), silent to a screen reader. A list's first load is `screens/shared/ListSkeleton` (`accessibilityLabel`): three flat cards of a circle and three lines in the list's padding, on both roles' jobs, the provider list, notifications and the provider's reviews (V5a). A line takes `align?` (`left`, `center`). A job's or a profile's first load is `screens/shared/DetailSkeleton` (`accessibilityLabel`, `lead`: `profile` a centred circle and two lines, `summary` a small circle, a name and three lines; then two titled cards), on both job screens and the provider profile; those screens set `Screen` `entering="none"`, so the content that replaces the skeleton appears in place and only what mounts later fades up (V5b). A chip set's first load is `screens/shared/ChipsSkeleton` (`accessibilityLabel`, `days?`): five pills of mixed widths, with `days` a row of five day squares above, on the trade chips (signup, the provider's trades, the diagnosis) and the slot pickers (4a). Screen-specific ones live with their screen: Home's trade tiles, `DistrictList`'s rows, the intake's bubbles from the bottom; the provider's Account uses `DetailSkeleton` (4b). Spinners remain only where an action is under way, not first content |
+| `Notice` | `message` | A red alert box, read out as an alert: every action error and failed load or refetch (P1). An error about one field is `bodySmall` in `status.error` (as `TextInput`'s own `error`), never a `Notice` |
+| `ChatBubble`, `ChatComposer` | — | The intake chat only. `ChatComposer` `photoHint?` says why the photo buttons are off (a limit reached) |
+| `SegmentTabs` | `tabs` (`key`, `label`, `accessibilityLabel`), `selectedKey`, `onSelect` | Views of one list, as the "Current / Past" tabs in "Scheduled appointments with tasker.png" and Material 3's secondary tabs: equal widths over a `border.default` hairline, the chosen label in `primary.default` with a `tabUnderline` bar, the rest `textMuted.default`. Not for navigation between screens |
+| `PillTabBar` | `items` (`icon`, `label`, `focused`, `badge?`, …) | Both roles' bottom tabs (through `screens/shared/RoleTabBar`), as Material's navigation bar ("C · Now"): white bar, hairline above, icon over label; the chosen tab in `primary.default` with a `tabIndicator` 64×32 `primary.tint` pill that grows in (`lib/motion` `TAB_INDICATOR`), the rest `textMuted.default`; an item's `badge` count is a `status.error` pill (`badge.count` 16, the `badge` variant in `text.inverse`, "99+") on the icon's corner, which `RoleTabBar` feeds from `JobsStore.yourTurnCount` on the jobs tab while another tab is open |
+| `Logo`, `ProgressSteps` | — | Onboarding/auth |
+
+Motion (`lib/motion.ts`, reanimated): a `Card` fades up into place when it first appears, except a
+list's cards (`entering="none"`: `JobCard`, `ProviderCard`, `ReviewCard`, the skeleton's), which
+appear with their list (V12),
+and pressable `Card`s and every `Button` sink to `PRESS_SCALE` on a spring under the finger
+(`PRESS_SPRING`, Material's fast spatial spring). One press language: every pressed surface
+ripples (`ui/ripple.ts`: `RIPPLE_ON_LIGHT` `surface.subtle` on white, `RIPPLE_ON_BRAND`
+`primary.deep` on a blue fill, `RIPPLE_ON_TINT` `primary.tint` on a see-through button,
+`RIPPLE_ON_SUBTLE` `border.default` on the secondary button; a rounded surface sets
+`overflow: 'hidden'`); only text and icon targets (`Link`, the bell, stars) dim to
+`opacity.pressed`. Pushed screens slide in from the right
+(`STACK_ANIMATION`, set in `pushedScreenOptions`, the auth forms and onboarding) and tabs
+cross-fade (`TAB_ANIMATION`); a layout never names an animation itself.
+An `IconBadge` with `popIn` pops into place, only for a success the server has confirmed.
+Use those primitives and you get the motion; don't animate in a screen. Shared values are
+read and written with `.get()` / `.set()`, never `.value`, which the React Compiler lint
+rejects.
+
+Known gaps (each would be a planned primitive change, not a screen hack): no bottom sheet.
+
+## 4. Shared compositions
+
+`src/screens/shared/JobCard.tsx` (`job`, `role`, `onPress?`) for any job list, either side. A
+job that waits on the reader ends with its next move (`lib/jobStatus` `yourTurnAction`:
+"Review the quote of $40.00", "Send a quote") in `labelSmall` `primary.default` with a chevron.
+`src/screens/shared/JobTabs.tsx` (`toDoLabel`) for the To do or Requests / Booked / Past tabs
+over a job list, bound to `JobsStore.selectedGroup`.
+`src/screens/shared/JobList.tsx` (`role`, `toDoLabel`, `emptyMessages`, `onOpenJob`, `onRefresh`,
+`children` above the error notice) for those tabs and the list of `JobCard`s.
+`src/screens/shared/NextStepCard.tsx` (`text`, `tone?`, `children?`): the line under a job's
+status on both sides (where it stands, what happens next), a flat card in a polite live region
+keyed by its text, with an optional action under it. `tone="action"` fills it in brand blue
+while the job waits on the reader (the provider's "New request" and "Quote declined").
+`src/screens/shared/CallButton.tsx` (`name`, `onPress`, `error`): the outlined Call button and
+its error `Notice`, on the customer's job and a provider's profile.
+`src/screens/shared/DetailRow.tsx` (`label`, `value`): a muted label left, its value right, as
+in Task Info. `src/screens/shared/VisitRows.tsx` (`visits`, `next`): the visits on both job
+screens; `next` (the store's `nextVisit`, the first open visit of a booked or under-way job)
+leads with its day in `title`, the time range under it in `label` and its status on
+the right, and the other visits are `DetailRow`s under it (V9b; not in the design frame).
+`src/screens/customer/QuoteCard.tsx` for every price state of a job. Status
+wording and color come only from `src/lib/jobStatus.ts`; AI confidence words from
+`lib/confidence.ts`; prices only through `formatPrice`; times only through `lib/dateTime`
+formatters.
+
+`ProviderJobScreen` shows the "titled card" pattern: a `Section` title over a flat
+card, one per topic (Where, The problem, AI diagnosis, Visits), with a `ProfileHeader` for the
+person and the time as the first thing on screen. Its Price card leads with the figure as
+`QuoteCard` does: an `overline` label over the price in `headline` `primary.default` (1c,
+approved 2026-11-11).
+
+## 5. Standard layouts
+
+**Main list screen** (`JobsScreen`, `ProviderHomeScreen`): `Screen` without the `top` edge on
+`surface.background` → `HeaderBand` (title; the provider's also has a subtitle and the bell) →
+one of: `ErrorState` (no data yet), `Spinner`, or `JobList`: a header fixed above the list (padding `lg`
+on the top and sides, `gap: sm`: a `Notice` when a refetch failed, then `JobTabs`) and a
+`FlatList` of `JobsStore.selectedJobs` with `contentContainerStyle` padding `lg`, `gap: sm`,
+`refreshing`/`onRefresh`, and a per-tab `EmptyState` with an icon. The provider's header also
+holds the paused notice. With no jobs at all, both roles show `JobsEmpty` instead: a
+whole-screen `EmptyState`, still pulled to refresh, under the provider's notices. Data loads and the status bar turns light in `useFocusEffect`; the cleanup turns it
+dark again.
+
+**Pushed detail screen** (`JobScreen`, `ProviderProfileScreen`): native header with a title
+(set in the group `_layout.tsx`), `Screen` edges `['right','bottom','left']` on
+`surface.background`, a `ScrollView` with `RefreshControl`, content padding `lg`, sections
+`gap: lg`, each a `Section` (`gap: sm`, `titleSmall` title). A fixed footer
+(`paddingHorizontal: lg`, `paddingVertical: md`) holds the main action when there is one.
+
+**Account / hub screen** (customer `AccountScreen`, direction "C · Personal hub"): no band,
+`Screen` with the `top` edge on `surface.background`, the status bar left dark. A header row
+(a muted `labelSmall` label over the name in `display`, a filled `xlm` `Avatar` on the right),
+then sections of an `overline` label over one `ListGroup`; a destructive action (Log out) in
+a group of its own, behind `lib/confirm`. Settings-like rows are `ListRow`s, never a card each.
+
+**Form screen** (`BookingScreen`, signup): `FormScrollView`, `TextInput`s with `error`, a
+full-width primary `Button` at the end; validation state in the form store.
+
+## 6. Copy
+
+Short, plain, second person, sentence case, no exclamation marks except a celebratory
+confirmation. Say what happened and what to do next ("This time was just taken. Cancel this
+request and book another time."). UI says **trade**, code says category. Never "Tasker"; the
+app says provider (and "Task" only appears in the design PNGs).
+
+## 7. Known drift, kept on purpose
+
+Don't "fix" these without asking. From `PROGRESS.md` ("Drift kept on purpose"): review cards
+use radius 16; the Home banner photo stays inside its card; the profile header shows district ·
+experience, not the searched trade. The status band is a rounded strip inside the card's
+padding, not edge to edge (C1-7b-1); since L2 it is tinted per status as in the design. The
+ended (gray) band uses `surface.subtle`, a shade lighter than the PNG's #DBDFE1, because that
+value is the border token.
