@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import type { OfferedCategory, ProviderDetails } from '@/api/providers';
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -9,6 +9,7 @@ import { ListGroup } from '@/components/ui/ListGroup';
 import { ListRow } from '@/components/ui/ListRow';
 import { LoadState } from '@/components/ui/LoadState';
 import { Notice } from '@/components/ui/Notice';
+import { Page } from '@/components/ui/Page';
 import { ProfileHeader, type ProfileStat } from '@/components/ui/ProfileHeader';
 import { Screen } from '@/components/ui/Screen';
 import { Section } from '@/components/ui/Section';
@@ -140,9 +141,7 @@ export const ProviderAccountScreen = observer(function ProviderAccountScreen() {
 
   return (
     <Screen edges={['top', 'right', 'left']} background="surface.background">
-      <ScrollView
-        contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={store.pull.isPulling} onRefresh={pull} />}>
+      <Page refreshing={store.pull.isPulling} onRefresh={pull}>
         {store.error ? <Notice message={store.error} /> : null}
 
         <ProfileHeader
@@ -191,7 +190,7 @@ export const ProviderAccountScreen = observer(function ProviderAccountScreen() {
 
         {authStore.error ? <Notice message={authStore.error} /> : null}
         <LogOutGroup />
-      </ScrollView>
+      </Page>
     </Screen>
   );
 });
@@ -199,10 +198,6 @@ export const ProviderAccountScreen = observer(function ProviderAccountScreen() {
 const styles = StyleSheet.create({
   stateFooter: {
     padding: theme.spacing.lg,
-  },
-  content: {
-    padding: theme.spacing.lg,
-    gap: theme.spacing.lg,
   },
   section: {
     gap: theme.spacing.sm,

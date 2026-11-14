@@ -1,13 +1,14 @@
 import { router } from 'expo-router';
 import { observer } from 'mobx-react-lite';
 import { useEffect } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
 import { ListGroup } from '@/components/ui/ListGroup';
 import { ListRow } from '@/components/ui/ListRow';
 import { Notice } from '@/components/ui/Notice';
+import { Page } from '@/components/ui/Page';
 import { Screen } from '@/components/ui/Screen';
 import { Section } from '@/components/ui/Section';
 import { SwitchRow } from '@/components/ui/SwitchRow';
@@ -104,7 +105,7 @@ export const WorkingHoursScreen = observer(function WorkingHoursScreen() {
   const store = workingHoursFormStore;
   return (
     <Screen edges={['right', 'bottom', 'left']} background="surface.background">
-      <ScrollView contentContainerStyle={styles.content}>
+      <Page>
         <Typography variant="body" color="textMuted.default">
           Customers can book times inside these hours.
           {store.losesStoredHours ? lossNote(store.sameEveryDay) : ''}
@@ -127,16 +128,12 @@ export const WorkingHoursScreen = observer(function WorkingHoursScreen() {
 
         {store.error ? <Notice message={store.error} /> : null}
         <Button label="Save hours" fullWidth loading={store.isSubmitting} onPress={save} />
-      </ScrollView>
+      </Page>
     </Screen>
   );
 });
 
 const styles = StyleSheet.create({
-  content: {
-    padding: theme.spacing.lg,
-    gap: theme.spacing.lg,
-  },
   days: {
     flexDirection: 'row',
     flexWrap: 'wrap',

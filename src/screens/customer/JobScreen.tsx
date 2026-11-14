@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
@@ -11,6 +11,7 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { Link } from '@/components/ui/Link';
 import { LoadState } from '@/components/ui/LoadState';
 import { Notice } from '@/components/ui/Notice';
+import { Page } from '@/components/ui/Page';
 import { Screen } from '@/components/ui/Screen';
 import { Section } from '@/components/ui/Section';
 import { StatusBand } from '@/components/ui/StatusBand';
@@ -144,17 +145,12 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
 
   return (
     <Screen edges={['right', 'bottom', 'left']} background="surface.background" entering="none">
-      <ScrollView
-        contentContainerStyle={styles.content}
-        refreshControl={
-          <RefreshControl
-            refreshing={store.pull.isPulling}
-            onRefresh={() =>
-              store.pull.run(() =>
-                Promise.all([store.refresh(), jobPhotosStore.load(), jobTimelineStore.load()]),
-              )
-            }
-          />
+      <Page
+        refreshing={store.pull.isPulling}
+        onRefresh={() =>
+          store.pull.run(() =>
+            Promise.all([store.refresh(), jobPhotosStore.load(), jobTimelineStore.load()]),
+          )
         }>
         {store.error ? <Notice message={store.error} /> : null}
         <StatusBand label={status.label} color={status.color} background={status.background} />
@@ -245,16 +241,12 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
             onPress={confirmCancel}
           />
         ) : null}
-      </ScrollView>
+      </Page>
     </Screen>
   );
 });
 
 const styles = StyleSheet.create({
-  content: {
-    padding: theme.spacing.lg,
-    gap: theme.spacing.lg,
-  },
   section: {
     gap: theme.spacing.sm,
   },

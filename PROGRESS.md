@@ -182,7 +182,8 @@ Settled decisions:
 
 ## UI foundation pass (started 2026-11-11; one item planned and approved at a time)
 
-Order: 1 type scale, 2 layout primitives (`Page`, `Footer`, `ChipRow`, `ContentRow`), 3 sheets,
+Order: 1 type scale, 2 layout primitives (2a `Page`, 2b `Footer`, 2c `ChipRow`; `ContentRow` dropped 2026-11-14: no
+row pattern repeats enough for a primitive), 3 sheets,
 4 the remaining skeletons (Home trades, trade chips, `DistrictList`, Intake, ProviderAccount,
 slots), 5 the success moment (Reanimated only). No APK build between 1a and 1c: until 1c, some
 screens are on the new scale and some on the old.
@@ -201,6 +202,7 @@ Type scale (approved 2026-11-11): 10 variants, `display` 30/800, `headline` 24/6
 | 1b customer screens on the new variants (12 files); two approved moves: `QuoteCard`'s price in `headline` under an `overline` label ("Quote", "New price", "Agreed price") as the card's focal point, the job's title in `title` on the customer's job screen (~60) | done | `c499d52` |
 | 1c provider, shared, auth and onboarding screens on the new variants (27 files, incl. `pushedScreenOptions`' header titles in `titleSmall`); one approved move: the provider's Price card leads with the figure as `QuoteCard` does (an `overline` label over the price in `headline` `primary.default`) (~82) | done; checked on the phone (2026-11-12) | `7fa7ae1` |
 | 1d delete the 16 old variants (`display` and `overline` stay); the fixify-ui reference and `SKILL.md`; one approved move: `headline`, `title` and `titleSmall` in tabular figures (`theme.tabularVariants`), so prices and times keep their width; `Button`'s label in `label` (15/600, M3's Label Large), as 17/600 outweighed the text around it (the revised quote's Accept and Keep agreed price) (~16, −48) | built; phone check pending (whether Inter's `tnum` takes effect, the smaller button labels) | — |
+| 2a `ui/Page`: the scrolling body inside `Screen` (padding and gap `lg`, `refreshing`/`onRefresh`) on 9 screens (Job, ProviderProfile, FollowUpForm, ProviderAccount, ProviderJob, Reviews, WorkingHours, WorkingHoursDay, Account); one approved move: the pull-to-refresh spinner in `primary.default` (~98) | built; phone check pending | — |
 
 Figma diff tables: the API answered 429 on 2026-11-11 ("retry after 284730 seconds", about
 2026-11-14). Until it lifts, each step's table is built from the recorded extraction (`theme.ts`

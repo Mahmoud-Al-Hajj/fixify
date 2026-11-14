@@ -89,6 +89,7 @@ Screens import UI only from here. Primitives take no `style` prop.
 | Primitive | Props | Use for |
 |---|---|---|
 | `Screen` | `edges?`, `background?: ColorPath` | Every screen's root; tab screens use edges `['top','right','left']`, pushed screens `['right','bottom','left']` |
+| `Page` | `refreshing?`, `onRefresh?` | A screen's scrolling body inside `Screen`: padding and gap `lg`; with `onRefresh`, pull-to-refresh in `primary.default`. `FlatList` screens and centred forms keep their own layout |
 | `Typography` | `variant`, `color?`, `align?`, `numberOfLines?` | All text |
 | `Button` | `label`, `onPress`, `variant?` (`primary`, `secondary`, `outline`, `outlinePrimary`, `destructive`, `ghost`), `size?`, `leftIcon?`, `disabled?`, `loading?`, `fullWidth?`, `accessibilityLabel?` | Main and secondary actions; the label in `label` (15/600), as M3's Label Large, a departure from node 23:641's 17/500 (approved 2026-11-12) |
 | `Link` | `label`, `onPress`, `variant?` (`default`, `muted`, `destructive`), `disabled?` | Inline, minor or destructive actions; `label` (15/600) so a link reads as an action, `primary.default` by default (a departure from node 23:641's 17/500, approved 2026-11-11) |

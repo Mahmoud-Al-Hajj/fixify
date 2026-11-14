@@ -1,13 +1,14 @@
 import { router, useFocusEffect } from 'expo-router';
 import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { LoadState } from '@/components/ui/LoadState';
 import { Notice } from '@/components/ui/Notice';
+import { Page } from '@/components/ui/Page';
 import { Screen } from '@/components/ui/Screen';
 import { Section } from '@/components/ui/Section';
 import { Spinner } from '@/components/ui/Spinner';
@@ -69,14 +70,9 @@ export const FollowUpFormScreen = observer(function FollowUpFormScreen({
 
   return (
     <Screen edges={['right', 'bottom', 'left']} background="surface.background">
-      <ScrollView
-        contentContainerStyle={styles.content}
-        refreshControl={
-          <RefreshControl
-            refreshing={store.pull.isPulling}
-            onRefresh={() => store.pull.run(() => store.loadSlots())}
-          />
-        }>
+      <Page
+        refreshing={store.pull.isPulling}
+        onRefresh={() => store.pull.run(() => store.loadSlots())}>
         <Section title="Next visit">
           <Typography variant="body" color="textMuted.default">
             Booking this finishes the current visit. You&apos;ll start the new one when you come
@@ -114,7 +110,7 @@ export const FollowUpFormScreen = observer(function FollowUpFormScreen({
             />
           )}
         </Section>
-      </ScrollView>
+      </Page>
 
       {/* Outside hasTimes: a refused booking can leave no times to pick. */}
       {store.submitError !== null || store.hasTimes ? (
@@ -141,10 +137,6 @@ export const FollowUpFormScreen = observer(function FollowUpFormScreen({
 });
 
 const styles = StyleSheet.create({
-  content: {
-    padding: theme.spacing.lg,
-    gap: theme.spacing.lg,
-  },
   footer: {
     paddingHorizontal: theme.spacing.lg,
     paddingVertical: theme.spacing.md,

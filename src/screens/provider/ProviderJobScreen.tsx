@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { observer } from 'mobx-react-lite';
 import { useCallback, type ReactNode } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { ChatBubble } from '@/components/ui/ChatBubble';
@@ -11,6 +11,7 @@ import { Icon } from '@/components/ui/Icon';
 import { Link } from '@/components/ui/Link';
 import { LoadState } from '@/components/ui/LoadState';
 import { Notice } from '@/components/ui/Notice';
+import { Page } from '@/components/ui/Page';
 import { ProfileHeader, type ProfileStat } from '@/components/ui/ProfileHeader';
 import { Screen } from '@/components/ui/Screen';
 import { Section } from '@/components/ui/Section';
@@ -286,17 +287,12 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
 
   return (
     <Screen edges={['right', 'bottom', 'left']} background="surface.background" entering="none">
-      <ScrollView
-        contentContainerStyle={styles.content}
-        refreshControl={
-          <RefreshControl
-            refreshing={store.pull.isPulling}
-            onRefresh={() =>
-              store.pull.run(() =>
-                Promise.all([store.refresh(), jobPhotosStore.load(), jobTimelineStore.load()]),
-              )
-            }
-          />
+      <Page
+        refreshing={store.pull.isPulling}
+        onRefresh={() =>
+          store.pull.run(() =>
+            Promise.all([store.refresh(), jobPhotosStore.load(), jobTimelineStore.load()]),
+          )
         }>
         {store.error ? <Notice message={store.error} /> : null}
 
@@ -458,7 +454,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
             onPress={confirmCancel}
           />
         ) : null}
-      </ScrollView>
+      </Page>
 
       <FooterAction jobId={job.id} />
     </Screen>
@@ -466,10 +462,6 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
 });
 
 const styles = StyleSheet.create({
-  content: {
-    padding: theme.spacing.lg,
-    gap: theme.spacing.lg,
-  },
   top: {
     gap: theme.spacing.sm,
   },

@@ -1,18 +1,17 @@
 import { router, Stack } from 'expo-router';
 import { observer } from 'mobx-react-lite';
-import { ScrollView, StyleSheet } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ListGroup } from '@/components/ui/ListGroup';
 import { LoadState } from '@/components/ui/LoadState';
+import { Page } from '@/components/ui/Page';
 import { Screen } from '@/components/ui/Screen';
 import { SwitchRow } from '@/components/ui/SwitchRow';
 import { Typography } from '@/components/ui/Typography';
 import { WEEKDAYS } from '@/lib/workingHours';
 import { HoursTimeRow } from '@/screens/provider/HoursTimeRow';
 import { workingHoursFormStore } from '@/stores/WorkingHoursFormStore';
-import { theme } from '@/theme/theme';
 
 export interface WorkingHoursDayScreenProps {
   // Null when the route's weekday isn't 0–6.
@@ -41,7 +40,7 @@ export const WorkingHoursDayScreen = observer(function WorkingHoursDayScreen({
   return (
     <Screen edges={['right', 'bottom', 'left']} background="surface.background">
       <Stack.Screen options={{ title: day.name }} />
-      <ScrollView contentContainerStyle={styles.content}>
+      <Page>
         <ListGroup>
           <SwitchRow
             label={`Open on ${day.name}`}
@@ -59,14 +58,7 @@ export const WorkingHoursDayScreen = observer(function WorkingHoursDayScreen({
           Saved with the rest of your week.
         </Typography>
         <Button label="Done" fullWidth onPress={() => router.back()} />
-      </ScrollView>
+      </Page>
     </Screen>
   );
-});
-
-const styles = StyleSheet.create({
-  content: {
-    padding: theme.spacing.lg,
-    gap: theme.spacing.lg,
-  },
 });

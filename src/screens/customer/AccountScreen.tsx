@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
 import { observer } from 'mobx-react-lite';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Avatar } from '@/components/ui/Avatar';
 import { ListGroup } from '@/components/ui/ListGroup';
 import { ListRow } from '@/components/ui/ListRow';
 import { Notice } from '@/components/ui/Notice';
+import { Page } from '@/components/ui/Page';
 import { Screen } from '@/components/ui/Screen';
 import { Section } from '@/components/ui/Section';
 import { Typography } from '@/components/ui/Typography';
@@ -26,14 +27,7 @@ export const AccountScreen = observer(function AccountScreen() {
 
   return (
     <Screen edges={['top', 'right', 'left']} background="surface.background">
-      <ScrollView
-        contentContainerStyle={styles.content}
-        refreshControl={
-          <RefreshControl
-            refreshing={authStore.isRefreshing}
-            onRefresh={() => authStore.refreshUser()}
-          />
-        }>
+      <Page refreshing={authStore.isRefreshing} onRefresh={() => authStore.refreshUser()}>
         {authStore.error ? <Notice message={authStore.error} /> : null}
 
         {user ? (
@@ -75,17 +69,12 @@ export const AccountScreen = observer(function AccountScreen() {
         ) : null}
 
         <LogOutGroup />
-      </ScrollView>
+      </Page>
     </Screen>
   );
 });
 
 const styles = StyleSheet.create({
-  content: {
-    flexGrow: 1,
-    padding: theme.spacing.lg,
-    gap: theme.spacing.lg,
-  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

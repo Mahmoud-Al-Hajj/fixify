@@ -1,13 +1,14 @@
 import { router, useFocusEffect } from 'expo-router';
 import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { LoadState } from '@/components/ui/LoadState';
 import { Notice } from '@/components/ui/Notice';
+import { Page } from '@/components/ui/Page';
 import { ProfileHeader, type ProfileStat } from '@/components/ui/ProfileHeader';
 import { Screen } from '@/components/ui/Screen';
 import { Section } from '@/components/ui/Section';
@@ -120,14 +121,9 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
 
   return (
     <Screen edges={['right', 'bottom', 'left']} background="surface.background" entering="none">
-      <ScrollView
-        contentContainerStyle={styles.content}
-        refreshControl={
-          <RefreshControl
-            refreshing={store.pull.isPulling}
-            onRefresh={() => store.pull.run(() => store.refresh())}
-          />
-        }>
+      <Page
+        refreshing={store.pull.isPulling}
+        onRefresh={() => store.pull.run(() => store.refresh())}>
         <ProfileHeader name={profile.fullName} subtitle={providerDetails(profile)} stats={stats} />
 
         <View style={styles.section}>
@@ -229,7 +225,7 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
             </View>
           )}
         </View>
-      </ScrollView>
+      </Page>
 
       {/* Fixed below the scroll, like the design's Select button. */}
       {canBook && store.slotsByDay.length > 0 ? (
@@ -271,10 +267,6 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
 });
 
 const styles = StyleSheet.create({
-  content: {
-    padding: theme.spacing.lg,
-    gap: theme.spacing.lg,
-  },
   section: {
     gap: theme.spacing.sm,
   },

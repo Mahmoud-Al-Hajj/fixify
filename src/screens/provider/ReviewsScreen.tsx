@@ -1,12 +1,13 @@
 import { useFocusEffect } from 'expo-router';
 import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { LoadState } from '@/components/ui/LoadState';
 import { Notice } from '@/components/ui/Notice';
+import { Page } from '@/components/ui/Page';
 import { Screen } from '@/components/ui/Screen';
 import { RatingSummary } from '@/components/ui/RatingSummary';
 import { Typography } from '@/components/ui/Typography';
@@ -55,9 +56,7 @@ export const ReviewsScreen = observer(function ReviewsScreen() {
 
   return (
     <Screen edges={['top', 'right', 'left']} background="surface.background">
-      <ScrollView
-        contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={store.pull.isPulling} onRefresh={pull} />}>
+      <Page refreshing={store.pull.isPulling} onRefresh={pull}>
         <Typography variant="title" color="text.heading">
           Your reviews
         </Typography>
@@ -85,7 +84,7 @@ export const ReviewsScreen = observer(function ReviewsScreen() {
             ) : null}
           </>
         )}
-      </ScrollView>
+      </Page>
     </Screen>
   );
 });
@@ -93,10 +92,6 @@ export const ReviewsScreen = observer(function ReviewsScreen() {
 const styles = StyleSheet.create({
   title: {
     padding: theme.spacing.lg,
-  },
-  content: {
-    padding: theme.spacing.lg,
-    gap: theme.spacing.lg,
   },
   list: {
     gap: theme.spacing.sm,
