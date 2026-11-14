@@ -37,6 +37,24 @@ Set up 2026-11-05. Runbook for the production API server.
 - Use `tmux new -s work` / `tmux attach -t work` for long commands (SSH drops kill running commands)
 - Laptop mysqldump path: "/c/Program Files/MySQL/MySQL Server 9.1/bin/mysqldump.exe"
 
+## Dev build (client, on EAS)
+
+The app on the phone while developing: a dev client that loads its JS from Metro (B1).
+
+- Expo account `mahjooj`, project `@mahjooj/fixify` (`app.json` `extra.eas.projectId`).
+- Log in once: `npx eas-cli@27.10.0 login --device --non-interactive` (the plain `login`
+  prompts, which Claude Code's `!` can't answer).
+- Build after any native change (a new native library, `app.json` plugins or icon):
+  `npx eas-cli@27.10.0 build -p android --profile development`. Free tier, queued.
+  Or the workflow `.eas/workflows/development-build.yml`: by hand with
+  `npx eas-cli@latest workflow:run .eas/workflows/development-build.yml`, and on its own when
+  a push to `main` changes `package.json`, `package-lock.json`, `app.json`, `eas.json` or
+  `assets/images/` (needs the GitHub repo linked on expo.dev).
+- Install the APK from the build page (link or QR), or `adb install -r <apk>`. The first
+  install needs the template-key app uninstalled (`adb uninstall com.mahjooj.fixify`), which
+  logs you out.
+- Then `npm run phone` as before.
+
 ## Release APK (client, on the laptop)
 
 The demo build of the client, talking to this server. Built in the client repo

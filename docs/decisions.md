@@ -19,6 +19,14 @@ Choices already made, with their reasons. Reopen one only with a new reason.
   Gradle cache). V16b was reverted and both uninstalled. Keyboard handling stays on React
   Native's `KeyboardAvoidingView` in `ui/FormScrollView` and `ui/ChatComposer`. Any library
   with native code needs a working rebuild before it is reconsidered.
+- **Native builds on EAS: adopted** (B1, 2026-11-14), replacing the local rebuild above.
+  `eas.json`'s `development` profile builds a dev-client APK (`expo-dev-client`, the SDK 57
+  version `expo install` picks) in Expo's cloud; `eas-cli` runs through npx at a pinned
+  version, never installed. Same package `com.mahjooj.fixify`, signed with an EAS-managed
+  keystore (so it can't install over the template-key APKs built before; the old app is
+  uninstalled once). The native-library hold is lifted: a library with native code is still
+  asked for in its step's plan, and takes a new dev build. `.env*` is gitignored, so never
+  uploaded; a dev build reads its JS and env from Metro.
 - **Reanimated: in use** (`react-native-reanimated` 4.5.1). `src/lib/motion.ts` (press
   springs, card fade-ins, L3) and the image-zoom viewer depend on it. A design skill
   recommending a different animation library does not override this.
