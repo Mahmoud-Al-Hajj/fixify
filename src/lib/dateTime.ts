@@ -105,6 +105,23 @@ export function formatDate(value: string, locale?: string): string {
   return formatWallClock(value, { day: 'numeric', month: 'short', year: 'numeric' }, locale);
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// A day heading over a feed: "Today", "Yesterday", the weekday within the
+// week ("Wednesday"), else "Sun 18 Oct", or "18 Oct 2025" in another year.
+// `today` is the phone's own date; only the date digits are compared.
+export function dayHeading(value: string, today: Date, locale?: string): string {
+  const { year, month, day } = parseWallClock(value);
+  const daysAgo =
+    (Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) -
+      Date.UTC(year, month - 1, day)) /
+    DAY_MS;
+  if (daysAgo === 0) return 'Today';
+  if (daysAgo === 1) return 'Yesterday';
+  if (daysAgo > 1 && daysAgo < 7) return formatWallClock(value, { weekday: 'long' }, locale);
+  return year === today.getFullYear() ? formatDay(value, locale) : formatDate(value, locale);
+}
+
 // "45 minutes", "1 hour", "1 hour 30 minutes", "2 hours": a job's length.
 export function formatDuration(minutes: number): string {
   const hours = Math.floor(minutes / 60);

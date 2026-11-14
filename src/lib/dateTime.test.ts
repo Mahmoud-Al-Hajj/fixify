@@ -1,6 +1,7 @@
 import { expect, test } from '@jest/globals';
 
 import {
+  dayHeading,
   formatDate,
   formatDay,
   formatDayOfMonth,
@@ -97,6 +98,27 @@ test('a time range joins start and end, unshifted', () => {
   expect(formatTimeRange('2026-10-18T14:00:00.000', '2026-10-18T15:30:00.000', 'en-GB')).toBe(
     '14:00 – 15:30',
   );
+});
+
+// Saturday 14 Nov 2026, just after midnight on the phone.
+test.each([
+  ['later the same day', '2026-11-14T23:59:00.000', 'Today'],
+  ['the day before', '2026-11-13T00:00:00.000', 'Yesterday'],
+  ['within the week', '2026-11-11T09:00:00.000', 'Wednesday'],
+  ['six days before', '2026-11-08T09:00:00.000', 'Sunday'],
+  ['a week before', '2026-11-07T09:00:00.000', 'Sat 7 Nov'],
+  ['a day ahead', '2026-11-15T09:00:00.000', 'Sun 15 Nov'],
+  ['another year', '2025-12-31T09:00:00.000', '31 Dec 2025'],
+])('dayHeading, %s', (_name, value, heading) => {
+  expect(dayHeading(value, new Date(2026, 10, 14, 0, 30), 'en-GB')).toBe(heading);
+});
+
+test('dayHeading counts days across a month and a year', () => {
+  expect(dayHeading('2026-02-28T22:00:00.000', new Date(2026, 2, 1, 8), 'en-GB')).toBe('Yesterday');
+  expect(dayHeading('2026-12-31T23:30:00.000', new Date(2027, 0, 1, 0, 10), 'en-GB')).toBe(
+    'Yesterday',
+  );
+  expect(dayHeading('2026-12-28T09:00:00.000', new Date(2027, 0, 1, 9), 'en-GB')).toBe('Monday');
 });
 
 test.each([

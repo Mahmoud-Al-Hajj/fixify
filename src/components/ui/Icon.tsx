@@ -27,6 +27,16 @@ export type IconName =
   | 'notifications-outline'
   | 'create-outline'
   | 'alert-circle-outline'
+  // One per job event type (lib/jobEvents.ts eventMark).
+  | 'document-text-outline'
+  | 'pricetag-outline'
+  | 'checkmark-circle-outline'
+  | 'close-circle-outline'
+  | 'play-circle-outline'
+  | 'checkmark-done-outline'
+  | 'cash-outline'
+  | 'ban-outline'
+  | 'list-outline'
   // One per trade (lib/tradeIcons.ts), construct-outline for any other.
   | 'flash-outline'
   | 'water-outline'

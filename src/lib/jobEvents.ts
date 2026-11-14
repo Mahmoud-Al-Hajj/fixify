@@ -1,10 +1,13 @@
 import type { EventEntry } from '@/api/requests';
+import type { IconName } from '@/components/ui/Icon';
+import type { IconBadgeTone } from '@/components/ui/IconBadge';
 import { formatSlotStart, isWallClock } from '@/lib/dateTime';
 import {
   isEnumValue,
   JOB_EVENT_TYPE,
   PHOTO_KIND,
   REQUEST_ACTOR_ROLE,
+  type JobEventType,
   type RequestActorRole,
 } from '@/lib/enums';
 import { formatPrice, isPrice } from '@/lib/price';
@@ -131,6 +134,44 @@ export function eventLine(
 ): EventLine {
   const who = entry.actor === null ? null : entry.actor === viewerRole ? 'You' : otherPartyName;
   return { text: eventText(entry), who };
+}
+
+// The mark beside a notification: a glyph for what happened, green for a step
+// forward (agreed, done, paid, reviewed), blue for the rest (approved in N2's
+// plan, 2026-11-14). An unknown type gets the bell.
+export interface EventMark {
+  icon: IconName;
+  tone: IconBadgeTone;
+}
+
+const FORWARD = 'secondary';
+const OTHER = 'primary';
+
+const EVENT_MARKS: Record<JobEventType, EventMark> = {
+  [JOB_EVENT_TYPE.REQUEST_CREATED]: { icon: 'document-text-outline', tone: OTHER },
+  [JOB_EVENT_TYPE.QUOTE_PROPOSED]: { icon: 'pricetag-outline', tone: OTHER },
+  [JOB_EVENT_TYPE.QUOTE_ACCEPTED]: { icon: 'checkmark-circle-outline', tone: FORWARD },
+  [JOB_EVENT_TYPE.QUOTE_DECLINED]: { icon: 'close-circle-outline', tone: OTHER },
+  [JOB_EVENT_TYPE.REQUESTED_START_CHANGED]: { icon: 'time-outline', tone: OTHER },
+  [JOB_EVENT_TYPE.REQUEST_STARTED]: { icon: 'play-circle-outline', tone: OTHER },
+  [JOB_EVENT_TYPE.REQUEST_COMPLETED]: { icon: 'checkmark-done-outline', tone: FORWARD },
+  [JOB_EVENT_TYPE.REQUEST_PAID]: { icon: 'cash-outline', tone: FORWARD },
+  [JOB_EVENT_TYPE.REQUEST_REJECTED]: { icon: 'close-circle-outline', tone: OTHER },
+  [JOB_EVENT_TYPE.REQUEST_CANCELLED]: { icon: 'ban-outline', tone: OTHER },
+  [JOB_EVENT_TYPE.REVIEW_CREATED]: { icon: 'star-outline', tone: FORWARD },
+  [JOB_EVENT_TYPE.PHOTOS_ADDED]: { icon: 'images-outline', tone: OTHER },
+  [JOB_EVENT_TYPE.VISIT_ADDED]: { icon: 'calendar-outline', tone: OTHER },
+  [JOB_EVENT_TYPE.VISIT_RESCHEDULED]: { icon: 'calendar-outline', tone: OTHER },
+  [JOB_EVENT_TYPE.VISIT_RESCHEDULE_PROPOSED]: { icon: 'calendar-outline', tone: OTHER },
+  [JOB_EVENT_TYPE.VISIT_RESCHEDULE_DECLINED]: { icon: 'calendar-outline', tone: OTHER },
+  [JOB_EVENT_TYPE.VISIT_RESCHEDULE_WITHDRAWN]: { icon: 'calendar-outline', tone: OTHER },
+  [JOB_EVENT_TYPE.REQUEST_ITEMS_UPDATED]: { icon: 'list-outline', tone: OTHER },
+};
+
+const UNKNOWN_MARK: EventMark = { icon: 'notifications-outline', tone: OTHER };
+
+export function eventMark(type: string): EventMark {
+  return isEnumValue(JOB_EVENT_TYPE, type) ? EVENT_MARKS[type] : UNKNOWN_MARK;
 }
 
 // One timeline row: what happened, then who and when ("You · Tue 20 Oct, 9:00").

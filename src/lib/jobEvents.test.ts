@@ -3,7 +3,7 @@ import { expect, test } from '@jest/globals';
 import type { EventEntry } from '@/api/requests';
 import { formatSlotStart } from '@/lib/dateTime';
 
-import { eventLine, timelineItems } from './jobEvents';
+import { eventLine, eventMark, timelineItems } from './jobEvents';
 
 const AT = '2026-11-09T10:00:00.000';
 
@@ -85,6 +85,12 @@ test('who: you, the other party, or nobody once the account is gone', () => {
   expect(eventLine(mine, 'customer', 'Nour Khalil').who).toBe('You');
   expect(eventLine(theirs, 'customer', 'Nour Khalil').who).toBe('Nour Khalil');
   expect(eventLine(gone, 'customer', 'Nour Khalil').who).toBeNull();
+});
+
+test('a mark per event: green for a step forward, the bell for an unknown type', () => {
+  expect(eventMark('request_paid')).toEqual({ icon: 'cash-outline', tone: 'secondary' });
+  expect(eventMark('request_cancelled')).toEqual({ icon: 'ban-outline', tone: 'primary' });
+  expect(eventMark('visit_teleported')).toEqual({ icon: 'notifications-outline', tone: 'primary' });
 });
 
 test('timeline items say what happened, then who and when', () => {

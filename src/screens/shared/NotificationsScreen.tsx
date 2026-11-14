@@ -1,13 +1,14 @@
 import { useFocusEffect } from 'expo-router';
 import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { RefreshControl, SectionList, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
-import { Icon } from '@/components/ui/Icon';
+import { IconBadge } from '@/components/ui/IconBadge';
+import { ListSectionHeader } from '@/components/ui/ListSectionHeader';
 import { LoadState } from '@/components/ui/LoadState';
 import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
@@ -35,10 +36,12 @@ function markAllRead(): void {
 }
 
 // The notification feed, for both roles: what the other party did on your
-// jobs, newest first, each row opening that job. No design frame exists, so
-// it borrows the flat cards of the provider list (node 24:3300). Opening it
-// marks nothing; a tapped row marks itself, and "Mark all as read" shows while
-// anything is unread. It refetches on every visit and on pull.
+// jobs, newest first under sticky day headings, each row opening that job and
+// marked with an icon for what happened (N2). No design frame exists, so it
+// borrows the flat cards of the provider list (node 24:3300). Opening it
+// marks nothing; a tapped row marks itself (its badge's dot goes), and "Mark
+// all as read" shows while anything is unread. It refetches on every visit
+// and on pull.
 export const NotificationsScreen = observer(function NotificationsScreen({
   onOpenJob,
 }: NotificationsScreenProps) {
@@ -62,44 +65,52 @@ export const NotificationsScreen = observer(function NotificationsScreen({
 
   return (
     <Screen edges={['right', 'bottom', 'left']} background="surface.background">
-      <ScrollView
+      <SectionList
+        sections={store.sections}
+        keyExtractor={(row) => row.key}
+        stickySectionHeadersEnabled
         contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={store.pull.isPulling} onRefresh={pull} />}>
-        {store.error ? <Notice message={store.error} /> : null}
-        {store.markError ? <Notice message={store.markError} /> : null}
-        {store.hasUnread ? (
-          <Button
-            label="Mark all as read"
-            onPress={markAllRead}
-            variant="ghost"
-            size="sm"
-            disabled={store.isMarkingAll}
-          />
-        ) : null}
-
-        {store.isEmpty ? (
+        refreshControl={<RefreshControl refreshing={store.pull.isPulling} onRefresh={pull} />}
+        ListHeaderComponent={
+          <View style={styles.header}>
+            {store.error ? <Notice message={store.error} /> : null}
+            {store.markError ? <Notice message={store.markError} /> : null}
+            {store.hasUnread ? (
+              <Button
+                label="Mark all as read"
+                onPress={markAllRead}
+                variant="ghost"
+                size="sm"
+                disabled={store.isMarkingAll}
+              />
+            ) : null}
+          </View>
+        }
+        ListEmptyComponent={
           <EmptyState
             icon="notifications-outline"
             message="Nothing yet. Updates on your jobs will show here."
           />
-        ) : (
-          <View style={styles.list}>
-            {store.rows.map((row) => (
-              <NotificationCard
-                key={row.key}
-                row={row}
-                onPress={() => {
-                  void store.markOneRead(row.key);
-                  onOpenJob(row.requestId);
-                }}
-              />
-            ))}
-          </View>
+        }
+        renderSectionHeader={({ section }) => <ListSectionHeader title={section.title} />}
+        renderItem={({ item }) => (
+          <NotificationCard
+            row={item}
+            onPress={() => {
+              void store.markOneRead(item.key);
+              onOpenJob(item.requestId);
+            }}
+          />
         )}
-      </ScrollView>
+        ItemSeparatorComponent={Separator}
+      />
     </Screen>
   );
 });
+
+function Separator() {
+  return <View style={styles.separator} />;
+}
 
 function NotificationCard({ row, onPress }: { row: NotificationRow; onPress: () => void }) {
   return (
@@ -108,6 +119,7 @@ function NotificationCard({ row, onPress }: { row: NotificationRow; onPress: () 
       onPress={onPress}
       accessibilityLabel={`${row.unread ? 'New. ' : ''}${row.text}. ${row.meta}. Open the job`}>
       <View style={styles.row}>
+        <IconBadge name={row.icon} tone={row.tone} dot={row.unread} />
         <View style={styles.text}>
           <Typography variant={row.unread ? 'label' : 'body'} color="text.heading">
             {row.text}
@@ -116,7 +128,6 @@ function NotificationCard({ row, onPress }: { row: NotificationRow; onPress: () 
             {row.meta}
           </Typography>
         </View>
-        {row.unread ? <Icon name="ellipse" size="sm" color="status.success" /> : null}
       </View>
     </Card>
   );
@@ -124,16 +135,21 @@ function NotificationCard({ row, onPress }: { row: NotificationRow; onPress: () 
 
 const styles = StyleSheet.create({
   content: {
-    padding: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.lg,
+    paddingBottom: theme.spacing.lg,
+  },
+  // With the first day heading's own top padding, the page's lg.
+  header: {
+    paddingTop: theme.spacing.sm,
     gap: theme.spacing.md,
   },
-  list: {
-    gap: theme.spacing.sm,
+  separator: {
+    height: theme.spacing.sm,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: theme.spacing.sm,
+    gap: theme.spacing.md,
   },
   text: {
     flex: 1,

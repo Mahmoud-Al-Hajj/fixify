@@ -8,7 +8,7 @@ import {
   type NotificationsResponse,
 } from '@/api/notifications';
 import { ApiError } from '@/lib/apiClient';
-import { formatSlotStart } from '@/lib/dateTime';
+import { dayHeading, formatTime } from '@/lib/dateTime';
 import { authStore } from '@/stores/AuthStore';
 
 import { NotificationsStore, notificationsStore } from './NotificationsStore';
@@ -76,7 +76,7 @@ test('load keeps the feed newest first, as the server sent it, and the unread co
   expect(markMock).not.toHaveBeenCalled();
 });
 
-test('rows read what happened, then who and when', async () => {
+test('rows read their mark, what happened, then who and at what time', async () => {
   const store = new NotificationsStore();
 
   await store.load();
@@ -84,8 +84,10 @@ test('rows read what happened, then who and when', async () => {
   expect(store.rows[0]).toEqual({
     key: 'n2',
     requestId: 'r-1',
+    icon: 'pricetag-outline',
+    tone: 'primary',
     text: 'Quote sent',
-    meta: `Rami Haddad · ${formatSlotStart(NEWEST)}`,
+    meta: `Rami Haddad · ${formatTime(NEWEST)}`,
     unread: true,
   });
 });
@@ -96,7 +98,45 @@ test('a row from a deleted account shows only the time', async () => {
 
   await store.load();
 
-  expect(store.rows[0].meta).toBe(formatSlotStart(NEWEST));
+  expect(store.rows[0].meta).toBe(formatTime(NEWEST));
+});
+
+test('an unknown event type still gets a mark', async () => {
+  feedMock.mockResolvedValue({ unreadCount: 0, notifications: [item('n1', { type: 'new_type' })] });
+  const store = new NotificationsStore();
+
+  await store.load();
+
+  expect(store.rows[0]).toMatchObject({ icon: 'notifications-outline', text: 'Job updated' });
+});
+
+test('sections group the rows by day, newest first, headed from the day of the load', async () => {
+  jest.useFakeTimers({ now: new Date(2026, 10, 7, 12) });
+  feedMock.mockResolvedValue({
+    unreadCount: 0,
+    notifications: [
+      item('n4'),
+      item('n3', { at: '2026-11-07T08:00:00.000' }),
+      item('n2', { at: '2026-11-06T23:30:00.000' }),
+      item('n1', { at: '2026-10-30T09:00:00.000' }),
+    ],
+  });
+  const store = new NotificationsStore();
+
+  await store.load();
+  jest.useRealTimers();
+
+  expect(
+    store.sections.map(({ key, title, data }) => ({ key, title, ids: data.map((r) => r.key) })),
+  ).toEqual([
+    { key: '2026-11-07', title: 'Today', ids: ['n4', 'n3'] },
+    { key: '2026-11-06', title: 'Yesterday', ids: ['n2'] },
+    {
+      key: '2026-10-30',
+      title: dayHeading('2026-10-30T09:00:00.000', new Date(2026, 10, 7)),
+      ids: ['n1'],
+    },
+  ]);
 });
 
 test('an empty feed is empty once loaded', async () => {

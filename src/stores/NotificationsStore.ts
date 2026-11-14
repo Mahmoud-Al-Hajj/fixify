@@ -8,18 +8,26 @@ import {
 } from '@/api/notifications';
 import { PullState } from '@/helpers/PullState';
 import { toUserMessage } from '@/lib/apiClient';
-import { formatSlotStart } from '@/lib/dateTime';
+import { dayHeading, formatTime } from '@/lib/dateTime';
 import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
-import { eventLine, isWellFormedEntry } from '@/lib/jobEvents';
+import { eventLine, eventMark, isWellFormedEntry, type EventMark } from '@/lib/jobEvents';
 import { authStore } from '@/stores/AuthStore';
 
-// One feed row: what happened, then who and when ("Rami · Tue 20 Oct, 9:00").
-export interface NotificationRow {
+// One feed row: its mark, what happened, then who and at what time ("Rami ·
+// 9:00"); the day is its section's heading.
+export interface NotificationRow extends EventMark {
   key: string;
   requestId: string;
   text: string;
   meta: string;
   unread: boolean;
+}
+
+// One day of the feed, keyed by its wall-clock date ("2026-11-14").
+export interface NotificationSection {
+  key: string;
+  title: string;
+  data: NotificationRow[];
 }
 
 // The signed-in user's notification feed, for either role: the newest 50
@@ -36,6 +44,8 @@ export class NotificationsStore {
   error: string | null = null;
   markError: string | null = null;
   isMarkingAll = false;
+  // The phone's date when the feed arrived: what "Today" means in its headings.
+  loadedOn = new Date();
   // Only the newest load may write its result.
   private loadSeq = 0;
 
@@ -57,15 +67,33 @@ export class NotificationsStore {
     const role = authStore.isProvider ? REQUEST_ACTOR_ROLE.PROVIDER : REQUEST_ACTOR_ROLE.CUSTOMER;
     return this.items.map((item) => {
       const { text, who } = eventLine(item, role, item.otherPartyName);
-      const when = formatSlotStart(item.at);
+      const when = formatTime(item.at);
       return {
         key: item.id,
         requestId: item.requestId,
+        ...eventMark(item.type),
         text,
         meta: who === null ? when : `${who} · ${when}`,
         unread: item.unread,
       };
     });
+  }
+
+  // The rows by day, newest first; the server sends them newest first, so one
+  // day's rows are always together.
+  get sections(): NotificationSection[] {
+    const rows = this.rows;
+    const sections: NotificationSection[] = [];
+    this.items.forEach((item, index) => {
+      const key = item.at.slice(0, 10);
+      const last = sections.at(-1);
+      if (last?.key === key) {
+        last.data.push(rows[index]);
+      } else {
+        sections.push({ key, title: dayHeading(item.at, this.loadedOn), data: [rows[index]] });
+      }
+    });
+    return sections;
   }
 
   async load(): Promise<void> {
@@ -81,6 +109,7 @@ export class NotificationsStore {
       runInAction(() => {
         this.items = notifications;
         this.unreadCount = unreadCount;
+        this.loadedOn = new Date();
         this.hasLoaded = true;
       });
     } catch (err) {
