@@ -148,18 +148,12 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
         <ProfileSlotsSection fixedDuration={fixedDuration} canBook={canBook} />
 
         {hasRating ? (
-          <View style={styles.ratings}>
-            <Typography variant="titleSmall" color="text.heading">
-              Customer ratings
-            </Typography>
+          <Section title="Customer ratings">
             <RatingSummary average={average} count={count} />
-          </View>
+          </Section>
         ) : null}
 
-        <View style={styles.reviews}>
-          <Typography variant="titleSmall" color="text.heading">
-            Customer reviews
-          </Typography>
+        <Section title="Customer reviews">
           {profile.reviews.length === 0 ? (
             <EmptyState message="No reviews yet" />
           ) : (
@@ -169,7 +163,7 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
               ))}
             </View>
           )}
-        </View>
+        </Section>
       </Page>
 
       {showFooter ? (
@@ -182,12 +176,6 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
 const styles = StyleSheet.create({
   section: {
     gap: theme.spacing.sm,
-  },
-  ratings: {
-    gap: theme.spacing.md,
-  },
-  reviews: {
-    gap: theme.spacing.md,
   },
   spread: {
     flexDirection: 'row',

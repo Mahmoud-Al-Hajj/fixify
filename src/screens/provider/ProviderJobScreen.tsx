@@ -3,7 +3,6 @@ import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Button } from '@/components/ui/Button';
 import { ChatBubble } from '@/components/ui/ChatBubble';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -269,24 +268,19 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
           </Section>
         )}
 
+        {/* Can't be undone, so it is quiet; it still asks first. */}
         {store.canReject ? (
-          <Button
-            label="Decline this request"
+          <Link
+            label={store.actionInFlight === 'reject' ? 'Declining…' : 'Decline this request'}
             variant="destructive"
-            leftIcon={<Icon name="close" color="status.error" />}
-            fullWidth
-            loading={store.actionInFlight === 'reject'}
             disabled={store.actionInFlight !== null}
             onPress={confirmDecline}
           />
         ) : null}
         {store.canCancel ? (
-          <Button
-            label="Cancel this job"
+          <Link
+            label={store.actionInFlight === 'cancel' ? 'Cancelling…' : 'Cancel this job'}
             variant="destructive"
-            leftIcon={<Icon name="close" color="status.error" />}
-            fullWidth
-            loading={store.actionInFlight === 'cancel'}
             disabled={store.actionInFlight !== null}
             onPress={confirmCancel}
           />
