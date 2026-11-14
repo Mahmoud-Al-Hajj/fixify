@@ -1,16 +1,42 @@
 import { observer } from 'mobx-react-lite';
-import { FlatList } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { LoadState } from '@/components/ui/LoadState';
 import { SelectRow } from '@/components/ui/SelectRow';
-import { Spinner } from '@/components/ui/Spinner';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { districtStore } from '@/stores/DistrictStore';
+import { theme } from '@/theme/theme';
 
 interface DistrictListProps {
   selected: string | null;
   onSelect: (district: string) => void;
+}
+
+const SKELETON_ROWS = [
+  { key: 'first', width: 'long' },
+  { key: 'second', width: 'short' },
+  { key: 'third', width: 'long' },
+  { key: 'fourth', width: 'short' },
+  { key: 'fifth', width: 'long' },
+  { key: 'sixth', width: 'short' },
+  { key: 'seventh', width: 'long' },
+  { key: 'eighth', width: 'short' },
+] as const;
+
+// The districts' first load: a line in each row's own padding, where the
+// names will be. One stop for a screen reader.
+function DistrictsSkeleton() {
+  return (
+    <View accessible accessibilityRole="progressbar" accessibilityLabel="Loading districts">
+      {SKELETON_ROWS.map(({ key, width }) => (
+        <View key={key} style={styles.row}>
+          <Skeleton shape="line" variant="body" width={width} />
+        </View>
+      ))}
+    </View>
+  );
 }
 
 // The server's districts as a single-choice list, for the customer's search
@@ -31,11 +57,7 @@ export const DistrictList = observer(function DistrictList({
     );
   }
   if (!districtStore.hasLoaded) {
-    return (
-      <LoadState>
-        <Spinner accessibilityLabel="Loading districts" />
-      </LoadState>
-    );
+    return <DistrictsSkeleton />;
   }
   if (districtStore.isEmpty) {
     return (
@@ -54,4 +76,14 @@ export const DistrictList = observer(function DistrictList({
       )}
     />
   );
+});
+
+// SelectRow's own height and padding, so each line sits where a name will.
+const styles = StyleSheet.create({
+  row: {
+    minHeight: theme.touchTarget,
+    justifyContent: 'center',
+    paddingVertical: theme.spacing.md,
+    paddingHorizontal: theme.spacing.lg,
+  },
 });

@@ -23,7 +23,12 @@ export type SkeletonProps =
   | { shape: 'circle'; size: AvatarSize }
   // A chip's footprint, touchTarget high: 'short' and 'long' a Chip's pill,
   // 'day' a DayChip's square (4a).
-  | { shape: 'chip'; width: 'short' | 'long' | 'day' };
+  | { shape: 'chip'; width: 'short' | 'long' | 'day' }
+  // A chat bubble's footprint, two body lines tall, on its sender's side (4b).
+  | { shape: 'bubble'; width: 'short' | 'long'; side: 'start' | 'end' };
+
+// A ChatBubble holding two lines of body text.
+const BUBBLE_HEIGHT = 2 * theme.lineHeights.body + 2 * theme.spacing.sm;
 
 // A gray stand-in for content still loading, in the shape of what will replace
 // it. It pulses (lib/motion) and says nothing to a screen reader: the group it
@@ -42,6 +47,13 @@ export function Skeleton(props: SkeletonProps) {
     const size = theme.avatarSizes[props.size];
     return (
       <Animated.View style={[styles.fill, styles.circle, { width: size, height: size }, pulse]} />
+    );
+  }
+  if (props.shape === 'bubble') {
+    return (
+      <View style={props.side === 'end' ? styles.end : styles.start}>
+        <Animated.View style={[styles.fill, styles.bubble, styles[props.width], pulse]} />
+      </View>
     );
   }
   if (props.shape === 'chip') {
@@ -101,6 +113,16 @@ const styles = StyleSheet.create({
   day: {
     width: theme.touchTarget,
     borderRadius: theme.radii.md,
+  },
+  bubble: {
+    height: BUBBLE_HEIGHT,
+    borderRadius: theme.radii.lg,
+  },
+  start: {
+    alignItems: 'flex-start',
+  },
+  end: {
+    alignItems: 'flex-end',
   },
   // Shares of the row, so lines end at different points as text does.
   full: {

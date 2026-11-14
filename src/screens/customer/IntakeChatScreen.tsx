@@ -10,7 +10,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { LoadState } from '@/components/ui/LoadState';
 import { Screen } from '@/components/ui/Screen';
-import { Spinner } from '@/components/ui/Spinner';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { Typography } from '@/components/ui/Typography';
 import { formatTime } from '@/lib/dateTime';
 import { MESSAGE_SENDER } from '@/lib/enums';
@@ -20,6 +20,30 @@ import { intakeStore } from '@/stores/IntakeStore';
 import { theme } from '@/theme/theme';
 
 import { DiagnosisCard } from './DiagnosisCard';
+
+const SKELETON_BUBBLES = [
+  { key: 'first', side: 'end', width: 'long' },
+  { key: 'second', side: 'start', width: 'long' },
+  { key: 'third', side: 'end', width: 'short' },
+  { key: 'fourth', side: 'start', width: 'long' },
+] as const;
+
+// The conversation's first load: bubbles on alternating sides, gathered at
+// the bottom where the newest messages land (approved 2026-11-14, step 4b).
+// One stop for a screen reader.
+function ConversationSkeleton() {
+  return (
+    <View
+      style={styles.skeleton}
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel="Loading your conversation">
+      {SKELETON_BUBBLES.map(({ key, side, width }) => (
+        <Skeleton key={key} shape="bubble" side={side} width={width} />
+      ))}
+    </View>
+  );
+}
 
 // The customer describes the problem in text and photos (IntakeStore), then
 // asks for a diagnosis, shown under the conversation. The first message
@@ -62,9 +86,7 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
           />
         </LoadState>
       ) : !store.hasLoaded ? (
-        <LoadState>
-          <Spinner accessibilityLabel="Loading your conversation" />
-        </LoadState>
+        <ConversationSkeleton />
       ) : (
         <FlatList
           inverted
@@ -147,6 +169,13 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
 
 const styles = StyleSheet.create({
   list: {
+    padding: theme.spacing.md,
+    gap: theme.spacing.sm,
+  },
+  // The list's padding and gap, from the bottom as the inverted list fills.
+  skeleton: {
+    flex: 1,
+    justifyContent: 'flex-end',
     padding: theme.spacing.md,
     gap: theme.spacing.sm,
   },

@@ -11,7 +11,7 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { HeroHeader } from '@/components/ui/HeroHeader';
 import { Icon } from '@/components/ui/Icon';
 import { Screen } from '@/components/ui/Screen';
-import { Spinner } from '@/components/ui/Spinner';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { Typography } from '@/components/ui/Typography';
 import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
 import { tradeIcon } from '@/lib/tradeIcons';
@@ -27,6 +27,32 @@ const COLUMNS = 3;
 
 function openJob(jobId: string): void {
   router.push({ pathname: '/jobs/[id]', params: { id: jobId } });
+}
+
+const SKELETON_TILES = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'];
+
+// The trades' first load: two rows of tiles in the grid's own cells, an icon's
+// circle over a name's line, where the real tiles will be. One stop for a
+// screen reader.
+function TradesSkeleton() {
+  return (
+    <View
+      style={styles.grid}
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel="Loading trades">
+      {SKELETON_TILES.map((tile) => (
+        <View key={tile} style={styles.cell}>
+          <Card variant="tile" entering="none">
+            <View style={styles.tile}>
+              <Skeleton shape="circle" size="md" />
+              <Skeleton shape="line" variant="bodySmall" width="long" align="center" />
+            </View>
+          </Card>
+        </View>
+      ))}
+    </View>
+  );
 }
 
 // Figma node 32:5579 ("Home"): the blue header with the district and a field
@@ -95,7 +121,7 @@ export const CustomerHomeScreen = observer(function CustomerHomeScreen() {
                 retrying={categoriesStore.isLoading}
               />
             ) : !categoriesStore.hasLoaded ? (
-              <Spinner accessibilityLabel="Loading trades" />
+              <TradesSkeleton />
             ) : categoriesStore.isEmpty ? (
               <EmptyState message="No trades are available right now." />
             ) : (

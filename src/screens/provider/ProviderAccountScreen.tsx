@@ -13,7 +13,6 @@ import { Page } from '@/components/ui/Page';
 import { ProfileHeader, type ProfileStat } from '@/components/ui/ProfileHeader';
 import { Screen } from '@/components/ui/Screen';
 import { Section } from '@/components/ui/Section';
-import { Spinner } from '@/components/ui/Spinner';
 import { SwitchRow } from '@/components/ui/SwitchRow';
 import { Typography } from '@/components/ui/Typography';
 import { formatPrice } from '@/lib/price';
@@ -22,6 +21,7 @@ import { formatRating, ratedAverage } from '@/lib/stars';
 import { tradeIcon } from '@/lib/tradeIcons';
 import { hoursSummary } from '@/lib/workingHours';
 import { EditDetailsRow, EmailRow, LogOutGroup, PhoneRow } from '@/screens/shared/AccountRows';
+import { DetailSkeleton } from '@/screens/shared/DetailSkeleton';
 import { authStore } from '@/stores/AuthStore';
 import { availabilityStore } from '@/stores/AvailabilityStore';
 import { theme } from '@/theme/theme';
@@ -125,13 +125,15 @@ export const ProviderAccountScreen = observer(function ProviderAccountScreen() {
   if (profile === null) {
     return (
       <Screen edges={['top', 'right', 'left']} background="surface.background">
-        <LoadState>
-          {store.error ? (
+        {store.error ? (
+          <LoadState>
             <ErrorState message={store.error} onRetry={reload} retrying={store.isLoading} />
-          ) : (
-            <Spinner accessibilityLabel="Loading your profile" />
-          )}
-        </LoadState>
+          </LoadState>
+        ) : (
+          <View style={styles.skeleton}>
+            <DetailSkeleton accessibilityLabel="Loading your profile" lead="profile" />
+          </View>
+        )}
         <View style={styles.stateFooter}>
           <LogOutGroup />
         </View>
@@ -196,6 +198,10 @@ export const ProviderAccountScreen = observer(function ProviderAccountScreen() {
 });
 
 const styles = StyleSheet.create({
+  // The skeleton from the top, Log out kept below it.
+  skeleton: {
+    flex: 1,
+  },
   stateFooter: {
     padding: theme.spacing.lg,
   },
