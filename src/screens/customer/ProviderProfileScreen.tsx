@@ -1,31 +1,26 @@
-import { router, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { LoadState } from '@/components/ui/LoadState';
-import { Footer } from '@/components/ui/Footer';
-import { Notice } from '@/components/ui/Notice';
 import { Page } from '@/components/ui/Page';
 import { ProfileHeader, type ProfileStat } from '@/components/ui/ProfileHeader';
 import { Screen } from '@/components/ui/Screen';
 import { Section } from '@/components/ui/Section';
 import { RatingSummary } from '@/components/ui/RatingSummary';
 import { Typography } from '@/components/ui/Typography';
-import { formatDuration } from '@/lib/dateTime';
 import { formatPrice } from '@/lib/price';
 import { providerDetails } from '@/lib/providerText';
 import { formatRating, ratedAverage } from '@/lib/stars';
 import type { SessionBooking } from '@/lib/sessionBooking';
+import { ProfileBookFooter } from '@/screens/customer/ProfileBookFooter';
+import { ProfileSlotsSection } from '@/screens/customer/ProfileSlotsSection';
 import { CallButton } from '@/screens/shared/CallButton';
-import { ChipsSkeleton } from '@/screens/shared/ChipsSkeleton';
 import { DetailSkeleton } from '@/screens/shared/DetailSkeleton';
 import { ReviewCard } from '@/screens/shared/ReviewCard';
-import { DurationChips, SlotDayPicker } from '@/screens/shared/SlotPicker';
-import { bookingFormStore } from '@/stores/BookingFormStore';
 import { jobStore } from '@/stores/JobStore';
 import { PROVIDER_NOT_FOUND_MESSAGE, providerProfileStore } from '@/stores/ProviderProfileStore';
 import { theme } from '@/theme/theme';
@@ -42,14 +37,6 @@ export interface ProviderProfileScreenProps {
   retimeJobId: string | null;
 }
 
-// Back to the job once the server took the new time; the job screen
-// refetches on focus and its quote names the new time.
-async function retimeTo(start: string): Promise<void> {
-  if (await jobStore.changeRequestedStart(start)) {
-    router.back();
-  }
-}
-
 // Figma node 24:6002 ("Tasker Profile"), reduced to what the server sends:
 // initials in place of a photo, and no sub-ratings, reviewer names, badges or
 // calendar. A time can be chosen and booked only for the searched trade, and
@@ -63,8 +50,7 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
   // Only while the job store still holds that job, so a new time can never
   // reach another job, or turn into a second booking.
   const retiming = jobStore.isOpen(retimeJobId);
-  // Primitives, so the focus callback stays stable across renders.
-  const intakeSessionId = session?.intakeSessionId ?? null;
+  // A primitive, so the focus callback stays stable across renders.
   const fixedDuration = retiming ? jobStore.visitMinutes : (session?.durationMinutes ?? null);
 
   useFocusEffect(
@@ -112,13 +98,6 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
   if (rate !== null) stats.push({ value: formatPrice(rate), label: 'Starting price' });
   if (hasRating)
     stats.push({ value: formatRating(average), label: 'Rating', icon: 'star-outline' });
-  // Why the footer's button is off until a time is picked.
-  const pickHint =
-    store.selectedSlot === null ? (
-      <Typography variant="body" color="textMuted.default" align="center">
-        Pick a time above.
-      </Typography>
-    ) : null;
   const showFooter = canBook && store.slotsByDay.length > 0;
 
   return (
@@ -166,47 +145,7 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
           ))}
         </Section>
 
-        <Section title="Available times">
-          {fixedDuration !== null ? (
-            <Typography variant="body" color="textMuted.default">
-              Times for a job of {formatDuration(fixedDuration)}
-            </Typography>
-          ) : (
-            <View style={styles.section}>
-              <Typography variant="body" color="textMuted.default">
-                How long is the job?
-              </Typography>
-              <DurationChips
-                selected={store.durationMinutes}
-                onSelect={(minutes) => store.setDuration(minutes)}
-              />
-            </View>
-          )}
-          {store.notAccepting ? (
-            <EmptyState message="Not taking new jobs right now." />
-          ) : store.slotsError ? (
-            <ErrorState
-              message={store.slotsError}
-              onRetry={() => store.refresh()}
-              retrying={store.slotsLoading}
-            />
-          ) : !store.slotsLoaded ? (
-            <ChipsSkeleton accessibilityLabel="Loading available times" days />
-          ) : store.isSlotsEmpty ? (
-            <EmptyState
-              message={`No free time in the next 7 days for a job of ${formatDuration(store.durationMinutes)}.`}
-            />
-          ) : (
-            // Times can be chosen only where they can be booked.
-            <SlotDayPicker
-              days={store.slotsByDay}
-              shownDay={store.shownDay}
-              onSelectDay={(date) => store.selectDay(date)}
-              selectedStart={store.selectedSlotStart}
-              onSelect={canBook ? (start) => store.selectSlot(start) : null}
-            />
-          )}
-        </Section>
+        <ProfileSlotsSection fixedDuration={fixedDuration} canBook={canBook} />
 
         {hasRating ? (
           <View style={styles.ratings}>
@@ -233,40 +172,8 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
         </View>
       </Page>
 
-      {/* Fixed below the scroll, like the design's Select button. */}
       {showFooter ? (
-        <Footer>
-          {retiming ? (
-            <>
-              {jobStore.otherActionError ? <Notice message={jobStore.otherActionError} /> : null}
-              <Button
-                label="Use this time"
-                fullWidth
-                disabled={store.selectedSlot === null}
-                loading={jobStore.actionInFlight === 'retime'}
-                onPress={() => {
-                  if (store.selectedSlot !== null) void retimeTo(store.selectedSlot.start);
-                }}
-              />
-              {pickHint}
-            </>
-          ) : (
-            <>
-              <Button
-                label="Request this time"
-                fullWidth
-                disabled={store.selectedSlot === null}
-                onPress={() => {
-                  const draft = store.bookingDraft(categoryId, intakeSessionId);
-                  if (draft === null) return;
-                  bookingFormStore.begin(draft, session?.isUrgent ?? false);
-                  router.push('/book');
-                }}
-              />
-              {pickHint}
-            </>
-          )}
-        </Footer>
+        <ProfileBookFooter retiming={retiming} categoryId={categoryId} session={session} />
       ) : null}
     </Screen>
   );
