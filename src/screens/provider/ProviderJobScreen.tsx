@@ -9,6 +9,8 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Icon } from '@/components/ui/Icon';
 import { Link } from '@/components/ui/Link';
+import { ListGroup } from '@/components/ui/ListGroup';
+import { ListRow } from '@/components/ui/ListRow';
 import { LoadState } from '@/components/ui/LoadState';
 import { Footer } from '@/components/ui/Footer';
 import { Notice } from '@/components/ui/Notice';
@@ -16,13 +18,14 @@ import { Page } from '@/components/ui/Page';
 import { ProfileHeader, type ProfileStat } from '@/components/ui/ProfileHeader';
 import { Screen } from '@/components/ui/Screen';
 import { Section } from '@/components/ui/Section';
+import { Sheet } from '@/components/ui/Sheet';
 import { Spinner } from '@/components/ui/Spinner';
 import { StatusBand } from '@/components/ui/StatusBand';
 import { Typography } from '@/components/ui/Typography';
 import { confidenceLabel } from '@/lib/confidence';
-import { choosePhotoSource, confirmAction, confirmDestructive } from '@/lib/confirm';
+import { confirmAction, confirmDestructive } from '@/lib/confirm';
 import { formatDate, formatDay, formatDuration, formatTime } from '@/lib/dateTime';
-import { PHOTO_KIND, REQUEST_ACTOR_ROLE } from '@/lib/enums';
+import { PHOTO_KIND, REQUEST_ACTOR_ROLE, type PhotoKind } from '@/lib/enums';
 import { jobStatusView } from '@/lib/jobStatus';
 import { formatPrice } from '@/lib/price';
 import { DetailRow } from '@/screens/shared/DetailRow';
@@ -105,18 +108,43 @@ function confirmMarkPaid(): void {
   });
 }
 
-const ADD_PHOTO_KINDS = [
-  { kind: PHOTO_KIND.BEFORE, name: 'before' },
-  { kind: PHOTO_KIND.AFTER, name: 'after' },
-] as const;
+const ADD_PHOTO_KINDS = [PHOTO_KIND.BEFORE, PHOTO_KIND.AFTER] as const;
 
-function addPhotos({ kind, name }: (typeof ADD_PHOTO_KINDS)[number]): void {
-  choosePhotoSource({
-    title: `Add ${name} photos`,
-    onCamera: () => jobPhotosStore.addFromCamera(kind),
-    onLibrary: () => jobPhotosStore.addFromLibrary(kind),
-  });
-}
+const PHOTO_KIND_NAMES: Record<PhotoKind, string> = {
+  [PHOTO_KIND.BEFORE]: 'before',
+  [PHOTO_KIND.AFTER]: 'after',
+  [PHOTO_KIND.EXTRA]: 'extra',
+};
+
+// Where a new batch comes from, in a sheet in thumb reach, as M3 lists a few
+// actions (approved 2026-11-14, step 3a).
+const PhotoSourceSheet = observer(function PhotoSourceSheet() {
+  const photos = jobPhotosStore;
+  const kind = photos.sourceKind;
+  return (
+    <Sheet
+      visible={kind !== null}
+      onClose={() => photos.closeSource()}
+      title={kind === null ? '' : `Add ${PHOTO_KIND_NAMES[kind]} photos`}>
+      {kind !== null ? (
+        <ListGroup>
+          <ListRow
+            leadingIcon="camera-outline"
+            title="Take a photo"
+            accessibilityLabel="Take a photo"
+            onPress={() => void photos.addFromCamera(kind)}
+          />
+          <ListRow
+            leadingIcon="images-outline"
+            title="Choose from library"
+            accessibilityLabel="Choose from library"
+            onPress={() => void photos.addFromLibrary(kind)}
+          />
+        </ListGroup>
+      ) : null}
+    </Sheet>
+  );
+});
 
 // The provider's before and after photos of the job, and adding more: one
 // batch at a time, with one sending state.
@@ -124,6 +152,7 @@ const PhotosSection = observer(function PhotosSection() {
   const photos = jobPhotosStore;
   return (
     <Section title="Photos" variant="card">
+      <PhotoSourceSheet />
       {photos.photos.length > 0 ? (
         <JobPhotoGroups
           photosByKind={photos.photosByKind}
@@ -137,15 +166,15 @@ const PhotosSection = observer(function PhotosSection() {
         </Typography>
       )}
       <View style={styles.photoActions}>
-        {ADD_PHOTO_KINDS.map((add) => (
-          <View key={add.kind} style={styles.grow}>
+        {ADD_PHOTO_KINDS.map((kind) => (
+          <View key={kind} style={styles.grow}>
             <Button
-              label={`Add ${add.name}`}
+              label={`Add ${PHOTO_KIND_NAMES[kind]}`}
               variant="outlinePrimary"
               fullWidth
-              loading={photos.sendingKind === add.kind}
+              loading={photos.sendingKind === kind}
               disabled={!photos.canAdd}
-              onPress={() => addPhotos(add)}
+              onPress={() => photos.chooseSource(kind)}
             />
           </View>
         ))}

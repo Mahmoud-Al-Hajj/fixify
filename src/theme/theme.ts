@@ -35,6 +35,8 @@ export const theme = {
       inverse: '#080808', // "Continue with Apple" button fill — one-off dark tone,
       // explicitly added as a token (not text.primary #000000) per product decision
       background: '#F5F7F9', // Neutral/100 — Home page background (node 32:5579)
+      // Behind a sheet: M3's scrim, black at 32% (approved 2026-11-14, step 3a).
+      scrim: 'rgba(0, 0, 0, 0.32)',
     },
     text: {
       primary: '#000000', // Label Color/Light/Primary

@@ -22,6 +22,11 @@ Choices already made, with their reasons. Reopen one only with a new reason.
 - **Reanimated: in use** (`react-native-reanimated` 4.5.1). `src/lib/motion.ts` (press
   springs, card fade-ins, L3) and the image-zoom viewer depend on it. A design skill
   recommending a different animation library does not override this.
+- **`@gorhom/bottom-sheet`: not adopted** (3a, 2026-11-14). Its latest release (5.2.14,
+  2026-05-09) is written for Reanimated 3; Reanimated 4 support is an unmerged PR (#2727), and
+  a project on Expo 57 with Reanimated 4.5.1 reports it incompatible (ankhorage/surface#163).
+  Expo Router's `formSheet` is a route, and has an open Android detent bug. Sheets are
+  `ui/Sheet`: RN's `Modal`, Reanimated and Gesture Handler, all installed.
 - **Not used:** Tailwind, NativeWind, styled-components, React Native Reusables, Tamagui, any
   UI component library, axios.
 

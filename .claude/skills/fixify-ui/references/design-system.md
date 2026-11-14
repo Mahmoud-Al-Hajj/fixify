@@ -116,6 +116,7 @@ Screens import UI only from here. Primitives take no `style` prop.
 | `ChipRow` | `accessibilityLabel`, `selection?` | A wrapping set of chips, gap `sm`, named for screen readers; `single` reads as a radio group. Every chip set goes in one |
 | `DayChip` | `weekday`, `day`, `selected`, `onPress`, `accessibilityLabel` | One day in a row of days, weekday (`labelSmall`) over date (`titleSmall`), `radii.md`; chosen, filled like a chosen `Chip`. Used by `screens/shared/SlotPicker` `SlotDayPicker`: the days with times in a horizontal row, then the chosen day's time `Chip`s |
 | `SelectRow` | `label`, `selected`, `onPress` | One option in a list |
+| `Sheet` | `visible`, `onClose`, `title`, `children` | A modal bottom sheet over a `surface.scrim` scrim: a few actions in thumb reach (the provider's photo source), closed by the scrim, back or a choice; its open state lives in a store. Confirmations stay Android's dialog (`lib/confirm`) |
 | `TextInput` | `value`, `onChangeText`, `label?`, `error?`, `helperText?`, … | Form fields, inside `FormScrollView` |
 | `FormScrollView` | `children` | Any screen with inputs (owns the keyboard) |
 | `EmptyState` | `message`, `icon?`, `action?` (`label`, `onPress`) | A load that returned nothing; give it an icon on a main list. `action` is a full-width primary `Button` for the one next step, only when the screen doesn't already show it |

@@ -1,6 +1,9 @@
 import {
+  Easing,
+  FadeIn,
   FadeInDown,
   ReduceMotion,
+  SlideInDown,
   type WithSpringConfig,
   type WithTimingConfig,
   ZoomIn,
@@ -29,6 +32,13 @@ export const TAB_ANIMATION = 'fade' as const;
 
 // A card's first appearance: a short fade while it rises a few points.
 export const CARD_ENTERING = FadeInDown.duration(260).reduceMotion(ReduceMotion.System);
+
+// A sheet rising from the bottom edge on M3's emphasized decelerate curve,
+// while the scrim behind it fades in (3a). In place with reduce motion.
+export const SHEET_ENTERING = SlideInDown.duration(300)
+  .easing(Easing.bezier(0.05, 0.7, 0.1, 1))
+  .reduceMotion(ReduceMotion.System);
+export const SCRIM_ENTERING = FadeIn.duration(200).reduceMotion(ReduceMotion.System);
 
 // A confirmed success's check popping into place, with a slight overshoot.
 export const SUCCESS_ENTERING = ZoomIn.springify()

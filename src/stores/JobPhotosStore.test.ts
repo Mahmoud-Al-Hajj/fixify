@@ -114,6 +114,40 @@ test('the batch is capped by the room left on the job', async () => {
   expect(pickMock).toHaveBeenCalledWith(2);
 });
 
+test('choosing a source opens the sheet for that kind, and picking one closes it', async () => {
+  const store = new JobPhotosStore();
+  await store.open('r-1');
+
+  store.chooseSource('after');
+  expect(store.sourceKind).toBe('after');
+  store.closeSource();
+  expect(store.sourceKind).toBeNull();
+
+  store.chooseSource('before');
+  await store.addFromLibrary('before');
+
+  expect(store.sourceKind).toBeNull();
+  expect(addMock).toHaveBeenCalledTimes(1);
+});
+
+test('no sheet opens while a batch is sending, and sign-out closes an open one', async () => {
+  const store = new JobPhotosStore();
+  await store.open('r-1');
+  const pick = deferred<{ status: 'cancelled' }>();
+  pickMock.mockReturnValueOnce(pick.promise);
+
+  void store.addFromLibrary('before');
+  store.chooseSource('after');
+  expect(store.sourceKind).toBeNull();
+  pick.resolve({ status: 'cancelled' });
+  await pick.promise;
+
+  store.chooseSource('after');
+  expect(store.sourceKind).toBe('after');
+  store.reset();
+  expect(store.sourceKind).toBeNull();
+});
+
 test('a full job picks nothing', async () => {
   listMock.mockResolvedValue({
     photos: Array.from({ length: MAX_JOB_PHOTOS }, (_, i) => photo(`p${i}`, 'after')),

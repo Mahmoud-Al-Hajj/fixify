@@ -36,6 +36,8 @@ export class JobPhotosStore {
   // The batch being picked, compressed and sent, if any.
   sendingKind: PhotoKind | null = null;
   sendError: string | null = null;
+  // The batch whose source, camera or library, is being chosen in a sheet.
+  sourceKind: PhotoKind | null = null;
   // Only the newest load or send may write its result.
   private loadSeq = 0;
   private sendSeq = 0;
@@ -118,11 +120,23 @@ export class JobPhotosStore {
     }
   }
 
+  // Asks where a new batch comes from; nothing to ask while one can't start.
+  chooseSource(kind: PhotoKind): void {
+    if (!this.canAdd) return;
+    this.sourceKind = kind;
+  }
+
+  closeSource(): void {
+    this.sourceKind = null;
+  }
+
   addFromLibrary(kind: PhotoKind): Promise<void> {
+    this.sourceKind = null;
     return this.send(kind, () => pickFromLibrary(this.batchLimit));
   }
 
   addFromCamera(kind: PhotoKind): Promise<void> {
+    this.sourceKind = null;
     return this.send(kind, takeWithCamera);
   }
 
@@ -139,6 +153,7 @@ export class JobPhotosStore {
     this.error = null;
     this.sendingKind = null;
     this.sendError = null;
+    this.sourceKind = null;
   }
 
   // Sent once, never retried. A photo that can't be compressed stops the
