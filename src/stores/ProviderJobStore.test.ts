@@ -20,12 +20,18 @@ import {
 import { ApiError } from '@/lib/apiClient';
 import { addVisitToCalendar } from '@/lib/calendar';
 import { formatDate, formatDay, formatTime } from '@/lib/dateTime';
+import { openUrl } from '@/lib/links';
 import type { PriceStatus, RequestStatus, VisitStatus } from '@/lib/enums';
 import { authStore } from '@/stores/AuthStore';
 import { jobTimelineStore } from '@/stores/JobTimelineStore';
 
 import { JOB_CHANGED_MESSAGE } from './JobStore';
-import { ProviderJobStore, providerJobStore, REQUEST_NOT_FOUND_MESSAGE } from './ProviderJobStore';
+import {
+  DIRECTIONS_ERROR_MESSAGE,
+  ProviderJobStore,
+  providerJobStore,
+  REQUEST_NOT_FOUND_MESSAGE,
+} from './ProviderJobStore';
 
 jest.mock('@/api/requests', () => ({
   cancelRequest: jest.fn(),
@@ -36,6 +42,7 @@ jest.mock('@/api/requests', () => ({
   completeRequest: jest.fn(),
   markRequestPaid: jest.fn(),
 }));
+jest.mock('@/lib/links', () => ({ openUrl: jest.fn() }));
 jest.mock('@/lib/calendar', () => ({
   addVisitToCalendar: jest.fn(),
   CALENDAR_ERROR_MESSAGE: "Couldn't open your calendar.",
@@ -52,6 +59,7 @@ const startRequestMock = jest.mocked(startRequest);
 const completeRequestMock = jest.mocked(completeRequest);
 const markRequestPaidMock = jest.mocked(markRequestPaid);
 const addVisitToCalendarMock = jest.mocked(addVisitToCalendar);
+const openUrlMock = jest.mocked(openUrl);
 
 // Captured before beforeEach resets the mocks. JobsStore and JobStore are
 // imported first and register their own resets, so this store's is the last.
@@ -872,6 +880,51 @@ test('a calendar that fails to open says so until the job reloads', async () => 
 
   await store.refresh();
   expect(store.calendarError).toBeNull();
+});
+
+test('a job booked without a pin has no directions', async () => {
+  getRequestMock.mockResolvedValue({ request: job });
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+
+  expect(store.pin).toBeNull();
+  await store.openDirections();
+  expect(openUrlMock).not.toHaveBeenCalled();
+});
+
+test.each(['pending', 'scheduled', 'in_progress', 'completed', 'rejected', 'cancelled'] as const)(
+  'a pinned %s job opens Google Maps at the pin',
+  async (status) => {
+    getRequestMock.mockResolvedValue({
+      request: { ...job, status, latitude: 33.8961, longitude: 35.4783 },
+    });
+    openUrlMock.mockResolvedValue(undefined);
+    const store = new ProviderJobStore();
+    await store.open('r-1');
+
+    expect(store.pin).toEqual({ latitude: 33.8961, longitude: 35.4783 });
+    await store.openDirections();
+
+    expect(openUrlMock).toHaveBeenCalledWith(
+      'https://www.google.com/maps/search/?api=1&query=33.8961,35.4783',
+    );
+    expect(store.directionsError).toBeNull();
+  },
+);
+
+test('maps that fail to open say so until the job reloads', async () => {
+  getRequestMock.mockResolvedValue({
+    request: { ...job, latitude: 33.8961, longitude: 35.4783 },
+  });
+  openUrlMock.mockRejectedValue(new Error('No Activity found to handle Intent'));
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+
+  await store.openDirections();
+  expect(store.directionsError).toBe(DIRECTIONS_ERROR_MESSAGE);
+
+  await store.refresh();
+  expect(store.directionsError).toBeNull();
 });
 
 test('sign-out during a load drops it', async () => {

@@ -19,6 +19,8 @@ import { PullState } from '@/helpers/PullState';
 import { ApiError, toUserMessage } from '@/lib/apiClient';
 import { addVisitToCalendar, CALENDAR_ERROR_MESSAGE } from '@/lib/calendar';
 import { formatDate, formatDay, formatTime, isOnDate, isWallClock } from '@/lib/dateTime';
+import { directionsUrl, type GeoPoint } from '@/lib/geo';
+import { openUrl } from '@/lib/links';
 import {
   AI_STATUS,
   CONFIDENCE,
@@ -42,6 +44,7 @@ import { isWellFormedRequest, isWellFormedVisit } from '@/stores/JobsStore';
 import { jobTimelineStore } from '@/stores/JobTimelineStore';
 
 export const REQUEST_NOT_FOUND_MESSAGE = "This request couldn't be found.";
+export const DIRECTIONS_ERROR_MESSAGE = "Couldn't open maps.";
 
 type ProviderJobAction = 'reject' | 'cancel' | 'start' | 'complete' | 'markPaid';
 
@@ -136,6 +139,7 @@ export class ProviderJobStore {
   // before it answers.
   completed = false;
   calendarError: string | null = null;
+  directionsError: string | null = null;
   // Only the newest load may write its result.
   private loadSeq = 0;
 
@@ -176,6 +180,15 @@ export class ProviderJobStore {
   // A booked visit not yet started. One running is already under way.
   get canAddToCalendar(): boolean {
     return this.nextVisit?.status === VISIT_STATUS.SCHEDULED;
+  }
+
+  // Where the customer pinned the job, when they did: both coordinates or
+  // none, and none on every request booked before M0. Directions show
+  // whenever there is one, whatever the job's status.
+  get pin(): GeoPoint | null {
+    const { job } = this;
+    if (job === null || job.latitude === null || job.longitude === null) return null;
+    return { latitude: job.latitude, longitude: job.longitude };
   }
 
   // The provider may decline only a request still waiting on them
@@ -398,6 +411,7 @@ export class ProviderJobStore {
     this.isLoading = true;
     this.error = null;
     this.calendarError = null;
+    this.directionsError = null;
     try {
       const [{ request }, { issueCard }] = await Promise.all([getRequest(id), getIssueCard(id)]);
       if (seq !== this.loadSeq) return;
@@ -490,6 +504,21 @@ export class ProviderJobStore {
     this.actionError = null;
     this.completed = false;
     this.calendarError = null;
+    this.directionsError = null;
+  }
+
+  // Google Maps at the customer's pin (the app, else the browser).
+  async openDirections(): Promise<void> {
+    const { pin } = this;
+    if (pin === null) return;
+    this.directionsError = null;
+    try {
+      await openUrl(directionsUrl(pin));
+    } catch {
+      runInAction(() => {
+        this.directionsError = DIRECTIONS_ERROR_MESSAGE;
+      });
+    }
   }
 
   // Sent once, never retried. Success or failure, the job is fetched again,

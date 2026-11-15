@@ -29,8 +29,8 @@ export const LEBANON_BOUNDS: readonly [number, number, number, number] = [35.05,
 // OpenFreeMap: free tiles, no key (PROGRESS.md "Next pass", 2026-11-14).
 export const MAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
 
-// The attribution the tiles ask for, shown as text under the map, and the
-// page it opens.
+// The full credit the tiles ask for, on a ui/MapLabel over every map, and the
+// page the picker's opens.
 export const MAP_ATTRIBUTION = 'OpenFreeMap © OpenMapTiles Data from OpenStreetMap';
 export const MAP_ATTRIBUTION_URL = 'https://www.openstreetmap.org/copyright';
 
@@ -41,6 +41,12 @@ export function roundPoint(point: GeoPoint): GeoPoint {
     latitude: Math.round(point.latitude * DECIMALS) / DECIMALS,
     longitude: Math.round(point.longitude * DECIMALS) / DECIMALS,
   };
+}
+
+// Google Maps' search link for a point: the Maps app opens it when installed,
+// else the browser. No key, no billing (PROGRESS.md "Next pass").
+export function directionsUrl(point: GeoPoint): string {
+  return `https://www.google.com/maps/search/?api=1&query=${point.latitude},${point.longitude}`;
 }
 
 export function isInLebanonBounds(point: GeoPoint): boolean {

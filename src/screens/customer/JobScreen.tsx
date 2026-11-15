@@ -10,6 +10,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Link } from '@/components/ui/Link';
 import { LoadState } from '@/components/ui/LoadState';
+import { MetaRow } from '@/components/ui/MetaRow';
 import { Notice } from '@/components/ui/Notice';
 import { Page } from '@/components/ui/Page';
 import { Screen } from '@/components/ui/Screen';
@@ -226,6 +227,9 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
               </>
             ) : null}
             <DetailRow label="Address" value={job.addressText} />
+            {job.latitude !== null ? (
+              <MetaRow icon="location-outline" text="Pinned on the map" />
+            ) : null}
             {job.addressDetails !== null ? (
               <DetailRow label="Directions" value={job.addressDetails} />
             ) : null}

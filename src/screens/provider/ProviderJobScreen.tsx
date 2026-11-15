@@ -3,6 +3,7 @@ import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Button } from '@/components/ui/Button';
 import { ChatBubble } from '@/components/ui/ChatBubble';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -31,6 +32,7 @@ import { VisitRows } from '@/screens/shared/VisitRows';
 import { JobTimeline } from '@/screens/shared/JobTimeline';
 import { NextStepCard } from '@/screens/shared/NextStepCard';
 import { PartRows } from '@/screens/shared/PartRows';
+import { PinMap } from '@/screens/shared/PinMap';
 import { jobPhotosStore } from '@/stores/JobPhotosStore';
 import { jobTimelineStore } from '@/stores/JobTimelineStore';
 import { providerJobStore, REQUEST_NOT_FOUND_MESSAGE } from '@/stores/ProviderJobStore';
@@ -108,7 +110,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
   }
 
   const status = jobStatusView(job.status, job.priceStatus, REQUEST_ACTOR_ROLE.PROVIDER);
-  const { diagnosis, customerMessages, priceSummary, askedFor } = store;
+  const { diagnosis, customerMessages, priceSummary, askedFor, pin } = store;
   const when: ProfileStat[] =
     askedFor === null
       ? []
@@ -149,7 +151,33 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
               </Typography>
             </View>
           </View>
+          {job.addressDetails !== null ? (
+            <Typography variant="body" color="text.secondary">
+              {job.addressDetails}
+            </Typography>
+          ) : null}
           {job.isUrgent ? <DetailRow label="Urgency" value="Urgent" /> : null}
+          {/* Only a booking with a pin: older ones show the address alone. */}
+          {pin !== null ? (
+            <>
+              <PinMap
+                pin={pin}
+                press={{
+                  onPress: () => store.openDirections(),
+                  accessibilityLabel: "Map of the job's location. Opens directions",
+                }}
+              />
+              <Button
+                label="Directions"
+                variant="outlinePrimary"
+                fullWidth
+                leftIcon={<Icon name="navigate-outline" size="sm" color="primary.default" />}
+                onPress={() => store.openDirections()}
+                accessibilityLabel="Directions in Google Maps"
+              />
+              {store.directionsError ? <Notice message={store.directionsError} /> : null}
+            </>
+          ) : null}
         </Section>
 
         <Section title="The problem" variant="card">

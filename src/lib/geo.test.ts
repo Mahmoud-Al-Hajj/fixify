@@ -1,6 +1,12 @@
 import { expect, test } from '@jest/globals';
 
-import { BEIRUT, isInLebanonBounds, roundPoint } from './geo';
+import { BEIRUT, directionsUrl, isInLebanonBounds, roundPoint } from './geo';
+
+test('directions open Google Maps at the point', () => {
+  expect(directionsUrl({ latitude: 33.8961, longitude: 35.4783 })).toBe(
+    'https://www.google.com/maps/search/?api=1&query=33.8961,35.4783',
+  );
+});
 
 test.each([
   ['Beirut', BEIRUT],
