@@ -1,18 +1,17 @@
 import { StyleSheet, View } from 'react-native';
 
-import { Button } from '@/components/ui/Button';
+import { Button, type ButtonVariant } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Chip } from '@/components/ui/Chip';
 import { ChipRow } from '@/components/ui/ChipRow';
+import { Link } from '@/components/ui/Link';
 import { Notice } from '@/components/ui/Notice';
 import { Spinner } from '@/components/ui/Spinner';
-import { StatusBand } from '@/components/ui/StatusBand';
 import { Typography } from '@/components/ui/Typography';
 import type { IntakeDiagnosis } from '@/api/intake';
-import { confidenceLabel, confidenceTone } from '@/lib/confidence';
-import { formatDuration } from '@/lib/dateTime';
 import { ChipsSkeleton } from '@/screens/shared/ChipsSkeleton';
 import { DetailRow } from '@/screens/shared/DetailRow';
+import { DiagnosisSection } from '@/screens/shared/DiagnosisSection';
 import type { AnalysisView } from '@/stores/IntakeStore';
 import { theme } from '@/theme/theme';
 
@@ -82,25 +81,29 @@ export function DiagnosisCard({
       ))}
     </ChipRow>
   );
-  const chooseTrade = (label: string) =>
+  const chooseTrade = (label: string, variant: ButtonVariant = 'outlinePrimary') =>
     !onChooseTrade ? null : isChoosingTrade ? (
       tradeList
     ) : (
-      <Button label={label} variant="outlinePrimary" fullWidth onPress={onChooseTrade} />
+      <Button label={label} variant={variant} fullWidth onPress={onChooseTrade} />
     );
-  const diagnoseAgain = (label: string) => (
-    <>
-      <Button
-        label={label}
-        variant="outlinePrimary"
-        fullWidth
-        disabled={!canStartAnalysis}
-        loading={isStarting}
-        onPress={onStartAnalysis}
-      />
-      {hintText}
-    </>
-  );
+  // The lesser actions as links under the one primary button: Change trade
+  // (until the trades replace it) and Diagnose again or Try again.
+  const links = (retryLabel: string, withChangeTrade: boolean) => {
+    const changeTrade = withChangeTrade && !isChoosingTrade ? onChooseTrade : undefined;
+    if (!changeTrade && !canRetry) return null;
+    return (
+      <>
+        <View style={styles.links}>
+          {changeTrade ? <Link label="Change trade" onPress={changeTrade} /> : null}
+          {canRetry ? (
+            <Link label={retryLabel} disabled={!canStartAnalysis} onPress={onStartAnalysis} />
+          ) : null}
+        </View>
+        {canRetry ? hintText : null}
+      </>
+    );
+  };
 
   if (view === 'none') {
     return (
@@ -137,64 +140,35 @@ export function DiagnosisCard({
   }
 
   if (view === 'done' && diagnosis !== null) {
+    // A suggestion, never a settled fact (CLAUDE.md "AI intake in the UI").
     return (
-      <Card key="done">
+      <DiagnosisSection
+        key="done"
+        diagnosis={diagnosis}
+        note="AI suggestion, the provider confirms on site">
+        {diagnosis.suggestedParts.length > 0 ? (
+          <View style={styles.parts}>
+            <Typography variant="labelSmall" color="textMuted.default">
+              Parts it may need
+            </Typography>
+            {diagnosis.suggestedParts.map(({ name, quantity, unit }, index) => (
+              <DetailRow
+                key={`${name}-${index}`}
+                label={name}
+                value={unit !== null ? `${quantity} ${unit}` : String(quantity)}
+              />
+            ))}
+          </View>
+        ) : null}
         <View style={styles.section}>
-          {/* Read out when it arrives. A suggestion, never a settled fact
-              (CLAUDE.md "AI intake in the UI"). */}
-          <View accessibilityLiveRegion="polite" style={styles.facts}>
-            <Typography variant="labelSmall" color="secondary.ink">
-              AI suggestion, the provider confirms on site
-            </Typography>
-            <Typography variant="titleSmall" color="text.heading">
-              {diagnosis.title}
-            </Typography>
-          </View>
-          <StatusBand
-            label={`Confidence: ${confidenceLabel(diagnosis.confidence)}`}
-            {...confidenceTone(diagnosis.confidence)}
-          />
-          <View style={styles.facts}>
-            <Typography variant="body" color="text.secondary">
-              Trade: {diagnosis.category}
-            </Typography>
-            <Typography variant="body" color="text.secondary">
-              About {formatDuration(diagnosis.durationMinutes)}
-            </Typography>
-            {diagnosis.isUrgent ? (
-              <Typography variant="body" color="status.error">
-                Urgent: book the earliest time you can
-              </Typography>
-            ) : null}
-          </View>
-          <Typography variant="body" color="text.heading">
-            {diagnosis.explanation}
-          </Typography>
-          {diagnosis.safetyNote !== null ? (
-            <Notice message={diagnosis.safetyNote} tone="warning" />
-          ) : null}
-          {diagnosis.suggestedParts.length > 0 ? (
-            <View style={styles.facts}>
-              <Typography variant="labelSmall" color="textMuted.default">
-                Parts it may need
-              </Typography>
-              {diagnosis.suggestedParts.map(({ name, quantity, unit }, index) => (
-                <DetailRow
-                  key={`${name}-${index}`}
-                  label={name}
-                  value={unit !== null ? `${quantity} ${unit}` : String(quantity)}
-                />
-              ))}
-            </View>
-          ) : null}
           {onFindProviders ? (
             <Button label="Find providers" fullWidth onPress={onFindProviders} />
           ) : null}
-          {chooseTrade('Change trade')}
-          {canRetry ? diagnoseAgain('Diagnose again') : null}
+          {isChoosingTrade && onChooseTrade ? tradeList : null}
+          {links('Diagnose again', true)}
           {errorText}
         </View>
-      </Card>
+      </DiagnosisSection>
     );
   }
 
@@ -208,8 +182,8 @@ export function DiagnosisCard({
           <Typography variant="body" color="text.heading">
             {diagnosis.explanation}
           </Typography>
-          {chooseTrade('Choose the trade')}
-          {canRetry ? diagnoseAgain('Diagnose again') : null}
+          {chooseTrade('Choose the trade', 'primary')}
+          {links('Diagnose again', false)}
           {errorText}
         </View>
       </Card>
@@ -222,8 +196,8 @@ export function DiagnosisCard({
         <Typography variant="label" color="text.heading">
           We couldn&apos;t diagnose this.
         </Typography>
-        {chooseTrade('Choose the trade')}
-        {canRetry ? diagnoseAgain('Try again') : null}
+        {chooseTrade('Choose the trade', 'primary')}
+        {links('Try again', false)}
         {errorText}
       </View>
     </Card>
@@ -234,7 +208,13 @@ const styles = StyleSheet.create({
   section: {
     gap: theme.spacing.md,
   },
-  facts: {
+  parts: {
     gap: theme.spacing.xs,
+  },
+  links: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: theme.spacing.lg,
   },
 });
