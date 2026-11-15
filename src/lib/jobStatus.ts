@@ -61,13 +61,41 @@ export interface YourTurnJob {
   priceStatus: PriceStatus;
   price: string | null;
   revisedPrice: string | null;
+  nextVisit: (ProposalFields & { status: VisitStatus }) | null;
+}
+
+// A new time for the job's next visit, proposed by the other side and still
+// open: only a scheduled visit on a booked or under-way job can move
+// (fixify-server src/libraries/visit-rules.ts:29-61).
+function newTimeWaitsOn(job: YourTurnJob, role: RequestActorRole): VisitProposal | null {
+  const visit = job.nextVisit;
+  if (
+    visit === null ||
+    visit.status !== VISIT_STATUS.SCHEDULED ||
+    (job.status !== REQUEST_STATUS.SCHEDULED && job.status !== REQUEST_STATUS.IN_PROGRESS)
+  ) {
+    return null;
+  }
+  const proposal = visitProposal(visit, role);
+  return proposal !== null && !proposal.isMine ? proposal : null;
+}
+
+// The job waits on this side for anything: a quote turn, or a new time to
+// answer. What the lists order, count and lead with.
+export function waitsOnYou(job: YourTurnJob, role: RequestActorRole): boolean {
+  return isYourTurn(job.status, job.priceStatus, role) || newTimeWaitsOn(job, role) !== null;
 }
 
 // The one thing to do on a job that waits on this side, for its card in a
 // list. Null when it isn't their turn. A price waiting mid-job is the revised
-// one.
+// one; a price waiting comes before a new time.
 export function yourTurnAction(job: YourTurnJob, role: RequestActorRole): string | null {
-  if (!isYourTurn(job.status, job.priceStatus, role)) return null;
+  if (!isYourTurn(job.status, job.priceStatus, role)) {
+    const proposal = newTimeWaitsOn(job, role);
+    return proposal === null
+      ? null
+      : `Review the new time: ${formatDay(proposal.start)}, ${formatTime(proposal.start)}`;
+  }
   if (role === REQUEST_ACTOR_ROLE.PROVIDER) {
     return job.priceStatus === PRICE_STATUS.DECLINED ? 'Send a new quote' : 'Send a quote';
   }

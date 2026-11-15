@@ -25,7 +25,7 @@ import {
   type RequestActorRole,
   type RequestStatus,
 } from '@/lib/enums';
-import { isYourTurn } from '@/lib/jobStatus';
+import { waitsOnYou } from '@/lib/jobStatus';
 import { isPrice } from '@/lib/price';
 import { authStore } from '@/stores/AuthStore';
 
@@ -153,7 +153,7 @@ const underWayFirst = matchesFirst((job) => job.status === REQUEST_STATUS.IN_PRO
 // server's newest first. Ties keep the server's order.
 function orderFor(group: JobGroupKey, role: RequestActorRole | null): Compare | null {
   if (role === null || (group !== 'toDo' && group !== 'booked')) return null;
-  const yourTurnFirst = matchesFirst((job) => isYourTurn(job.status, job.priceStatus, role));
+  const yourTurnFirst = matchesFirst((job) => waitsOnYou(job, role));
   if (group === 'booked') {
     return (a, b) => yourTurnFirst(a, b) || underWayFirst(a, b) || bySoonestVisit(a, b);
   }
@@ -218,7 +218,7 @@ export class JobsStore {
   get yourTurnCount(): number {
     const { role } = this;
     if (role === null) return 0;
-    return this.requests.filter((job) => isYourTurn(job.status, job.priceStatus, role)).length;
+    return this.requests.filter((job) => waitsOnYou(job, role)).length;
   }
 
   // How many booked or under-way jobs have their next visit on `day`, for the
@@ -241,7 +241,7 @@ export class JobsStore {
   get upNext(): ListedRequest | null {
     const { role } = this;
     if (role === null) return null;
-    const yourTurn = (job: ListedRequest) => isYourTurn(job.status, job.priceStatus, role);
+    const yourTurn = (job: ListedRequest) => waitsOnYou(job, role);
     const yourTurnFirst = matchesFirst(yourTurn);
     const jobs = this.requests.filter((job) => yourTurn(job) || groupOf(job, role) === 'booked');
     jobs.sort((a, b) => yourTurnFirst(a, b) || underWayFirst(a, b) || bySoonestVisit(a, b));
