@@ -27,7 +27,10 @@ export interface RescheduleScreenProps {
   role: RequestActorRole;
 }
 
-const CANT_MOVE_MESSAGE = "This visit can't get a new time now. Go back to see the job.";
+const CANT_MOVE_MESSAGE = "This visit can't get a new time now.";
+
+// The way out of a time that can't be picked.
+const BACK_TO_JOB = { label: 'Back to the job', onPress: () => router.back() };
 
 // Back to the job once the server took the new time; it refetches on focus
 // and shows the proposal.
@@ -82,7 +85,7 @@ export const RescheduleScreen = observer(function RescheduleScreen({
       <Screen edges={['right', 'bottom', 'left']} background="surface.background">
         <LoadState>
           {job === null || visit === null || length === null ? (
-            <EmptyState message={CANT_MOVE_MESSAGE} />
+            <EmptyState message={CANT_MOVE_MESSAGE} icon="calendar-outline" action={BACK_TO_JOB} />
           ) : (
             <Spinner accessibilityLabel="Loading available times" />
           )}
@@ -96,6 +99,8 @@ export const RescheduleScreen = observer(function RescheduleScreen({
       <Screen edges={['right', 'bottom', 'left']} background="surface.background">
         <LoadState>
           <EmptyState
+            icon="calendar-outline"
+            action={BACK_TO_JOB}
             message={
               role === REQUEST_ACTOR_ROLE.CUSTOMER
                 ? `${job.otherPartyName} isn't taking new jobs right now, so no new time can be picked.`

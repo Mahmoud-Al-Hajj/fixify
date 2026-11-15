@@ -7,6 +7,9 @@ import { Screen } from '@/components/ui/Screen';
 import { authStore } from '@/stores/AuthStore';
 import { theme } from '@/theme/theme';
 
+// While a retry settles the error can be cleared; never an empty message.
+const RESTORE_FALLBACK = "We couldn't restore your session. Try again.";
+
 // Shown when a stored session exists but couldn't be checked with the
 // server at startup. No Figma frame; built from existing primitives.
 export const SessionErrorScreen = observer(function SessionErrorScreen() {
@@ -15,7 +18,7 @@ export const SessionErrorScreen = observer(function SessionErrorScreen() {
       <View style={styles.container}>
         <Logo size="md" />
         <ErrorState
-          message={authStore.restoreError ?? ''}
+          message={authStore.restoreError ?? RESTORE_FALLBACK}
           onRetry={() => authStore.retryRestore()}
           retrying={authStore.isRestoring}
         />

@@ -6,7 +6,6 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
 import { ChipRow } from '@/components/ui/ChipRow';
-import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
@@ -51,7 +50,12 @@ export const ProviderTradesScreen = observer(function ProviderTradesScreen() {
         ) : categoriesStore.loadState === LOAD_STATE.LOADING ? (
           <ChipsSkeleton accessibilityLabel="Loading trades" />
         ) : categoriesStore.loadState === LOAD_STATE.EMPTY ? (
-          <EmptyState message="No trades are available right now." />
+          // Signup can't go on without a trade, so an empty list can be tried again too.
+          <ErrorState
+            message="No trades are available right now."
+            onRetry={() => categoriesStore.load()}
+            retrying={categoriesStore.isLoading}
+          />
         ) : (
           <View style={styles.form}>
             <ChipRow accessibilityLabel="Your trades">

@@ -39,7 +39,7 @@ export function SlotFormFooter({
       ) : null}
       {/* Why the button is off until a time is picked. */}
       {showsPickHint ? (
-        <Typography variant="body" color="textMuted.default" align="center">
+        <Typography variant="bodySmall" color="textMuted.default" align="center">
           Pick a time above.
         </Typography>
       ) : null}

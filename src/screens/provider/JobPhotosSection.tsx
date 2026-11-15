@@ -66,9 +66,12 @@ export const JobPhotosSection = observer(function JobPhotosSection() {
         />
       ) : photos.isLoading ? (
         <Spinner accessibilityLabel="Loading the job's photos" />
+      ) : photos.error !== null ? (
+        // A failed load, not an empty one; pulling the job tries again.
+        <Notice message={photos.error} />
       ) : (
         <Typography variant="body" color="textMuted.default">
-          {photos.error ?? 'No photos yet. Show the customer the job before and after.'}
+          No photos yet. Show the customer the job before and after.
         </Typography>
       )}
       <View style={styles.photoActions}>

@@ -8,6 +8,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { FormScrollView } from '@/components/ui/FormScrollView';
 import { LoadState } from '@/components/ui/LoadState';
 import { Notice } from '@/components/ui/Notice';
+import { ProfileHeader } from '@/components/ui/ProfileHeader';
 import { Screen } from '@/components/ui/Screen';
 import { Spinner } from '@/components/ui/Spinner';
 import { StarInput } from '@/components/ui/StarInput';
@@ -97,7 +98,8 @@ export const ReviewFormScreen = observer(function ReviewFormScreen({
 
   // The job screen this was opened from has already loaded the job; the form
   // works without it.
-  const providerName = jobStore.jobFor(jobId)?.otherPartyName;
+  const job = jobStore.jobFor(jobId);
+  const providerName = job?.otherPartyName;
 
   if (store.sentRating !== null) {
     return <ReviewSent rating={store.sentRating} providerName={providerName} />;
@@ -106,12 +108,16 @@ export const ReviewFormScreen = observer(function ReviewFormScreen({
   return (
     <Screen edges={['right', 'bottom', 'left']}>
       <FormScrollView>
+        {/* Who is being reviewed, as on their profile. */}
+        {job !== null ? (
+          <ProfileHeader name={job.otherPartyName} subtitle={job.categoryName} stats={[]} />
+        ) : null}
         <View style={styles.section}>
           <Typography variant="title" color="text.heading">
             We greatly value your feedback
           </Typography>
           <Typography variant="labelSmall" color="text.heading">
-            {providerName ? `How do you rate ${providerName}?` : 'How do you rate this job?'}
+            {job !== null ? 'How was the job?' : 'How do you rate this job?'}
           </Typography>
           <StarInput
             value={store.rating}
