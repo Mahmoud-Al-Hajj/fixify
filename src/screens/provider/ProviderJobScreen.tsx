@@ -235,6 +235,15 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
               onAddToCalendar={store.canAddToCalendar ? () => store.addToCalendar() : undefined}
               calendarError={store.calendarError}
             />
+            {store.canProposeTime ? (
+              <Link
+                label="Propose a new time"
+                disabled={store.actionInFlight !== null}
+                onPress={() =>
+                  router.push({ pathname: '/move-visit/[id]', params: { id: job.id } })
+                }
+              />
+            ) : null}
             {store.proposal !== null ? (
               <VisitProposal
                 proposal={store.proposal}
