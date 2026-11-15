@@ -198,7 +198,12 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
 
         {job.visits.length > 0 ? (
           <Section title="Visits" variant="card">
-            <VisitRows visits={job.visits} next={store.nextVisit} />
+            <VisitRows
+              visits={job.visits}
+              next={store.nextVisit}
+              onAddToCalendar={store.canAddToCalendar ? () => store.addToCalendar() : undefined}
+              calendarError={store.calendarError}
+            />
             {store.canAddFollowUp ? (
               <Link
                 label="Add a follow-up visit"

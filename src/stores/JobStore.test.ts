@@ -13,6 +13,7 @@ import {
   type ServiceRequest,
 } from '@/api/requests';
 import { ApiError } from '@/lib/apiClient';
+import { addVisitToCalendar } from '@/lib/calendar';
 import { formatDay, formatTime } from '@/lib/dateTime';
 import type { RequestStatus } from '@/lib/enums';
 import { openDialer } from '@/lib/phone';
@@ -30,6 +31,10 @@ import {
 } from './JobStore';
 
 jest.mock('@/lib/phone', () => ({ openDialer: jest.fn() }));
+jest.mock('@/lib/calendar', () => ({
+  addVisitToCalendar: jest.fn(),
+  CALENDAR_ERROR_MESSAGE: "Couldn't open your calendar.",
+}));
 jest.mock('@/api/requests', () => ({
   getRequest: jest.fn(),
   acceptQuote: jest.fn(),
@@ -47,6 +52,7 @@ const declineQuoteMock = jest.mocked(declineQuote);
 const cancelRequestMock = jest.mocked(cancelRequest);
 const changeRequestedStartMock = jest.mocked(changeRequestedStart);
 const openDialerMock = jest.mocked(openDialer);
+const addVisitToCalendarMock = jest.mocked(addVisitToCalendar);
 
 // Captured before beforeEach resets the mocks. JobStore imports JobsStore,
 // which registers its own reset first, so JobStore's is the last one.
@@ -642,6 +648,71 @@ test('a dialer that fails shows the number to dial by hand', async () => {
   await store.call();
 
   expect(store.callError).toBe("Couldn't open your phone app. The number is +961 3 555 012.");
+});
+
+const running: RequestVisit = { ...visit, id: 'v-0', status: 'in_progress' };
+
+test.each([
+  ['a scheduled job', scheduled, true],
+  ['a pending job', quoted, false],
+  ['a visit under way', details({ status: 'in_progress', visits: [running] }), false],
+  [
+    'a follow-up after a finished visit',
+    details({ status: 'in_progress', visits: [{ ...running, status: 'done' }, visit] }),
+    true,
+  ],
+  ['a completed job', details({ status: 'completed', visits: [visit] }), false],
+])('canAddToCalendar, %s', async (_name, job, expected) => {
+  const store = await opened(job);
+
+  expect(store.canAddToCalendar).toBe(expected);
+});
+
+test("addToCalendar hands over the next visit, unchanged, with the provider's name", async () => {
+  const store = await opened(scheduled);
+  addVisitToCalendarMock.mockResolvedValue(undefined);
+
+  await store.addToCalendar();
+
+  expect(addVisitToCalendarMock).toHaveBeenCalledWith({
+    title: 'Fixify: Electrician, Nour Khalil',
+    start: '2026-11-09T10:00:00.000',
+    end: '2026-11-09T11:00:00.000',
+    location: 'Hamra, Bliss St',
+    notes: 'Kitchen socket sparks',
+  });
+  expect(store.calendarError).toBeNull();
+});
+
+test('addToCalendar does nothing without a visit to add', async () => {
+  const store = await opened(quoted);
+
+  await store.addToCalendar();
+
+  expect(addVisitToCalendarMock).not.toHaveBeenCalled();
+});
+
+test('a calendar that fails to open says so until the job reloads', async () => {
+  const store = await opened(scheduled);
+  addVisitToCalendarMock.mockRejectedValue(new Error('No calendar app'));
+
+  await store.addToCalendar();
+  expect(store.calendarError).toBe("Couldn't open your calendar.");
+
+  getRequestMock.mockResolvedValueOnce({ request: scheduled });
+  await store.refresh();
+  expect(store.calendarError).toBeNull();
+});
+
+test('sign-out clears a calendar error', async () => {
+  getRequestMock.mockResolvedValueOnce({ request: scheduled });
+  await jobStore.open('r-1');
+  addVisitToCalendarMock.mockRejectedValue(new Error('No calendar app'));
+  await jobStore.addToCalendar();
+
+  signOut();
+
+  expect(jobStore.calendarError).toBeNull();
 });
 
 test('sign-out during an action drops its result', async () => {

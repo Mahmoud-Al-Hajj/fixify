@@ -51,6 +51,48 @@ export function isOnDate(value: string, day: Date): boolean {
   return year === day.getFullYear() && month === day.getMonth() + 1 && date === day.getDate();
 }
 
+export const BEIRUT_TIME_ZONE = 'Asia/Beirut';
+
+// How far Beirut's clock is ahead of UTC at `instant`, in milliseconds,
+// read through Intl so the rules (DST included) come from the zone data.
+function beirutOffsetMs(instant: number): number {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: BEIRUT_TIME_ZONE,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: 'numeric',
+    second: 'numeric',
+  }).formatToParts(new Date(instant));
+  const field = (type: Intl.DateTimeFormatPartTypes) =>
+    Number(parts.find((part) => part.type === type)?.value);
+  const asUtc = Date.UTC(
+    field('year'),
+    field('month') - 1,
+    field('day'),
+    field('hour'),
+    field('minute'),
+    field('second'),
+  );
+  if (Number.isNaN(asUtc)) {
+    throw new Error(`No ${BEIRUT_TIME_ZONE} time for ${instant}`);
+  }
+  return asUtc - Math.floor(instant / 1000) * 1000;
+}
+
+// The one conversion out of wall-clock time (docs/decisions.md, "Times"):
+// the instant a Beirut wall-clock time names, for the phone's calendar app,
+// which takes instants. The offset is read twice so a time near a DST switch
+// gets the offset in force at that time, not at the first guess.
+export function wallClockToInstant(value: string): Date {
+  const { year, month, day, hour, minute } = parseWallClock(value);
+  const asUtc = Date.UTC(year, month - 1, day, hour, minute);
+  const guess = asUtc - beirutOffsetMs(asUtc);
+  return new Date(asUtc - beirutOffsetMs(guess));
+}
+
 // "Tue 20 Oct, 9:00" in the device's locale (or `locale`). The Date carries
 // the Beirut digits in its UTC fields and the formatter reads them back in
 // UTC, so the device's zone never shifts the time.

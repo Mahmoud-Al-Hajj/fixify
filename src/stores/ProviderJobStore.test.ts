@@ -18,6 +18,7 @@ import {
   type ServiceRequest,
 } from '@/api/requests';
 import { ApiError } from '@/lib/apiClient';
+import { addVisitToCalendar } from '@/lib/calendar';
 import { formatDate, formatDay, formatTime } from '@/lib/dateTime';
 import type { PriceStatus, RequestStatus, VisitStatus } from '@/lib/enums';
 import { authStore } from '@/stores/AuthStore';
@@ -35,6 +36,10 @@ jest.mock('@/api/requests', () => ({
   completeRequest: jest.fn(),
   markRequestPaid: jest.fn(),
 }));
+jest.mock('@/lib/calendar', () => ({
+  addVisitToCalendar: jest.fn(),
+  CALENDAR_ERROR_MESSAGE: "Couldn't open your calendar.",
+}));
 // Only the sign-out hook is used; the real store would restore a session.
 jest.mock('@/stores/AuthStore', () => ({ authStore: { onSignOut: jest.fn() } }));
 jest.mock('@/stores/JobTimelineStore', () => ({ jobTimelineStore: { reloadFor: jest.fn() } }));
@@ -46,6 +51,7 @@ const rejectRequestMock = jest.mocked(rejectRequest);
 const startRequestMock = jest.mocked(startRequest);
 const completeRequestMock = jest.mocked(completeRequest);
 const markRequestPaidMock = jest.mocked(markRequestPaid);
+const addVisitToCalendarMock = jest.mocked(addVisitToCalendar);
 
 // Captured before beforeEach resets the mocks. JobsStore and JobStore are
 // imported first and register their own resets, so this store's is the last.
@@ -813,6 +819,56 @@ test.each<[RequestStatus, boolean]>([
   await store.open('r-1');
 
   expect(store.canAddPhotos).toBe(expected);
+});
+
+test.each<[string, RequestStatus, RequestVisit[], boolean]>([
+  ['a scheduled job', 'scheduled', [visit('scheduled')], true],
+  ['a pending job', 'pending', [], false],
+  ['a visit under way', 'in_progress', [visit('in_progress')], false],
+  ['a follow-up after a finished visit', 'in_progress', [visit('done'), visit('scheduled')], true],
+  ['a completed job', 'completed', [visit('done')], false],
+])('canAddToCalendar, %s', async (_name, status, visits, expected) => {
+  getRequestMock.mockResolvedValue({ request: { ...job, status, visits } });
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect(store.canAddToCalendar).toBe(expected);
+});
+
+test("addToCalendar hands over the next visit, unchanged, with the customer's name", async () => {
+  getRequestMock.mockResolvedValue({
+    request: { ...job, status: 'scheduled', visits: [visit('scheduled')] },
+  });
+  addVisitToCalendarMock.mockResolvedValue(undefined);
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+
+  await store.addToCalendar();
+
+  expect(addVisitToCalendarMock).toHaveBeenCalledWith({
+    title: 'Fixify: Plumber for Rana Khoury',
+    start: '2026-11-09T10:00:00.000',
+    end: '2026-11-09T11:00:00.000',
+    location: 'Hamra, Bliss St',
+    notes: 'Water under the kitchen sink',
+  });
+  expect(store.calendarError).toBeNull();
+});
+
+test('a calendar that fails to open says so until the job reloads', async () => {
+  getRequestMock.mockResolvedValue({
+    request: { ...job, status: 'scheduled', visits: [visit('scheduled')] },
+  });
+  addVisitToCalendarMock.mockRejectedValue(new Error('No calendar app'));
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+
+  await store.addToCalendar();
+  expect(store.calendarError).toBe("Couldn't open your calendar.");
+
+  await store.refresh();
+  expect(store.calendarError).toBeNull();
 });
 
 test('sign-out during a load drops it', async () => {

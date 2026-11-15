@@ -17,6 +17,7 @@ import {
 } from '@/api/requests';
 import { PullState } from '@/helpers/PullState';
 import { ApiError, toUserMessage } from '@/lib/apiClient';
+import { addVisitToCalendar, CALENDAR_ERROR_MESSAGE } from '@/lib/calendar';
 import { formatDate, formatDay, formatTime, isOnDate, isWallClock } from '@/lib/dateTime';
 import {
   AI_STATUS,
@@ -134,6 +135,7 @@ export class ProviderJobStore {
   // The server just took Mark as complete, for the success sheet. Never set
   // before it answers.
   completed = false;
+  calendarError: string | null = null;
   // Only the newest load may write its result.
   private loadSeq = 0;
 
@@ -169,6 +171,11 @@ export class ProviderJobStore {
       return null;
     }
     return job.visits.find(({ status }) => isOpenVisit(status)) ?? null;
+  }
+
+  // A booked visit not yet started. One running is already under way.
+  get canAddToCalendar(): boolean {
+    return this.nextVisit?.status === VISIT_STATUS.SCHEDULED;
   }
 
   // The provider may decline only a request still waiting on them
@@ -390,6 +397,7 @@ export class ProviderJobStore {
     const seq = ++this.loadSeq;
     this.isLoading = true;
     this.error = null;
+    this.calendarError = null;
     try {
       const [{ request }, { issueCard }] = await Promise.all([getRequest(id), getIssueCard(id)]);
       if (seq !== this.loadSeq) return;
@@ -448,6 +456,25 @@ export class ProviderJobStore {
     await this.act('markPaid', markRequestPaid);
   }
 
+  async addToCalendar(): Promise<void> {
+    const { job, nextVisit: visit } = this;
+    if (job === null || visit === null || !this.canAddToCalendar) return;
+    this.calendarError = null;
+    try {
+      await addVisitToCalendar({
+        title: `Fixify: ${job.categoryName} for ${job.otherPartyName}`,
+        start: visit.scheduledStart,
+        end: visit.scheduledEnd,
+        location: job.addressText,
+        notes: job.description,
+      });
+    } catch {
+      runInAction(() => {
+        this.calendarError = CALENDAR_ERROR_MESSAGE;
+      });
+    }
+  }
+
   reset(): void {
     this.loadSeq++;
     this.jobId = null;
@@ -462,6 +489,7 @@ export class ProviderJobStore {
     this.actionInFlight = null;
     this.actionError = null;
     this.completed = false;
+    this.calendarError = null;
   }
 
   // Sent once, never retried. Success or failure, the job is fetched again,
