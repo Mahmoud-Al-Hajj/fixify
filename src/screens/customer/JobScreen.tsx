@@ -30,6 +30,7 @@ import { VisitRows } from '@/screens/shared/VisitRows';
 import { JobPhotoGroups } from '@/screens/shared/JobPhotoGroups';
 import { JobTimeline } from '@/screens/shared/JobTimeline';
 import { NextStepCard } from '@/screens/shared/NextStepCard';
+import { VisitProposal } from '@/screens/shared/VisitProposal';
 import { jobPhotosStore } from '@/stores/JobPhotosStore';
 import { JOB_NOT_FOUND_MESSAGE, jobStore } from '@/stores/JobStore';
 import { jobTimelineStore } from '@/stores/JobTimelineStore';
@@ -197,7 +198,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
         {store.error ? <Notice message={store.error} /> : null}
         <StatusBand label={status.label} color={status.color} background={status.background} />
         {store.headline !== null ? (
-          <NextStepCard text={store.headline}>
+          <NextStepCard text={store.headline} tone={store.nextStepTone}>
             {store.canReview ? (
               <Button
                 label="Leave a review"
@@ -258,6 +259,18 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
               onAddToCalendar={store.canAddToCalendar ? () => store.addToCalendar() : undefined}
               calendarError={store.calendarError}
             />
+            {store.proposal !== null ? (
+              <VisitProposal
+                proposal={store.proposal}
+                name={job.otherPartyName}
+                busy={store.timeAnswerBusy}
+                disabled={actionInFlight !== null}
+                error={store.timeError}
+                onAccept={() => store.acceptTime()}
+                onDecline={() => store.declineTime()}
+                onWithdraw={() => store.withdrawTime()}
+              />
+            ) : null}
           </Section>
         ) : null}
 

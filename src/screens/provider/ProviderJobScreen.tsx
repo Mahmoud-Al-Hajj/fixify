@@ -33,6 +33,7 @@ import { JobTimeline } from '@/screens/shared/JobTimeline';
 import { NextStepCard } from '@/screens/shared/NextStepCard';
 import { PartRows } from '@/screens/shared/PartRows';
 import { PinMap } from '@/screens/shared/PinMap';
+import { VisitProposal } from '@/screens/shared/VisitProposal';
 import { jobPhotosStore } from '@/stores/JobPhotosStore';
 import { jobTimelineStore } from '@/stores/JobTimelineStore';
 import { providerJobStore, REQUEST_NOT_FOUND_MESSAGE } from '@/stores/ProviderJobStore';
@@ -139,7 +140,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
         <View style={styles.top}>
           <StatusBand label={status.label} color={status.color} background={status.background} />
           {store.nextStep !== null ? (
-            <NextStepCard text={store.nextStep} tone={store.isYourTurn ? 'action' : 'default'} />
+            <NextStepCard text={store.nextStep} tone={store.nextStepTone} />
           ) : null}
           <ProfileHeader name={job.otherPartyName} subtitle={job.categoryName} stats={when} />
         </View>
@@ -234,6 +235,18 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
               onAddToCalendar={store.canAddToCalendar ? () => store.addToCalendar() : undefined}
               calendarError={store.calendarError}
             />
+            {store.proposal !== null ? (
+              <VisitProposal
+                proposal={store.proposal}
+                name={job.otherPartyName}
+                busy={store.timeAnswerBusy}
+                disabled={store.actionInFlight !== null}
+                error={store.timeError}
+                onAccept={() => store.acceptTime()}
+                onDecline={() => store.declineTime()}
+                onWithdraw={() => store.withdrawTime()}
+              />
+            ) : null}
             {store.canAddFollowUp ? (
               <Link
                 label="Add a follow-up visit"
