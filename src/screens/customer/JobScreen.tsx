@@ -308,13 +308,18 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
           </Section>
         ) : null}
 
-        {/* The provider's before and after photos, once there are any. */}
+        {/* The provider's before and after photos, once there are any, or why they couldn't load. */}
         {jobPhotosStore.photos.length > 0 ? (
           <Section title="Photos" variant="card">
             <JobPhotoGroups
               photosByKind={jobPhotosStore.photosByKind}
               photoSource={(url) => jobPhotosStore.photoSource(url)}
             />
+          </Section>
+        ) : jobPhotosStore.error !== null ? (
+          // A failed load, not an empty one; pulling the job tries again.
+          <Section title="Photos" variant="card">
+            <Notice message={jobPhotosStore.error} />
           </Section>
         ) : null}
 
