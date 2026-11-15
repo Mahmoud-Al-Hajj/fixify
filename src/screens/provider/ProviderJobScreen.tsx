@@ -17,9 +17,8 @@ import { Screen } from '@/components/ui/Screen';
 import { Section } from '@/components/ui/Section';
 import { StatusBand } from '@/components/ui/StatusBand';
 import { Typography } from '@/components/ui/Typography';
-import { confidenceLabel } from '@/lib/confidence';
 import { confirmDestructive } from '@/lib/confirm';
-import { formatDate, formatDay, formatDuration, formatTime } from '@/lib/dateTime';
+import { formatDate, formatDay, formatTime } from '@/lib/dateTime';
 import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
 import { jobStatusView } from '@/lib/jobStatus';
 import { formatPrice } from '@/lib/price';
@@ -28,6 +27,7 @@ import { JobFooterAction } from '@/screens/provider/JobFooterAction';
 import { JobPhotosSection } from '@/screens/provider/JobPhotosSection';
 import { DetailRow } from '@/screens/shared/DetailRow';
 import { DetailSkeleton } from '@/screens/shared/DetailSkeleton';
+import { DiagnosisSection } from '@/screens/shared/DiagnosisSection';
 import { VisitRows } from '@/screens/shared/VisitRows';
 import { JobTimeline } from '@/screens/shared/JobTimeline';
 import { NextStepCard } from '@/screens/shared/NextStepCard';
@@ -190,24 +190,14 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
         </Section>
 
         {diagnosis !== null ? (
-          <Section title="AI diagnosis" variant="card">
-            <Typography variant="labelSmall" color="secondary.ink">
-              {store.isLateDiagnosis
+          <DiagnosisSection
+            diagnosis={diagnosis}
+            note={
+              store.isLateDiagnosis
                 ? 'AI suggestion, arrived after booking'
-                : 'AI suggestion, check it on site'}
-            </Typography>
-            <Typography variant="titleSmall" color="text.heading">
-              {diagnosis.title}
-            </Typography>
-            <DetailRow label="Confidence" value={confidenceLabel(diagnosis.confidence)} />
-            <DetailRow label="Suggested trade" value={diagnosis.category ?? 'None fits'} />
-            <DetailRow label="Time on site" value={formatDuration(diagnosis.durationMinutes)} />
-            {diagnosis.isUrgent ? <DetailRow label="Urgency" value="Urgent" /> : null}
-            <Typography variant="body" color="text.secondary">
-              {diagnosis.explanation}
-            </Typography>
-            {diagnosis.safetyNote !== null ? <Notice message={diagnosis.safetyNote} /> : null}
-          </Section>
+                : 'AI suggestion, check it on site'
+            }
+          />
         ) : null}
 
         {customerMessages.length > 0 ? (

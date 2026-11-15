@@ -20,27 +20,15 @@ import {
 import { PullState } from '@/helpers/PullState';
 import { ApiError, toUserMessage } from '@/lib/apiClient';
 import { addVisitToCalendar, CALENDAR_ERROR_MESSAGE } from '@/lib/calendar';
-import {
-  formatDate,
-  formatDay,
-  formatTime,
-  isOnDate,
-  isWallClock,
-  minutesBetween,
-} from '@/lib/dateTime';
+import { formatDate, formatDay, formatTime, isOnDate, minutesBetween } from '@/lib/dateTime';
 import { directionsUrl, type GeoPoint } from '@/lib/geo';
 import { openUrl } from '@/lib/links';
 import {
-  AI_STATUS,
-  CONFIDENCE,
   CONFLICT_CODE,
-  isEnumValue,
-  ITEM_SOURCE,
   MESSAGE_SENDER,
   PRICE_STATUS,
   REQUEST_ACTOR_ROLE,
   REQUEST_STATUS,
-  SERVICE_TYPE,
   VISIT_STATUS,
   type RequestStatus,
 } from '@/lib/enums';
@@ -52,7 +40,7 @@ import {
   visitProposal,
   type VisitProposal,
 } from '@/lib/jobStatus';
-import { formatPrice, isPrice } from '@/lib/price';
+import { formatPrice } from '@/lib/price';
 import { authStore } from '@/stores/AuthStore';
 import {
   isTimeAnswer,
@@ -60,7 +48,7 @@ import {
   timeAnswerErrorMessage,
   type TimeAnswer,
 } from '@/stores/JobStore';
-import { isWellFormedRequest, isWellFormedVisit } from '@/stores/JobsStore';
+import { isWellFormedBrief, isWellFormedRequest, isWellFormedVisit } from '@/stores/JobsStore';
 import { jobTimelineStore } from '@/stores/JobTimelineStore';
 
 export const REQUEST_NOT_FOUND_MESSAGE = "This request couldn't be found.";
@@ -90,33 +78,6 @@ function isOnlyOpenVisitRunning({ visits }: RequestDetails): boolean {
     ({ status }) => status !== VISIT_STATUS.DONE && status !== VISIT_STATUS.CANCELLED,
   );
   return open.length === 1 && open[0].status === VISIT_STATUS.IN_PROGRESS;
-}
-
-function isWellFormedDiagnosis(diagnosis: IntakeDiagnosis): boolean {
-  return (
-    isEnumValue(CONFIDENCE, diagnosis.confidence) &&
-    isEnumValue(SERVICE_TYPE, diagnosis.serviceType)
-  );
-}
-
-function isWellFormedMessage(message: IntakeMessage): boolean {
-  return isEnumValue(MESSAGE_SENDER, message.sender) && isWallClock(message.createdAt);
-}
-
-// Checked when a response arrives, so an unknown value, or a price or time
-// the formatters would refuse, becomes the store's error instead of a raw
-// value or a throw while rendering.
-function isWellFormedBrief(brief: IssueCard): boolean {
-  return (
-    (brief.aiStatus === null || isEnumValue(AI_STATUS, brief.aiStatus)) &&
-    (brief.diagnosis === null || isWellFormedDiagnosis(brief.diagnosis)) &&
-    brief.messages.every(isWellFormedMessage) &&
-    brief.items.every(
-      (item) =>
-        isEnumValue(ITEM_SOURCE, item.source) &&
-        (item.estimatedUnitPrice === null || isPrice(item.estimatedUnitPrice)),
-    )
-  );
 }
 
 function loadErrorMessage(err: unknown): string {

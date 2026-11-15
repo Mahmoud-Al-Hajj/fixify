@@ -1,5 +1,6 @@
 import { makeAutoObservable, runInAction } from 'mobx';
 
+import { intakePhotoSource, type IntakeDiagnosis, type IntakePhoto } from '@/api/intake';
 import {
   acceptQuote,
   acceptVisitTime,
@@ -7,8 +8,10 @@ import {
   changeRequestedStart,
   declineQuote,
   declineVisitTime,
+  getIssueCard,
   getRequest,
   withdrawVisitTime,
+  type IssueCard,
   type RequestDetails,
   type RequestItem,
   type RequestVisit,
@@ -19,6 +22,7 @@ import { addVisitToCalendar, CALENDAR_ERROR_MESSAGE } from '@/lib/calendar';
 import { formatDay, formatTime, minutesBetween } from '@/lib/dateTime';
 import {
   CONFLICT_CODE,
+  MESSAGE_SENDER,
   PRICE_STATUS,
   REQUEST_ACTOR_ROLE,
   REQUEST_STATUS,
@@ -30,7 +34,7 @@ import { isOpenVisit, proposalLine, visitProposal, type VisitProposal } from '@/
 import { openDialer } from '@/lib/phone';
 import { DEFAULT_JOB_MINUTES } from '@/lib/sessionBooking';
 import { authStore } from '@/stores/AuthStore';
-import { isWellFormedRequest, isWellFormedVisit } from '@/stores/JobsStore';
+import { isWellFormedBrief, isWellFormedRequest, isWellFormedVisit } from '@/stores/JobsStore';
 import { jobTimelineStore } from '@/stores/JobTimelineStore';
 
 export const SLOT_TAKEN_MESSAGE = 'This time was just taken. Pick another time, then accept again.';
@@ -106,6 +110,10 @@ function actionErrorMessage(action: JobAction, err: unknown): string {
 export class JobStore {
   jobId: string | null = null;
   job: RequestDetails | null = null;
+  // The problem as the customer described it, loaded with the job: their
+  // photos and the AI's diagnosis, from the intake session the job was booked
+  // from (empty for a job booked from a search).
+  brief: IssueCard | null = null;
   isLoading = false;
   readonly pull = new PullState();
   error: string | null = null;
@@ -127,7 +135,31 @@ export class JobStore {
   private loadSeq = 0;
 
   constructor() {
-    makeAutoObservable<this, 'loadSeq'>(this, { loadSeq: false });
+    makeAutoObservable<this, 'loadSeq'>(this, { loadSeq: false, photoSource: false });
+  }
+
+  // A photo's image source, built on each render so the token is never kept
+  // here.
+  photoSource(url: string): { uri: string; headers: Record<string, string> } {
+    return intakePhotoSource(url);
+  }
+
+  // Every photo the customer sent while describing the problem, in order.
+  // Their words are already the job's description, so only the photos show.
+  get photos(): IntakePhoto[] {
+    return (this.brief?.messages ?? [])
+      .filter(({ sender }) => sender === MESSAGE_SENDER.CUSTOMER)
+      .flatMap(({ photos }) => photos);
+  }
+
+  get diagnosis(): IntakeDiagnosis | null {
+    return this.brief?.diagnosis ?? null;
+  }
+
+  // The diagnosis finished after the customer booked, so they never saw it
+  // (fixify-server docs/ai-plan.md §7).
+  get isLateDiagnosis(): boolean {
+    return this.diagnosis !== null && this.brief?.isLate === true;
   }
 
   // A new price the provider proposed mid-job, waiting on the customer.
@@ -332,15 +364,21 @@ export class JobStore {
     this.error = null;
     this.calendarError = null;
     try {
-      const { request } = await getRequest(id);
+      // Together, so the screen never shows the job without its brief.
+      const [{ request }, { issueCard }] = await Promise.all([getRequest(id), getIssueCard(id)]);
       if (seq !== this.loadSeq) return;
-      if (!isWellFormedRequest(request) || !request.visits.every(isWellFormedVisit)) {
+      if (
+        !isWellFormedRequest(request) ||
+        !request.visits.every(isWellFormedVisit) ||
+        !isWellFormedBrief(issueCard)
+      ) {
         throw new Error(
-          'GET /requests/:id returned an unknown status or a malformed price or time',
+          'GET /requests/:id or its issue card returned an unknown value or a malformed price or time',
         );
       }
       runInAction(() => {
         this.job = request;
+        this.brief = issueCard;
       });
     } catch (err) {
       if (seq !== this.loadSeq) return;
@@ -447,6 +485,7 @@ export class JobStore {
 
   private clear(): void {
     this.job = null;
+    this.brief = null;
     this.isLoading = false;
     this.error = null;
     this.actionInFlight = null;

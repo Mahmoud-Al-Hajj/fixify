@@ -13,6 +13,7 @@ import { LoadState } from '@/components/ui/LoadState';
 import { MetaRow } from '@/components/ui/MetaRow';
 import { Notice } from '@/components/ui/Notice';
 import { Page } from '@/components/ui/Page';
+import { PhotoGrid } from '@/components/ui/PhotoGrid';
 import { Screen } from '@/components/ui/Screen';
 import { Section } from '@/components/ui/Section';
 import { Sheet } from '@/components/ui/Sheet';
@@ -26,6 +27,7 @@ import { formatPrice } from '@/lib/price';
 import { CallButton } from '@/screens/shared/CallButton';
 import { DetailRow } from '@/screens/shared/DetailRow';
 import { DetailSkeleton } from '@/screens/shared/DetailSkeleton';
+import { DiagnosisSection } from '@/screens/shared/DiagnosisSection';
 import { VisitRows } from '@/screens/shared/VisitRows';
 import { JobPhotoGroups } from '@/screens/shared/JobPhotoGroups';
 import { JobTimeline } from '@/screens/shared/JobTimeline';
@@ -249,7 +251,27 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
           <Typography variant="body" color="text.secondary">
             {job.description}
           </Typography>
+          {/* The photos sent while describing the problem; tap one for full screen. */}
+          {store.photos.length > 0 ? (
+            <PhotoGrid
+              photos={store.photos.map((photo) => ({
+                key: String(photo.id),
+                source: store.photoSource(photo.url),
+              }))}
+            />
+          ) : null}
         </Section>
+
+        {store.diagnosis !== null ? (
+          <DiagnosisSection
+            diagnosis={store.diagnosis}
+            note={
+              store.isLateDiagnosis
+                ? 'Arrived after you booked. Your provider confirms on site.'
+                : 'What the AI read from your description. Your provider confirms on site.'
+            }
+          />
+        ) : null}
 
         {job.visits.length > 0 ? (
           <Section title="Visits" variant="card">

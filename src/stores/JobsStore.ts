@@ -1,7 +1,9 @@
 import { makeAutoObservable, runInAction } from 'mobx';
 
+import type { IntakeDiagnosis, IntakeMessage } from '@/api/intake';
 import {
   listRequests,
+  type IssueCard,
   type ListedRequest,
   type RequestVisit,
   type ServiceRequest,
@@ -10,10 +12,15 @@ import { PullState } from '@/helpers/PullState';
 import { toUserMessage } from '@/lib/apiClient';
 import { isOnDate, isWallClock } from '@/lib/dateTime';
 import {
+  AI_STATUS,
+  CONFIDENCE,
   isEnumValue,
+  ITEM_SOURCE,
+  MESSAGE_SENDER,
   PRICE_STATUS,
   REQUEST_ACTOR_ROLE,
   REQUEST_STATUS,
+  SERVICE_TYPE,
   VISIT_STATUS,
   type RequestActorRole,
   type RequestStatus,
@@ -55,6 +62,31 @@ export function isWellFormedRequest(request: ServiceRequest): boolean {
     isTimeOrNull(request.paidAt) &&
     isTimeOrNull(request.respondedAt) &&
     isTimeOrNull(request.completedAt)
+  );
+}
+
+function isWellFormedDiagnosis(diagnosis: IntakeDiagnosis): boolean {
+  return (
+    isEnumValue(CONFIDENCE, diagnosis.confidence) &&
+    isEnumValue(SERVICE_TYPE, diagnosis.serviceType)
+  );
+}
+
+function isWellFormedMessage(message: IntakeMessage): boolean {
+  return isEnumValue(MESSAGE_SENDER, message.sender) && isWallClock(message.createdAt);
+}
+
+// A job's issue card, as both job stores load it with the job.
+export function isWellFormedBrief(brief: IssueCard): boolean {
+  return (
+    (brief.aiStatus === null || isEnumValue(AI_STATUS, brief.aiStatus)) &&
+    (brief.diagnosis === null || isWellFormedDiagnosis(brief.diagnosis)) &&
+    brief.messages.every(isWellFormedMessage) &&
+    brief.items.every(
+      (item) =>
+        isEnumValue(ITEM_SOURCE, item.source) &&
+        (item.estimatedUnitPrice === null || isPrice(item.estimatedUnitPrice)),
+    )
   );
 }
 
