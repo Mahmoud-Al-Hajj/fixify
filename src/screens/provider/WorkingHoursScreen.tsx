@@ -78,7 +78,7 @@ const WeekHours = observer(function WeekHours() {
               key={weekday}
               leadingIcon="calendar-outline"
               title={name}
-              value={hours}
+              supporting={hours}
               actionLabel="Change"
               onPress={() =>
                 router.push({ pathname: '/hours-day', params: { weekday: String(weekday) } })

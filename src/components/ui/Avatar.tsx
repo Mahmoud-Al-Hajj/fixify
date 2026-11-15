@@ -24,6 +24,10 @@ const TEXT_VARIANT: Record<AvatarSize, FontSizeToken> = {
   lg: 'headline',
 };
 
+// The circle doesn't grow with the font size, so the initials stop growing at
+// 1.3x: two letters of the sm size then still fit its 30 circle (UP2).
+const INITIALS_MAX_SCALE = 1.3;
+
 // Initials on each tone's fill: 9.4, 5.2 and 5.8 to 1 (WCAG AA).
 const TONE_TEXT: Record<AvatarTone, ColorPath> = {
   blue: 'primary.ink',
@@ -51,7 +55,11 @@ export function Avatar({ name, size, variant = 'subtle' }: AvatarProps) {
       style={[styles.base, styles[size], fill]}
       accessible={false}
       importantForAccessibility="no-hide-descendants">
-      <Typography variant={TEXT_VARIANT[size]} color={color} align="center">
+      <Typography
+        variant={TEXT_VARIANT[size]}
+        color={color}
+        align="center"
+        maxFontSizeMultiplier={INITIALS_MAX_SCALE}>
         {initials(name)}
       </Typography>
     </View>

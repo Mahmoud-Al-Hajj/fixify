@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -41,7 +41,8 @@ function ReviewSent({ rating, providerName }: ReviewSentProps) {
   const profile = providerName ? `${providerName}'s profile` : "the provider's profile";
   return (
     <Screen edges={['right', 'bottom', 'left']}>
-      <View style={styles.sent}>
+      {/* Scrolls only when a large font makes it taller than the screen. */}
+      <ScrollView contentContainerStyle={styles.sent}>
         <SuccessMark announcement="Review sent" />
         <Typography variant="title" color="text.heading" align="center">
           Thanks for your review
@@ -53,7 +54,7 @@ function ReviewSent({ rating, providerName }: ReviewSentProps) {
           It&apos;s on {profile} now, where other customers can see it.
         </Typography>
         <Button label="Back to the job" fullWidth onPress={() => router.back()} />
-      </View>
+      </ScrollView>
     </Screen>
   );
 }
@@ -138,7 +139,7 @@ const styles = StyleSheet.create({
   },
   // As the booking's "Request sent".
   sent: {
-    flex: 1,
+    flexGrow: 1,
     justifyContent: 'center',
     gap: theme.spacing.md,
     padding: theme.spacing.lg,

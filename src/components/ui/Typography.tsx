@@ -9,6 +9,8 @@ export interface TypographyProps {
   color?: ColorPath;
   align?: 'left' | 'center' | 'right';
   numberOfLines?: number;
+  // Caps the system font scale; only Avatar's initials, which sit in a fixed circle.
+  maxFontSizeMultiplier?: number;
   children: ReactNode;
 }
 
@@ -25,6 +27,7 @@ export function Typography({
   color = 'text.primary',
   align = 'left',
   numberOfLines,
+  maxFontSizeMultiplier,
   children,
 }: TypographyProps) {
   // Every value here is per-instance (variant/color/align are props), so a
@@ -42,7 +45,7 @@ export function Typography({
   };
 
   return (
-    <Text style={style} numberOfLines={numberOfLines}>
+    <Text style={style} numberOfLines={numberOfLines} maxFontSizeMultiplier={maxFontSizeMultiplier}>
       {children}
     </Text>
   );

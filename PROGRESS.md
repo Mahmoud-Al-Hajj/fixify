@@ -285,8 +285,8 @@ action, so its fallback reads "We couldn't restore your session. Try again." (UP
 
 | Step | Status | Commit |
 |---|---|---|
-| UP1 accessibility in the primitives: `Section`'s and `HeaderBand`'s titles announced as headings (as `ListSectionHeader`); `TextInput` reads its error with its label on focus ("Email, Enter your email."); Login's signed-out message is a `Notice` (an alert) instead of centred red text | built; phone check pending (TalkBack, browse only; the signed-out notice needs an expired session) | — |
-| UP2 large-font layouts: `DetailRow` label shrinks, `ReviewCard` wraps, Working hours' hours as `supporting`, both success screens scroll, `Avatar` initials capped | to plan | — |
+| UP1 accessibility in the primitives: `Section`'s and `HeaderBand`'s titles announced as headings (as `ListSectionHeader`); `TextInput` reads its error with its label on focus ("Email, Enter your email."); Login's signed-out message is a `Notice` (an alert) instead of centred red text | built; phone check pending (TalkBack, browse only; the signed-out notice needs an expired session) | `d889dfd` |
+| UP2 large-font layouts: `DetailRow`'s label and value both shrink; `ReviewCard`'s date wraps under the stars (`rowGap` `xs`); Working hours shows a day's hours as `supporting` (a second line, as the Account's rows; visible at every size); "Request sent" and "Thanks for your review" scroll when taller than the screen; `Typography` `maxFontSizeMultiplier?`, used only by `Avatar`'s initials (1.3, decision B) | built; phone check pending (font at maximum, browse only; the success screens need a write) | — |
 | UP3 token roles: `SelectRow` and the `text.secondary` sites | to plan | — |
 | UP4 pull-to-refresh: `ui/RefreshControl` on ProviderList, JobList, JobsEmpty, Notifications; pull on Home | to plan | — |
 | UP5 states: ProviderTrades retry, Reschedule back action and icons, photo error as `Notice`, SessionError fallback, `SlotFormFooter` if it fits, ReviewForm header if the store has it | to plan | — |
