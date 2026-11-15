@@ -3,12 +3,9 @@ import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
-import { Footer } from '@/components/ui/Footer';
 import { LoadState } from '@/components/ui/LoadState';
-import { Notice } from '@/components/ui/Notice';
 import { Page } from '@/components/ui/Page';
 import { Screen } from '@/components/ui/Screen';
 import { Section } from '@/components/ui/Section';
@@ -17,6 +14,7 @@ import { Typography } from '@/components/ui/Typography';
 import { formatDay, formatDuration, formatTimeRange } from '@/lib/dateTime';
 import { REQUEST_ACTOR_ROLE, type RequestActorRole } from '@/lib/enums';
 import { ChipsSkeleton } from '@/screens/shared/ChipsSkeleton';
+import { SlotFormFooter } from '@/screens/shared/SlotFormFooter';
 import { SlotDayPicker } from '@/screens/shared/SlotPicker';
 import { jobStore } from '@/stores/JobStore';
 import { providerJobStore } from '@/stores/ProviderJobStore';
@@ -109,13 +107,10 @@ export const RescheduleScreen = observer(function RescheduleScreen({
     );
   }
 
-  // Outside hasTimes: a refused time can leave no times to pick.
-  const showFooter = store.submitError !== null || store.hasTimes;
-
   return (
     <Screen
       // The footer pads the bottom inset while it shows.
-      edges={showFooter ? ['right', 'left'] : ['right', 'bottom', 'left']}
+      edges={store.showsFooter ? ['right', 'left'] : ['right', 'bottom', 'left']}
       background="surface.background">
       <Page
         refreshing={store.pull.isPulling}
@@ -160,24 +155,16 @@ export const RescheduleScreen = observer(function RescheduleScreen({
         </Section>
       </Page>
 
-      {showFooter ? (
-        <Footer>
-          {store.submitError !== null ? <Notice message={store.submitError} /> : null}
-          {store.hasTimes ? (
-            <Button
-              label="Propose this time"
-              fullWidth
-              disabled={store.selectedSlot === null}
-              loading={store.isSubmitting}
-              onPress={() => void propose()}
-            />
-          ) : null}
-          {store.hasTimes && store.selectedSlot === null ? (
-            <Typography variant="body" color="textMuted.default" align="center">
-              Pick a time above.
-            </Typography>
-          ) : null}
-        </Footer>
+      {store.showsFooter ? (
+        <SlotFormFooter
+          label="Propose this time"
+          error={store.submitError}
+          showsButton={store.hasTimes}
+          canSubmit={store.hasSelection}
+          showsPickHint={store.showsPickHint}
+          submitting={store.isSubmitting}
+          onSubmit={() => void propose()}
+        />
       ) : null}
     </Screen>
   );

@@ -2,12 +2,9 @@ import { router, useFocusEffect } from 'expo-router';
 import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
 
-import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { LoadState } from '@/components/ui/LoadState';
-import { Footer } from '@/components/ui/Footer';
-import { Notice } from '@/components/ui/Notice';
 import { Page } from '@/components/ui/Page';
 import { Screen } from '@/components/ui/Screen';
 import { Section } from '@/components/ui/Section';
@@ -15,6 +12,7 @@ import { Spinner } from '@/components/ui/Spinner';
 import { Typography } from '@/components/ui/Typography';
 import { formatDuration } from '@/lib/dateTime';
 import { ChipsSkeleton } from '@/screens/shared/ChipsSkeleton';
+import { SlotFormFooter } from '@/screens/shared/SlotFormFooter';
 import { DurationChips, SlotDayPicker } from '@/screens/shared/SlotPicker';
 import { followUpFormStore } from '@/stores/FollowUpFormStore';
 import { providerJobStore, REQUEST_NOT_FOUND_MESSAGE } from '@/stores/ProviderJobStore';
@@ -68,13 +66,10 @@ export const FollowUpFormScreen = observer(function FollowUpFormScreen({
     );
   }
 
-  // Outside hasTimes: a refused booking can leave no times to pick.
-  const showFooter = store.submitError !== null || store.hasTimes;
-
   return (
     <Screen
       // The footer pads the bottom inset while it shows.
-      edges={showFooter ? ['right', 'left'] : ['right', 'bottom', 'left']}
+      edges={store.showsFooter ? ['right', 'left'] : ['right', 'bottom', 'left']}
       background="surface.background">
       <Page
         refreshing={store.pull.isPulling}
@@ -118,24 +113,16 @@ export const FollowUpFormScreen = observer(function FollowUpFormScreen({
         </Section>
       </Page>
 
-      {showFooter ? (
-        <Footer>
-          {store.submitError !== null ? <Notice message={store.submitError} /> : null}
-          {store.hasTimes ? (
-            <Button
-              label="Book this visit"
-              fullWidth
-              disabled={store.selectedSlot === null}
-              loading={store.isSubmitting}
-              onPress={() => void book()}
-            />
-          ) : null}
-          {store.hasTimes && store.selectedSlot === null ? (
-            <Typography variant="body" color="textMuted.default" align="center">
-              Pick a time above.
-            </Typography>
-          ) : null}
-        </Footer>
+      {store.showsFooter ? (
+        <SlotFormFooter
+          label="Book this visit"
+          error={store.submitError}
+          showsButton={store.hasTimes}
+          canSubmit={store.hasSelection}
+          showsPickHint={store.showsPickHint}
+          submitting={store.isSubmitting}
+          onSubmit={() => void book()}
+        />
       ) : null}
     </Screen>
   );

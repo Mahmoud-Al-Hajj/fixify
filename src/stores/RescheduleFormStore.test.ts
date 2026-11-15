@@ -135,6 +135,34 @@ test("submit sends the slot's start unchanged for that visit", async () => {
   expect(store.isSubmitting).toBe(false);
 });
 
+test('the footer, button and hint follow the times and the choice', async () => {
+  const store = new RescheduleFormStore();
+  await store.open(target);
+  expect([store.showsFooter, store.hasSelection, store.showsPickHint]).toEqual([true, false, true]);
+
+  store.selectSlot(afternoon.start);
+  expect([store.showsFooter, store.hasSelection, store.showsPickHint]).toEqual([true, true, false]);
+
+  listSlotsMock.mockResolvedValue({ slots: [current] });
+  await store.loadSlots();
+  expect([store.showsFooter, store.hasSelection, store.showsPickHint]).toEqual([
+    false,
+    false,
+    false,
+  ]);
+});
+
+test('a refused time with no times left keeps the footer for its error', async () => {
+  const store = await openedWithChoice();
+  proposeMock.mockRejectedValue(new ApiError(400, 'VALIDATION_ERROR', 'Must be in the future'));
+  listSlotsMock.mockResolvedValue({ slots: [current] });
+
+  await store.submit();
+
+  expect(store.hasTimes).toBe(false);
+  expect([store.showsFooter, store.showsPickHint]).toEqual([true, false]);
+});
+
 test('a second tap while sending sends nothing', async () => {
   const store = await openedWithChoice();
   const answer = deferred<VisitTimeResponse>();

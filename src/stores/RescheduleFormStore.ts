@@ -98,6 +98,20 @@ export class RescheduleFormStore {
     return this.offered.find(({ start }) => start === this.selectedStart) ?? null;
   }
 
+  get hasSelection(): boolean {
+    return this.selectedSlot !== null;
+  }
+
+  // Why the button is off: there are times, none picked yet.
+  get showsPickHint(): boolean {
+    return this.hasTimes && !this.hasSelection;
+  }
+
+  // A refused time can leave no times to pick; its error still shows.
+  get showsFooter(): boolean {
+    return this.submitError !== null || this.hasTimes;
+  }
+
   isFor(jobId: string | null): boolean {
     return jobId !== null && this.target?.jobId === jobId;
   }
