@@ -153,7 +153,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
 
   const status = jobStatusView(job.status, job.priceStatus, REQUEST_ACTOR_ROLE.CUSTOMER);
   const price = store.quotedPrice;
-  const { actionInFlight, askedFor } = store;
+  const { askedFor } = store;
   // A price waiting on the customer is the one decision here, so it leads,
   // with the answer's error under it; an agreed price stays with the record.
   const quoteFirst = store.canRespondToQuote;
@@ -284,7 +284,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
             {store.canProposeTime ? (
               <Link
                 label="Propose a new time"
-                disabled={actionInFlight !== null}
+                disabled={store.isBusy}
                 onPress={() => router.push({ pathname: '/new-time/[id]', params: { id: job.id } })}
               />
             ) : null}
@@ -293,7 +293,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
                 proposal={store.proposal}
                 name={job.otherPartyName}
                 busy={store.timeAnswerBusy}
-                disabled={actionInFlight !== null}
+                disabled={store.isBusy}
                 error={store.timeError}
                 onAccept={() => store.acceptTime()}
                 onDecline={() => store.declineTime()}
@@ -330,9 +330,9 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
         {/* Can't be undone and rarely wanted, so it is quiet; it still asks first. */}
         {store.canCancel ? (
           <Link
-            label={actionInFlight === 'cancel' ? 'Cancelling…' : 'Cancel this job'}
+            label={store.isCancelling ? 'Cancelling…' : 'Cancel this job'}
             variant="destructive"
-            disabled={actionInFlight !== null}
+            disabled={store.isBusy}
             onPress={confirmCancel}
           />
         ) : null}

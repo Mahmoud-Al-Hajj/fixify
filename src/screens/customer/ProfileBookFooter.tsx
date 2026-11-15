@@ -51,7 +51,7 @@ export const ProfileBookFooter = observer(function ProfileBookFooter({
             label="Use this time"
             fullWidth
             disabled={store.selectedSlot === null}
-            loading={jobStore.actionInFlight === 'retime'}
+            loading={jobStore.isRetiming}
             onPress={() => {
               if (store.selectedSlot !== null) void retimeTo(store.selectedSlot.start);
             }}

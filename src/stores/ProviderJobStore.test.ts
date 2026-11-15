@@ -232,6 +232,46 @@ test('a failed load with no job is an error only for its own id', async () => {
   expect(store.viewState('r-1')).toBe(DETAIL_STATE.LOADING);
 });
 
+function busyFlags(store: ProviderJobStore): boolean[] {
+  return [
+    store.isBusy,
+    store.isRejecting,
+    store.isCancelling,
+    store.isStarting,
+    store.isCompleting,
+    store.isMarkingPaid,
+  ];
+}
+
+test.each([
+  ['reject', 1, () => rejectRequestMock, (s: ProviderJobStore) => s.reject()],
+  ['cancel', 2, () => cancelRequestMock, (s: ProviderJobStore) => s.cancel()],
+  ['start', 3, () => startRequestMock, (s: ProviderJobStore) => s.start()],
+  ['complete', 4, () => completeRequestMock, (s: ProviderJobStore) => s.complete()],
+  ['markPaid', 5, () => markRequestPaidMock, (s: ProviderJobStore) => s.markPaid()],
+])('while %s is in flight, only its flag and isBusy are set', async (_name, flag, mock, run) => {
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+  expect(busyFlags(store)).toEqual([false, false, false, false, false, false]);
+
+  mock().mockReturnValue(deferred<RequestActionResponse>().promise);
+  void run(store);
+
+  const expected = [true, false, false, false, false, false];
+  expected[flag] = true;
+  expect(busyFlags(store)).toEqual(expected);
+});
+
+test('the busy flags clear once the action is answered', async () => {
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+  startRequestMock.mockRejectedValue(new ApiError(409, 'CONFLICT', 'Job changed'));
+
+  await store.start();
+
+  expect(busyFlags(store)).toEqual([false, false, false, false, false, false]);
+});
+
 test('askedFor is the requested start until a visit is booked', async () => {
   const store = new ProviderJobStore();
   expect(store.askedFor).toBeNull();

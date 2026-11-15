@@ -251,6 +251,19 @@ export class JobStore {
     return this.proposalWaitsOnYou ? 'action' : 'default';
   }
 
+  // Any action waiting on the server; every action control is disabled.
+  get isBusy(): boolean {
+    return this.actionInFlight !== null;
+  }
+
+  get isCancelling(): boolean {
+    return this.actionInFlight === 'cancel';
+  }
+
+  get isRetiming(): boolean {
+    return this.actionInFlight === 'retime';
+  }
+
   // The answer to a new time waiting on the server, for its buttons.
   get timeAnswerBusy(): TimeAnswer | null {
     return isTimeAnswer(this.actionInFlight) ? this.actionInFlight : null;

@@ -557,6 +557,48 @@ test('a failed load with no job is an error only for its own id', async () => {
   expect(store.viewState('r-1')).toBe(DETAIL_STATE.LOADING);
 });
 
+test('the busy flags name only the action in flight', async () => {
+  const idle = await opened();
+  expect([idle.isBusy, idle.isCancelling, idle.isRetiming]).toEqual([false, false, false]);
+
+  const cancelling = await opened();
+  cancelRequestMock.mockReturnValue(deferred<RequestActionResponse>().promise);
+  void cancelling.cancel();
+  expect([cancelling.isBusy, cancelling.isCancelling, cancelling.isRetiming]).toEqual([
+    true,
+    true,
+    false,
+  ]);
+
+  const retiming = await opened();
+  changeRequestedStartMock.mockReturnValue(deferred<RequestActionResponse>().promise);
+  void retiming.changeRequestedStart('2026-11-10T14:30:00.000');
+  expect([retiming.isBusy, retiming.isCancelling, retiming.isRetiming]).toEqual([
+    true,
+    false,
+    true,
+  ]);
+
+  const accepting = await opened();
+  acceptQuoteMock.mockReturnValue(deferred<RequestActionResponse>().promise);
+  void accepting.acceptQuote();
+  expect([accepting.isBusy, accepting.isCancelling, accepting.isRetiming]).toEqual([
+    true,
+    false,
+    false,
+  ]);
+});
+
+test('the busy flags clear once the action is answered', async () => {
+  const store = await opened();
+  cancelRequestMock.mockResolvedValue({ request: quoted });
+  getRequestMock.mockResolvedValue({ request: quoted });
+
+  await store.cancel();
+
+  expect([store.isBusy, store.isCancelling]).toEqual([false, false]);
+});
+
 test('quoteBusy names an accept or decline in flight, never a cancel', async () => {
   const accepting = await opened();
   acceptQuoteMock.mockReturnValue(deferred<RequestActionResponse>().promise);

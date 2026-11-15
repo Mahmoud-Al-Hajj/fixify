@@ -228,7 +228,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
             {store.canProposeTime ? (
               <Link
                 label="Propose a new time"
-                disabled={store.actionInFlight !== null}
+                disabled={store.isBusy}
                 onPress={() =>
                   router.push({ pathname: '/move-visit/[id]', params: { id: job.id } })
                 }
@@ -239,7 +239,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
                 proposal={store.proposal}
                 name={job.otherPartyName}
                 busy={store.timeAnswerBusy}
-                disabled={store.actionInFlight !== null}
+                disabled={store.isBusy}
                 error={store.timeError}
                 onAccept={() => store.acceptTime()}
                 onDecline={() => store.declineTime()}
@@ -249,7 +249,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
             {store.canAddFollowUp ? (
               <Link
                 label="Add a follow-up visit"
-                disabled={store.actionInFlight !== null}
+                disabled={store.isBusy}
                 onPress={() => router.push({ pathname: '/follow-up/[id]', params: { id: job.id } })}
               />
             ) : null}
@@ -268,7 +268,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
             {store.canEditParts ? (
               <Link
                 label="Edit parts list"
-                disabled={store.actionInFlight !== null}
+                disabled={store.isBusy}
                 onPress={() => router.push({ pathname: '/parts/[id]', params: { id: job.id } })}
               />
             ) : null}
@@ -298,7 +298,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
             {store.canRevise ? (
               <Link
                 label="Revise the price"
-                disabled={store.actionInFlight !== null}
+                disabled={store.isBusy}
                 onPress={() => router.push({ pathname: '/quote/[id]', params: { id: job.id } })}
               />
             ) : null}
@@ -318,17 +318,17 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
         {/* Can't be undone, so it is quiet; it still asks first. */}
         {store.canReject ? (
           <Link
-            label={store.actionInFlight === 'reject' ? 'Declining…' : 'Decline this request'}
+            label={store.isRejecting ? 'Declining…' : 'Decline this request'}
             variant="destructive"
-            disabled={store.actionInFlight !== null}
+            disabled={store.isBusy}
             onPress={confirmDecline}
           />
         ) : null}
         {store.canCancel ? (
           <Link
-            label={store.actionInFlight === 'cancel' ? 'Cancelling…' : 'Cancel this job'}
+            label={store.isCancelling ? 'Cancelling…' : 'Cancel this job'}
             variant="destructive"
-            disabled={store.actionInFlight !== null}
+            disabled={store.isBusy}
             onPress={confirmCancel}
           />
         ) : null}

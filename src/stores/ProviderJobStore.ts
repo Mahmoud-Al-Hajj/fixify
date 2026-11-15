@@ -198,6 +198,31 @@ export class ProviderJobStore {
     return this.isYourTurn || this.proposalWaitsOnYou ? 'action' : 'default';
   }
 
+  // Any action waiting on the server; every action control is disabled.
+  get isBusy(): boolean {
+    return this.actionInFlight !== null;
+  }
+
+  get isRejecting(): boolean {
+    return this.actionInFlight === 'reject';
+  }
+
+  get isCancelling(): boolean {
+    return this.actionInFlight === 'cancel';
+  }
+
+  get isStarting(): boolean {
+    return this.actionInFlight === 'start';
+  }
+
+  get isCompleting(): boolean {
+    return this.actionInFlight === 'complete';
+  }
+
+  get isMarkingPaid(): boolean {
+    return this.actionInFlight === 'markPaid';
+  }
+
   // The answer to a new time waiting on the server, for its buttons.
   get timeAnswerBusy(): TimeAnswer | null {
     return isTimeAnswer(this.actionInFlight) ? this.actionInFlight : null;
