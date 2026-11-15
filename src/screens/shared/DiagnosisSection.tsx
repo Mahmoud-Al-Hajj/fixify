@@ -28,7 +28,7 @@ export function DiagnosisSection({ diagnosis, note }: DiagnosisSectionProps) {
       <DetailRow label="Suggested trade" value={diagnosis.category ?? 'None fits'} />
       <DetailRow label="Time on site" value={formatDuration(diagnosis.durationMinutes)} />
       {diagnosis.isUrgent ? <DetailRow label="Urgency" value="Urgent" /> : null}
-      <Typography variant="body" color="text.secondary">
+      <Typography variant="body" color="text.heading">
         {diagnosis.explanation}
       </Typography>
       {diagnosis.safetyNote !== null ? <Notice message={diagnosis.safetyNote} /> : null}

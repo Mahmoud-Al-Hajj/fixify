@@ -120,7 +120,7 @@ export const RescheduleScreen = observer(function RescheduleScreen({
             <Typography variant="title" color="text.heading">
               {formatDay(visit.scheduledStart)}
             </Typography>
-            <Typography variant="label" color="text.secondary">
+            <Typography variant="label" color="text.heading">
               {formatTimeRange(visit.scheduledStart, visit.scheduledEnd)}
             </Typography>
           </View>

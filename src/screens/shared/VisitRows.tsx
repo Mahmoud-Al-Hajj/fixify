@@ -37,7 +37,7 @@ export function VisitRows({ visits, next, onAddToCalendar, calendarError }: Visi
             <Typography variant="title" color="text.heading">
               {formatDay(next.scheduledStart)}
             </Typography>
-            <Typography variant="label" color="text.secondary">
+            <Typography variant="label" color="text.heading">
               {formatTimeRange(next.scheduledStart, next.scheduledEnd)}
             </Typography>
           </View>

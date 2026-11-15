@@ -167,7 +167,7 @@ export function DiagnosisCard({
               </Typography>
             ) : null}
           </View>
-          <Typography variant="body" color="text.primary">
+          <Typography variant="body" color="text.heading">
             {diagnosis.explanation}
           </Typography>
           {diagnosis.safetyNote !== null ? <Notice message={diagnosis.safetyNote} /> : null}
@@ -203,7 +203,7 @@ export function DiagnosisCard({
           <Typography variant="label" color="text.heading">
             This doesn&apos;t match a trade we cover.
           </Typography>
-          <Typography variant="body" color="text.primary">
+          <Typography variant="body" color="text.heading">
             {diagnosis.explanation}
           </Typography>
           {chooseTrade('Choose the trade')}

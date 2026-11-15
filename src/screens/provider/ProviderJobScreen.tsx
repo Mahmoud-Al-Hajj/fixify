@@ -155,7 +155,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
             </View>
           </View>
           {job.addressDetails !== null ? (
-            <Typography variant="body" color="text.secondary">
+            <Typography variant="body" color="textMuted.default">
               {job.addressDetails}
             </Typography>
           ) : null}
@@ -184,7 +184,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
         </Section>
 
         <Section title="The problem" variant="card">
-          <Typography variant="body" color="text.secondary">
+          <Typography variant="body" color="text.heading">
             {job.description}
           </Typography>
         </Section>

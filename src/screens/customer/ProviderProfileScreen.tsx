@@ -131,7 +131,9 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
           {profile.categories.map((category) => (
             <View key={category.id} style={styles.spread}>
               <View style={styles.shrink}>
-                <Typography variant="body">{category.name}</Typography>
+                <Typography variant="body" color="text.heading">
+                  {category.name}
+                </Typography>
               </View>
               {category.baseRate !== null ? (
                 // The trade the customer searched stands out in brand blue.

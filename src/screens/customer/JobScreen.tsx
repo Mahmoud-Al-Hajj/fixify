@@ -248,7 +248,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
         </Card>
 
         <Section title="Job details" variant="card">
-          <Typography variant="body" color="text.secondary">
+          <Typography variant="body" color="text.heading">
             {job.description}
           </Typography>
           {/* The photos sent while describing the problem; tap one for full screen. */}

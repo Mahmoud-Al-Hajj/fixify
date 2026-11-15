@@ -21,7 +21,7 @@ export function SelectRow({ label, selected, onPress }: SelectRowProps) {
       accessibilityState={{ checked: selected }}
       android_ripple={RIPPLE_ON_LIGHT}
       style={styles.row}>
-      <Typography variant="body" color={selected ? 'primary.default' : 'text.primary'}>
+      <Typography variant="body" color={selected ? 'primary.default' : 'text.heading'}>
         {label}
       </Typography>
       {selected ? <Icon name="checkmark" color="primary.default" /> : null}
