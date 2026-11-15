@@ -82,6 +82,16 @@ Never present an AI suggestion as a settled fact. Confidence is displayed, not h
   Photos can be removed until it is sent.
 - A failed photo upload must not lose the request being composed.
 
+## Where: address, map pin and directions
+
+- A booking sends `addressText` (required, 1–300) and, optionally, the map pin and directions
+  (fixify-server migration 012, `routes/requests.schema.ts` `bookingBase`): `latitude` and
+  `longitude` both or neither, numbers inside `PIN_BOUNDS` (the client's `lib/geo`
+  `LEBANON_BOUNDS`) with at most 6 decimals; `addressDetails` 1–300, left out when blank.
+- Every request read returns `latitude`, `longitude` (numbers) and `addressDetails`, null when
+  not given and on every request booked before M0. The pin is for the provider's directions
+  only: nothing searches, sorts or measures by it.
+
 ## Contact, calendar and notifications
 
 - Contact with the provider is a Call button that opens the phone dialer. There is no chat.

@@ -14,6 +14,10 @@ export interface MapFocus {
   seq: number;
 }
 
+// A map opens on the city without a pin; with one, on the street.
+export const CITY_ZOOM = 12;
+export const STREET_ZOOM = 17;
+
 // Martyrs' Square, downtown Beirut: where the picker opens without a pin.
 export const BEIRUT: GeoPoint = { latitude: 33.8938, longitude: 35.5018 };
 

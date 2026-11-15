@@ -13,15 +13,21 @@ export interface MapViewProps {
   initialCenter: GeoPoint;
   initialZoom: number;
   focus?: MapFocus | null;
+  // false: a still picture of the place (the booking's preview): no pan or
+  // zoom, drawn in a TextureView so rounded corners clip it, as a
+  // SurfaceView ignores them on Android.
+  interactive?: boolean;
   // byUser: a drag or pinch, not the camera setting itself.
-  onMoveStart: (byUser: boolean) => void;
+  onMoveStart?: (byUser: boolean) => void;
   // Where the map's centre came to rest.
-  onMoveEnd: (center: GeoPoint) => void;
-  onLoad: () => void;
+  onMoveEnd?: (center: GeoPoint) => void;
+  onLoad?: () => void;
   // The style couldn't load (offline, say). Tiles that fail later raise
   // nothing: they show as the plain background.
-  onLoadFail: () => void;
-  accessibilityLabel: string;
+  onLoadFail?: () => void;
+  // Null hides the map from screen readers, for a preview whose card says
+  // what it shows.
+  accessibilityLabel: string | null;
 }
 
 // The one wrapper around MapLibre (docs/decisions.md): OpenFreeMap's style,
@@ -32,6 +38,7 @@ export function MapView({
   initialCenter,
   initialZoom,
   focus = null,
+  interactive = true,
   onMoveStart,
   onMoveEnd,
   onLoad,
@@ -54,22 +61,32 @@ export function MapView({
   }, [focus]);
 
   return (
-    <View style={styles.container} accessible accessibilityLabel={accessibilityLabel}>
+    <View
+      style={styles.container}
+      accessible={accessibilityLabel !== null}
+      accessibilityLabel={accessibilityLabel ?? undefined}
+      importantForAccessibility={accessibilityLabel === null ? 'no-hide-descendants' : 'auto'}
+      accessibilityElementsHidden={accessibilityLabel === null}>
       <MapLibreMap
         style={styles.map}
         mapStyle={MAP_STYLE_URL}
+        androidView={interactive ? 'surface' : 'texture'}
         attribution={false}
         logo={false}
         compass={false}
+        dragPan={interactive}
+        touchZoom={interactive}
+        doubleTapZoom={interactive}
+        doubleTapHoldZoom={interactive}
         touchRotate={false}
         touchPitch={false}
-        onRegionWillChange={(event) => onMoveStart(event.nativeEvent.userInteraction)}
+        onRegionWillChange={(event) => onMoveStart?.(event.nativeEvent.userInteraction)}
         onRegionDidChange={(event) => {
           const [longitude, latitude] = event.nativeEvent.center;
-          onMoveEnd({ latitude, longitude });
+          onMoveEnd?.({ latitude, longitude });
         }}
-        onDidFinishLoadingMap={() => onLoad()}
-        onDidFailLoadingMap={() => onLoadFail()}>
+        onDidFinishLoadingMap={() => onLoad?.()}
+        onDidFailLoadingMap={() => onLoadFail?.()}>
         <Camera
           ref={camera}
           initialViewState={{

@@ -226,6 +226,9 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
               </>
             ) : null}
             <DetailRow label="Address" value={job.addressText} />
+            {job.addressDetails !== null ? (
+              <DetailRow label="Directions" value={job.addressDetails} />
+            ) : null}
             {job.isUrgent ? <DetailRow label="Urgency" value="Urgent" /> : null}
             <CallButton
               name={job.otherPartyName}

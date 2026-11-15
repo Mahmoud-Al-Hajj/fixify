@@ -2,19 +2,17 @@ import { makeAutoObservable, runInAction } from 'mobx';
 
 import {
   BEIRUT,
+  CITY_ZOOM,
   isInLebanonBounds,
   MAP_ATTRIBUTION_URL,
   roundPoint,
+  STREET_ZOOM,
   type GeoPoint,
   type MapFocus,
 } from '@/lib/geo';
 import { openUrl } from '@/lib/links';
 import { lastKnownPoint, locate, type LocateResult } from '@/lib/location';
 import { authStore } from '@/stores/AuthStore';
-
-// Without a pin the map opens on the city; with one, on the street.
-export const CITY_ZOOM = 12;
-export const STREET_ZOOM = 17;
 
 const ATTRIBUTION_ERROR = "Couldn't open the page.";
 

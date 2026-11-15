@@ -1,17 +1,11 @@
 import { beforeEach, expect, jest, test } from '@jest/globals';
 
-import { BEIRUT, type GeoPoint } from '@/lib/geo';
+import { BEIRUT, CITY_ZOOM, STREET_ZOOM, type GeoPoint } from '@/lib/geo';
 import { openUrl } from '@/lib/links';
 import { lastKnownPoint, locate, type LocateResult } from '@/lib/location';
 import { authStore } from '@/stores/AuthStore';
 
-import {
-  CITY_ZOOM,
-  LOCATE_ERROR,
-  MapPickerStore,
-  STREET_ZOOM,
-  mapPickerStore,
-} from './MapPickerStore';
+import { LOCATE_ERROR, MapPickerStore, mapPickerStore } from './MapPickerStore';
 
 jest.mock('@/lib/links', () => ({ openUrl: jest.fn() }));
 jest.mock('@/lib/location', () => ({ lastKnownPoint: jest.fn(), locate: jest.fn() }));

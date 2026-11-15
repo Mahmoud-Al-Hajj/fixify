@@ -24,6 +24,8 @@ export interface TextInputProps {
   editable?: boolean;
   // A box for a few lines of free text, which grows as it fills.
   multiline?: boolean;
+  // Typing stops here; the form's own check stays the backstop.
+  maxLength?: number;
 }
 
 // Visible lines of an empty multiline box.
@@ -42,6 +44,7 @@ export function TextInput({
   autoComplete,
   editable = true,
   multiline = false,
+  maxLength,
 }: TextInputProps) {
   const [isFocused, setIsFocused] = useState(false);
 
@@ -72,6 +75,7 @@ export function TextInput({
         autoComplete={autoComplete}
         editable={editable}
         multiline={multiline}
+        maxLength={maxLength}
         onFocus={() => setIsFocused(true)}
         onBlur={() => setIsFocused(false)}
         accessibilityLabel={label ?? placeholder}

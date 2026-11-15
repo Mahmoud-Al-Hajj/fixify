@@ -11,12 +11,21 @@ import type {
   VisitStatus,
 } from '@/lib/enums';
 
-// POST /requests from a search: fixify-server src/routes/requests.schema.ts:49-65
+// Where, beyond the address, on either booking: fixify-server
+// src/routes/requests.schema.ts:52-100 (bookingBase, pinTogether). The map
+// pin is both coordinates or neither, each inside constants/booking.ts
+// PIN_BOUNDS (lib/geo LEBANON_BOUNDS) with at most 6 decimals; directions
+// for the provider are 1–300 characters, trimmed, left out when blank.
+export type BookingWhere = (
+  { latitude: number; longitude: number } | { latitude?: never; longitude?: never }
+) & { addressDetails?: string };
+
+// POST /requests from a search: fixify-server src/routes/requests.schema.ts:49-109
 // (bookingBase plus fromSearchSchema). requestedStart is a wall-clock time sent
 // exactly as the server returned it (:9-11); serviceType defaults to null and
 // is left out. Description 1–2000 and address 1–300, both trimmed; the
 // duration 15–1440 minutes.
-export interface CreateRequestBody {
+export type CreateRequestBody = BookingWhere & {
   providerId: string;
   categoryId: number;
   description: string;
@@ -24,23 +33,24 @@ export interface CreateRequestBody {
   requestedStart: string;
   estimatedDurationMinutes: number;
   isUrgent: boolean;
-}
+};
 
-// POST /requests from an intake session: src/routes/requests.schema.ts:49-56
-// (bookingBase) and :67-72 (fromSessionSchema, strict). The server derives the
+// POST /requests from an intake session: src/routes/requests.schema.ts
+// (bookingBase and fromSessionSchema, strict). The server derives the
 // description, service type and duration from the session, so sending any of
 // them is a 400.
-export interface CreateSessionRequestBody {
+export type CreateSessionRequestBody = BookingWhere & {
   intakeSessionId: string;
   providerId: string;
   categoryId: number;
   addressText: string;
   requestedStart: string;
   isUrgent: boolean;
-}
+};
 
-// A request as the server stores it: fixify-server src/models-db/requests.ts:20-45.
-// Prices are decimal strings; times are wall-clock.
+// A request as the server stores it: fixify-server src/models-db/requests.ts:20-51.
+// Prices are decimal strings; times are wall-clock. The map pin is numbers,
+// both or neither, null on requests booked without one (and all before M0).
 export interface ServiceRequest {
   id: string;
   customerId: string;
@@ -51,6 +61,9 @@ export interface ServiceRequest {
   serviceType: ServiceType | null;
   description: string;
   addressText: string;
+  latitude: number | null;
+  longitude: number | null;
+  addressDetails: string | null;
   requestedStart: string | null;
   estimatedDurationMinutes: number | null;
   isUrgent: boolean;
