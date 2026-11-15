@@ -1,0 +1,14 @@
+# The Android release APK (eas.json "preview"), built on EAS: the demo build,
+# its JS bundled at build time and talking to the deployed API. No `on:`
+# trigger, so it runs only by hand, after the last client commit it should
+# carry: `npx eas-cli@latest workflow:run .eas/workflows/preview-build.yml`.
+# Android only (CLAUDE.md).
+name: Preview build
+
+jobs:
+  build_android:
+    name: Build Android release APK
+    type: build
+    params:
+      platform: android
+      profile: preview

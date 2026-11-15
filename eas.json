@@ -10,6 +10,16 @@
       "android": {
         "buildType": "apk"
       }
+    },
+    "preview": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://fixify-api.duckdns.org",
+        "EXPO_PUBLIC_USE_RN_FETCH": "1"
+      }
     }
   }
 }

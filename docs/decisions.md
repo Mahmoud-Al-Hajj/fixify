@@ -26,7 +26,9 @@ Choices already made, with their reasons. Reopen one only with a new reason.
   keystore (so it can't install over the template-key APKs built before; the old app is
   uninstalled once). The native-library hold is lifted: a library with native code is still
   asked for in its step's plan, and takes a new dev build. `.env*` is gitignored, so never
-  uploaded; a dev build reads its JS and env from Metro.
+  uploaded; a dev build reads its JS and env from Metro. The release APK is the `preview`
+  profile (B2, 2026-11-15), its two public `EXPO_PUBLIC_*` values set in `eas.json`'s `env`
+  (they are readable in any APK anyway) rather than as EAS environment variables.
 - **`expo-calendar` ~57.0.6: adopted** (K1, 2026-11-15) for Add to calendar, through
   `expo-calendar/legacy`'s `createEventInCalendarAsync` only, wrapped in `src/lib/calendar.ts`.
   It opens the calendar app's own new-event screen, filled in; the user saves there, so the
