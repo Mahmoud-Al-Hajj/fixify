@@ -21,6 +21,7 @@ import {
 import { ApiError } from '@/lib/apiClient';
 import { addVisitToCalendar } from '@/lib/calendar';
 import { formatDate, formatDay, formatTime } from '@/lib/dateTime';
+import { DETAIL_STATE } from '@/lib/detailState';
 import { openUrl } from '@/lib/links';
 import type { PriceStatus, RequestStatus, VisitStatus } from '@/lib/enums';
 import { authStore } from '@/stores/AuthStore';
@@ -206,6 +207,29 @@ test('isOpen is true only for the job the store holds', async () => {
   expect(store.isOpen('r-1')).toBe(true);
   expect(store.isOpen('r-2')).toBe(false);
   expect(store.isOpen(null)).toBe(false);
+});
+
+test('jobFor and viewState follow the job the store holds', async () => {
+  const store = new ProviderJobStore();
+  expect(store.viewState(null)).toBe(DETAIL_STATE.MISSING);
+  expect(store.viewState('r-1')).toBe(DETAIL_STATE.LOADING);
+
+  await store.open('r-1');
+
+  expect(store.jobFor('r-1')).toBe(store.job);
+  expect(store.viewState('r-1')).toBe(DETAIL_STATE.READY);
+  expect(store.jobFor('r-2')).toBeNull();
+  expect(store.viewState('r-2')).toBe(DETAIL_STATE.LOADING);
+});
+
+test('a failed load with no job is an error only for its own id', async () => {
+  getRequestMock.mockRejectedValue(new ApiError(0, 'NETWORK_ERROR', 'Could not reach'));
+  const store = new ProviderJobStore();
+
+  await store.open('r-9');
+
+  expect(store.viewState('r-9')).toBe(DETAIL_STATE.ERROR);
+  expect(store.viewState('r-1')).toBe(DETAIL_STATE.LOADING);
 });
 
 test('askedFor is the requested start until a visit is booked', async () => {

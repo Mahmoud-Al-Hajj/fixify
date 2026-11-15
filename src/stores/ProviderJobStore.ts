@@ -21,6 +21,7 @@ import { PullState } from '@/helpers/PullState';
 import { ApiError, toUserMessage } from '@/lib/apiClient';
 import { addVisitToCalendar, CALENDAR_ERROR_MESSAGE } from '@/lib/calendar';
 import { formatDate, formatDay, formatTime, isOnDate, minutesBetween } from '@/lib/dateTime';
+import { detailState, type DetailState } from '@/lib/detailState';
 import { directionsUrl, type GeoPoint } from '@/lib/geo';
 import { openUrl } from '@/lib/links';
 import {
@@ -406,6 +407,20 @@ export class ProviderJobStore {
   // Whether the store holds this job. Until open() runs it may hold another.
   isOpen(id: string | null): boolean {
     return id !== null && this.jobId === id;
+  }
+
+  // The job for this id, or null while the store holds another.
+  jobFor(id: string | null): RequestDetails | null {
+    return this.isOpen(id) ? this.job : null;
+  }
+
+  viewState(id: string | null): DetailState {
+    return detailState({
+      hasId: id !== null,
+      isCurrent: this.isOpen(id),
+      hasItem: this.job !== null,
+      error: this.error,
+    });
   }
 
   // What the customer wrote and photographed, without the AI's replies.

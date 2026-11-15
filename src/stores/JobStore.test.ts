@@ -21,6 +21,7 @@ import {
 import { ApiError } from '@/lib/apiClient';
 import { addVisitToCalendar } from '@/lib/calendar';
 import { formatDay, formatTime } from '@/lib/dateTime';
+import { DETAIL_STATE } from '@/lib/detailState';
 import type { RequestStatus } from '@/lib/enums';
 import { openDialer } from '@/lib/phone';
 import { authStore } from '@/stores/AuthStore';
@@ -532,6 +533,28 @@ test('isOpen is true only for the job the store holds', async () => {
   expect(store.isOpen('r-2')).toBe(false);
   expect(store.isOpen(null)).toBe(false);
   expect(new JobStore().isOpen(null)).toBe(false);
+});
+
+test('jobFor and viewState follow the job the store holds', async () => {
+  const fresh = new JobStore();
+  expect(fresh.viewState(null)).toBe(DETAIL_STATE.MISSING);
+  expect(fresh.viewState('r-1')).toBe(DETAIL_STATE.LOADING);
+
+  const store = await opened();
+  expect(store.jobFor('r-1')).toEqual(quoted);
+  expect(store.viewState('r-1')).toBe(DETAIL_STATE.READY);
+  expect(store.jobFor('r-2')).toBeNull();
+  expect(store.viewState('r-2')).toBe(DETAIL_STATE.LOADING);
+});
+
+test('a failed load with no job is an error only for its own id', async () => {
+  getRequestMock.mockRejectedValue(new ApiError(0, 'NETWORK_ERROR', 'Could not reach'));
+  const store = new JobStore();
+
+  await store.open('r-9');
+
+  expect(store.viewState('r-9')).toBe(DETAIL_STATE.ERROR);
+  expect(store.viewState('r-1')).toBe(DETAIL_STATE.LOADING);
 });
 
 test('quoteBusy names an accept or decline in flight, never a cancel', async () => {

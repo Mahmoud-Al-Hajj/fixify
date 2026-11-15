@@ -19,6 +19,7 @@ import { StatusBand } from '@/components/ui/StatusBand';
 import { Typography } from '@/components/ui/Typography';
 import { confirmDestructive } from '@/lib/confirm';
 import { formatDate, formatDay, formatTime } from '@/lib/dateTime';
+import { DETAIL_STATE } from '@/lib/detailState';
 import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
 import { jobStatusView } from '@/lib/jobStatus';
 import { formatPrice } from '@/lib/price';
@@ -84,18 +85,17 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
   );
 
   const store = providerJobStore;
-  // Until open() runs, the store may still hold the previous job.
-  const isCurrent = store.isOpen(jobId);
-  const job = isCurrent ? store.job : null;
+  const job = store.jobFor(jobId);
+  const viewState = store.viewState(jobId);
 
-  if (jobId === null || job === null) {
+  if (job === null) {
     return (
       <Screen edges={['right', 'bottom', 'left']} background="surface.background">
-        {jobId === null ? (
+        {viewState === DETAIL_STATE.MISSING ? (
           <LoadState>
             <EmptyState message={REQUEST_NOT_FOUND_MESSAGE} />
           </LoadState>
-        ) : isCurrent && store.error ? (
+        ) : viewState === DETAIL_STATE.ERROR && store.error !== null ? (
           <LoadState>
             <ErrorState
               message={store.error}
