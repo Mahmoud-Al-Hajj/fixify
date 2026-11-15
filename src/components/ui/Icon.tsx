@@ -10,6 +10,8 @@ export type IconName =
   | 'calendar-outline'
   | 'checkmark'
   | 'location-outline'
+  // The map picker's centre pin.
+  | 'location'
   | 'star'
   | 'star-half'
   | 'star-outline'

@@ -32,6 +32,18 @@ Choices already made, with their reasons. Reopen one only with a new reason.
   It opens the calendar app's own new-event screen, filled in; the user saves there, so the
   app asks for no calendar permission and never writes to a calendar itself. Native code, so
   it ships in a new EAS dev build.
+- **`@maplibre/maplibre-react-native` 11.5.1: adopted** (M1a, 2026-11-15) for the map picker,
+  pinned exactly and wrapped in `ui/MapView`, the only map library. MapLibre Native with
+  OpenFreeMap's `liberty` style: free, no key, no billing (Google Maps SDK and Mapbox need a key
+  and billing). v11 runs on the New Architecture only; its examples are on RN 0.83 (the move to
+  0.86 is an open PR, #1713), so the EAS build is the compatibility test. MapLibre's attribution
+  button and logo are off; the attribution OpenFreeMap asks for is text under the map, opening
+  OpenStreetMap's copyright page. Its config plugin is in `app.json`. Native code, so it ships
+  in a new EAS dev build.
+- **`expo-location` ~57.0.23: adopted** (M1a, 2026-11-15) for "Use my location" (M1c),
+  installed in M1a so one EAS build carries both. Foreground only: its plugin turns background
+  location and the foreground service off, so Android asks for `ACCESS_COARSE_LOCATION` and
+  `ACCESS_FINE_LOCATION` only, and only when the button is tapped.
 - **Reanimated: in use** (`react-native-reanimated` 4.5.1). `src/lib/motion.ts` (press
   springs, card fade-ins, L3) and the image-zoom viewer depend on it. A design skill
   recommending a different animation library does not override this.

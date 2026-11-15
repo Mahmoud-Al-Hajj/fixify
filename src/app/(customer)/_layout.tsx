@@ -18,6 +18,7 @@ export default function CustomerLayout() {
       <Stack.Screen name="providers/index" options={{ headerShown: true }} />
       <Stack.Screen name="providers/[id]" options={{ headerShown: true, title: 'Profile' }} />
       <Stack.Screen name="book" options={{ headerShown: true, title: 'Send a request' }} />
+      <Stack.Screen name="book-pin" options={{ headerShown: true, title: 'Pin your location' }} />
       <Stack.Screen name="intake" options={{ headerShown: true, title: 'Describe the problem' }} />
       <Stack.Screen name="jobs/[id]" options={{ headerShown: true, title: 'Job' }} />
       <Stack.Screen name="review/[id]" options={{ headerShown: true, title: 'Leave a review' }} />
