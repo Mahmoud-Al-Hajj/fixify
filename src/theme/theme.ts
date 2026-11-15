@@ -57,6 +57,11 @@ export const theme = {
     status: {
       error: '#D32F2F', // Status/error/Error main
       success: '#4CAF50', // Status/success/Success light
+      // The AI's safety note (decision C, UP6), from the same MUI palette as
+      // error and success: the border, 3.1:1 on white (non-text, WCAG 1.4.11),
+      warning: '#ED6C02',
+      // and the text, MUI's warning-alert text, 9.5:1 on white.
+      warningInk: '#663C00',
     },
   },
 

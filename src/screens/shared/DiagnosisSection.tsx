@@ -1,4 +1,5 @@
 import type { IntakeDiagnosis } from '@/api/intake';
+import { MetaRow } from '@/components/ui/MetaRow';
 import { Notice } from '@/components/ui/Notice';
 import { Section } from '@/components/ui/Section';
 import { Typography } from '@/components/ui/Typography';
@@ -27,11 +28,15 @@ export function DiagnosisSection({ diagnosis, note }: DiagnosisSectionProps) {
       <DetailRow label="Confidence" value={confidenceLabel(diagnosis.confidence)} />
       <DetailRow label="Suggested trade" value={diagnosis.category ?? 'None fits'} />
       <DetailRow label="Time on site" value={formatDuration(diagnosis.durationMinutes)} />
-      {diagnosis.isUrgent ? <DetailRow label="Urgency" value="Urgent" /> : null}
+      {diagnosis.isUrgent ? (
+        <MetaRow icon="alert-circle-outline" text="Urgent" color="urgent" />
+      ) : null}
       <Typography variant="body" color="text.heading">
         {diagnosis.explanation}
       </Typography>
-      {diagnosis.safetyNote !== null ? <Notice message={diagnosis.safetyNote} /> : null}
+      {diagnosis.safetyNote !== null ? (
+        <Notice message={diagnosis.safetyNote} tone="warning" />
+      ) : null}
     </Section>
   );
 }

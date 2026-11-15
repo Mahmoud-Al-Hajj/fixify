@@ -34,6 +34,7 @@ import { JobPhotoGroups } from '@/screens/shared/JobPhotoGroups';
 import { JobTimeline } from '@/screens/shared/JobTimeline';
 import { NextStepCard } from '@/screens/shared/NextStepCard';
 import { VisitProposal } from '@/screens/shared/VisitProposal';
+import { WhereSection } from '@/screens/shared/WhereSection';
 import { jobPhotosStore } from '@/stores/JobPhotosStore';
 import { JOB_NOT_FOUND_MESSAGE, jobStore } from '@/stores/JobStore';
 import { jobTimelineStore } from '@/stores/JobTimelineStore';
@@ -198,18 +199,21 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
           )
         }>
         {store.error ? <Notice message={store.error} /> : null}
-        <StatusBand label={status.label} color={status.color} background={status.background} />
-        {store.headline !== null ? (
-          <NextStepCard text={store.headline} tone={store.nextStepTone}>
-            {store.canReview ? (
-              <Button
-                label="Leave a review"
-                fullWidth
-                onPress={() => router.push({ pathname: '/review/[id]', params: { id: job.id } })}
-              />
-            ) : null}
-          </NextStepCard>
-        ) : null}
+        {/* The status and what happens next read as one group, as on the provider's. */}
+        <View style={styles.top}>
+          <StatusBand label={status.label} color={status.color} background={status.background} />
+          {store.headline !== null ? (
+            <NextStepCard text={store.headline} tone={store.nextStepTone}>
+              {store.canReview ? (
+                <Button
+                  label="Leave a review"
+                  fullWidth
+                  onPress={() => router.push({ pathname: '/review/[id]', params: { id: job.id } })}
+                />
+              ) : null}
+            </NextStepCard>
+          ) : null}
+        </View>
         {quoteFirst ? quote : null}
         {quoteFirst ? actionNotice : null}
 
@@ -231,14 +235,6 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
                 <DetailRow label="Time" value={formatTime(askedFor)} />
               </>
             ) : null}
-            <DetailRow label="Address" value={job.addressText} />
-            {job.latitude !== null ? (
-              <MetaRow icon="location-outline" text="Pinned on the map" />
-            ) : null}
-            {job.addressDetails !== null ? (
-              <DetailRow label="Directions" value={job.addressDetails} />
-            ) : null}
-            {job.isUrgent ? <DetailRow label="Urgency" value="Urgent" /> : null}
             <CallButton
               name={job.otherPartyName}
               onPress={() => store.call()}
@@ -246,6 +242,15 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
             />
           </View>
         </Card>
+
+        <WhereSection
+          address={job.addressText}
+          directions={job.addressDetails}
+          isUrgent={job.isUrgent}>
+          {job.latitude !== null ? (
+            <MetaRow icon="location-outline" text="Pinned on the map" />
+          ) : null}
+        </WhereSection>
 
         <Section title="Job details" variant="card">
           <Typography variant="body" color="text.heading">
@@ -343,6 +348,9 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
 });
 
 const styles = StyleSheet.create({
+  top: {
+    gap: theme.spacing.sm,
+  },
   section: {
     gap: theme.spacing.sm,
   },

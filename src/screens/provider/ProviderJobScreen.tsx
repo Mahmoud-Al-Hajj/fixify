@@ -35,6 +35,7 @@ import { NextStepCard } from '@/screens/shared/NextStepCard';
 import { PartRows } from '@/screens/shared/PartRows';
 import { PinMap } from '@/screens/shared/PinMap';
 import { VisitProposal } from '@/screens/shared/VisitProposal';
+import { WhereSection } from '@/screens/shared/WhereSection';
 import { jobPhotosStore } from '@/stores/JobPhotosStore';
 import { jobTimelineStore } from '@/stores/JobTimelineStore';
 import { providerJobStore, REQUEST_NOT_FOUND_MESSAGE } from '@/stores/ProviderJobStore';
@@ -145,21 +146,10 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
           <ProfileHeader name={job.otherPartyName} subtitle={job.categoryName} stats={when} />
         </View>
 
-        <Section title="Where" variant="card">
-          <View style={styles.iconRow}>
-            <Icon name="location-outline" size="sm" color="textMuted.subtle" />
-            <View style={styles.grow}>
-              <Typography variant="body" color="text.heading">
-                {job.addressText}
-              </Typography>
-            </View>
-          </View>
-          {job.addressDetails !== null ? (
-            <Typography variant="body" color="textMuted.default">
-              {job.addressDetails}
-            </Typography>
-          ) : null}
-          {job.isUrgent ? <DetailRow label="Urgency" value="Urgent" /> : null}
+        <WhereSection
+          address={job.addressText}
+          directions={job.addressDetails}
+          isUrgent={job.isUrgent}>
           {/* Only a booking with a pin: older ones show the address alone. */}
           {pin !== null ? (
             <>
@@ -181,7 +171,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
               {store.directionsError ? <Notice message={store.directionsError} /> : null}
             </>
           ) : null}
-        </Section>
+        </WhereSection>
 
         <Section title="The problem" variant="card">
           <Typography variant="body" color="text.heading">
@@ -343,14 +333,6 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
 const styles = StyleSheet.create({
   top: {
     gap: theme.spacing.sm,
-  },
-  iconRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: theme.spacing.xs,
-  },
-  grow: {
-    flex: 1,
   },
   figure: {
     gap: theme.spacing.xs,

@@ -170,7 +170,9 @@ export function DiagnosisCard({
           <Typography variant="body" color="text.heading">
             {diagnosis.explanation}
           </Typography>
-          {diagnosis.safetyNote !== null ? <Notice message={diagnosis.safetyNote} /> : null}
+          {diagnosis.safetyNote !== null ? (
+            <Notice message={diagnosis.safetyNote} tone="warning" />
+          ) : null}
           {diagnosis.suggestedParts.length > 0 ? (
             <View style={styles.facts}>
               <Typography variant="labelSmall" color="textMuted.default">
