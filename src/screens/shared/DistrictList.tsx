@@ -6,6 +6,7 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { LoadState } from '@/components/ui/LoadState';
 import { SelectRow } from '@/components/ui/SelectRow';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { LOAD_STATE } from '@/lib/loadState';
 import { districtStore } from '@/stores/DistrictStore';
 import { theme } from '@/theme/theme';
 
@@ -45,7 +46,8 @@ export const DistrictList = observer(function DistrictList({
   selected,
   onSelect,
 }: DistrictListProps) {
-  if (districtStore.error) {
+  const state = districtStore.loadState;
+  if (state === LOAD_STATE.ERROR && districtStore.error !== null) {
     return (
       <LoadState>
         <ErrorState
@@ -56,10 +58,10 @@ export const DistrictList = observer(function DistrictList({
       </LoadState>
     );
   }
-  if (!districtStore.hasLoaded) {
+  if (state === LOAD_STATE.LOADING) {
     return <DistrictsSkeleton />;
   }
-  if (districtStore.isEmpty) {
+  if (state === LOAD_STATE.EMPTY) {
     return (
       <LoadState>
         <EmptyState message="No districts are available right now." />

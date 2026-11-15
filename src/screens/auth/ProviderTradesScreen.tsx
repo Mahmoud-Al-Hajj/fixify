@@ -11,6 +11,7 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
 import { Typography } from '@/components/ui/Typography';
+import { LOAD_STATE } from '@/lib/loadState';
 import { ChipsSkeleton } from '@/screens/shared/ChipsSkeleton';
 import { authStore } from '@/stores/AuthStore';
 import { categoriesStore } from '@/stores/CategoriesStore';
@@ -41,15 +42,15 @@ export const ProviderTradesScreen = observer(function ProviderTradesScreen() {
           </Typography>
         </View>
 
-        {categoriesStore.error ? (
+        {categoriesStore.loadState === LOAD_STATE.ERROR && categoriesStore.error !== null ? (
           <ErrorState
             message={categoriesStore.error}
             onRetry={() => categoriesStore.load()}
             retrying={categoriesStore.isLoading}
           />
-        ) : !categoriesStore.hasLoaded ? (
+        ) : categoriesStore.loadState === LOAD_STATE.LOADING ? (
           <ChipsSkeleton accessibilityLabel="Loading trades" />
-        ) : categoriesStore.isEmpty ? (
+        ) : categoriesStore.loadState === LOAD_STATE.EMPTY ? (
           <EmptyState message="No trades are available right now." />
         ) : (
           <View style={styles.form}>

@@ -2,6 +2,7 @@ import { beforeEach, expect, jest, test } from '@jest/globals';
 
 import { listCategories, type CategoriesResponse } from '@/api/categories';
 import { ApiError } from '@/lib/apiClient';
+import { LOAD_STATE } from '@/lib/loadState';
 
 import { CategoriesStore } from './CategoriesStore';
 
@@ -47,6 +48,33 @@ test('a failed load reports the error', async () => {
   expect(store.error).toBe('Could not reach');
   expect(store.hasLoaded).toBe(false);
   expect(store.isLoading).toBe(false);
+});
+
+test('loadState follows the loads, and a failed reload keeps the list', async () => {
+  const store = new CategoriesStore();
+  expect(store.loadState).toBe(LOAD_STATE.LOADING);
+
+  listCategoriesMock.mockRejectedValueOnce(new ApiError(0, 'NETWORK_ERROR', 'Could not reach'));
+  await store.load();
+  expect(store.loadState).toBe(LOAD_STATE.ERROR);
+
+  listCategoriesMock.mockResolvedValueOnce({ categories: [electrician] });
+  await store.load();
+  expect(store.loadState).toBe(LOAD_STATE.READY);
+
+  listCategoriesMock.mockRejectedValueOnce(new ApiError(0, 'NETWORK_ERROR', 'Could not reach'));
+  await store.load();
+  expect(store.loadState).toBe(LOAD_STATE.READY);
+  expect(store.categories).toEqual([electrician]);
+});
+
+test('loadState is empty when the server lists no trades', async () => {
+  listCategoriesMock.mockResolvedValue({ categories: [] });
+  const store = new CategoriesStore();
+
+  await store.load();
+
+  expect(store.loadState).toBe(LOAD_STATE.EMPTY);
 });
 
 test('an older response arriving last does not overwrite the newer one', async () => {

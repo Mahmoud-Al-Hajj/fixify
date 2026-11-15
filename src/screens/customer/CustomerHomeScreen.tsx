@@ -14,6 +14,7 @@ import { Screen } from '@/components/ui/Screen';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Typography } from '@/components/ui/Typography';
 import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
+import { LOAD_STATE } from '@/lib/loadState';
 import { tradeIcon } from '@/lib/tradeIcons';
 import { UpNextCard } from '@/screens/customer/UpNextCard';
 import { categoriesStore } from '@/stores/CategoriesStore';
@@ -114,15 +115,15 @@ export const CustomerHomeScreen = observer(function CustomerHomeScreen() {
               Trades
             </Typography>
 
-            {categoriesStore.error ? (
+            {categoriesStore.loadState === LOAD_STATE.ERROR && categoriesStore.error !== null ? (
               <ErrorState
                 message={categoriesStore.error}
                 onRetry={() => categoriesStore.load()}
                 retrying={categoriesStore.isLoading}
               />
-            ) : !categoriesStore.hasLoaded ? (
+            ) : categoriesStore.loadState === LOAD_STATE.LOADING ? (
               <TradesSkeleton />
-            ) : categoriesStore.isEmpty ? (
+            ) : categoriesStore.loadState === LOAD_STATE.EMPTY ? (
               <EmptyState message="No trades are available right now." />
             ) : (
               <View style={styles.grid}>

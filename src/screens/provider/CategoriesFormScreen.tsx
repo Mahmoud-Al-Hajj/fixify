@@ -16,6 +16,7 @@ import { Screen } from '@/components/ui/Screen';
 import { Section } from '@/components/ui/Section';
 import { TextInput } from '@/components/ui/TextInput';
 import { Typography } from '@/components/ui/Typography';
+import { LOAD_STATE } from '@/lib/loadState';
 import { availabilityStore } from '@/stores/AvailabilityStore';
 import { categoriesFormStore } from '@/stores/CategoriesFormStore';
 import { ChipsSkeleton } from '@/screens/shared/ChipsSkeleton';
@@ -35,18 +36,20 @@ function blockingState() {
   if (availabilityStore.profile === null) {
     return <EmptyState message="Couldn't open your trades. Go back and try again." />;
   }
-  if (!categoriesStore.hasLoaded) {
-    return categoriesStore.error ? (
+  const state = categoriesStore.loadState;
+  if (state === LOAD_STATE.ERROR && categoriesStore.error !== null) {
+    return (
       <ErrorState
         message={categoriesStore.error}
         onRetry={() => categoriesStore.load()}
         retrying={categoriesStore.isLoading}
       />
-    ) : (
-      <ChipsSkeleton accessibilityLabel="Loading trades" />
     );
   }
-  return categoriesStore.isEmpty ? (
+  if (state === LOAD_STATE.LOADING) {
+    return <ChipsSkeleton accessibilityLabel="Loading trades" />;
+  }
+  return state === LOAD_STATE.EMPTY ? (
     <EmptyState message="No trades are available right now." />
   ) : null;
 }
