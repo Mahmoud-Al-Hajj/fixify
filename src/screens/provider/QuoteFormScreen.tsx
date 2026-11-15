@@ -80,7 +80,7 @@ export const QuoteFormScreen = observer(function QuoteFormScreen({ jobId }: Quot
 
   // The job screen this was opened from has already loaded the job and its
   // brief; the form works without them.
-  const job = providerJobStore.isOpen(jobId) ? providerJobStore.job : null;
+  const job = providerJobStore.jobFor(jobId);
   const items = providerJobStore.isOpen(jobId) ? providerJobStore.parts : [];
 
   return (

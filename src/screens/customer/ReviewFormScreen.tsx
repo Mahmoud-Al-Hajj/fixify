@@ -96,7 +96,7 @@ export const ReviewFormScreen = observer(function ReviewFormScreen({
 
   // The job screen this was opened from has already loaded the job; the form
   // works without it.
-  const providerName = jobStore.isOpen(jobId) ? jobStore.job?.otherPartyName : undefined;
+  const providerName = jobStore.jobFor(jobId)?.otherPartyName;
 
   if (store.sentRating !== null) {
     return <ReviewSent rating={store.sentRating} providerName={providerName} />;
