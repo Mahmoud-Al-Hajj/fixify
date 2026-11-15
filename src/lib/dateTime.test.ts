@@ -12,6 +12,7 @@ import {
   formatWeekdayShort,
   isOnDate,
   isWallClock,
+  minutesBetween,
   parseWallClock,
   wallClockToInstant,
 } from './dateTime';
@@ -149,4 +150,12 @@ test.each([
   [61, '1 hour 1 minute'],
 ])('formatDuration(%p) is %p', (minutes, label) => {
   expect(formatDuration(minutes)).toBe(label);
+});
+
+test('minutesBetween reads the wall-clock digits, across midnight and a DST switch', () => {
+  expect(minutesBetween('2026-11-20T09:00:00.000', '2026-11-20T10:30:00.000')).toBe(90);
+  expect(minutesBetween('2026-11-20T23:00:00.000', '2026-11-21T01:00:00.000')).toBe(120);
+  // 25 Oct 2026: Beirut's clock goes back an hour at midnight; the digits still say 2 hours.
+  expect(minutesBetween('2026-10-24T23:00:00.000', '2026-10-25T01:00:00.000')).toBe(120);
+  expect(() => minutesBetween('2026-11-20T09:00:00Z', '2026-11-20T10:00:00.000')).toThrow();
 });

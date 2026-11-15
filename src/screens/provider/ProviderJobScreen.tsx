@@ -1,8 +1,9 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router, Stack, useFocusEffect } from 'expo-router';
 import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Button } from '@/components/ui/Button';
 import { ChatBubble } from '@/components/ui/ChatBubble';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -16,9 +17,8 @@ import { Screen } from '@/components/ui/Screen';
 import { Section } from '@/components/ui/Section';
 import { StatusBand } from '@/components/ui/StatusBand';
 import { Typography } from '@/components/ui/Typography';
-import { confidenceLabel } from '@/lib/confidence';
 import { confirmDestructive } from '@/lib/confirm';
-import { formatDate, formatDay, formatDuration, formatTime } from '@/lib/dateTime';
+import { formatDate, formatDay, formatTime } from '@/lib/dateTime';
 import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
 import { jobStatusView } from '@/lib/jobStatus';
 import { formatPrice } from '@/lib/price';
@@ -27,10 +27,13 @@ import { JobFooterAction } from '@/screens/provider/JobFooterAction';
 import { JobPhotosSection } from '@/screens/provider/JobPhotosSection';
 import { DetailRow } from '@/screens/shared/DetailRow';
 import { DetailSkeleton } from '@/screens/shared/DetailSkeleton';
+import { DiagnosisSection } from '@/screens/shared/DiagnosisSection';
 import { VisitRows } from '@/screens/shared/VisitRows';
 import { JobTimeline } from '@/screens/shared/JobTimeline';
 import { NextStepCard } from '@/screens/shared/NextStepCard';
 import { PartRows } from '@/screens/shared/PartRows';
+import { PinMap } from '@/screens/shared/PinMap';
+import { VisitProposal } from '@/screens/shared/VisitProposal';
 import { jobPhotosStore } from '@/stores/JobPhotosStore';
 import { jobTimelineStore } from '@/stores/JobTimelineStore';
 import { providerJobStore, REQUEST_NOT_FOUND_MESSAGE } from '@/stores/ProviderJobStore';
@@ -108,7 +111,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
   }
 
   const status = jobStatusView(job.status, job.priceStatus, REQUEST_ACTOR_ROLE.PROVIDER);
-  const { diagnosis, customerMessages, priceSummary, askedFor } = store;
+  const { diagnosis, customerMessages, priceSummary, askedFor, pin } = store;
   const when: ProfileStat[] =
     askedFor === null
       ? []
@@ -123,6 +126,8 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
       edges={store.hasFooterAction ? ['right', 'left'] : ['right', 'bottom', 'left']}
       background="surface.background"
       entering="none">
+      {/* Which job this is, still in view once the header card scrolls away. */}
+      <Stack.Screen options={{ title: job.categoryName }} />
       <Page
         refreshing={store.pull.isPulling}
         onRefresh={() =>
@@ -135,7 +140,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
         <View style={styles.top}>
           <StatusBand label={status.label} color={status.color} background={status.background} />
           {store.nextStep !== null ? (
-            <NextStepCard text={store.nextStep} tone={store.isYourTurn ? 'action' : 'default'} />
+            <NextStepCard text={store.nextStep} tone={store.nextStepTone} />
           ) : null}
           <ProfileHeader name={job.otherPartyName} subtitle={job.categoryName} stats={when} />
         </View>
@@ -149,7 +154,33 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
               </Typography>
             </View>
           </View>
+          {job.addressDetails !== null ? (
+            <Typography variant="body" color="text.secondary">
+              {job.addressDetails}
+            </Typography>
+          ) : null}
           {job.isUrgent ? <DetailRow label="Urgency" value="Urgent" /> : null}
+          {/* Only a booking with a pin: older ones show the address alone. */}
+          {pin !== null ? (
+            <>
+              <PinMap
+                pin={pin}
+                press={{
+                  onPress: () => store.openDirections(),
+                  accessibilityLabel: "Map of the job's location. Opens directions",
+                }}
+              />
+              <Button
+                label="Directions"
+                variant="outlinePrimary"
+                fullWidth
+                leftIcon={<Icon name="navigate-outline" size="sm" color="primary.default" />}
+                onPress={() => store.openDirections()}
+                accessibilityLabel="Directions in Google Maps"
+              />
+              {store.directionsError ? <Notice message={store.directionsError} /> : null}
+            </>
+          ) : null}
         </Section>
 
         <Section title="The problem" variant="card">
@@ -159,24 +190,14 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
         </Section>
 
         {diagnosis !== null ? (
-          <Section title="AI diagnosis" variant="card">
-            <Typography variant="labelSmall" color="secondary.ink">
-              {store.isLateDiagnosis
+          <DiagnosisSection
+            diagnosis={diagnosis}
+            note={
+              store.isLateDiagnosis
                 ? 'AI suggestion, arrived after booking'
-                : 'AI suggestion, check it on site'}
-            </Typography>
-            <Typography variant="titleSmall" color="text.heading">
-              {diagnosis.title}
-            </Typography>
-            <DetailRow label="Confidence" value={confidenceLabel(diagnosis.confidence)} />
-            <DetailRow label="Suggested trade" value={diagnosis.category ?? 'None fits'} />
-            <DetailRow label="Time on site" value={formatDuration(diagnosis.durationMinutes)} />
-            {diagnosis.isUrgent ? <DetailRow label="Urgency" value="Urgent" /> : null}
-            <Typography variant="body" color="text.secondary">
-              {diagnosis.explanation}
-            </Typography>
-            {diagnosis.safetyNote !== null ? <Notice message={diagnosis.safetyNote} /> : null}
-          </Section>
+                : 'AI suggestion, check it on site'
+            }
+          />
         ) : null}
 
         {customerMessages.length > 0 ? (
@@ -204,6 +225,27 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
               onAddToCalendar={store.canAddToCalendar ? () => store.addToCalendar() : undefined}
               calendarError={store.calendarError}
             />
+            {store.canProposeTime ? (
+              <Link
+                label="Propose a new time"
+                disabled={store.actionInFlight !== null}
+                onPress={() =>
+                  router.push({ pathname: '/move-visit/[id]', params: { id: job.id } })
+                }
+              />
+            ) : null}
+            {store.proposal !== null ? (
+              <VisitProposal
+                proposal={store.proposal}
+                name={job.otherPartyName}
+                busy={store.timeAnswerBusy}
+                disabled={store.actionInFlight !== null}
+                error={store.timeError}
+                onAccept={() => store.acceptTime()}
+                onDecline={() => store.declineTime()}
+                onWithdraw={() => store.withdrawTime()}
+              />
+            ) : null}
             {store.canAddFollowUp ? (
               <Link
                 label="Add a follow-up visit"

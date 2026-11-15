@@ -47,9 +47,8 @@ export function Card(props: CardProps) {
       </Animated.View>
     );
   }
-  return (
+  const pressable = (
     <AnimatedPressable
-      entering={entering}
       onPress={props.onPress}
       onPressIn={() => {
         scale.set(withSpring(PRESS_SCALE, PRESS_SPRING));
@@ -63,6 +62,14 @@ export function Card(props: CardProps) {
       style={[style, styles.pressable, pressStyle]}>
       {children}
     </AnimatedPressable>
+  );
+  if (entering === undefined) return pressable;
+  // The fade on a view of its own: Reanimated lets a layout animation and the
+  // press-scale transform share no view.
+  return (
+    <Animated.View entering={entering} style={variant === 'tile' && styles.grow}>
+      {pressable}
+    </Animated.View>
   );
 }
 
@@ -89,6 +96,10 @@ const styles = StyleSheet.create({
     borderWidth: 0,
     borderRadius: theme.radii.lg,
     backgroundColor: theme.colors.primary.default,
+  },
+  // A tile's fade wrapper fills the cell as the tile does.
+  grow: {
+    flexGrow: 1,
   },
   // Keeps the press ripple inside the rounded corners.
   pressable: {

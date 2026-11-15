@@ -1,4 +1,4 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router, Stack, useFocusEffect } from 'expo-router';
 import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -10,8 +10,10 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Link } from '@/components/ui/Link';
 import { LoadState } from '@/components/ui/LoadState';
+import { MetaRow } from '@/components/ui/MetaRow';
 import { Notice } from '@/components/ui/Notice';
 import { Page } from '@/components/ui/Page';
+import { PhotoGrid } from '@/components/ui/PhotoGrid';
 import { Screen } from '@/components/ui/Screen';
 import { Section } from '@/components/ui/Section';
 import { Sheet } from '@/components/ui/Sheet';
@@ -25,10 +27,12 @@ import { formatPrice } from '@/lib/price';
 import { CallButton } from '@/screens/shared/CallButton';
 import { DetailRow } from '@/screens/shared/DetailRow';
 import { DetailSkeleton } from '@/screens/shared/DetailSkeleton';
+import { DiagnosisSection } from '@/screens/shared/DiagnosisSection';
 import { VisitRows } from '@/screens/shared/VisitRows';
 import { JobPhotoGroups } from '@/screens/shared/JobPhotoGroups';
 import { JobTimeline } from '@/screens/shared/JobTimeline';
 import { NextStepCard } from '@/screens/shared/NextStepCard';
+import { VisitProposal } from '@/screens/shared/VisitProposal';
 import { jobPhotosStore } from '@/stores/JobPhotosStore';
 import { JOB_NOT_FOUND_MESSAGE, jobStore } from '@/stores/JobStore';
 import { jobTimelineStore } from '@/stores/JobTimelineStore';
@@ -184,6 +188,8 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
 
   return (
     <Screen edges={['right', 'bottom', 'left']} background="surface.background" entering="none">
+      {/* Which job this is, still in view once the card scrolls away. */}
+      <Stack.Screen options={{ title: job.categoryName }} />
       <Page
         refreshing={store.pull.isPulling}
         onRefresh={() =>
@@ -194,7 +200,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
         {store.error ? <Notice message={store.error} /> : null}
         <StatusBand label={status.label} color={status.color} background={status.background} />
         {store.headline !== null ? (
-          <NextStepCard text={store.headline}>
+          <NextStepCard text={store.headline} tone={store.nextStepTone}>
             {store.canReview ? (
               <Button
                 label="Leave a review"
@@ -226,6 +232,12 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
               </>
             ) : null}
             <DetailRow label="Address" value={job.addressText} />
+            {job.latitude !== null ? (
+              <MetaRow icon="location-outline" text="Pinned on the map" />
+            ) : null}
+            {job.addressDetails !== null ? (
+              <DetailRow label="Directions" value={job.addressDetails} />
+            ) : null}
             {job.isUrgent ? <DetailRow label="Urgency" value="Urgent" /> : null}
             <CallButton
               name={job.otherPartyName}
@@ -239,22 +251,61 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
           <Typography variant="body" color="text.secondary">
             {job.description}
           </Typography>
+          {/* The photos sent while describing the problem; tap one for full screen. */}
+          {store.photos.length > 0 ? (
+            <PhotoGrid
+              photos={store.photos.map((photo) => ({
+                key: String(photo.id),
+                source: store.photoSource(photo.url),
+              }))}
+            />
+          ) : null}
         </Section>
 
+        {store.diagnosis !== null ? (
+          <DiagnosisSection
+            diagnosis={store.diagnosis}
+            note={
+              store.isLateDiagnosis
+                ? 'Arrived after you booked. Your provider confirms on site.'
+                : 'What the AI read from your description. Your provider confirms on site.'
+            }
+          />
+        ) : null}
+
         {job.visits.length > 0 ? (
-          <Section title="Visits">
+          <Section title="Visits" variant="card">
             <VisitRows
               visits={job.visits}
               next={store.nextVisit}
               onAddToCalendar={store.canAddToCalendar ? () => store.addToCalendar() : undefined}
               calendarError={store.calendarError}
             />
+            {store.canProposeTime ? (
+              <Link
+                label="Propose a new time"
+                disabled={actionInFlight !== null}
+                onPress={() => router.push({ pathname: '/new-time/[id]', params: { id: job.id } })}
+              />
+            ) : null}
+            {store.proposal !== null ? (
+              <VisitProposal
+                proposal={store.proposal}
+                name={job.otherPartyName}
+                busy={store.timeAnswerBusy}
+                disabled={actionInFlight !== null}
+                error={store.timeError}
+                onAccept={() => store.acceptTime()}
+                onDecline={() => store.declineTime()}
+                onWithdraw={() => store.withdrawTime()}
+              />
+            ) : null}
           </Section>
         ) : null}
 
         {/* The provider's before and after photos, once there are any. */}
         {jobPhotosStore.photos.length > 0 ? (
-          <Section title="Photos">
+          <Section title="Photos" variant="card">
             <JobPhotoGroups
               photosByKind={jobPhotosStore.photosByKind}
               photoSource={(url) => jobPhotosStore.photoSource(url)}
@@ -267,7 +318,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
         {quoteFirst ? null : actionNotice}
 
         {jobTimelineStore.isEmpty ? null : (
-          <Section title="Timeline">
+          <Section title="Timeline" variant="card">
             <JobTimeline
               rows={store.timeline}
               isLoading={jobTimelineStore.isLoading}

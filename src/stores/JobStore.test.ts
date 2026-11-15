@@ -2,10 +2,16 @@ import { beforeEach, expect, jest, test } from '@jest/globals';
 
 import {
   acceptQuote,
+  acceptVisitTime,
   cancelRequest,
   changeRequestedStart,
   declineQuote,
+  declineVisitTime,
+  getIssueCard,
   getRequest,
+  withdrawVisitTime,
+  type IssueCard,
+  type IssueCardResponse,
   type RequestActionResponse,
   type RequestDetails,
   type RequestDetailsResponse,
@@ -28,6 +34,7 @@ import {
   SLOT_TAKEN_MESSAGE,
   TIME_NOT_CHANGED_MESSAGE,
   TIME_REFUSED_MESSAGE,
+  TIME_TAKEN_MESSAGE,
 } from './JobStore';
 
 jest.mock('@/lib/phone', () => ({ openDialer: jest.fn() }));
@@ -37,20 +44,28 @@ jest.mock('@/lib/calendar', () => ({
 }));
 jest.mock('@/api/requests', () => ({
   getRequest: jest.fn(),
+  getIssueCard: jest.fn(),
   acceptQuote: jest.fn(),
   declineQuote: jest.fn(),
   cancelRequest: jest.fn(),
   changeRequestedStart: jest.fn(),
+  acceptVisitTime: jest.fn(),
+  declineVisitTime: jest.fn(),
+  withdrawVisitTime: jest.fn(),
 }));
 // Only the sign-out hook is used; the real store would restore a session.
 jest.mock('@/stores/AuthStore', () => ({ authStore: { onSignOut: jest.fn() } }));
 jest.mock('@/stores/JobTimelineStore', () => ({ jobTimelineStore: { reloadFor: jest.fn() } }));
 
 const getRequestMock = jest.mocked(getRequest);
+const getIssueCardMock = jest.mocked(getIssueCard);
 const acceptQuoteMock = jest.mocked(acceptQuote);
 const declineQuoteMock = jest.mocked(declineQuote);
 const cancelRequestMock = jest.mocked(cancelRequest);
 const changeRequestedStartMock = jest.mocked(changeRequestedStart);
+const acceptVisitTimeMock = jest.mocked(acceptVisitTime);
+const declineVisitTimeMock = jest.mocked(declineVisitTime);
+const withdrawVisitTimeMock = jest.mocked(withdrawVisitTime);
 const openDialerMock = jest.mocked(openDialer);
 const addVisitToCalendarMock = jest.mocked(addVisitToCalendar);
 
@@ -81,6 +96,9 @@ function request(overrides: Partial<ServiceRequest> = {}): ServiceRequest {
     serviceType: null,
     description: 'Kitchen socket sparks',
     addressText: 'Hamra, Bliss St',
+    latitude: null,
+    longitude: null,
+    addressDetails: null,
     requestedStart: '2026-11-09T10:00:00.000',
     estimatedDurationMinutes: 60,
     isUrgent: false,
@@ -130,9 +148,23 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
+// A job booked from a search: no session, so nothing in its brief.
+function brief(overrides: Partial<IssueCard> = {}): IssueCard {
+  return {
+    request: request(),
+    aiStatus: null,
+    diagnosis: null,
+    isLate: false,
+    messages: [],
+    items: [],
+    ...overrides,
+  };
+}
+
 beforeEach(() => {
   jest.resetAllMocks();
   getRequestMock.mockResolvedValue({ request: quoted });
+  getIssueCardMock.mockResolvedValue({ issueCard: brief() });
 });
 
 async function opened(job: RequestDetails = quoted): Promise<JobStore> {
@@ -730,4 +762,230 @@ test('sign-out during an action drops its result', async () => {
   expect(jobStore.jobId).toBeNull();
   expect(jobStore.job).toBeNull();
   expect(jobStore.actionInFlight).toBeNull();
+});
+
+const NEW_START = '2026-11-10T14:00:00.000';
+const byProvider = details({
+  ...scheduled,
+  visits: [{ ...visit, proposedStart: NEW_START, proposedBy: 'provider' }],
+});
+const byCustomer = details({
+  ...scheduled,
+  visits: [{ ...visit, proposedStart: NEW_START, proposedBy: 'customer' }],
+});
+
+test("the provider's new time waits on the customer, and leads the next step", async () => {
+  const store = await opened(byProvider);
+
+  expect(store.proposal).toEqual({ start: NEW_START, isMine: false });
+  expect(store.proposalWaitsOnYou).toBe(true);
+  expect(store.canProposeTime).toBe(false);
+  expect(store.nextStepTone).toBe('action');
+  expect(store.headline).toBe(
+    `Nour Khalil proposed a new time: ${formatDay(NEW_START)}, ${formatTime(NEW_START)}.`,
+  );
+});
+
+test("the customer's own new time waits on the provider", async () => {
+  const store = await opened(byCustomer);
+
+  expect(store.proposal).toEqual({ start: NEW_START, isMine: true });
+  expect(store.proposalWaitsOnYou).toBe(false);
+  expect(store.nextStepTone).toBe('default');
+  expect(store.headline).toBe(
+    `You proposed ${formatDay(NEW_START)}, ${formatTime(NEW_START)}. Waiting for Nour Khalil to answer.`,
+  );
+});
+
+test.each<[string, RequestDetails, boolean]>([
+  ['a booked visit', scheduled, true],
+  ['a pending job', quoted, false],
+  [
+    'a visit under way',
+    details({ ...scheduled, status: 'in_progress', visits: [{ ...visit, status: 'in_progress' }] }),
+    false,
+  ],
+  ['a cancelled job', details({ ...scheduled, status: 'cancelled' }), false],
+])('a new time can be proposed for %s: %p', async (_name, job, expected) => {
+  const store = await opened(job);
+  expect(store.canProposeTime).toBe(expected);
+  expect(store.visitLength).toBe(expected ? 60 : null);
+});
+
+test("accepting the provider's time sends the job and visit, then shows the refetch", async () => {
+  const store = await opened(byProvider);
+  acceptVisitTimeMock.mockResolvedValue({ request: { ...byProvider } });
+  getRequestMock.mockResolvedValueOnce({ request: scheduled });
+
+  await store.acceptTime();
+
+  expect(acceptVisitTimeMock).toHaveBeenCalledWith('r-1', 'v-1');
+  expect(store.job).toEqual(scheduled);
+  expect(store.proposal).toBeNull();
+  expect(store.timeAnswerBusy).toBeNull();
+  expect(jobTimelineStore.reloadFor).toHaveBeenCalledWith('r-1');
+});
+
+test('a time taken or passed on accept shows with the proposal, not elsewhere', async () => {
+  const store = await opened(byProvider);
+  acceptVisitTimeMock.mockRejectedValue(
+    new ApiError(409, 'CONFLICT', 'The proposed time has passed; decline it or propose a new one'),
+  );
+  getRequestMock.mockResolvedValueOnce({ request: byProvider });
+
+  await store.acceptTime();
+
+  expect(store.timeError).toBe(TIME_TAKEN_MESSAGE);
+  expect(store.otherActionError).toBeNull();
+  expect(store.slotTakenMessage).toBeNull();
+  expect(getRequestMock).toHaveBeenCalledTimes(2);
+});
+
+test('an answer the other side overtook says the job changed', async () => {
+  const store = await opened(byProvider);
+  declineVisitTimeMock.mockRejectedValue(
+    new ApiError(
+      403,
+      'FORBIDDEN',
+      'You proposed this time; the other party accepts or declines it',
+    ),
+  );
+
+  await store.declineTime();
+
+  expect(declineVisitTimeMock).toHaveBeenCalledWith('r-1', 'v-1');
+  expect(store.timeError).toBe(JOB_CHANGED_MESSAGE);
+});
+
+test('only the proposer withdraws, and only the other side answers', async () => {
+  const mine = await opened(byCustomer);
+  await mine.acceptTime();
+  await mine.declineTime();
+  expect(acceptVisitTimeMock).not.toHaveBeenCalled();
+  expect(declineVisitTimeMock).not.toHaveBeenCalled();
+  await mine.withdrawTime();
+  expect(withdrawVisitTimeMock).toHaveBeenCalledWith('r-1', 'v-1');
+
+  const theirs = await opened(byProvider);
+  await theirs.withdrawTime();
+  expect(withdrawVisitTimeMock).toHaveBeenCalledTimes(1);
+});
+
+const diagnosis = {
+  title: 'Worn socket contacts',
+  confidence: 'medium',
+  category: 'Electrician',
+  categoryId: 1,
+  serviceType: 'repair',
+  durationMinutes: 60,
+  explanation: 'Scorch marks round the left pin.',
+  isUrgent: true,
+  safetyNote: 'Switch off the circuit until it is fixed.',
+  suggestedParts: [],
+} as const satisfies IssueCard['diagnosis'];
+
+const fromSession = brief({
+  aiStatus: 'done',
+  diagnosis,
+  messages: [
+    {
+      id: 1,
+      sender: 'customer',
+      body: 'The socket sparks',
+      createdAt: '2026-11-06T09:00:00.000',
+      photos: [
+        { id: 7, url: '/intake-sessions/s-1/photos/7' },
+        { id: 8, url: '/intake-sessions/s-1/photos/8' },
+      ],
+    },
+    {
+      id: 2,
+      sender: 'ai',
+      body: 'Likely worn contacts.',
+      createdAt: '2026-11-06T09:00:20.000',
+      photos: [],
+    },
+    {
+      id: 3,
+      sender: 'customer',
+      body: 'Here it is again',
+      createdAt: '2026-11-06T09:01:00.000',
+      photos: [{ id: 9, url: '/intake-sessions/s-1/photos/9' }],
+    },
+  ],
+});
+
+test("the job loads with its brief: the customer's photos in order, and the diagnosis", async () => {
+  getIssueCardMock.mockResolvedValueOnce({ issueCard: fromSession });
+  const store = await opened();
+
+  expect(getIssueCardMock).toHaveBeenCalledWith('r-1');
+  expect(store.photos.map(({ id }) => id)).toEqual([7, 8, 9]);
+  expect(store.diagnosis).toEqual(diagnosis);
+  expect(store.isLateDiagnosis).toBe(false);
+});
+
+test('a job booked from a search has no photos and no diagnosis', async () => {
+  const store = await opened();
+
+  expect(store.photos).toEqual([]);
+  expect(store.diagnosis).toBeNull();
+  expect(store.isLateDiagnosis).toBe(false);
+});
+
+test('a diagnosis that finished after booking is late', async () => {
+  getIssueCardMock.mockResolvedValueOnce({ issueCard: { ...fromSession, isLate: true } });
+  const store = await opened();
+
+  expect(store.isLateDiagnosis).toBe(true);
+});
+
+test('a malformed brief becomes the error, and nothing shows', async () => {
+  getIssueCardMock.mockResolvedValueOnce({
+    issueCard: { ...fromSession, aiStatus: 'thinking' as IssueCard['aiStatus'] },
+  });
+  getRequestMock.mockResolvedValueOnce({ request: quoted });
+  const store = new JobStore();
+
+  await store.open('r-1');
+
+  expect(store.job).toBeNull();
+  expect(store.brief).toBeNull();
+  expect(store.error).toBe(GENERIC_MESSAGE);
+});
+
+test('a failed brief fails the load, so the job never shows without it', async () => {
+  getIssueCardMock.mockRejectedValueOnce(new ApiError(0, 'NETWORK_ERROR', 'Could not reach'));
+  getRequestMock.mockResolvedValueOnce({ request: quoted });
+  const store = new JobStore();
+
+  await store.open('r-1');
+
+  expect(store.job).toBeNull();
+  expect(store.error).toBe('Could not reach');
+});
+
+test('an older brief never overwrites a newer one', async () => {
+  const store = await opened();
+  const slow = deferred<IssueCardResponse>();
+  getIssueCardMock.mockReturnValueOnce(slow.promise);
+  const first = store.refresh();
+  getIssueCardMock.mockResolvedValueOnce({ issueCard: fromSession });
+  await store.refresh();
+
+  slow.resolve({ issueCard: brief() });
+  await first;
+
+  expect(store.photos).toHaveLength(3);
+});
+
+test("another job drops the last one's brief", async () => {
+  getIssueCardMock.mockResolvedValueOnce({ issueCard: fromSession });
+  const store = await opened();
+  getRequestMock.mockReturnValueOnce(deferred<RequestDetailsResponse>().promise);
+
+  void store.open('r-2');
+
+  expect(store.brief).toBeNull();
+  expect(store.photos).toEqual([]);
 });

@@ -8,6 +8,7 @@ import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { FormScrollView } from '@/components/ui/FormScrollView';
 import { ListGroup } from '@/components/ui/ListGroup';
+import { MetaRow } from '@/components/ui/MetaRow';
 import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
 import { SuccessMark } from '@/components/ui/SuccessMark';
@@ -15,7 +16,8 @@ import { SwitchRow } from '@/components/ui/SwitchRow';
 import { TextInput } from '@/components/ui/TextInput';
 import { Typography } from '@/components/ui/Typography';
 import { formatDay, formatDuration, formatTime, formatTimeRange } from '@/lib/dateTime';
-import { bookingFormStore } from '@/stores/BookingFormStore';
+import { BookingPinPreview } from '@/screens/customer/BookingPinPreview';
+import { bookingFormStore, MAX_DIRECTIONS_LENGTH } from '@/stores/BookingFormStore';
 import { theme } from '@/theme/theme';
 
 // Booking the time chosen on a profile. No Figma frame; built from tokens.
@@ -68,6 +70,10 @@ export const BookingScreen = observer(function BookingScreen() {
               <Typography variant="body" color="textMuted.default">
                 {created.addressText}
               </Typography>
+              {/* From the server's 201: the pin it stored, not the form's (move 2). */}
+              {created.latitude !== null ? (
+                <MetaRow icon="location-outline" text="Pinned on the map" />
+              ) : null}
             </View>
           </Card>
           <Button
@@ -126,6 +132,17 @@ export const BookingScreen = observer(function BookingScreen() {
           value={store.address}
           onChangeText={(value) => store.setAddress(value)}
           error={store.addressError}
+        />
+        <BookingPinPreview pin={store.pin} onPress={() => router.push('/book-pin')} />
+        <TextInput
+          label="Directions for the provider"
+          placeholder="Building, floor, a landmark"
+          value={store.addressDetails}
+          onChangeText={(value) => store.setAddressDetails(value)}
+          error={store.addressDetailsError}
+          helperText={store.directionsCount}
+          maxLength={MAX_DIRECTIONS_LENGTH}
+          multiline
         />
         <ListGroup>
           <SwitchRow

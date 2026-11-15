@@ -82,6 +82,16 @@ Never present an AI suggestion as a settled fact. Confidence is displayed, not h
   Photos can be removed until it is sent.
 - A failed photo upload must not lose the request being composed.
 
+## Where: address, map pin and directions
+
+- A booking sends `addressText` (required, 1–300) and, optionally, the map pin and directions
+  (fixify-server migration 012, `routes/requests.schema.ts` `bookingBase`): `latitude` and
+  `longitude` both or neither, numbers inside `PIN_BOUNDS` (the client's `lib/geo`
+  `LEBANON_BOUNDS`) with at most 6 decimals; `addressDetails` 1–300, left out when blank.
+- Every request read returns `latitude`, `longitude` (numbers) and `addressDetails`, null when
+  not given and on every request booked before M0. The pin is for the provider's directions
+  only: nothing searches, sorts or measures by it.
+
 ## Contact, calendar and notifications
 
 - Contact with the provider is a Call button that opens the phone dialer. There is no chat.
@@ -92,6 +102,24 @@ Never present an AI suggestion as a settled fact. Confidence is displayed, not h
 - Opening the feed marks nothing. Tapping a notification marks only that one
   (`POST /notifications/:id/read`); "Mark all as read" sends the `at` of the newest
   notification shown, unchanged. Either updates the row only once the server confirms.
+
+## Rescheduling a visit
+
+- `POST /requests/:id/visits/:visitId/reschedule` with `{ start }` proposes a new start. The
+  visit keeps its length. Accept, decline and withdraw are `…/reschedule/accept`, `/decline`
+  and `/withdraw`, each with no body (`fixify-server src/libraries/visits.ts`,
+  `visit-rules.ts`).
+- Either side proposes, while the job is `scheduled` or `in_progress` and the visit is
+  `scheduled`. There is one open proposal per visit. The other side accepts or declines, and
+  the proposer withdraws.
+- The visit carries the proposal as `proposedStart` and `proposedBy`, the proposer's role.
+  Starting the visit clears it.
+- A customer's new time must fit the provider's working hours. Both sides pick from
+  `GET /providers/:id/slots` at the visit's length (`lib/dateTime` `minutesBetween`).
+- The client offers this only for the next visit. Accept is shown even after the proposed time
+  has passed: the server refuses it (409 `CONFLICT`), and the client says "That time is no
+  longer free, or has passed." A 403, or any other 409, means the screen was stale: "This job
+  changed. Here's the latest." Every answer refetches the job.
 
 ## Quote card and timeline
 

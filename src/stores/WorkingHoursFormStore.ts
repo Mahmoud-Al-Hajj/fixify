@@ -11,6 +11,8 @@ const DEFAULT_END = '17:00';
 
 type DayWindow = Omit<WeeklyHours, 'weekday'>;
 
+export type HoursField = 'start' | 'end';
+
 // Every day closed, keyed by weekday (0 is Sunday).
 function closedWeek(): Record<number, DayWindow | null> {
   return Object.fromEntries(WEEKDAYS.map(({ weekday }) => [weekday, null]));
@@ -135,6 +137,35 @@ export class WorkingHoursFormStore {
 
   setEnd(time: string): void {
     this.endTime = time;
+  }
+
+  // One time of the form, by field: the window every day shares (weekday
+  // undefined) or one day's. The time picker reads and sets through these,
+  // so it never chooses between the lists and setters above itself.
+  timeOptions(field: HoursField, weekday?: number): readonly string[] {
+    if (field === 'start') return this.startOptions;
+    return weekday === undefined ? this.endOptions : this.endOptionsFor(weekday);
+  }
+
+  // Null for a closed day: it has no times.
+  selectedTime(field: HoursField, weekday?: number): string | null {
+    const window =
+      weekday === undefined
+        ? { startTime: this.startTime, endTime: this.endTime }
+        : this.perDay[weekday];
+    if (!window) return null;
+    return field === 'start' ? window.startTime : window.endTime;
+  }
+
+  setTime(field: HoursField, weekday: number | undefined, time: string): void {
+    if (weekday === undefined) {
+      if (field === 'start') this.setStart(time);
+      else this.setEnd(time);
+    } else if (field === 'start') {
+      this.setDayStart(weekday, time);
+    } else {
+      this.setDayEnd(weekday, time);
+    }
   }
 
   // Sent once, never retried; true once the server stored the hours.

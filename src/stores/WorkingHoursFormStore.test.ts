@@ -187,6 +187,41 @@ test('the end offers only times after the start, and the start never 22:00', () 
   expect(store.startOptions.at(-1)).toBe('21:30');
 });
 
+test('by field, the shared window reads and sets its start and end', () => {
+  const store = new WorkingHoursFormStore();
+  store.open();
+
+  expect(store.timeOptions('start')).toEqual(store.startOptions);
+  expect(store.selectedTime('start')).toBe('09:00');
+  expect(store.selectedTime('end')).toBe('17:00');
+
+  store.setTime('start', undefined, '20:30');
+  expect(store.selectedTime('end')).toBe('21:00');
+  expect(store.timeOptions('end')).toEqual(['21:00', '21:30', '22:00']);
+
+  store.setTime('end', undefined, '22:00');
+  expect(store.selectedTime('end')).toBe('22:00');
+});
+
+test('by field, one day reads and sets its own window, and a closed day has no time', () => {
+  const store = new WorkingHoursFormStore();
+  store.open();
+  store.setSameEveryDay(false);
+  store.setDayOpen(2, true);
+
+  store.setTime('start', 2, '20:30');
+  expect(store.selectedTime('start', 2)).toBe('20:30');
+  expect(store.selectedTime('end', 2)).toBe('21:00');
+  expect(store.timeOptions('end', 2)).toEqual(['21:00', '21:30', '22:00']);
+
+  store.setTime('end', 2, '22:00');
+  expect(store.perDay[2]).toEqual({ startTime: '20:30', endTime: '22:00' });
+  expect(store.selectedTime('start')).toBe('09:00');
+
+  expect(store.selectedTime('start', 4)).toBeNull();
+  expect(store.timeOptions('end', 4)).toEqual([]);
+});
+
 test('a start at or after the end moves the end to the next time', () => {
   const store = new WorkingHoursFormStore();
   store.open();

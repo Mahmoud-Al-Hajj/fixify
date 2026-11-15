@@ -47,6 +47,9 @@ function listed(overrides: Partial<ListedRequest> = {}): ListedRequest {
     serviceType: null,
     description: 'Kitchen socket sparks',
     addressText: 'Hamra, Bliss St',
+    latitude: null,
+    longitude: null,
+    addressDetails: null,
     requestedStart: '2026-11-09T10:00:00.000',
     estimatedDurationMinutes: 60,
     isUrgent: false,
@@ -393,6 +396,34 @@ test('the your-turn count is the jobs that wait on the side looking', async () =
 
   await store.load('provider');
   expect(store.yourTurnCount).toBe(2);
+});
+
+test('a new time from the other side counts, sorts first in Booked and leads up next', async () => {
+  const later = listed({
+    id: 'r-24',
+    nextVisit: visit({
+      scheduledStart: '2026-11-12T09:00:00.000',
+      proposedStart: '2026-11-13T09:00:00.000',
+      proposedBy: 'provider',
+    }),
+  });
+  const sooner = listed({
+    id: 'r-25',
+    nextVisit: visit({ scheduledStart: '2026-11-10T09:00:00.000' }),
+  });
+  listRequestsMock.mockResolvedValue({ requests: [sooner, later] });
+  const store = new JobsStore();
+
+  await store.load('customer');
+  expect(store.yourTurnCount).toBe(1);
+  expect(store.upNext).toEqual(later);
+  store.setSelectedGroup('booked');
+  expect(store.selectedJobs.map(({ id }) => id)).toEqual(['r-24', 'r-25']);
+
+  // The provider proposed it: on their side it waits on the customer.
+  await store.load('provider');
+  expect(store.yourTurnCount).toBe(0);
+  expect(store.upNext).toEqual(sooner);
 });
 
 test('the your-turn count is zero after sign-out', async () => {

@@ -79,6 +79,10 @@ The "no empty catch, no swallowed promise" rule has these exceptions only:
 - **`FontStore.load`'s catch** (`FontStore.ts:21`). The fonts are bundled assets, so a failed
   load leaves the app in the system font, which the user can't act on; the store records
   `didFail` and the app opens anyway.
+- **`lib/location`'s catches** (`location.ts`, `lastKnownPoint` and `locate`). A position the
+  phone can't give is an outcome, not a failure: on opening, the map picker falls back to
+  Beirut; on "Use my location", it says it couldn't find you and the customer moves the map by
+  hand. No data is lost and the server isn't involved.
 
 ## Process
 

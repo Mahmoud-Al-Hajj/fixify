@@ -11,12 +11,21 @@ import type {
   VisitStatus,
 } from '@/lib/enums';
 
-// POST /requests from a search: fixify-server src/routes/requests.schema.ts:49-65
+// Where, beyond the address, on either booking: fixify-server
+// src/routes/requests.schema.ts:52-100 (bookingBase, pinTogether). The map
+// pin is both coordinates or neither, each inside constants/booking.ts
+// PIN_BOUNDS (lib/geo LEBANON_BOUNDS) with at most 6 decimals; directions
+// for the provider are 1–300 characters, trimmed, left out when blank.
+export type BookingWhere = (
+  { latitude: number; longitude: number } | { latitude?: never; longitude?: never }
+) & { addressDetails?: string };
+
+// POST /requests from a search: fixify-server src/routes/requests.schema.ts:49-109
 // (bookingBase plus fromSearchSchema). requestedStart is a wall-clock time sent
 // exactly as the server returned it (:9-11); serviceType defaults to null and
 // is left out. Description 1–2000 and address 1–300, both trimmed; the
 // duration 15–1440 minutes.
-export interface CreateRequestBody {
+export type CreateRequestBody = BookingWhere & {
   providerId: string;
   categoryId: number;
   description: string;
@@ -24,23 +33,24 @@ export interface CreateRequestBody {
   requestedStart: string;
   estimatedDurationMinutes: number;
   isUrgent: boolean;
-}
+};
 
-// POST /requests from an intake session: src/routes/requests.schema.ts:49-56
-// (bookingBase) and :67-72 (fromSessionSchema, strict). The server derives the
+// POST /requests from an intake session: src/routes/requests.schema.ts
+// (bookingBase and fromSessionSchema, strict). The server derives the
 // description, service type and duration from the session, so sending any of
 // them is a 400.
-export interface CreateSessionRequestBody {
+export type CreateSessionRequestBody = BookingWhere & {
   intakeSessionId: string;
   providerId: string;
   categoryId: number;
   addressText: string;
   requestedStart: string;
   isUrgent: boolean;
-}
+};
 
-// A request as the server stores it: fixify-server src/models-db/requests.ts:20-45.
-// Prices are decimal strings; times are wall-clock.
+// A request as the server stores it: fixify-server src/models-db/requests.ts:20-51.
+// Prices are decimal strings; times are wall-clock. The map pin is numbers,
+// both or neither, null on requests booked without one (and all before M0).
 export interface ServiceRequest {
   id: string;
   customerId: string;
@@ -51,6 +61,9 @@ export interface ServiceRequest {
   serviceType: ServiceType | null;
   description: string;
   addressText: string;
+  latitude: number | null;
+  longitude: number | null;
+  addressDetails: string | null;
   requestedStart: string | null;
   estimatedDurationMinutes: number | null;
   isUrgent: boolean;
@@ -349,6 +362,64 @@ export function addFollowUpVisit(
   return apiRequest<AddFollowUpVisitResponse>(`/requests/${encodeURIComponent(id)}/visits`, {
     method: 'POST',
     body,
+  });
+}
+
+// POST /requests/:id/visits/:visitId/reschedule: src/routes/requests.schema.ts:221-226.
+// start is a slot's start sent exactly as the server returned it; the visit
+// keeps its length.
+export interface ProposeVisitTimeBody {
+  start: string;
+}
+
+// The four reschedule actions: src/controllers/requests.ts:72-89,236-290
+// (toRequestDetailsView): the request with names, visits and hasReview, but
+// no revisionReason or items.
+export interface VisitTimeResponse {
+  request: Omit<RequestDetails, 'revisionReason' | 'items'>;
+}
+
+function visitTimePath(
+  id: string,
+  visitId: string,
+  answer?: 'accept' | 'decline' | 'withdraw',
+): string {
+  const base = `/requests/${encodeURIComponent(id)}/visits/${encodeURIComponent(visitId)}/reschedule`;
+  return answer === undefined ? base : `${base}/${answer}`;
+}
+
+// Either party, on a scheduled visit while the job is scheduled or in
+// progress (src/libraries/visit-rules.ts:29-75). 400 for a start not in the
+// future, or a customer's outside the provider's working hours
+// (src/libraries/visits.ts:99-121); 409 CONFLICT while another proposal is
+// open or another action got there first; 409 INVALID_TRANSITION from any
+// other state.
+export function proposeVisitTime(
+  id: string,
+  visitId: string,
+  body: ProposeVisitTimeBody,
+): Promise<VisitTimeResponse> {
+  return apiRequest<VisitTimeResponse>(visitTimePath(id, visitId), { method: 'POST', body });
+}
+
+// The other party only (403 for the proposer). The visit moves, keeping its
+// length, under the same overlap check as quote acceptance: 409 CONFLICT for
+// an overlap, a proposed time already passed, no open proposal, or another
+// action first (src/libraries/visit-rules.ts:76-100, visits.ts:150-205).
+export function acceptVisitTime(id: string, visitId: string): Promise<VisitTimeResponse> {
+  return apiRequest<VisitTimeResponse>(visitTimePath(id, visitId, 'accept'), { method: 'POST' });
+}
+
+// The other party only; the visit stays where it was. 409 CONFLICT with no
+// open proposal (src/libraries/visits.ts:207-250).
+export function declineVisitTime(id: string, visitId: string): Promise<VisitTimeResponse> {
+  return apiRequest<VisitTimeResponse>(visitTimePath(id, visitId, 'decline'), { method: 'POST' });
+}
+
+// The proposer only (403 for the other party), as decline otherwise.
+export function withdrawVisitTime(id: string, visitId: string): Promise<VisitTimeResponse> {
+  return apiRequest<VisitTimeResponse>(visitTimePath(id, visitId, 'withdraw'), {
+    method: 'POST',
   });
 }
 

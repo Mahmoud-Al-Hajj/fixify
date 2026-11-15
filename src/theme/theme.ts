@@ -184,6 +184,10 @@ export const theme = {
   // approved 2026-11-15): small enough to read as a point, not a marker.
   mapPinDot: 8,
 
+  // The booking's pinned-location preview, a still map (M2, approved
+  // 2026-11-15): tall enough to show the streets around the pin.
+  mapPreviewHeight: 140,
+
   // A control that can't be used, and one under the finger (P2).
   opacity: {
     disabled: 0.5,

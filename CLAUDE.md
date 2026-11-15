@@ -24,7 +24,7 @@ PENDING ──accept quote(C)──> SCHEDULED ──start(P)──> IN_PROGRESS
 
 Considered and rejected. Do not build, suggest, scaffold or reintroduce them as improvements; if a task seems to need one, stop and say so.
 
-- A provider's area is one fixed district from `GET /districts`, the customer picks a district to search in; a booking address is free text
+- A provider's area is one fixed district from `GET /districts`, the customer picks a district to search in; a booking address is free text plus an optional map pin and directions, for the provider's directions only (no search, sorting or distance by the pin)
 - Marking a visit "en route"; an earnings view
 - Phone verification, OTP, SMS codes; provider verification or document upload
 - Payments, card entry, wallets (price is agreed in-app, settled in cash)

@@ -1,12 +1,16 @@
 import { expect, test } from '@jest/globals';
 
+import { formatDay, formatTime } from '@/lib/dateTime';
 import type { PriceStatus, RequestActorRole, RequestStatus, VisitStatus } from '@/lib/enums';
 
 import {
   isOpenVisit,
   isYourTurn,
   jobStatusView,
+  proposalLine,
+  visitProposal,
   visitStatusLabel,
+  waitsOnYou,
   yourTurnAction,
   type YourTurnJob,
 } from './jobStatus';
@@ -110,8 +114,71 @@ const quoted: YourTurnJob = {
   priceStatus: 'proposed',
   price: '40.00',
   revisedPrice: null,
+  nextVisit: null,
 };
 const repriced: YourTurnJob = { ...quoted, status: 'in_progress', revisedPrice: '55.00' };
+
+const NEW_START = '2026-11-20T10:00:00.000';
+const newTime = `${formatDay(NEW_START)}, ${formatTime(NEW_START)}`;
+// A booked job whose next visit has a new time from `by`.
+function proposedBy(by: RequestActorRole, overrides: Partial<YourTurnJob> = {}): YourTurnJob {
+  return {
+    ...quoted,
+    status: 'scheduled',
+    priceStatus: 'accepted',
+    nextVisit: { status: 'scheduled', proposedStart: NEW_START, proposedBy: by },
+    ...overrides,
+  };
+}
+
+test.each<[string, YourTurnJob, RequestActorRole, string | null, boolean]>([
+  [
+    "the provider's new time, for the customer",
+    proposedBy('provider'),
+    'customer',
+    `Review the new time: ${newTime}`,
+    true,
+  ],
+  [
+    "the customer's new time, for the provider",
+    proposedBy('customer'),
+    'provider',
+    `Review the new time: ${newTime}`,
+    true,
+  ],
+  ['your own new time', proposedBy('customer'), 'customer', null, false],
+  [
+    'a new time on a visit under way',
+    proposedBy('provider', {
+      status: 'in_progress',
+      nextVisit: { status: 'in_progress', proposedStart: NEW_START, proposedBy: 'provider' },
+    }),
+    'customer',
+    null,
+    false,
+  ],
+  [
+    'a new time on a cancelled job',
+    proposedBy('provider', { status: 'cancelled' }),
+    'customer',
+    null,
+    false,
+  ],
+  [
+    'a new price and a new time, the price first',
+    proposedBy('provider', {
+      status: 'in_progress',
+      priceStatus: 'proposed',
+      revisedPrice: '55.00',
+    }),
+    'customer',
+    'Review the new price of $55.00',
+    true,
+  ],
+])('%s', (_name, job, role, action, waits) => {
+  expect(yourTurnAction(job, role)).toBe(action);
+  expect(waitsOnYou(job, role)).toBe(waits);
+});
 
 test.each<[string, YourTurnJob, RequestActorRole, string | null]>([
   ['a quote to review', quoted, 'customer', 'Review the quote of $40.00'],
@@ -130,4 +197,32 @@ test.each<[string, YourTurnJob, RequestActorRole, string | null]>([
   ['a booked job', { ...quoted, status: 'scheduled', priceStatus: 'accepted' }, 'customer', null],
 ])('the action line for %s', (_name, job, role, expected) => {
   expect(yourTurnAction(job, role)).toBe(expected);
+});
+
+test('a proposal is mine to withdraw or theirs to answer, by the side looking', () => {
+  const byCustomer = {
+    proposedStart: '2026-11-20T10:00:00.000',
+    proposedBy: 'customer' as const,
+  };
+  expect(visitProposal(byCustomer, 'customer')).toEqual({
+    start: '2026-11-20T10:00:00.000',
+    isMine: true,
+  });
+  expect(visitProposal(byCustomer, 'provider')).toEqual({
+    start: '2026-11-20T10:00:00.000',
+    isMine: false,
+  });
+  expect(visitProposal({ proposedStart: null, proposedBy: null }, 'customer')).toBeNull();
+});
+
+test('the proposal line names the time unshifted, worded for whose move it is', () => {
+  const start = '2026-11-20T10:00:00.000';
+  const when = `${formatDay(start)}, ${formatTime(start)}`;
+  expect(proposalLine({ start, isMine: true }, 'Rana Khoury')).toBe(
+    `You proposed ${when}. Waiting for Rana Khoury to answer.`,
+  );
+  expect(proposalLine({ start, isMine: false }, 'Rana Khoury')).toBe(
+    `Rana Khoury proposed a new time: ${when}.`,
+  );
+  expect(formatTime(start)).toMatch(/10[:.]00/);
 });

@@ -1,0 +1,214 @@
+import { beforeEach, expect, jest, test } from '@jest/globals';
+
+import { listProviderSlots, type ProviderSlotsResponse, type Slot } from '@/api/providers';
+import { proposeVisitTime, type VisitTimeResponse } from '@/api/requests';
+import { ApiError } from '@/lib/apiClient';
+import { authStore } from '@/stores/AuthStore';
+import { TIME_REFUSED_MESSAGE } from '@/stores/JobStore';
+
+import {
+  RescheduleFormStore,
+  rescheduleFormStore,
+  TIME_NOT_SENT_MESSAGE,
+  type RescheduleTarget,
+} from './RescheduleFormStore';
+
+jest.mock('@/api/providers', () => ({ getProvider: jest.fn(), listProviderSlots: jest.fn() }));
+jest.mock('@/api/requests', () => ({ proposeVisitTime: jest.fn() }));
+// Only the sign-out hook is used; the real store would restore a session.
+jest.mock('@/stores/AuthStore', () => ({ authStore: { onSignOut: jest.fn() } }));
+jest.mock('@/stores/JobTimelineStore', () => ({ jobTimelineStore: { reloadFor: jest.fn() } }));
+
+const listSlotsMock = jest.mocked(listProviderSlots);
+const proposeMock = jest.mocked(proposeVisitTime);
+
+// Captured before beforeEach resets the mocks; this store registers last.
+const signOut = jest.mocked(authStore.onSignOut).mock.calls.at(-1)![0];
+
+const current: Slot = { start: '2026-11-10T09:00:00.000', end: '2026-11-10T10:30:00.000' };
+const afternoon: Slot = { start: '2026-11-10T14:00:00.000', end: '2026-11-10T15:30:00.000' };
+const nextDay: Slot = { start: '2026-11-11T09:00:00.000', end: '2026-11-11T10:30:00.000' };
+
+const target: RescheduleTarget = {
+  jobId: 'r-1',
+  visitId: 'v-1',
+  providerId: 'p-1',
+  durationMinutes: 90,
+  currentStart: current.start,
+};
+
+// The store only checks that the call succeeded.
+const sent = { request: {} } as VisitTimeResponse;
+
+function deferred<T>() {
+  let resolve: (value: T) => void = () => {};
+  const promise = new Promise<T>((res) => {
+    resolve = res;
+  });
+  return { promise, resolve };
+}
+
+async function openedWithChoice(): Promise<RescheduleFormStore> {
+  const store = new RescheduleFormStore();
+  await store.open(target);
+  store.selectSlot(afternoon.start);
+  return store;
+}
+
+beforeEach(() => {
+  jest.resetAllMocks();
+  listSlotsMock.mockResolvedValue({ slots: [current, afternoon, nextDay] });
+});
+
+test("open loads times at the visit's length, less the visit's own start", async () => {
+  const store = new RescheduleFormStore();
+
+  await store.open(target);
+
+  expect(listSlotsMock).toHaveBeenCalledWith('p-1', 90);
+  expect(store.slotsByDay).toEqual([
+    { date: '2026-11-10', slots: [afternoon] },
+    { date: '2026-11-11', slots: [nextDay] },
+  ]);
+  expect(store.isFor('r-1')).toBe(true);
+  expect(store.isFor('r-2')).toBe(false);
+});
+
+test("the visit's own start can't be chosen", async () => {
+  const store = new RescheduleFormStore();
+  await store.open(target);
+
+  store.selectSlot(current.start);
+
+  expect(store.selectedSlot).toBeNull();
+});
+
+test('only the current start offered is no times, not an error', async () => {
+  listSlotsMock.mockResolvedValue({ slots: [current] });
+  const store = new RescheduleFormStore();
+
+  await store.open(target);
+
+  expect(store.isSlotsEmpty).toBe(true);
+  expect(store.hasTimes).toBe(false);
+  expect(store.loadError).toBeNull();
+});
+
+test('a provider who paused new jobs gives the paused state, not an error', async () => {
+  listSlotsMock.mockRejectedValue(new ApiError(409, 'CONFLICT', 'Not accepting'));
+  const store = new RescheduleFormStore();
+
+  await store.open(target);
+
+  expect(store.notAccepting).toBe(true);
+  expect(store.loadError).toBeNull();
+  expect(store.hasTimes).toBe(false);
+});
+
+test('a failed load is an error, and no time stays chosen', async () => {
+  const store = await openedWithChoice();
+  listSlotsMock.mockRejectedValue(new ApiError(0, 'NETWORK_ERROR', 'Could not reach the server'));
+
+  await store.loadSlots();
+
+  expect(store.loadError).toBe('Could not reach the server');
+  expect(store.selectedStart).toBeNull();
+});
+
+test('another day drops a time chosen on the day before', async () => {
+  const store = await openedWithChoice();
+
+  store.selectDay('2026-11-11');
+
+  expect(store.selectedStart).toBeNull();
+  expect(store.shownDay?.date).toBe('2026-11-11');
+});
+
+test("submit sends the slot's start unchanged for that visit", async () => {
+  const store = await openedWithChoice();
+  proposeMock.mockResolvedValue(sent);
+
+  await expect(store.submit()).resolves.toBe(true);
+
+  expect(proposeMock).toHaveBeenCalledWith('r-1', 'v-1', { start: '2026-11-10T14:00:00.000' });
+  expect(store.selectedStart).toBeNull();
+  expect(store.isSubmitting).toBe(false);
+});
+
+test('a second tap while sending sends nothing', async () => {
+  const store = await openedWithChoice();
+  const answer = deferred<VisitTimeResponse>();
+  proposeMock.mockReturnValue(answer.promise);
+
+  const first = store.submit();
+  await expect(store.submit()).resolves.toBe(false);
+  answer.resolve(sent);
+  await first;
+
+  expect(proposeMock).toHaveBeenCalledTimes(1);
+});
+
+test('a stale time says so and reloads what is still offered', async () => {
+  const store = await openedWithChoice();
+  proposeMock.mockRejectedValue(new ApiError(400, 'VALIDATION_ERROR', 'Must be in the future'));
+  listSlotsMock.mockResolvedValue({ slots: [nextDay] });
+
+  await expect(store.submit()).resolves.toBe(false);
+
+  expect(store.submitError).toBe(TIME_REFUSED_MESSAGE);
+  expect(store.slotsByDay).toEqual([{ date: '2026-11-11', slots: [nextDay] }]);
+  expect(store.selectedStart).toBeNull();
+});
+
+test.each([
+  ['an open proposal', new ApiError(409, 'CONFLICT', 'A new time is already proposed')],
+  ['a job that moved on', new ApiError(409, 'INVALID_TRANSITION', 'Only a scheduled visit')],
+])('%s says the visit changed, without retrying', async (_name, error) => {
+  const store = await openedWithChoice();
+  proposeMock.mockRejectedValue(error);
+
+  await store.submit();
+
+  expect(store.submitError).toBe(TIME_NOT_SENT_MESSAGE);
+  expect(proposeMock).toHaveBeenCalledTimes(1);
+});
+
+test('the same visit keeps its choice on focus; another starts from nothing', async () => {
+  const store = await openedWithChoice();
+
+  await store.open(target);
+  expect(store.selectedStart).toBe(afternoon.start);
+
+  await store.open({ ...target, visitId: 'v-2' });
+  expect(store.selectedStart).toBeNull();
+});
+
+test('an older load never overwrites a newer one', async () => {
+  const store = new RescheduleFormStore();
+  const slow = deferred<ProviderSlotsResponse>();
+  listSlotsMock.mockReturnValueOnce(slow.promise);
+  const first = store.open(target);
+  listSlotsMock.mockResolvedValueOnce({ slots: [nextDay] });
+  await store.loadSlots();
+
+  slow.resolve({ slots: [current, afternoon] });
+  await first;
+
+  expect(store.slotsByDay).toEqual([{ date: '2026-11-11', slots: [nextDay] }]);
+});
+
+test('sign-out clears the form and drops a send in flight', async () => {
+  await rescheduleFormStore.open(target);
+  rescheduleFormStore.selectSlot(afternoon.start);
+  const answer = deferred<VisitTimeResponse>();
+  proposeMock.mockReturnValue(answer.promise);
+  const sending = rescheduleFormStore.submit();
+
+  signOut();
+  answer.resolve(sent);
+
+  await expect(sending).resolves.toBe(false);
+  expect(rescheduleFormStore.target).toBeNull();
+  expect(rescheduleFormStore.slots).toEqual([]);
+  expect(rescheduleFormStore.isSubmitting).toBe(false);
+});

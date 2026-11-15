@@ -63,7 +63,8 @@ export interface JobFooterActionProps {
 // An action's error shows here, next to the button that failed and in view
 // whatever the scroll; decline and cancel end the scroll just above it.
 export const JobFooterAction = observer(function JobFooterAction({ jobId }: JobFooterActionProps) {
-  const error = providerJobStore.actionError;
+  // A refused answer to a new time shows with the proposal instead.
+  const error = providerJobStore.otherActionError;
   if (!providerJobStore.hasFooterAction) return null;
   return (
     <Footer>

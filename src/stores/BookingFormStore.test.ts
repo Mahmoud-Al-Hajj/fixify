@@ -42,6 +42,9 @@ const created: ServiceRequest = {
   serviceType: null,
   description: 'Kitchen socket sparks',
   addressText: 'Hamra, Bliss St',
+  latitude: null,
+  longitude: null,
+  addressDetails: null,
   requestedStart: '2026-10-19T14:00:00.000',
   estimatedDurationMinutes: 120,
   isUrgent: true,
@@ -363,9 +366,10 @@ test('choosing another time keeps the pin; after a booking, it goes', async () =
   expect(store.pin).toBeNull();
 });
 
-test('the pin is not sent until the server takes it', async () => {
+test('the pin and the trimmed directions are sent with the booking', async () => {
   const store = filledStore();
   store.setPin(hamra);
+  store.setAddressDetails('  Building 12, 3rd floor, next to the bakery  ');
 
   await store.submit();
 
@@ -374,10 +378,81 @@ test('the pin is not sent until the server takes it', async () => {
     categoryId: 1,
     description: 'Kitchen socket sparks',
     addressText: 'Hamra, Bliss St',
+    latitude: 33.8961,
+    longitude: 35.4783,
+    addressDetails: 'Building 12, 3rd floor, next to the bakery',
     requestedStart: '2026-10-19T14:00:00.000',
     estimatedDurationMinutes: 120,
     isUrgent: false,
   });
+});
+
+test('from a session, the pin and directions are sent too', async () => {
+  const store = new BookingFormStore();
+  store.begin({ ...draft, intakeSessionId: 'session-1' });
+  store.setAddress('Hamra, Bliss St');
+  store.setPin(hamra);
+  store.setAddressDetails('3rd floor');
+
+  await store.submit();
+
+  expect(createRequestMock).toHaveBeenCalledWith({
+    intakeSessionId: 'session-1',
+    providerId: 'p-nour',
+    categoryId: 1,
+    addressText: 'Hamra, Bliss St',
+    latitude: 33.8961,
+    longitude: 35.4783,
+    addressDetails: '3rd floor',
+    requestedStart: '2026-10-19T14:00:00.000',
+    isUrgent: false,
+  });
+});
+
+test('without a pin or directions, neither is sent', async () => {
+  const store = filledStore();
+  store.setAddressDetails('   ');
+
+  await store.submit();
+
+  const body = createRequestMock.mock.calls[0][0];
+  expect(body).not.toHaveProperty('latitude');
+  expect(body).not.toHaveProperty('longitude');
+  expect(body).not.toHaveProperty('addressDetails');
+});
+
+test('directions over 300 characters are an error and nothing is sent', async () => {
+  const store = filledStore();
+  store.setAddressDetails('a'.repeat(301));
+  expect(store.addressDetailsError).toBeUndefined();
+
+  await store.submit();
+
+  expect(store.addressDetailsError).toBe('Directions must be 300 characters or fewer');
+  expect(createRequestMock).not.toHaveBeenCalled();
+
+  store.setAddressDetails(` ${'a'.repeat(300)} `);
+  expect(store.isValid).toBe(true);
+});
+
+test('the directions count shows from 250 characters', () => {
+  const store = filledStore();
+
+  store.setAddressDetails('a'.repeat(249));
+  expect(store.directionsCount).toBeUndefined();
+
+  store.setAddressDetails('a'.repeat(250));
+  expect(store.directionsCount).toBe('250/300');
+});
+
+test('after a booking, the directions go too', async () => {
+  const store = filledStore();
+  store.setAddressDetails('3rd floor');
+  await store.submit();
+
+  store.begin(draft);
+
+  expect(store.addressDetails).toBe('');
 });
 
 test('sign-out forgets the pin', () => {

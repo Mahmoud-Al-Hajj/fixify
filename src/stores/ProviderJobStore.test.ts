@@ -2,6 +2,7 @@ import { beforeEach, expect, jest, test } from '@jest/globals';
 
 import type { IntakeDiagnosis, IntakeMessage } from '@/api/intake';
 import {
+  acceptVisitTime,
   cancelRequest,
   completeRequest,
   getIssueCard,
@@ -20,14 +21,23 @@ import {
 import { ApiError } from '@/lib/apiClient';
 import { addVisitToCalendar } from '@/lib/calendar';
 import { formatDate, formatDay, formatTime } from '@/lib/dateTime';
+import { openUrl } from '@/lib/links';
 import type { PriceStatus, RequestStatus, VisitStatus } from '@/lib/enums';
 import { authStore } from '@/stores/AuthStore';
 import { jobTimelineStore } from '@/stores/JobTimelineStore';
 
-import { JOB_CHANGED_MESSAGE } from './JobStore';
-import { ProviderJobStore, providerJobStore, REQUEST_NOT_FOUND_MESSAGE } from './ProviderJobStore';
+import { JOB_CHANGED_MESSAGE, TIME_TAKEN_MESSAGE } from './JobStore';
+import {
+  DIRECTIONS_ERROR_MESSAGE,
+  ProviderJobStore,
+  providerJobStore,
+  REQUEST_NOT_FOUND_MESSAGE,
+} from './ProviderJobStore';
 
 jest.mock('@/api/requests', () => ({
+  acceptVisitTime: jest.fn(),
+  declineVisitTime: jest.fn(),
+  withdrawVisitTime: jest.fn(),
   cancelRequest: jest.fn(),
   getRequest: jest.fn(),
   getIssueCard: jest.fn(),
@@ -36,6 +46,7 @@ jest.mock('@/api/requests', () => ({
   completeRequest: jest.fn(),
   markRequestPaid: jest.fn(),
 }));
+jest.mock('@/lib/links', () => ({ openUrl: jest.fn() }));
 jest.mock('@/lib/calendar', () => ({
   addVisitToCalendar: jest.fn(),
   CALENDAR_ERROR_MESSAGE: "Couldn't open your calendar.",
@@ -44,6 +55,7 @@ jest.mock('@/lib/calendar', () => ({
 jest.mock('@/stores/AuthStore', () => ({ authStore: { onSignOut: jest.fn() } }));
 jest.mock('@/stores/JobTimelineStore', () => ({ jobTimelineStore: { reloadFor: jest.fn() } }));
 
+const acceptVisitTimeMock = jest.mocked(acceptVisitTime);
 const cancelRequestMock = jest.mocked(cancelRequest);
 const getRequestMock = jest.mocked(getRequest);
 const getIssueCardMock = jest.mocked(getIssueCard);
@@ -52,6 +64,7 @@ const startRequestMock = jest.mocked(startRequest);
 const completeRequestMock = jest.mocked(completeRequest);
 const markRequestPaidMock = jest.mocked(markRequestPaid);
 const addVisitToCalendarMock = jest.mocked(addVisitToCalendar);
+const openUrlMock = jest.mocked(openUrl);
 
 // Captured before beforeEach resets the mocks. JobsStore and JobStore are
 // imported first and register their own resets, so this store's is the last.
@@ -69,6 +82,9 @@ const bareRequest: ServiceRequest = {
   serviceType: 'repair',
   description: 'Water under the kitchen sink',
   addressText: 'Hamra, Bliss St',
+  latitude: null,
+  longitude: null,
+  addressDetails: null,
   requestedStart: '2026-11-09T10:00:00.000',
   estimatedDurationMinutes: 60,
   isUrgent: false,
@@ -871,6 +887,51 @@ test('a calendar that fails to open says so until the job reloads', async () => 
   expect(store.calendarError).toBeNull();
 });
 
+test('a job booked without a pin has no directions', async () => {
+  getRequestMock.mockResolvedValue({ request: job });
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+
+  expect(store.pin).toBeNull();
+  await store.openDirections();
+  expect(openUrlMock).not.toHaveBeenCalled();
+});
+
+test.each(['pending', 'scheduled', 'in_progress', 'completed', 'rejected', 'cancelled'] as const)(
+  'a pinned %s job opens Google Maps at the pin',
+  async (status) => {
+    getRequestMock.mockResolvedValue({
+      request: { ...job, status, latitude: 33.8961, longitude: 35.4783 },
+    });
+    openUrlMock.mockResolvedValue(undefined);
+    const store = new ProviderJobStore();
+    await store.open('r-1');
+
+    expect(store.pin).toEqual({ latitude: 33.8961, longitude: 35.4783 });
+    await store.openDirections();
+
+    expect(openUrlMock).toHaveBeenCalledWith(
+      'https://www.google.com/maps/search/?api=1&query=33.8961,35.4783',
+    );
+    expect(store.directionsError).toBeNull();
+  },
+);
+
+test('maps that fail to open say so until the job reloads', async () => {
+  getRequestMock.mockResolvedValue({
+    request: { ...job, latitude: 33.8961, longitude: 35.4783 },
+  });
+  openUrlMock.mockRejectedValue(new Error('No Activity found to handle Intent'));
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+
+  await store.openDirections();
+  expect(store.directionsError).toBe(DIRECTIONS_ERROR_MESSAGE);
+
+  await store.refresh();
+  expect(store.directionsError).toBeNull();
+});
+
 test('sign-out during a load drops it', async () => {
   const late = deferred<IssueCardResponse>();
   getIssueCardMock.mockReturnValueOnce(late.promise);
@@ -884,4 +945,53 @@ test('sign-out during a load drops it', async () => {
   expect(providerJobStore.job).toBeNull();
   expect(providerJobStore.brief).toBeNull();
   expect(providerJobStore.isLoading).toBe(false);
+});
+
+const NEW_START = '2026-11-10T14:00:00.000';
+const booked: RequestDetails = {
+  ...job,
+  status: 'scheduled',
+  priceStatus: 'accepted',
+  visits: [{ ...visit('scheduled'), proposedStart: NEW_START, proposedBy: 'customer' }],
+};
+
+test("the customer's new time waits on the provider, and leads the next step in blue", async () => {
+  getRequestMock.mockResolvedValue({ request: booked });
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+
+  expect(store.proposal).toEqual({ start: NEW_START, isMine: false });
+  expect(store.canProposeTime).toBe(false);
+  expect(store.nextStepTone).toBe('action');
+  expect(store.nextStep).toBe(
+    `Rana Khoury proposed a new time: ${formatDay(NEW_START)}, ${formatTime(NEW_START)}.`,
+  );
+});
+
+test('with no proposal, a booked visit can get a new time of the same length', async () => {
+  getRequestMock.mockResolvedValue({
+    request: { ...booked, visits: [visit('scheduled')] },
+  });
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+
+  expect(store.canProposeTime).toBe(true);
+  expect(store.visitLength).toBe(60);
+  expect(store.nextStepTone).toBe('default');
+});
+
+test('a refused accept shows with the proposal, not in the footer', async () => {
+  getRequestMock.mockResolvedValue({ request: booked });
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+  acceptVisitTimeMock.mockRejectedValue(
+    new ApiError(409, 'CONFLICT', 'That time overlaps another booking with this provider.'),
+  );
+
+  await store.acceptTime();
+
+  expect(acceptVisitTimeMock).toHaveBeenCalledWith('r-1', 'v-scheduled');
+  expect(store.timeError).toBe(TIME_TAKEN_MESSAGE);
+  expect(store.otherActionError).toBeNull();
+  expect(store.actionInFlight).toBeNull();
 });
