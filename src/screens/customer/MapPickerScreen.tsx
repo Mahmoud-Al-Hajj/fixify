@@ -2,18 +2,21 @@ import { router } from 'expo-router';
 import { observer } from 'mobx-react-lite';
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { Button } from '@/components/ui/Button';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Footer } from '@/components/ui/Footer';
-import { Icon } from '@/components/ui/Icon';
 import { Link } from '@/components/ui/Link';
 import { MapView } from '@/components/ui/MapView';
 import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
 import { Spinner } from '@/components/ui/Spinner';
+import { Typography } from '@/components/ui/Typography';
 import { MAP_ATTRIBUTION } from '@/lib/geo';
+import { HINT_EXIT } from '@/lib/motion';
 import { bookingFormStore } from '@/stores/BookingFormStore';
+import { MapPin } from '@/screens/customer/MapPin';
 import { mapPickerStore } from '@/stores/MapPickerStore';
 import { theme } from '@/theme/theme';
 
@@ -45,7 +48,7 @@ export const MapPickerScreen = observer(function MapPickerScreen() {
               key={store.mapKey}
               initialCenter={store.start}
               initialZoom={store.startZoom}
-              onMoveStart={() => store.moveStarted()}
+              onMoveStart={(byUser) => store.moveStarted(byUser)}
               onMoveEnd={(center) => store.moveEnded(center)}
               onLoad={() => store.loaded()}
               onLoadFail={() => store.failed()}
@@ -55,14 +58,20 @@ export const MapPickerScreen = observer(function MapPickerScreen() {
           {/* Over the map, never catching its touches. */}
           <View style={styles.overlay} pointerEvents="none">
             {store.status === 'ready' ? (
-              // Padded by its own height, so the pin's tip is the centre.
-              <View style={styles.pin}>
-                <Icon name="location" size="xl" color="primary.default" />
-              </View>
+              <MapPin lifted={store.isMoving} />
             ) : (
               <Spinner accessibilityLabel="Loading the map" />
             )}
           </View>
+          {store.showsHint ? (
+            <Animated.View style={styles.hintArea} pointerEvents="none" exiting={HINT_EXIT}>
+              <View style={styles.hint}>
+                <Typography variant="bodySmall" color="text.primary" align="center">
+                  Drag the map to put the pin on your building
+                </Typography>
+              </View>
+            </Animated.View>
+          ) : null}
         </View>
       )}
       <Footer>
@@ -98,8 +107,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pin: {
-    paddingBottom: theme.iconSizes.xl,
+  // Over the top of the map, never catching its touches.
+  hintArea: {
+    position: 'absolute',
+    top: theme.spacing.md,
+    left: theme.spacing.lg,
+    right: theme.spacing.lg,
+    alignItems: 'center',
+  },
+  // A pill set off the map by a hairline, as a flat Card is off the page.
+  hint: {
+    paddingVertical: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.md,
+    borderRadius: theme.radii.full,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: theme.colors.border.default,
+    backgroundColor: theme.colors.surface.default,
   },
   state: {
     flex: 1,

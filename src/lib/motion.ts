@@ -1,6 +1,7 @@
 import {
   Easing,
   FadeInDown,
+  FadeOut,
   ReduceMotion,
   type WithSpringConfig,
   type WithTimingConfig,
@@ -18,6 +19,16 @@ export const PRESS_SCALE = 0.97;
 // 1400 at a damping ratio of 0.9 (damping = 0.9 x 2 x sqrt(1400)), so a press
 // answers at once and settles without a wobble (V7).
 export const PRESS_SPRING: WithSpringConfig = { damping: 67, stiffness: 1400, mass: 1 };
+
+// The map picker's pin rising while the map moves and settling when it stops
+// (M1b): the press spring, in place with reduce motion.
+export const PIN_LIFT_SPRING: WithSpringConfig = {
+  ...PRESS_SPRING,
+  reduceMotion: ReduceMotion.System,
+};
+
+// The map picker's hint leaving after the first drag (M1b).
+export const HINT_EXIT = FadeOut.duration(200).reduceMotion(ReduceMotion.System);
 
 // A pushed screen comes in from the right on every Android version, instead
 // of the platform default, which differs by OS version and theme (V7).

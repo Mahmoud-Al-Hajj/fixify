@@ -60,7 +60,7 @@ test('can confirm only once loaded and at rest', () => {
   store.loaded();
   expect(store.canConfirm).toBe(true);
 
-  store.moveStarted();
+  store.moveStarted(true);
   expect(store.canConfirm).toBe(false);
 
   store.moveEnded(pin);
@@ -69,7 +69,7 @@ test('can confirm only once loaded and at rest', () => {
 
 test('the centre is where the map came to rest, to 6 decimals', () => {
   store.open(null);
-  store.moveStarted();
+  store.moveStarted(true);
   store.moveEnded({ latitude: 33.89610049, longitude: 35.47829951 });
 
   expect(store.center).toEqual(pin);
@@ -116,6 +116,40 @@ test('a late failure does not undo a loaded map', () => {
   store.failed();
 
   expect(store.status).toBe('ready');
+});
+
+test('the hint shows on a loaded map until the first drag', () => {
+  store.open(null);
+  expect(store.showsHint).toBe(false);
+
+  store.loaded();
+  expect(store.showsHint).toBe(true);
+
+  store.moveStarted(true);
+  expect(store.showsHint).toBe(false);
+});
+
+test('the camera moving by itself keeps the hint', () => {
+  store.open(null);
+  store.loaded();
+
+  store.moveStarted(false);
+  store.moveEnded(BEIRUT);
+
+  expect(store.showsHint).toBe(true);
+});
+
+test('a retry keeps the hint gone; a new opening brings it back', () => {
+  store.open(null);
+  store.moveStarted(true);
+  store.failed();
+  store.retry();
+  store.loaded();
+  expect(store.showsHint).toBe(false);
+
+  store.open(null);
+  store.loaded();
+  expect(store.showsHint).toBe(true);
 });
 
 test('opens the attribution page', async () => {

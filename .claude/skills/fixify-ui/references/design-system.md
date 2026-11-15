@@ -79,7 +79,7 @@ lines), `bodySmall` 13/400/18 (detail rows, metadata, small errors, dates), `ove
 tabular (`theme.tabularVariants`), so prices and times keep their width.
 
 Spacing `xs 4, sm 8, md 16, lg 24, xl 32`. Radii `sm 8, md 12, lg 16, xl 24, full`.
-Icons `sm 16, md 20, lg 24, xl 32`. Avatars `sm 30, md 40, xlm 56, lg 80`. `listRowMinHeight` 56. `touchTarget` 44 (every touchable's floor), `opacity` `disabled` 0.5 / `pressed` 0.8, `borderWidth` 1. `tabIndicator` 64×32, `tabUnderline` 2, `badge.count` 16. No shadow
+Icons `sm 16, md 20, lg 24, xl 32`. Avatars `sm 30, md 40, xlm 56, lg 80`. `listRowMinHeight` 56. `mapPinDot` 8 (the map picker's point under the pin, M1b). `touchTarget` 44 (every touchable's floor), `opacity` `disabled` 0.5 / `pressed` 0.8, `borderWidth` 1. `tabIndicator` 64×32, `tabUnderline` 2, `badge.count` 16. No shadow
 tokens: flat cards, `ProfileHeader` and `ListGroup` take a `border.default` hairline (`StyleSheet.hairlineWidth`) instead.
 
 ## 3. Primitives (`src/components/ui/`)
@@ -111,7 +111,7 @@ Screens import UI only from here. Primitives take no `style` prop.
 | `MetaRow` | `icon`, `text`, `color?` (`muted` default, `urgent` = `status.error`) | A small icon before a caption: date, time, next slot; `urgent` for a job that can't wait |
 | `Rating` / `Stars` | `average`, `count` / `value`, `size` | Ratings |
 | `RatingSummary` | `average`, `count` | A provider's overall rating ("Customer Ratings", node 24:6002): the average in `headline` (one big figure per screen, V9a: also the job's price on `QuoteCard`, in `headline` under an `overline` label ("Quote", "New price", "Agreed price") as the card's focal point (1b, approved 2026-11-11), and on the provider's Price section, and `ProviderCard`'s price in `titleSmall`), `lg` stars and "Based on N ratings" beside it; one screen-reader stop. Only when there is a rating |
-| `MapView` | `initialCenter`, `initialZoom`, `onMoveStart`, `onMoveEnd`, `onLoad`, `onLoadFail`, `accessibilityLabel` | The one MapLibre wrapper (M1a): OpenFreeMap's style, held to `lib/geo` `LEBANON_BOUNDS`, zoom 7–19, north up and flat, MapLibre's own ornaments off (the screen shows `MAP_ATTRIBUTION` as text). A new `key` loads it again. Used by `MapPickerScreen` |
+| `MapView` | `initialCenter`, `initialZoom`, `onMoveStart`, `onMoveEnd`, `onLoad`, `onLoadFail`, `accessibilityLabel` | The one MapLibre wrapper (M1a): OpenFreeMap's style, held to `lib/geo` `LEBANON_BOUNDS`, zoom 7–19, north up and flat, MapLibre's own ornaments off (the screen shows `MAP_ATTRIBUTION` as text). A new `key` loads it again. `onMoveStart(byUser)` tells a drag from the camera setting itself. Used by `MapPickerScreen`, with `screens/customer/MapPin` (the pin rising `spacing.sm` while the map moves, `lib/motion` `PIN_LIFT_SPRING`, over a `mapPinDot` dot) and a hairline-edged hint pill until the first drag (`HINT_EXIT`) |
 | `LoadState` | `children` | Centres a `Spinner`, `ErrorState` or `EmptyState` in the space the screen has left |
 | `Section` | `title`, `children`, `variant?` (`plain`, `card`), `titleVariant?` (`default`, `overline`) | A title over its content, `titleSmall` (node 24:6002's section title) or an `overline` over a list; `card` puts the content in a flat `Card` |
 | `ListSectionHeader` | `title` | A `SectionList`'s group heading: an `overline` on the page background (opaque, so it can stick), padding `md` above and `sm` below, announced as a heading. The notification feed's days ("Today", "Yesterday", `lib/dateTime` `dayHeading`; N2) |

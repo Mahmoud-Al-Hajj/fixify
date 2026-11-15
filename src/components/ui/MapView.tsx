@@ -10,7 +10,8 @@ const MAX_ZOOM = 19;
 export interface MapViewProps {
   initialCenter: GeoPoint;
   initialZoom: number;
-  onMoveStart: () => void;
+  // byUser: a drag or pinch, not the camera setting itself.
+  onMoveStart: (byUser: boolean) => void;
   // Where the map's centre came to rest.
   onMoveEnd: (center: GeoPoint) => void;
   onLoad: () => void;
@@ -43,7 +44,7 @@ export function MapView({
         compass={false}
         touchRotate={false}
         touchPitch={false}
-        onRegionWillChange={() => onMoveStart()}
+        onRegionWillChange={(event) => onMoveStart(event.nativeEvent.userInteraction)}
         onRegionDidChange={(event) => {
           const [longitude, latitude] = event.nativeEvent.center;
           onMoveEnd({ latitude, longitude });

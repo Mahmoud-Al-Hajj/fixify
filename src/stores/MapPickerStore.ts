@@ -22,6 +22,8 @@ export class MapPickerStore {
   center: GeoPoint = BEIRUT;
   status: MapStatus = 'closed';
   isMoving = false;
+  // The customer has dragged the map since it opened: the hint goes.
+  hasMoved = false;
   // Bumped to mount the map afresh: on opening and on retry.
   mapKey = 0;
   attributionError: string | null = null;
@@ -41,12 +43,19 @@ export class MapPickerStore {
     this.center = this.start;
     this.status = 'loading';
     this.isMoving = false;
+    this.hasMoved = false;
     this.attributionError = null;
     this.mapKey++;
   }
 
-  moveStarted(): void {
+  // The hint shows on a loaded map until the first drag.
+  get showsHint(): boolean {
+    return this.status === 'ready' && !this.hasMoved;
+  }
+
+  moveStarted(byUser: boolean): void {
     this.isMoving = true;
+    if (byUser) this.hasMoved = true;
   }
 
   moveEnded(center: GeoPoint): void {
@@ -90,6 +99,7 @@ export class MapPickerStore {
     this.center = BEIRUT;
     this.status = 'closed';
     this.isMoving = false;
+    this.hasMoved = false;
     this.attributionError = null;
   }
 }
