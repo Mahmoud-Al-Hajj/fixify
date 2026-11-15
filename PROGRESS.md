@@ -250,7 +250,8 @@ Google key or billing); native builds on EAS in the cloud (the local rebuild fai
 | M1b two approved moves: the pin lifts while the map moves and settles with a dot on the exact point; a hint pill ("Drag the map to put the pin on your building") that fades after the first drag. Built 2026-11-15: `screens/customer/MapPin` (rises `spacing.sm`, `PIN_LIFT_SPRING`, in place with reduce motion) over a dot in the new token `mapPinDot` (8, approved); `MapPickerStore.hasMoved` and `showsHint`, set only by a drag (`ui/MapView` `onMoveStart(byUser)` from MapLibre's `userInteraction`), kept on retry; the pill hairline-edged as a flat `Card`, fading out (`HINT_EXIT`) | built — jest; phone check with M1a's | `adf5680` |
 | M1c "Use my location": a round locate button in a map corner; permission asked only on tap; denied, location off, and outside the bounds ("You're outside Lebanon; pin your address by hand"); with permission already granted and no pin, opens at the current position (zoom 17), else Beirut (zoom 12). No new build. Built 2026-11-15 as one step (approved): `lib/location`, the one wrapper (`lastKnownPoint`: never asks, a fix under 5 minutes old and within 100 m; `locate`: asks, checks location is on, a high-accuracy fix; both never throw, `docs/decisions.md`), with tests; a new `ui/IconButton` (approved; edged in `textMuted.faint` and with the light ripple, as the outline `Button`); `ui/MapView` `focus` eases the camera there; `MapPickerStore` `open` async with a sequence guard, `locate`, `isLocating`, `locateError` (also "Couldn't find your location…"), `focus` (with tests); the button at the map's bottom right, the error as a `Notice` in the footer | built — jest; phone check with M1a's (no new build) | `e52e90c` |
 | M2 booking with pin and directions: a small pin preview on the booking screen opening the picker; "Directions for the provider" (building, floor, landmark) validated with a visible error; `addressText` stays required (whether the pin is required is decided in M2's plan); `api/requests`, `docs/server-contract.md`; CLAUDE.md's out-of-scope line on a free-text address changes in this commit. Built 2026-11-15 as approved: the pin optional; `api/requests` (`BookingWhere`: both coordinates or neither, directions optional; the three fields on `ServiceRequest`); `BookingFormStore` `addressDetails`, its 300 error (the backstop) and the "n/300" count from 250, the pin and trimmed directions sent, blank left out (with tests); `ui/TextInput` `maxLength?`; `ui/MapView` `interactive={false}` (TextureView), optional callbacks, a null label hides it; the token `mapPreviewHeight` (140); `screens/customer/BookingPinPreview` (move 1: a still map under the same pin, one card label, the map untouchable); the success card's "Pinned on the map" from the 201 (move 2); a Directions row on the customer's job; `CITY_ZOOM`/`STREET_ZOOM` move to `lib/geo`. The server's curl checks skipped (M0 done and deployed, per Mahmoud) | built — jest; phone check on the EAS build (browse only) | `d069075` |
-| M3 the provider sees where: the "Where" card shows the address, the directions and a "Directions" button (`https://www.google.com/maps/search/?api=1&query=lat,lng` through `Linking`: the Google Maps app, else the browser); old requests without a pin show text only. Built 2026-11-15 as approved: `lib/geo` `directionsUrl` (with a test); `ProviderJobStore` `pin`, `openDirections`, `directionsError` "Couldn't open maps." (with tests); the provider's Where card: the directions, Urgent, and with a pin, at any status, a still map that opens directions and an outline "Directions" button; `MapPin` moves to `screens/shared/` and the still map becomes `screens/shared/PinMap` (the booking preview and the provider's); the customer's job shows "Pinned on the map" and the Directions row. A new `ui/MapLabel` (approved): the picker's hint, and OpenFreeMap's full credit ("OpenFreeMap © OpenMapTiles Data from OpenStreetMap") on every map: pressable at the picker's bottom left (the copyright page), plain on `PinMap`; the picker's footer keeps "Use this location" and the attribution error | built — jest; phone check on the EAS build (browse only) | — |
+| M3 the provider sees where: the "Where" card shows the address, the directions and a "Directions" button (`https://www.google.com/maps/search/?api=1&query=lat,lng` through `Linking`: the Google Maps app, else the browser); old requests without a pin show text only. Built 2026-11-15 as approved: `lib/geo` `directionsUrl` (with a test); `ProviderJobStore` `pin`, `openDirections`, `directionsError` "Couldn't open maps." (with tests); the provider's Where card: the directions, Urgent, and with a pin, at any status, a still map that opens directions and an outline "Directions" button; `MapPin` moves to `screens/shared/` and the still map becomes `screens/shared/PinMap` (the booking preview and the provider's); the customer's job shows "Pinned on the map" and the Directions row. A new `ui/MapLabel` (approved): the picker's hint, and OpenFreeMap's full credit ("OpenFreeMap © OpenMapTiles Data from OpenStreetMap") on every map: pressable at the picker's bottom left (the copyright page), plain on `PinMap`; the picker's footer keeps "Use this location" and the attribution error | built — jest; phone check on the EAS build (browse only) | `fd7c240` |
+| U5r the rest of the U5 critique (from Later, approved 2026-11-15, UI only): the customer's Visits, Photos and Timeline as flat cards, as the rest of the job and the provider's; the trade as the header title on both job screens ("Job" until the job loads), the customer's card keeping its title (option a) | built; phone check pending | — |
 
 ## Where the last session stopped (2026-11-14)
 
@@ -290,31 +291,21 @@ C10–C12 and two design moves done the same day. Next: N2 (the "Next pass" sect
 
 ## Later
 
-- C1-8's other half: reschedule a visit (the server has the `visit_reschedule_*` events); Add to calendar is K1 in the next pass.
-- U3 pairs with M2's booking change (node 26:9583).
-- For M0's plan: the client's `LEBANON_BOUNDS` is a box (35.05–36.7 E, 33.0–34.75 N) that also takes in Damascus and northern Israel; the server's "inside Lebanon" check should match it, or both move to a border polygon.
-- Search within a district matched to the pin, if the pin proves useful (after M3).
-- Candidates for M0's server change, decided in its plan: `customerPhone` (the provider's Call button) and the customer's own photos and diagnosis on their job.
-- C15's remainder (cut 2026-11-08): before the demo C15 is `JobStore`, `JobsStore` and `ProviderJobStore`'s repeated checks; the rest of the sweep (105 items across 19 stores, many of them one-comparison checks) waits.
-- U3 — booking summary and order confirmation.
-- Job screen, from the U5 critique: sections grouped in cards, with "Paid in cash" in the price
-  card; a next-step line under the status; visit dates in the value column; `Notice` (an alert) used for "Here's the latest"; the trade
-  as the header title; Call on cancelled and declined jobs; the customer's photos and diagnosis
-  on their own job.
-- From the 2026-11-07 demo-path critique (P3): a next-step line on the provider's job.
-- From the W1b simplify pass: a `ui/` navigation row (a pressable card with a chevron), now
-  built once (the home's Working hours card; the hours form's rows are `ListRow`s since P4); store
-  accessors by field for the hours time list, so the screen stops branching on Start/End.
+Audited against the code 2026-11-15: done, out-of-scope, duplicate and stale lines removed.
+
+- Reschedule a visit (C1-8's other half): the server has propose, accept, decline and withdraw on `/requests/:id/visits/:visitId/reschedule`; the client has none.
+- Server change, then client: `customerPhone` for the provider's Call button; the customer's own photos and diagnosis on their job.
+- U3's Figma comparison (node 26:9583): the booking summary and "Request sent" cards are built; only the diff is owed (the foundation pass's list).
+- C15's remainder: C15-1…3 are done; the rest of the sweep (105 items across 19 stores, many of them one-comparison checks) waits.
+- From the W1b simplify pass: store accessors by field for the hours time list, so `WorkingHoursTimeScreen` stops branching on Start/End.
 - From the T1a simplify pass: one per-job list loader for `JobTimelineStore` and
   `JobPhotosStore`, whose open/load/clear are nearly the same (~35 lines).
-- A Call button for the provider: the server sends only `providerPhone`, so it needs a
-  `customerPhone` (server change).
-- Onboarding step-3 image without chat bubbles.
+- Onboarding step-3 image without chat bubbles (needs the image from Mahmoud).
 - `ui/Card.tsx:52` puts `entering` and the press-scale transform on the same Animated
   `Pressable`, so Reanimated warns "transform may be overwritten by a layout animation" on
   every pressable card (seen on the B1 dev build).
 - The Jobs tab's blue band follows whatever Home's redesign decides about the band (Account
   dropped it in D-C1).
-- A UI pass over every screen, beyond the 2026-11-07 critique's fixes (asked 2026-11-07).
+- A UI pass over every screen, beyond the 2026-11-07 critique's fixes and the foundation pass (asked 2026-11-07).
 
 Items rejected for good are in CLAUDE.md "Explicitly out of scope" and are not repeated here.

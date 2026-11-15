@@ -1,4 +1,4 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router, Stack, useFocusEffect } from 'expo-router';
 import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -185,6 +185,8 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
 
   return (
     <Screen edges={['right', 'bottom', 'left']} background="surface.background" entering="none">
+      {/* Which job this is, still in view once the card scrolls away. */}
+      <Stack.Screen options={{ title: job.categoryName }} />
       <Page
         refreshing={store.pull.isPulling}
         onRefresh={() =>
@@ -249,7 +251,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
         </Section>
 
         {job.visits.length > 0 ? (
-          <Section title="Visits">
+          <Section title="Visits" variant="card">
             <VisitRows
               visits={job.visits}
               next={store.nextVisit}
@@ -261,7 +263,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
 
         {/* The provider's before and after photos, once there are any. */}
         {jobPhotosStore.photos.length > 0 ? (
-          <Section title="Photos">
+          <Section title="Photos" variant="card">
             <JobPhotoGroups
               photosByKind={jobPhotosStore.photosByKind}
               photoSource={(url) => jobPhotosStore.photoSource(url)}
@@ -274,7 +276,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
         {quoteFirst ? null : actionNotice}
 
         {jobTimelineStore.isEmpty ? null : (
-          <Section title="Timeline">
+          <Section title="Timeline" variant="card">
             <JobTimeline
               rows={store.timeline}
               isLoading={jobTimelineStore.isLoading}

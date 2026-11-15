@@ -1,4 +1,4 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router, Stack, useFocusEffect } from 'expo-router';
 import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -125,6 +125,8 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
       edges={store.hasFooterAction ? ['right', 'left'] : ['right', 'bottom', 'left']}
       background="surface.background"
       entering="none">
+      {/* Which job this is, still in view once the header card scrolls away. */}
+      <Stack.Screen options={{ title: job.categoryName }} />
       <Page
         refreshing={store.pull.isPulling}
         onRefresh={() =>
