@@ -1,7 +1,9 @@
-import { Camera, Map as MapLibreMap } from '@maplibre/maplibre-react-native';
+import { Camera, Map as MapLibreMap, type CameraRef } from '@maplibre/maplibre-react-native';
+import { useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { LEBANON_BOUNDS, MAP_STYLE_URL, type GeoPoint } from '@/lib/geo';
+import { LEBANON_BOUNDS, MAP_STYLE_URL, type GeoPoint, type MapFocus } from '@/lib/geo';
+import { MAP_FOCUS_DURATION } from '@/lib/motion';
 
 // The country whole at the widest; a building's entrance at the closest.
 const MIN_ZOOM = 7;
@@ -10,6 +12,7 @@ const MAX_ZOOM = 19;
 export interface MapViewProps {
   initialCenter: GeoPoint;
   initialZoom: number;
+  focus?: MapFocus | null;
   // byUser: a drag or pinch, not the camera setting itself.
   onMoveStart: (byUser: boolean) => void;
   // Where the map's centre came to rest.
@@ -28,12 +31,28 @@ export interface MapViewProps {
 export function MapView({
   initialCenter,
   initialZoom,
+  focus = null,
   onMoveStart,
   onMoveEnd,
   onLoad,
   onLoadFail,
   accessibilityLabel,
 }: MapViewProps) {
+  const camera = useRef<CameraRef>(null);
+  // A focus the map mounted with is already behind it, so only a new one
+  // moves the camera.
+  const appliedSeq = useRef(focus?.seq ?? null);
+
+  useEffect(() => {
+    if (focus === null || focus.seq === appliedSeq.current) return;
+    appliedSeq.current = focus.seq;
+    camera.current?.easeTo({
+      center: [focus.point.longitude, focus.point.latitude],
+      zoom: focus.zoom,
+      duration: MAP_FOCUS_DURATION,
+    });
+  }, [focus]);
+
   return (
     <View style={styles.container} accessible accessibilityLabel={accessibilityLabel}>
       <MapLibreMap
@@ -52,6 +71,7 @@ export function MapView({
         onDidFinishLoadingMap={() => onLoad()}
         onDidFailLoadingMap={() => onLoadFail()}>
         <Camera
+          ref={camera}
           initialViewState={{
             center: [initialCenter.longitude, initialCenter.latitude],
             zoom: initialZoom,

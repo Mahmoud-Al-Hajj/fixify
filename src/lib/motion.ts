@@ -27,6 +27,10 @@ export const PIN_LIFT_SPRING: WithSpringConfig = {
   reduceMotion: ReduceMotion.System,
 };
 
+// The map easing to the customer's location (M1c), in milliseconds: long
+// enough to see where it went. MapLibre's camera doesn't follow reduce motion.
+export const MAP_FOCUS_DURATION = 600;
+
 // The map picker's hint leaving after the first drag (M1b).
 export const HINT_EXIT = FadeOut.duration(200).reduceMotion(ReduceMotion.System);
 

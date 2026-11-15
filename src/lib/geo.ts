@@ -7,6 +7,13 @@ export interface GeoPoint {
   longitude: number;
 }
 
+// A place to move the map to; a new seq moves it again.
+export interface MapFocus {
+  point: GeoPoint;
+  zoom: number;
+  seq: number;
+}
+
 // Martyrs' Square, downtown Beirut: where the picker opens without a pin.
 export const BEIRUT: GeoPoint = { latitude: 33.8938, longitude: 35.5018 };
 
