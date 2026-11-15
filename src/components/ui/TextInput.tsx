@@ -47,6 +47,10 @@ export function TextInput({
   maxLength,
 }: TextInputProps) {
   const [isFocused, setIsFocused] = useState(false);
+  // The error is part of the label, so TalkBack reads it when the field is
+  // focused ("Email, Enter your email.").
+  const name = label ?? placeholder;
+  const spokenLabel = error && name ? `${name}, ${error}` : name;
 
   // Border color depends on error/focus/state — can't live in a static
   // StyleSheet, so it's patched in as the one dynamic value.
@@ -78,7 +82,7 @@ export function TextInput({
         maxLength={maxLength}
         onFocus={() => setIsFocused(true)}
         onBlur={() => setIsFocused(false)}
-        accessibilityLabel={label ?? placeholder}
+        accessibilityLabel={spokenLabel}
         accessibilityState={{ disabled: !editable }}
         style={[
           styles.input,

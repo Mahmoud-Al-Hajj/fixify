@@ -25,9 +25,12 @@ export function HeaderBand({ title, subtitle, bell }: HeaderBandProps) {
     <View style={[styles.band, { paddingTop: insets.top + theme.spacing.md }]}>
       <View style={styles.top}>
         <View style={styles.titles}>
-          <Typography variant="headline" color="text.inverse">
-            {title}
-          </Typography>
+          {/* The screen's title, announced as a heading; the subtitle is not. */}
+          <View accessibilityRole="header" accessible>
+            <Typography variant="headline" color="text.inverse">
+              {title}
+            </Typography>
+          </View>
           {subtitle ? (
             <Typography variant="body" color="primary.tint">
               {subtitle}

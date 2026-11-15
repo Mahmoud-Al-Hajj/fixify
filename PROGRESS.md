@@ -272,6 +272,31 @@ Google key or billing); native builds on EAS in the cloud (the local rebuild fai
 | K2 a moved visit and the phone's calendar (from Later, approved 2026-11-15, UI only, option A): Add to calendar hands the event to the calendar app and gets no ID back, so the app can't change it later; under "Add to calendar" in `shared/VisitRows`, a muted note "If this visit moves, change it in your calendar too." Not taken: a note on the "Visit moved" event (B), and calendar permission with the app writing the event itself (C) | built; phone check pending (browse only) | `ae9ab95` |
 | L4 one per-job list loader for `JobTimelineStore` and `JobPhotosStore` (from Later): dropped (Mahmoud, 2026-11-15). A shared `helpers/JobListLoad` would be about +55 lines while the stores shrink by about 50 (86 → 45, 209 → 185), because each store keeps pass-through getters for the fields screens and tests read, and the photo upload writes into the list; about +5 lines net and a layer between the screens and the data, for no change in behaviour. The Later line's "~35 lines saved" didn't count those | dropped | — |
 
+## UI pass over every screen (from Later; review approved 2026-11-15)
+
+The 33-screen review (fixify-ui workflow) ranked eleven steps; each is planned and approved on
+its own. Order: UP1 → UP2 → UP3 → UP4 → UP6 → UP5 → UP10 → UP7 → UP11 → UP8. UP9 waits for the
+node 26:9583 fetch (about 2026-11-19). Decided with the review: A `ui/RefreshControl` in
+`primary.default` (UP4); B `maxFontSizeMultiplier` on `Avatar`'s initials only, a local
+constant (UP2); C `Notice` has no tone, so a warning colour pair for the AI safety note (UP6);
+D a show/hide password toggle on `TextInput`, opt-in, on Login and Signup (UP11); E the copy
+(UP8), with "Closed" kept for a closed day in Working hours; SessionError keeps its "Try again"
+action, so its fallback reads "We couldn't restore your session. Try again." (UP5).
+
+| Step | Status | Commit |
+|---|---|---|
+| UP1 accessibility in the primitives: `Section`'s and `HeaderBand`'s titles announced as headings (as `ListSectionHeader`); `TextInput` reads its error with its label on focus ("Email, Enter your email."); Login's signed-out message is a `Notice` (an alert) instead of centred red text | built; phone check pending (TalkBack, browse only; the signed-out notice needs an expired session) | — |
+| UP2 large-font layouts: `DetailRow` label shrinks, `ReviewCard` wraps, Working hours' hours as `supporting`, both success screens scroll, `Avatar` initials capped | to plan | — |
+| UP3 token roles: `SelectRow` and the `text.secondary` sites | to plan | — |
+| UP4 pull-to-refresh: `ui/RefreshControl` on ProviderList, JobList, JobsEmpty, Notifications; pull on Home | to plan | — |
+| UP5 states: ProviderTrades retry, Reschedule back action and icons, photo error as `Notice`, SessionError fallback, `SlotFormFooter` if it fits, ReviewForm header if the store has it | to plan | — |
+| UP6 job screens aligned: the customer's Where as the provider's, Urgent in red, one top gap; the safety note's warning tone | to plan | — |
+| UP7 provider rhythm: one form rhythm, Save hours in a `Footer`, FollowUp field label, Reviews title, Account and EditDetails labels | to plan | — |
+| UP8 copy (E) | to plan | — |
+| UP9 Booking summary as `DetailRow`s with `Avatar` | waits for node 26:9583 | — |
+| UP10 the intake diagnosis as `DiagnosisSection`; one primary button and two links | to plan | — |
+| UP11 auth forms: Signup header, autofill hints, ProviderTrades top-aligned with a step line; the password toggle (D) | to plan | — |
+
 ## Where the last session stopped (2026-11-15)
 
 Last commit: see `git log` (after B2, `1016ceb`). Built 2026-11-15 in the "Next pass" section:

@@ -32,7 +32,10 @@ export function Section({
 }: SectionProps) {
   return (
     <View style={styles.section}>
-      <Typography {...TITLE_STYLES[titleVariant]}>{title}</Typography>
+      {/* Announced as a heading, so TalkBack can jump between sections. */}
+      <View accessibilityRole="header" accessible>
+        <Typography {...TITLE_STYLES[titleVariant]}>{title}</Typography>
+      </View>
       {variant === 'card' ? (
         <Card variant="flat">
           <View style={styles.card}>{children}</View>
