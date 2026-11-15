@@ -8,11 +8,11 @@ import { LoadState } from '@/components/ui/LoadState';
 import { Screen } from '@/components/ui/Screen';
 import { SelectRow } from '@/components/ui/SelectRow';
 import { timeLabel } from '@/lib/workingHours';
-import { workingHoursFormStore } from '@/stores/WorkingHoursFormStore';
+import { workingHoursFormStore, type HoursField } from '@/stores/WorkingHoursFormStore';
 
 export interface WorkingHoursTimeScreenProps {
   // Null when the route's field isn't start or end.
-  field: 'start' | 'end' | null;
+  field: HoursField | null;
   // The day whose time this is; undefined for the time every day shares, null
   // when the route's weekday isn't 0–6.
   weekday?: number | null;
@@ -27,10 +27,10 @@ export const WorkingHoursTimeScreen = observer(function WorkingHoursTimeScreen({
 }: WorkingHoursTimeScreenProps) {
   const listRef = useRef<FlatList<string>>(null);
   const store = workingHoursFormStore;
-  // A day's window; null for a closed day.
-  const dayWindow = typeof weekday === 'number' ? store.perDay[weekday] : null;
+  // Null for a bad route or a closed day.
+  const selected = field === null || weekday === null ? null : store.selectedTime(field, weekday);
 
-  if (field === null || weekday === null || (weekday !== undefined && dayWindow === null)) {
+  if (field === null || weekday === null || selected === null) {
     return (
       <Screen edges={['right', 'bottom', 'left']}>
         <LoadState>
@@ -40,32 +40,19 @@ export const WorkingHoursTimeScreen = observer(function WorkingHoursTimeScreen({
     );
   }
 
-  // Narrowed past null here, so the picker below keeps the type.
+  // Narrowed past null here, so the picker below keeps the types.
   const day = weekday;
-  const isStart = field === 'start';
-  const options = isStart
-    ? store.startOptions
-    : day === undefined
-      ? store.endOptions
-      : store.endOptionsFor(day);
-  const window = dayWindow ?? { startTime: store.startTime, endTime: store.endTime };
-  const selected = isStart ? window.startTime : window.endTime;
+  const which = field;
+  const options = store.timeOptions(which, day);
 
   function choose(time: string): void {
-    if (day === undefined) {
-      if (isStart) store.setStart(time);
-      else store.setEnd(time);
-    } else if (isStart) {
-      store.setDayStart(day, time);
-    } else {
-      store.setDayEnd(day, time);
-    }
+    store.setTime(which, day, time);
     router.back();
   }
 
   return (
     <Screen edges={['right', 'bottom', 'left']}>
-      <Stack.Screen options={{ title: isStart ? 'Start time' : 'End time' }} />
+      <Stack.Screen options={{ title: which === 'start' ? 'Start time' : 'End time' }} />
       <FlatList
         ref={listRef}
         data={options}
