@@ -2,10 +2,13 @@ import { beforeEach, expect, jest, test } from '@jest/globals';
 
 import {
   acceptQuote,
+  acceptVisitTime,
   cancelRequest,
   changeRequestedStart,
   declineQuote,
+  declineVisitTime,
   getRequest,
+  withdrawVisitTime,
   type RequestActionResponse,
   type RequestDetails,
   type RequestDetailsResponse,
@@ -28,6 +31,7 @@ import {
   SLOT_TAKEN_MESSAGE,
   TIME_NOT_CHANGED_MESSAGE,
   TIME_REFUSED_MESSAGE,
+  TIME_TAKEN_MESSAGE,
 } from './JobStore';
 
 jest.mock('@/lib/phone', () => ({ openDialer: jest.fn() }));
@@ -41,6 +45,9 @@ jest.mock('@/api/requests', () => ({
   declineQuote: jest.fn(),
   cancelRequest: jest.fn(),
   changeRequestedStart: jest.fn(),
+  acceptVisitTime: jest.fn(),
+  declineVisitTime: jest.fn(),
+  withdrawVisitTime: jest.fn(),
 }));
 // Only the sign-out hook is used; the real store would restore a session.
 jest.mock('@/stores/AuthStore', () => ({ authStore: { onSignOut: jest.fn() } }));
@@ -51,6 +58,9 @@ const acceptQuoteMock = jest.mocked(acceptQuote);
 const declineQuoteMock = jest.mocked(declineQuote);
 const cancelRequestMock = jest.mocked(cancelRequest);
 const changeRequestedStartMock = jest.mocked(changeRequestedStart);
+const acceptVisitTimeMock = jest.mocked(acceptVisitTime);
+const declineVisitTimeMock = jest.mocked(declineVisitTime);
+const withdrawVisitTimeMock = jest.mocked(withdrawVisitTime);
 const openDialerMock = jest.mocked(openDialer);
 const addVisitToCalendarMock = jest.mocked(addVisitToCalendar);
 
@@ -733,4 +743,111 @@ test('sign-out during an action drops its result', async () => {
   expect(jobStore.jobId).toBeNull();
   expect(jobStore.job).toBeNull();
   expect(jobStore.actionInFlight).toBeNull();
+});
+
+const NEW_START = '2026-11-10T14:00:00.000';
+const byProvider = details({
+  ...scheduled,
+  visits: [{ ...visit, proposedStart: NEW_START, proposedBy: 'provider' }],
+});
+const byCustomer = details({
+  ...scheduled,
+  visits: [{ ...visit, proposedStart: NEW_START, proposedBy: 'customer' }],
+});
+
+test("the provider's new time waits on the customer, and leads the next step", async () => {
+  const store = await opened(byProvider);
+
+  expect(store.proposal).toEqual({ start: NEW_START, isMine: false });
+  expect(store.proposalWaitsOnYou).toBe(true);
+  expect(store.canProposeTime).toBe(false);
+  expect(store.nextStepTone).toBe('action');
+  expect(store.headline).toBe(
+    `Nour Khalil proposed a new time: ${formatDay(NEW_START)}, ${formatTime(NEW_START)}.`,
+  );
+});
+
+test("the customer's own new time waits on the provider", async () => {
+  const store = await opened(byCustomer);
+
+  expect(store.proposal).toEqual({ start: NEW_START, isMine: true });
+  expect(store.proposalWaitsOnYou).toBe(false);
+  expect(store.nextStepTone).toBe('default');
+  expect(store.headline).toBe(
+    `You proposed ${formatDay(NEW_START)}, ${formatTime(NEW_START)}. Waiting for Nour Khalil to answer.`,
+  );
+});
+
+test.each<[string, RequestDetails, boolean]>([
+  ['a booked visit', scheduled, true],
+  ['a pending job', quoted, false],
+  [
+    'a visit under way',
+    details({ ...scheduled, status: 'in_progress', visits: [{ ...visit, status: 'in_progress' }] }),
+    false,
+  ],
+  ['a cancelled job', details({ ...scheduled, status: 'cancelled' }), false],
+])('a new time can be proposed for %s: %p', async (_name, job, expected) => {
+  const store = await opened(job);
+  expect(store.canProposeTime).toBe(expected);
+  expect(store.visitLength).toBe(expected ? 60 : null);
+});
+
+test("accepting the provider's time sends the job and visit, then shows the refetch", async () => {
+  const store = await opened(byProvider);
+  acceptVisitTimeMock.mockResolvedValue({ request: { ...byProvider } });
+  getRequestMock.mockResolvedValueOnce({ request: scheduled });
+
+  await store.acceptTime();
+
+  expect(acceptVisitTimeMock).toHaveBeenCalledWith('r-1', 'v-1');
+  expect(store.job).toEqual(scheduled);
+  expect(store.proposal).toBeNull();
+  expect(store.timeAnswerBusy).toBeNull();
+  expect(jobTimelineStore.reloadFor).toHaveBeenCalledWith('r-1');
+});
+
+test('a time taken or passed on accept shows with the proposal, not elsewhere', async () => {
+  const store = await opened(byProvider);
+  acceptVisitTimeMock.mockRejectedValue(
+    new ApiError(409, 'CONFLICT', 'The proposed time has passed; decline it or propose a new one'),
+  );
+  getRequestMock.mockResolvedValueOnce({ request: byProvider });
+
+  await store.acceptTime();
+
+  expect(store.timeError).toBe(TIME_TAKEN_MESSAGE);
+  expect(store.otherActionError).toBeNull();
+  expect(store.slotTakenMessage).toBeNull();
+  expect(getRequestMock).toHaveBeenCalledTimes(2);
+});
+
+test('an answer the other side overtook says the job changed', async () => {
+  const store = await opened(byProvider);
+  declineVisitTimeMock.mockRejectedValue(
+    new ApiError(
+      403,
+      'FORBIDDEN',
+      'You proposed this time; the other party accepts or declines it',
+    ),
+  );
+
+  await store.declineTime();
+
+  expect(declineVisitTimeMock).toHaveBeenCalledWith('r-1', 'v-1');
+  expect(store.timeError).toBe(JOB_CHANGED_MESSAGE);
+});
+
+test('only the proposer withdraws, and only the other side answers', async () => {
+  const mine = await opened(byCustomer);
+  await mine.acceptTime();
+  await mine.declineTime();
+  expect(acceptVisitTimeMock).not.toHaveBeenCalled();
+  expect(declineVisitTimeMock).not.toHaveBeenCalled();
+  await mine.withdrawTime();
+  expect(withdrawVisitTimeMock).toHaveBeenCalledWith('r-1', 'v-1');
+
+  const theirs = await opened(byProvider);
+  await theirs.withdrawTime();
+  expect(withdrawVisitTimeMock).toHaveBeenCalledTimes(1);
 });

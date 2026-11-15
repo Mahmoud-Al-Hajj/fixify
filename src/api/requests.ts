@@ -365,6 +365,64 @@ export function addFollowUpVisit(
   });
 }
 
+// POST /requests/:id/visits/:visitId/reschedule: src/routes/requests.schema.ts:221-226.
+// start is a slot's start sent exactly as the server returned it; the visit
+// keeps its length.
+export interface ProposeVisitTimeBody {
+  start: string;
+}
+
+// The four reschedule actions: src/controllers/requests.ts:72-89,236-290
+// (toRequestDetailsView): the request with names, visits and hasReview, but
+// no revisionReason or items.
+export interface VisitTimeResponse {
+  request: Omit<RequestDetails, 'revisionReason' | 'items'>;
+}
+
+function visitTimePath(
+  id: string,
+  visitId: string,
+  answer?: 'accept' | 'decline' | 'withdraw',
+): string {
+  const base = `/requests/${encodeURIComponent(id)}/visits/${encodeURIComponent(visitId)}/reschedule`;
+  return answer === undefined ? base : `${base}/${answer}`;
+}
+
+// Either party, on a scheduled visit while the job is scheduled or in
+// progress (src/libraries/visit-rules.ts:29-75). 400 for a start not in the
+// future, or a customer's outside the provider's working hours
+// (src/libraries/visits.ts:99-121); 409 CONFLICT while another proposal is
+// open or another action got there first; 409 INVALID_TRANSITION from any
+// other state.
+export function proposeVisitTime(
+  id: string,
+  visitId: string,
+  body: ProposeVisitTimeBody,
+): Promise<VisitTimeResponse> {
+  return apiRequest<VisitTimeResponse>(visitTimePath(id, visitId), { method: 'POST', body });
+}
+
+// The other party only (403 for the proposer). The visit moves, keeping its
+// length, under the same overlap check as quote acceptance: 409 CONFLICT for
+// an overlap, a proposed time already passed, no open proposal, or another
+// action first (src/libraries/visit-rules.ts:76-100, visits.ts:150-205).
+export function acceptVisitTime(id: string, visitId: string): Promise<VisitTimeResponse> {
+  return apiRequest<VisitTimeResponse>(visitTimePath(id, visitId, 'accept'), { method: 'POST' });
+}
+
+// The other party only; the visit stays where it was. 409 CONFLICT with no
+// open proposal (src/libraries/visits.ts:207-250).
+export function declineVisitTime(id: string, visitId: string): Promise<VisitTimeResponse> {
+  return apiRequest<VisitTimeResponse>(visitTimePath(id, visitId, 'decline'), { method: 'POST' });
+}
+
+// The proposer only (403 for the other party), as decline otherwise.
+export function withdrawVisitTime(id: string, visitId: string): Promise<VisitTimeResponse> {
+  return apiRequest<VisitTimeResponse>(visitTimePath(id, visitId, 'withdraw'), {
+    method: 'POST',
+  });
+}
+
 // PUT /requests/:id/items: src/routes/requests.schema.ts:127-156. Up to 50.
 // A blank unit or price is null, never "".
 export interface SaveRequestItem {

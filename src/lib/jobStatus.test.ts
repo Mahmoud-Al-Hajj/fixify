@@ -1,11 +1,14 @@
 import { expect, test } from '@jest/globals';
 
+import { formatDay, formatTime } from '@/lib/dateTime';
 import type { PriceStatus, RequestActorRole, RequestStatus, VisitStatus } from '@/lib/enums';
 
 import {
   isOpenVisit,
   isYourTurn,
   jobStatusView,
+  proposalLine,
+  visitProposal,
   visitStatusLabel,
   yourTurnAction,
   type YourTurnJob,
@@ -130,4 +133,32 @@ test.each<[string, YourTurnJob, RequestActorRole, string | null]>([
   ['a booked job', { ...quoted, status: 'scheduled', priceStatus: 'accepted' }, 'customer', null],
 ])('the action line for %s', (_name, job, role, expected) => {
   expect(yourTurnAction(job, role)).toBe(expected);
+});
+
+test('a proposal is mine to withdraw or theirs to answer, by the side looking', () => {
+  const byCustomer = {
+    proposedStart: '2026-11-20T10:00:00.000',
+    proposedBy: 'customer' as const,
+  };
+  expect(visitProposal(byCustomer, 'customer')).toEqual({
+    start: '2026-11-20T10:00:00.000',
+    isMine: true,
+  });
+  expect(visitProposal(byCustomer, 'provider')).toEqual({
+    start: '2026-11-20T10:00:00.000',
+    isMine: false,
+  });
+  expect(visitProposal({ proposedStart: null, proposedBy: null }, 'customer')).toBeNull();
+});
+
+test('the proposal line names the time unshifted, worded for whose move it is', () => {
+  const start = '2026-11-20T10:00:00.000';
+  const when = `${formatDay(start)}, ${formatTime(start)}`;
+  expect(proposalLine({ start, isMine: true }, 'Rana Khoury')).toBe(
+    `You proposed ${when}. Waiting for Rana Khoury to answer.`,
+  );
+  expect(proposalLine({ start, isMine: false }, 'Rana Khoury')).toBe(
+    `Rana Khoury proposed a new time: ${when}.`,
+  );
+  expect(formatTime(start)).toMatch(/10[:.]00/);
 });

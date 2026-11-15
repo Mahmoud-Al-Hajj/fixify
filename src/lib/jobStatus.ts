@@ -8,6 +8,7 @@ import {
   type RequestStatus,
   type VisitStatus,
 } from '@/lib/enums';
+import { formatDay, formatTime } from '@/lib/dateTime';
 import { formatPrice } from '@/lib/price';
 import type { ColorPath } from '@/theme/types';
 
@@ -108,6 +109,34 @@ export function jobStatusView(
     case REQUEST_STATUS.CANCELLED:
       return view('Cancelled', ENDED);
   }
+}
+
+// The fields of a visit that hold an open reschedule proposal.
+export interface ProposalFields {
+  proposedStart: string | null;
+  proposedBy: RequestActorRole | null;
+}
+
+export interface VisitProposal {
+  // The proposed start, wall-clock; the visit would keep its length.
+  start: string;
+  // Proposed by the side looking: they may withdraw it. Otherwise they answer.
+  isMine: boolean;
+}
+
+// A visit's open proposal as one side sees it, or null when none is open.
+export function visitProposal(visit: ProposalFields, role: RequestActorRole): VisitProposal | null {
+  if (visit.proposedStart === null || visit.proposedBy === null) return null;
+  return { start: visit.proposedStart, isMine: visit.proposedBy === role };
+}
+
+// The next-step line while a proposal is open, the same on both sides;
+// `name` is the other party's.
+export function proposalLine({ start, isMine }: VisitProposal, name: string): string {
+  const when = `${formatDay(start)}, ${formatTime(start)}`;
+  return isMine
+    ? `You proposed ${when}. Waiting for ${name} to answer.`
+    : `${name} proposed a new time: ${when}.`;
 }
 
 // One visit's state, in the job's visit list.

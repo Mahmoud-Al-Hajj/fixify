@@ -2,15 +2,17 @@ import { makeAutoObservable, runInAction } from 'mobx';
 
 import { intakePhotoSource, type IntakeDiagnosis, type IntakeMessage } from '@/api/intake';
 import {
+  acceptVisitTime,
   cancelRequest,
   completeRequest,
+  declineVisitTime,
   getIssueCard,
   getRequest,
   markRequestPaid,
   rejectRequest,
   startRequest,
+  withdrawVisitTime,
   type IssueCard,
-  type RequestActionResponse,
   type RequestDetails,
   type RequestItem,
   type RequestVisit,
@@ -18,7 +20,14 @@ import {
 import { PullState } from '@/helpers/PullState';
 import { ApiError, toUserMessage } from '@/lib/apiClient';
 import { addVisitToCalendar, CALENDAR_ERROR_MESSAGE } from '@/lib/calendar';
-import { formatDate, formatDay, formatTime, isOnDate, isWallClock } from '@/lib/dateTime';
+import {
+  formatDate,
+  formatDay,
+  formatTime,
+  isOnDate,
+  isWallClock,
+  minutesBetween,
+} from '@/lib/dateTime';
 import { directionsUrl, type GeoPoint } from '@/lib/geo';
 import { openUrl } from '@/lib/links';
 import {
@@ -36,17 +45,28 @@ import {
   type RequestStatus,
 } from '@/lib/enums';
 import { timelineItems, type TimelineRow } from '@/lib/jobEvents';
-import { isOpenVisit, isYourTurn } from '@/lib/jobStatus';
+import {
+  isOpenVisit,
+  isYourTurn,
+  proposalLine,
+  visitProposal,
+  type VisitProposal,
+} from '@/lib/jobStatus';
 import { formatPrice, isPrice } from '@/lib/price';
 import { authStore } from '@/stores/AuthStore';
-import { JOB_CHANGED_MESSAGE } from '@/stores/JobStore';
+import {
+  isTimeAnswer,
+  JOB_CHANGED_MESSAGE,
+  timeAnswerErrorMessage,
+  type TimeAnswer,
+} from '@/stores/JobStore';
 import { isWellFormedRequest, isWellFormedVisit } from '@/stores/JobsStore';
 import { jobTimelineStore } from '@/stores/JobTimelineStore';
 
 export const REQUEST_NOT_FOUND_MESSAGE = "This request couldn't be found.";
 export const DIRECTIONS_ERROR_MESSAGE = "Couldn't open maps.";
 
-type ProviderJobAction = 'reject' | 'cancel' | 'start' | 'complete' | 'markPaid';
+type ProviderJobAction = 'reject' | 'cancel' | 'start' | 'complete' | 'markPaid' | TimeAnswer;
 
 // The provider may cancel only once the job is booked; a pending one is
 // declined instead (fixify-server src/libraries/request-state-machine.ts:17-38).
@@ -108,7 +128,8 @@ function loadErrorMessage(err: unknown): string {
 
 // A 409 means the screen was stale: the customer cancelled, or the request
 // moved on, since it loaded.
-function actionErrorMessage(err: unknown): string {
+function actionErrorMessage(action: ProviderJobAction, err: unknown): string {
+  if (isTimeAnswer(action)) return timeAnswerErrorMessage(action, err) ?? loadErrorMessage(err);
   if (
     err instanceof ApiError &&
     err.status === 409 &&
@@ -135,6 +156,8 @@ export class ProviderJobStore {
   // The action waiting on the server, and its refetch.
   actionInFlight: ProviderJobAction | null = null;
   actionError: string | null = null;
+  // The action actionError belongs to, so it shows where that action is.
+  failedAction: ProviderJobAction | null = null;
   // The server just took Mark as complete, for the success sheet. Never set
   // before it answers.
   completed = false;
@@ -180,6 +203,52 @@ export class ProviderJobStore {
   // A booked visit not yet started. One running is already under way.
   get canAddToCalendar(): boolean {
     return this.nextVisit?.status === VISIT_STATUS.SCHEDULED;
+  }
+
+  // An open new time for the next visit, if it is still to start: only a
+  // scheduled visit can move (fixify-server src/libraries/visit-rules.ts:52-61).
+  get proposal(): VisitProposal | null {
+    const visit = this.nextVisit;
+    return visit?.status === VISIT_STATUS.SCHEDULED
+      ? visitProposal(visit, REQUEST_ACTOR_ROLE.PROVIDER)
+      : null;
+  }
+
+  // One open proposal per visit, so none while one waits.
+  get canProposeTime(): boolean {
+    return this.nextVisit?.status === VISIT_STATUS.SCHEDULED && this.proposal === null;
+  }
+
+  get proposalWaitsOnYou(): boolean {
+    return this.proposal !== null && !this.proposal.isMine;
+  }
+
+  // The next visit's length, which a new time keeps.
+  get visitLength(): number | null {
+    const visit = this.nextVisit;
+    return visit?.status === VISIT_STATUS.SCHEDULED
+      ? minutesBetween(visit.scheduledStart, visit.scheduledEnd)
+      : null;
+  }
+
+  // Solid brand blue while the next step is the provider's to take.
+  get nextStepTone(): 'default' | 'action' {
+    return this.isYourTurn || this.proposalWaitsOnYou ? 'action' : 'default';
+  }
+
+  // The answer to a new time waiting on the server, for its buttons.
+  get timeAnswerBusy(): TimeAnswer | null {
+    return isTimeAnswer(this.actionInFlight) ? this.actionInFlight : null;
+  }
+
+  // A refused answer to a new time, shown with the proposal.
+  get timeError(): string | null {
+    return isTimeAnswer(this.failedAction) ? this.actionError : null;
+  }
+
+  // Any other failed action, shown in the footer above its button.
+  get otherActionError(): string | null {
+    return isTimeAnswer(this.failedAction) ? null : this.actionError;
   }
 
   // Where the customer pinned the job, when they did: both coordinates or
@@ -329,6 +398,7 @@ export class ProviderJobStore {
     const { job } = this;
     if (job === null) return null;
     const name = job.otherPartyName;
+    if (this.proposal !== null) return proposalLine(this.proposal, name);
     const amount = job.price === null ? '' : ` ${formatPrice(job.price)}`;
     const quote = `your quote${job.price === null ? '' : ` of${amount}`}`;
     const scheduled = job.visits.find(({ status }) => status === VISIT_STATUS.SCHEDULED);
@@ -401,6 +471,7 @@ export class ProviderJobStore {
       this.jobId = id;
     }
     this.actionError = null;
+    this.failedAction = null;
     return this.refresh();
   }
 
@@ -470,6 +541,30 @@ export class ProviderJobStore {
     await this.act('markPaid', markRequestPaid);
   }
 
+  // The answers to the customer's new time for the next visit, and the
+  // provider's own withdrawn. Each is for the visit on screen when tapped.
+  async acceptTime(): Promise<void> {
+    await this.answerTime('acceptTime', false, acceptVisitTime);
+  }
+
+  async declineTime(): Promise<void> {
+    await this.answerTime('declineTime', false, declineVisitTime);
+  }
+
+  async withdrawTime(): Promise<void> {
+    await this.answerTime('withdrawTime', true, withdrawVisitTime);
+  }
+
+  private async answerTime(
+    answer: TimeAnswer,
+    asProposer: boolean,
+    send: (id: string, visitId: string) => Promise<unknown>,
+  ): Promise<void> {
+    const visit = this.nextVisit;
+    if (visit === null || this.proposal?.isMine !== asProposer) return;
+    await this.act(answer, (id) => send(id, visit.id));
+  }
+
   async addToCalendar(): Promise<void> {
     const { job, nextVisit: visit } = this;
     if (job === null || visit === null || !this.canAddToCalendar) return;
@@ -502,6 +597,7 @@ export class ProviderJobStore {
     this.error = null;
     this.actionInFlight = null;
     this.actionError = null;
+    this.failedAction = null;
     this.completed = false;
     this.calendarError = null;
     this.directionsError = null;
@@ -526,12 +622,13 @@ export class ProviderJobStore {
   // server took the action.
   private async act(
     action: ProviderJobAction,
-    send: (id: string) => Promise<RequestActionResponse>,
+    send: (id: string) => Promise<unknown>,
   ): Promise<boolean> {
     const id = this.jobId;
     if (id === null || this.actionInFlight !== null) return false;
     this.actionInFlight = action;
     this.actionError = null;
+    this.failedAction = null;
     let sent = true;
     try {
       await send(id);
@@ -539,7 +636,8 @@ export class ProviderJobStore {
       sent = false;
       if (id !== this.jobId) return false;
       runInAction(() => {
-        this.actionError = actionErrorMessage(err);
+        this.actionError = actionErrorMessage(action, err);
+        this.failedAction = action;
       });
     }
     // Signed out or moved to another job while waiting.

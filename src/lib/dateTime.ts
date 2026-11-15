@@ -164,6 +164,17 @@ export function dayHeading(value: string, today: Date, locale?: string): string 
   return year === today.getFullYear() ? formatDay(value, locale) : formatDate(value, locale);
 }
 
+// Whole minutes from `start` to `end` on the wall clock, as the server measures
+// a visit's length (fixify-server src/libraries/visits.ts:68-74): digits only,
+// so a DST switch between them changes nothing.
+export function minutesBetween(start: string, end: string): number {
+  const toUtcMs = (value: string) => {
+    const { year, month, day, hour, minute } = parseWallClock(value);
+    return Date.UTC(year, month - 1, day, hour, minute);
+  };
+  return Math.round((toUtcMs(end) - toUtcMs(start)) / 60_000);
+}
+
 // "45 minutes", "1 hour", "1 hour 30 minutes", "2 hours": a job's length.
 export function formatDuration(minutes: number): string {
   const hours = Math.floor(minutes / 60);

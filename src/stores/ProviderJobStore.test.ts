@@ -2,6 +2,7 @@ import { beforeEach, expect, jest, test } from '@jest/globals';
 
 import type { IntakeDiagnosis, IntakeMessage } from '@/api/intake';
 import {
+  acceptVisitTime,
   cancelRequest,
   completeRequest,
   getIssueCard,
@@ -25,7 +26,7 @@ import type { PriceStatus, RequestStatus, VisitStatus } from '@/lib/enums';
 import { authStore } from '@/stores/AuthStore';
 import { jobTimelineStore } from '@/stores/JobTimelineStore';
 
-import { JOB_CHANGED_MESSAGE } from './JobStore';
+import { JOB_CHANGED_MESSAGE, TIME_TAKEN_MESSAGE } from './JobStore';
 import {
   DIRECTIONS_ERROR_MESSAGE,
   ProviderJobStore,
@@ -34,6 +35,9 @@ import {
 } from './ProviderJobStore';
 
 jest.mock('@/api/requests', () => ({
+  acceptVisitTime: jest.fn(),
+  declineVisitTime: jest.fn(),
+  withdrawVisitTime: jest.fn(),
   cancelRequest: jest.fn(),
   getRequest: jest.fn(),
   getIssueCard: jest.fn(),
@@ -51,6 +55,7 @@ jest.mock('@/lib/calendar', () => ({
 jest.mock('@/stores/AuthStore', () => ({ authStore: { onSignOut: jest.fn() } }));
 jest.mock('@/stores/JobTimelineStore', () => ({ jobTimelineStore: { reloadFor: jest.fn() } }));
 
+const acceptVisitTimeMock = jest.mocked(acceptVisitTime);
 const cancelRequestMock = jest.mocked(cancelRequest);
 const getRequestMock = jest.mocked(getRequest);
 const getIssueCardMock = jest.mocked(getIssueCard);
@@ -940,4 +945,53 @@ test('sign-out during a load drops it', async () => {
   expect(providerJobStore.job).toBeNull();
   expect(providerJobStore.brief).toBeNull();
   expect(providerJobStore.isLoading).toBe(false);
+});
+
+const NEW_START = '2026-11-10T14:00:00.000';
+const booked: RequestDetails = {
+  ...job,
+  status: 'scheduled',
+  priceStatus: 'accepted',
+  visits: [{ ...visit('scheduled'), proposedStart: NEW_START, proposedBy: 'customer' }],
+};
+
+test("the customer's new time waits on the provider, and leads the next step in blue", async () => {
+  getRequestMock.mockResolvedValue({ request: booked });
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+
+  expect(store.proposal).toEqual({ start: NEW_START, isMine: false });
+  expect(store.canProposeTime).toBe(false);
+  expect(store.nextStepTone).toBe('action');
+  expect(store.nextStep).toBe(
+    `Rana Khoury proposed a new time: ${formatDay(NEW_START)}, ${formatTime(NEW_START)}.`,
+  );
+});
+
+test('with no proposal, a booked visit can get a new time of the same length', async () => {
+  getRequestMock.mockResolvedValue({
+    request: { ...booked, visits: [visit('scheduled')] },
+  });
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+
+  expect(store.canProposeTime).toBe(true);
+  expect(store.visitLength).toBe(60);
+  expect(store.nextStepTone).toBe('default');
+});
+
+test('a refused accept shows with the proposal, not in the footer', async () => {
+  getRequestMock.mockResolvedValue({ request: booked });
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+  acceptVisitTimeMock.mockRejectedValue(
+    new ApiError(409, 'CONFLICT', 'That time overlaps another booking with this provider.'),
+  );
+
+  await store.acceptTime();
+
+  expect(acceptVisitTimeMock).toHaveBeenCalledWith('r-1', 'v-scheduled');
+  expect(store.timeError).toBe(TIME_TAKEN_MESSAGE);
+  expect(store.otherActionError).toBeNull();
+  expect(store.actionInFlight).toBeNull();
 });
