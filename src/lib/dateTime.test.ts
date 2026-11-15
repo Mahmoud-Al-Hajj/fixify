@@ -13,7 +13,26 @@ import {
   isOnDate,
   isWallClock,
   parseWallClock,
+  wallClockToInstant,
 } from './dateTime';
+
+// Lebanon is UTC+2 in winter and UTC+3 in summer, switching at midnight on
+// the last Sunday of March (29 Mar 2026) and of October (25 Oct 2026).
+test.each([
+  ['winter, +2', '2026-01-15T10:00:00.000', Date.UTC(2026, 0, 15, 8, 0)],
+  ['summer, +3', '2026-07-15T10:00:00.000', Date.UTC(2026, 6, 15, 7, 0)],
+  ['the day before summer time', '2026-03-28T10:00:00.000', Date.UTC(2026, 2, 28, 8, 0)],
+  ['the spring switch day', '2026-03-29T10:00:00.000', Date.UTC(2026, 2, 29, 7, 0)],
+  ['the day before winter time', '2026-10-24T10:00:00.000', Date.UTC(2026, 9, 24, 7, 0)],
+  ['the autumn switch day', '2026-10-25T10:00:00.000', Date.UTC(2026, 9, 25, 8, 0)],
+  ['late evening, near the date line', '2026-11-09T23:30:00.000', Date.UTC(2026, 10, 9, 21, 30)],
+])('wallClockToInstant, %s', (_name, value, expected) => {
+  expect(wallClockToInstant(value).getTime()).toBe(expected);
+});
+
+test('wallClockToInstant refuses a malformed time', () => {
+  expect(() => wallClockToInstant('2026-11-09 10:00')).toThrow();
+});
 
 test.each([
   ['the same day', '2026-11-10T14:00:00.000', true],

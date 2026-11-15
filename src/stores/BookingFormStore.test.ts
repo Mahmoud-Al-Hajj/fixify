@@ -331,3 +331,60 @@ test('sign-out clears the booking and drops one still in flight', async () => {
   expect(bookingFormStore.address).toBe('');
   expect(bookingFormStore.isSubmitting).toBe(false);
 });
+
+const hamra = { latitude: 33.8961, longitude: 35.4783 };
+
+test('a pin is kept to 6 decimals', () => {
+  const store = filledStore();
+
+  store.setPin({ latitude: 33.89610049, longitude: 35.47829951 });
+
+  expect(store.pin).toEqual(hamra);
+});
+
+test('a pin outside the bounds is ignored', () => {
+  const store = filledStore();
+  store.setPin(hamra);
+
+  store.setPin({ latitude: 34.9, longitude: 33.4 });
+
+  expect(store.pin).toEqual(hamra);
+});
+
+test('choosing another time keeps the pin; after a booking, it goes', async () => {
+  const store = filledStore();
+  store.setPin(hamra);
+
+  store.begin({ ...draft, start: '2026-10-20T14:00:00.000' });
+  expect(store.pin).toEqual(hamra);
+
+  await store.submit();
+  store.begin(draft);
+  expect(store.pin).toBeNull();
+});
+
+test('the pin is not sent until the server takes it', async () => {
+  const store = filledStore();
+  store.setPin(hamra);
+
+  await store.submit();
+
+  expect(createRequestMock).toHaveBeenCalledWith({
+    providerId: 'p-nour',
+    categoryId: 1,
+    description: 'Kitchen socket sparks',
+    addressText: 'Hamra, Bliss St',
+    requestedStart: '2026-10-19T14:00:00.000',
+    estimatedDurationMinutes: 120,
+    isUrgent: false,
+  });
+});
+
+test('sign-out forgets the pin', () => {
+  bookingFormStore.begin(draft);
+  bookingFormStore.setPin(hamra);
+
+  signOut();
+
+  expect(bookingFormStore.pin).toBeNull();
+});

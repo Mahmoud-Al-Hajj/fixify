@@ -27,6 +27,23 @@ Choices already made, with their reasons. Reopen one only with a new reason.
   uninstalled once). The native-library hold is lifted: a library with native code is still
   asked for in its step's plan, and takes a new dev build. `.env*` is gitignored, so never
   uploaded; a dev build reads its JS and env from Metro.
+- **`expo-calendar` ~57.0.6: adopted** (K1, 2026-11-15) for Add to calendar, through
+  `expo-calendar/legacy`'s `createEventInCalendarAsync` only, wrapped in `src/lib/calendar.ts`.
+  It opens the calendar app's own new-event screen, filled in; the user saves there, so the
+  app asks for no calendar permission and never writes to a calendar itself. Native code, so
+  it ships in a new EAS dev build.
+- **`@maplibre/maplibre-react-native` 11.5.1: adopted** (M1a, 2026-11-15) for the map picker,
+  pinned exactly and wrapped in `ui/MapView`, the only map library. MapLibre Native with
+  OpenFreeMap's `liberty` style: free, no key, no billing (Google Maps SDK and Mapbox need a key
+  and billing). v11 runs on the New Architecture only; its examples are on RN 0.83 (the move to
+  0.86 is an open PR, #1713), so the EAS build is the compatibility test. MapLibre's attribution
+  button and logo are off; the attribution OpenFreeMap asks for is text under the map, opening
+  OpenStreetMap's copyright page. Its config plugin is in `app.json`. Native code, so it ships
+  in a new EAS dev build.
+- **`expo-location` ~57.0.23: adopted** (M1a, 2026-11-15) for "Use my location" (M1c),
+  installed in M1a so one EAS build carries both. Foreground only: its plugin turns background
+  location and the foreground service off, so Android asks for `ACCESS_COARSE_LOCATION` and
+  `ACCESS_FINE_LOCATION` only, and only when the button is tapped.
 - **Reanimated: in use** (`react-native-reanimated` 4.5.1). `src/lib/motion.ts` (press
   springs, card fade-ins, L3) and the image-zoom viewer depend on it. A design skill
   recommending a different animation library does not override this.
@@ -37,6 +54,16 @@ Choices already made, with their reasons. Reopen one only with a new reason.
   `ui/Sheet`: RN's `Modal`, Reanimated and Gesture Handler, all installed.
 - **Not used:** Tailwind, NativeWind, styled-components, React Native Reusables, Tamagui, any
   UI component library, axios.
+
+## Times
+
+- **One conversion out of wall-clock time** (K1, 2026-11-15). The phone's calendar takes
+  instants, so `lib/dateTime` `wallClockToInstant` turns a visit's Beirut wall-clock time into
+  one, reading the offset for `Asia/Beirut` through `Intl` (UTC+2 in winter, +3 in summer,
+  DST-safe, tested on both switch days). It is the only UTC conversion in the app, and only
+  `lib/calendar.ts` calls it; everything else still parses and formats wall-clock digits
+  without shifting them. It relies on Hermes's `Intl` knowing `Asia/Beirut`; if it doesn't,
+  the formatter throws and the screen shows "Couldn't open your calendar."
 
 ## Deliberate catches
 

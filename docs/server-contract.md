@@ -85,7 +85,10 @@ Never present an AI suggestion as a settled fact. Confidence is displayed, not h
 ## Contact, calendar and notifications
 
 - Contact with the provider is a Call button that opens the phone dialer. There is no chat.
-- "Add to calendar" appears only once the job is `scheduled`.
+- "Add to calendar" appears under the next visit, on both job screens, while that visit is
+  `scheduled` (a booked job, or an in-progress job's follow-up). Nothing goes to the server:
+  the calendar app gets the visit's start and end (Beirut wall-clock, as instants), the
+  address as the location, the description as notes, and a reminder an hour before.
 - Opening the feed marks nothing. Tapping a notification marks only that one
   (`POST /notifications/:id/read`); "Mark all as read" sends the `at` of the newest
   notification shown, unchanged. Either updates the row only once the server confirms.

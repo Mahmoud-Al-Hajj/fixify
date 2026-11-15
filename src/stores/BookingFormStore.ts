@@ -2,6 +2,7 @@ import { makeAutoObservable, runInAction } from 'mobx';
 
 import { createRequest, type ServiceRequest } from '@/api/requests';
 import { ApiError, toUserMessage, VALIDATION_FAILED_CODE } from '@/lib/apiClient';
+import { isInLebanonBounds, roundPoint, type GeoPoint } from '@/lib/geo';
 import { SESSION_ALREADY_BOOKED_CODE } from '@/api/intake';
 import { CONFLICT_CODE } from '@/lib/enums';
 import { authStore } from '@/stores/AuthStore';
@@ -38,6 +39,9 @@ export class BookingFormStore {
   draft: BookingDraft | null = null;
   description = '';
   address = '';
+  // Where on the map, from the picker. Not sent until the server takes it
+  // (M0, M2).
+  pin: GeoPoint | null = null;
   isUrgent = false;
   // Field errors show from the first attempt to book.
   showErrors = false;
@@ -115,6 +119,12 @@ export class BookingFormStore {
     this.address = value;
   }
 
+  // The map keeps its centre inside the bounds; a point outside is ignored.
+  setPin(point: GeoPoint): void {
+    if (!isInLebanonBounds(point)) return;
+    this.pin = roundPoint(point);
+  }
+
   toggleUrgent(): void {
     this.isUrgent = !this.isUrgent;
   }
@@ -180,6 +190,7 @@ export class BookingFormStore {
   private clearForm(): void {
     this.description = '';
     this.address = '';
+    this.pin = null;
     this.isUrgent = false;
     this.showErrors = false;
     this.isSubmitting = false;

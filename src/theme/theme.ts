@@ -180,6 +180,10 @@ export const theme = {
   // or hit slop, this is the floor (Apple HIG 44pt, WCAG 2.5.8; P2).
   touchTarget: 44,
 
+  // The map picker's dot on the exact point under the pin's tip (M1b,
+  // approved 2026-11-15): small enough to read as a point, not a marker.
+  mapPinDot: 8,
+
   // A control that can't be used, and one under the finger (P2).
   opacity: {
     disabled: 0.5,

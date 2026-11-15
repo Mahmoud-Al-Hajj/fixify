@@ -1,6 +1,8 @@
 import { StyleSheet, View } from 'react-native';
 
 import type { RequestVisit } from '@/api/requests';
+import { Link } from '@/components/ui/Link';
+import { Notice } from '@/components/ui/Notice';
 import { Typography } from '@/components/ui/Typography';
 import { formatDay, formatTimeRange } from '@/lib/dateTime';
 import { visitStatusLabel } from '@/lib/jobStatus';
@@ -12,13 +14,17 @@ export interface VisitRowsProps {
   visits: RequestVisit[];
   // The visit shown big, from the store; null when none is open.
   next: RequestVisit | null;
+  // Given only while the next visit can go in the phone's calendar.
+  onAddToCalendar?: () => void;
+  calendarError?: string | null;
 }
 
 // The visits on both sides' job screens. The next one leads: its day big, the
-// time range under it, its status on the right. Every other visit is one row,
-// when on the left and its status on the right, in the server's order. The
-// section around them belongs to each screen.
-export function VisitRows({ visits, next }: VisitRowsProps) {
+// time range under it, its status on the right, then Add to calendar when
+// given. Every other visit is one row, when on the left and its status on the
+// right, in the server's order. The section around them belongs to each
+// screen.
+export function VisitRows({ visits, next, onAddToCalendar, calendarError }: VisitRowsProps) {
   return (
     <>
       {next !== null ? (
@@ -40,6 +46,14 @@ export function VisitRows({ visits, next }: VisitRowsProps) {
           </Typography>
         </View>
       ) : null}
+      {next !== null && onAddToCalendar !== undefined ? (
+        <Link
+          label="Add to calendar"
+          accessibilityLabel={`Add the visit on ${formatDay(next.scheduledStart)} to your calendar`}
+          onPress={onAddToCalendar}
+        />
+      ) : null}
+      {calendarError ? <Notice message={calendarError} /> : null}
       {visits.map((visit) =>
         visit.id === next?.id ? null : (
           <DetailRow

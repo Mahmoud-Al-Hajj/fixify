@@ -13,6 +13,7 @@ import {
 } from '@/api/requests';
 import { PullState } from '@/helpers/PullState';
 import { ApiError, toUserMessage } from '@/lib/apiClient';
+import { addVisitToCalendar, CALENDAR_ERROR_MESSAGE } from '@/lib/calendar';
 import { formatDay, formatTime } from '@/lib/dateTime';
 import {
   CONFLICT_CODE,
@@ -90,6 +91,7 @@ export class JobStore {
   // time, so the quote card offers one.
   slotTaken = false;
   callError: string | null = null;
+  calendarError: string | null = null;
   // A quote the server just took, for the success sheet: a first quote books
   // the job, a revised one agrees a new price. Never set before the server
   // answers.
@@ -151,6 +153,11 @@ export class JobStore {
       return null;
     }
     return job.visits.find(({ status }) => isOpenVisit(status)) ?? null;
+  }
+
+  // A booked visit not yet started. One running is already under way.
+  get canAddToCalendar(): boolean {
+    return this.nextVisit?.status === VISIT_STATUS.SCHEDULED;
   }
 
   get canCancel(): boolean {
@@ -253,6 +260,7 @@ export class JobStore {
     const seq = ++this.loadSeq;
     this.isLoading = true;
     this.error = null;
+    this.calendarError = null;
     try {
       const { request } = await getRequest(id);
       if (seq !== this.loadSeq) return;
@@ -318,6 +326,25 @@ export class JobStore {
     }
   }
 
+  async addToCalendar(): Promise<void> {
+    const { job, nextVisit: visit } = this;
+    if (job === null || visit === null || !this.canAddToCalendar) return;
+    this.calendarError = null;
+    try {
+      await addVisitToCalendar({
+        title: `Fixify: ${job.categoryName}, ${job.otherPartyName}`,
+        start: visit.scheduledStart,
+        end: visit.scheduledEnd,
+        location: job.addressText,
+        notes: job.description,
+      });
+    } catch {
+      runInAction(() => {
+        this.calendarError = CALENDAR_ERROR_MESSAGE;
+      });
+    }
+  }
+
   reset(): void {
     this.loadSeq++;
     this.jobId = null;
@@ -332,6 +359,7 @@ export class JobStore {
     this.actionError = null;
     this.slotTaken = false;
     this.callError = null;
+    this.calendarError = null;
     this.accepted = null;
   }
 

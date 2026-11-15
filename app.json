@@ -41,6 +41,15 @@
           "cameraPermission": "Allow Fixify to use the camera to photograph the problem.",
           "microphonePermission": false
         }
+      ],
+      "@maplibre/maplibre-react-native",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow Fixify to use your location to pin your address on the map.",
+          "isAndroidBackgroundLocationEnabled": false,
+          "isAndroidForegroundServiceEnabled": false
+        }
       ]
     ],
     "experiments": {
