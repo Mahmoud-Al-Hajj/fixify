@@ -8,6 +8,7 @@ import { ChipRow } from '@/components/ui/ChipRow';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { LoadState } from '@/components/ui/LoadState';
+import { RefreshControl } from '@/components/ui/RefreshControl';
 import { Screen } from '@/components/ui/Screen';
 import { Typography } from '@/components/ui/Typography';
 import { PROVIDER_SORT, type ProviderSort } from '@/lib/enums';
@@ -140,8 +141,12 @@ export const ProviderListScreen = observer(function ProviderListScreen({
           keyExtractor={(provider) => provider.id}
           renderItem={({ item }) => <ProviderCard provider={item} onPress={openProfile} />}
           contentContainerStyle={styles.list}
-          refreshing={store.pull.isPulling}
-          onRefresh={() => store.pull.run(() => store.refresh())}
+          refreshControl={
+            <RefreshControl
+              refreshing={store.pull.isPulling}
+              onRefresh={() => store.pull.run(() => store.refresh())}
+            />
+          }
           ListHeaderComponent={
             <Typography variant="bodySmall" color="textMuted.strong">
               Results ({store.resultCount}) · {store.area ?? 'All districts'}

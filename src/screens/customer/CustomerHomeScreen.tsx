@@ -10,6 +10,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { HeroHeader } from '@/components/ui/HeroHeader';
 import { Icon } from '@/components/ui/Icon';
+import { RefreshControl } from '@/components/ui/RefreshControl';
 import { Screen } from '@/components/ui/Screen';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Typography } from '@/components/ui/Typography';
@@ -28,6 +29,18 @@ const COLUMNS = 3;
 
 function openJob(jobId: string): void {
   router.push({ pathname: '/jobs/[id]', params: { id: jobId } });
+}
+
+// The same three loads as a visit. The spinner is the jobs list's, so the Jobs
+// tab shows it too while its jobs reload.
+function pull(): Promise<void> {
+  return jobsStore.pull.run(() =>
+    Promise.all([
+      categoriesStore.load(),
+      notificationsStore.load(),
+      jobsStore.load(REQUEST_ACTOR_ROLE.CUSTOMER),
+    ]),
+  );
 }
 
 const SKELETON_TILES = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'];
@@ -75,7 +88,8 @@ export const CustomerHomeScreen = observer(function CustomerHomeScreen() {
 
   return (
     <Screen edges={['right', 'left']} background="surface.background">
-      <ScrollView>
+      <ScrollView
+        refreshControl={<RefreshControl refreshing={jobsStore.pull.isPulling} onRefresh={pull} />}>
         <HeroHeader
           location={
             districtStore.isHydrated ? (districtStore.selected ?? 'Choose your district') : null

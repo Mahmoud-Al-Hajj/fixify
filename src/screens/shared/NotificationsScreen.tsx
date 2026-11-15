@@ -1,7 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
-import { RefreshControl, SectionList, StyleSheet, View } from 'react-native';
+import { SectionList, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -11,6 +11,7 @@ import { IconBadge } from '@/components/ui/IconBadge';
 import { ListSectionHeader } from '@/components/ui/ListSectionHeader';
 import { LoadState } from '@/components/ui/LoadState';
 import { Notice } from '@/components/ui/Notice';
+import { RefreshControl } from '@/components/ui/RefreshControl';
 import { Screen } from '@/components/ui/Screen';
 import { Typography } from '@/components/ui/Typography';
 import { ListSkeleton } from '@/screens/shared/ListSkeleton';
