@@ -5,9 +5,9 @@ import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
 import { MetaRow } from '@/components/ui/MetaRow';
 import { Typography } from '@/components/ui/Typography';
-import { formatDay, formatTime } from '@/lib/dateTime';
+import { formatDay, formatDayAtTime, formatTime } from '@/lib/dateTime';
 import { REQUEST_ACTOR_ROLE, REQUEST_STATUS } from '@/lib/enums';
-import { jobStatusView, yourTurnAction } from '@/lib/jobStatus';
+import { jobStatusView, jobTitle, shownStart, yourTurnAction } from '@/lib/jobStatus';
 import { theme } from '@/theme/theme';
 
 const ROLE = REQUEST_ACTOR_ROLE.CUSTOMER;
@@ -25,7 +25,7 @@ export interface UpNextCardProps {
 // (1).png" (node 32:5579): a blue label, the job, and its next visit's day
 // and time, or the time asked for while no visit exists.
 export function UpNextCard({ job, onPress }: UpNextCardProps) {
-  const title = `${job.categoryName} with ${job.otherPartyName}`;
+  const title = jobTitle(job);
   const action = yourTurnAction(job, ROLE);
 
   if (action !== null) {
@@ -56,8 +56,8 @@ export function UpNextCard({ job, onPress }: UpNextCardProps) {
     job.status === REQUEST_STATUS.SCHEDULED
       ? 'Up next'
       : jobStatusView(job.status, job.priceStatus, ROLE).label;
-  const start = job.nextVisit?.scheduledStart ?? job.requestedStart;
-  const spokenTime = start === null ? '' : `, ${formatDay(start)} at ${formatTime(start)}`;
+  const start = shownStart(job);
+  const spokenTime = start === null ? '' : `, ${formatDayAtTime(start)}`;
 
   return (
     <Card

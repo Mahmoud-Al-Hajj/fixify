@@ -20,7 +20,7 @@ import { Sheet } from '@/components/ui/Sheet';
 import { StatusBand } from '@/components/ui/StatusBand';
 import { Typography } from '@/components/ui/Typography';
 import { confirmDestructive } from '@/lib/confirm';
-import { formatDay, formatTime } from '@/lib/dateTime';
+import { formatDay, formatDayAtTime, formatTime } from '@/lib/dateTime';
 import { DETAIL_STATE } from '@/lib/detailState';
 import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
 import { jobStatusView } from '@/lib/jobStatus';
@@ -96,7 +96,7 @@ const AcceptedSheet = observer(function AcceptedSheet() {
         <>
           <Typography variant="body" color="text.heading" align="center">
             {nextVisit !== null
-              ? `${name} will come on ${formatDay(nextVisit.scheduledStart)} at ${formatTime(nextVisit.scheduledStart)}.`
+              ? `${name} will come on ${formatDayAtTime(nextVisit.scheduledStart)}.`
               : `${name} has your booking.`}
           </Typography>
           {price !== null ? (

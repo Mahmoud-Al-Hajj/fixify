@@ -137,6 +137,11 @@ export function formatTime(value: string, locale?: string): string {
   return formatWallClock(value, { hour: 'numeric', minute: '2-digit' }, locale);
 }
 
+// "Sun 18 Oct at 14:00": one moment in a sentence or a spoken label.
+export function formatDayAtTime(value: string, locale?: string): string {
+  return `${formatDay(value, locale)} at ${formatTime(value, locale)}`;
+}
+
 // "14:00 – 15:30": a visit or a slot, as the locale writes a time.
 export function formatTimeRange(start: string, end: string, locale?: string): string {
   return `${formatTime(start, locale)} – ${formatTime(end, locale)}`;

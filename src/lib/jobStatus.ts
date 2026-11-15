@@ -105,6 +105,20 @@ export function yourTurnAction(job: YourTurnJob, role: RequestActorRole): string
   return price === null ? action : `${action} of ${formatPrice(price)}`;
 }
 
+// When a job in a list happens: its next visit, or the time asked for while
+// no visit exists yet.
+export function shownStart(job: {
+  nextVisit: { scheduledStart: string } | null;
+  requestedStart: string | null;
+}): string | null {
+  return job.nextVisit?.scheduledStart ?? job.requestedStart;
+}
+
+// "Plumbing with Nour": the job as a card names it.
+export function jobTitle(job: { categoryName: string; otherPartyName: string }): string {
+  return `${job.categoryName} with ${job.otherPartyName}`;
+}
+
 function view(label: string, tone: Tone): JobStatusView {
   return { label, ...tone };
 }

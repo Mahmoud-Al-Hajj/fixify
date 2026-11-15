@@ -9,9 +9,9 @@ import { IconBadge } from '@/components/ui/IconBadge';
 import { MetaRow } from '@/components/ui/MetaRow';
 import { StatusBand } from '@/components/ui/StatusBand';
 import { Typography } from '@/components/ui/Typography';
-import { formatDay, formatTime } from '@/lib/dateTime';
+import { formatDay, formatDayAtTime, formatTime } from '@/lib/dateTime';
 import { REQUEST_ACTOR_ROLE, type RequestActorRole } from '@/lib/enums';
-import { jobStatusView, yourTurnAction } from '@/lib/jobStatus';
+import { jobStatusView, jobTitle, shownStart, yourTurnAction } from '@/lib/jobStatus';
 import { tradeIcon } from '@/lib/tradeIcons';
 import { theme } from '@/theme/theme';
 
@@ -28,7 +28,7 @@ export interface JobCardProps {
 function spokenDetails(job: ListedRequest, role: RequestActorRole, start: string | null): string {
   const parts: string[] = [];
   if (role === REQUEST_ACTOR_ROLE.CUSTOMER) parts.push(job.description);
-  if (start !== null) parts.push(`${formatDay(start)} at ${formatTime(start)}`);
+  if (start !== null) parts.push(formatDayAtTime(start));
   if (role === REQUEST_ACTOR_ROLE.PROVIDER) {
     parts.push(job.addressText);
     if (job.isUrgent) parts.push('Urgent');
@@ -46,7 +46,7 @@ function spokenDetails(job: ListedRequest, role: RequestActorRole, start: string
 export const JobCard = memo(function JobCard({ job, role, onPress }: JobCardProps) {
   const status = jobStatusView(job.status, job.priceStatus, role);
   const action = yourTurnAction(job, role);
-  const start = job.nextVisit?.scheduledStart ?? job.requestedStart;
+  const start = shownStart(job);
   const isProvider = role === REQUEST_ACTOR_ROLE.PROVIDER;
 
   const content = (
@@ -106,7 +106,7 @@ export const JobCard = memo(function JobCard({ job, role, onPress }: JobCardProp
       variant="flat"
       entering="none"
       onPress={() => onPress(job.id)}
-      accessibilityLabel={`${job.categoryName} with ${job.otherPartyName}, ${status.label}${spokenDetails(job, role, start)}. ${action ?? 'Open job'}`}>
+      accessibilityLabel={`${jobTitle(job)}, ${status.label}${spokenDetails(job, role, start)}. ${action ?? 'Open job'}`}>
       {content}
     </Card>
   );
