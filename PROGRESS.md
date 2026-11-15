@@ -261,6 +261,7 @@ Google key or billing); native builds on EAS in the cloud (the local rebuild fai
 | R5 a new time waiting on you, in the lists (from R1's Later line, approved 2026-11-15): `lib/jobStatus` `waitsOnYou` (the quote turn, or the next scheduled visit with the other side's open proposal on a booked or under-way job) and `yourTurnAction`'s "Review the new time: {day}, {time}" (a price waiting comes first); `JobsStore`'s order, your-turn count and up-next use it, so a Jobs card ends with the blue line, sorts first in Booked, counts in the tab badge, and Home's up-next card turns "Needs you" (with tests); the status band unchanged | built — jest; phone check pending (with R2–R4's) | `84f8be5` |
 | W1b the hours time picker reads the store by field (from Later, approved 2026-11-15): `WorkingHoursFormStore` `HoursField`, `timeOptions`, `selectedTime` (null for a closed day) and `setTime`, for the shared window or one day (with tests); `WorkingHoursTimeScreen` reads them instead of branching on Start/End and the weekday; nothing visible changes. Dropped the same day: a shared helper for the reschedule getters in both job stores (it would save about 25 lines) | built — jest; phone check pending | `aea2ca9` |
 | B2 a release APK on EAS (approved 2026-11-15): `eas.json`'s `preview` profile (APK, internal, no dev client; `env` sets `EXPO_PUBLIC_API_URL` and `EXPO_PUBLIC_USE_RN_FETCH`, since `.env` is never uploaded); `.eas/workflows/preview-build.yml`, by hand only; `Fixify-deploy.md`'s release section moves from the local Gradle build to EAS; same package and keystore as the dev client, so it installs over it | built — config only; the EAS build and install are Mahmoud's | `1016ceb` |
+| K2 a moved visit and the phone's calendar (from Later, approved 2026-11-15, UI only, option A): Add to calendar hands the event to the calendar app and gets no ID back, so the app can't change it later; under "Add to calendar" in `shared/VisitRows`, a muted note "If this visit moves, change it in your calendar too." Not taken: a note on the "Visit moved" event (B), and calendar permission with the app writing the event itself (C) | built; phone check pending (browse only) | — |
 
 ## Where the last session stopped (2026-11-15)
 
@@ -307,7 +308,6 @@ from `format:check`. The 2026-11-07 handoff and its open items are in `docs/prog
 
 Audited against the code 2026-11-15: done, out-of-scope, duplicate and stale lines removed.
 
-- From R1: after a visit moves, the event Add to calendar put in the phone's calendar keeps the old time; the app can't edit it.
 - U3's Figma comparison (node 26:9583): the booking summary and "Request sent" cards are built; only the diff is owed (the foundation pass's list).
 - C15's remainder: C15-1…3 are done; the rest of the sweep (105 items across 19 stores, many of them one-comparison checks) waits.
 - From the T1a simplify pass: one per-job list loader for `JobTimelineStore` and
