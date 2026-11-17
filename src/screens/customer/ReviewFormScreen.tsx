@@ -107,7 +107,7 @@ export const ReviewFormScreen = observer(function ReviewFormScreen({
 
   return (
     <Screen edges={['right', 'bottom', 'left']}>
-      <FormScrollView>
+      <FormScrollView align="top">
         {/* Who is being reviewed, as on their profile. */}
         {job !== null ? (
           <ProfileHeader name={job.otherPartyName} subtitle={job.categoryName} stats={[]} />

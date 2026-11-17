@@ -98,7 +98,7 @@ export const BookingScreen = observer(function BookingScreen() {
 
   return (
     <Screen edges={['right', 'bottom', 'left']}>
-      <FormScrollView>
+      <FormScrollView align="top">
         <Card>
           <View style={styles.summary}>
             <Typography variant="titleSmall" color="text.heading">

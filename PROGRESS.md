@@ -320,8 +320,11 @@ warnings from `format:check`. The 2026-11-07 handoff and its open items are in
 - L2 the not-accepting sentence as `lib/providerText` `NOT_ACCEPTING_MESSAGE` (`ab8a76e`): unchanged on
   the provider home's notice, the follow-up form and the provider's new time (needs a paused
   provider, a write on live).
-- L3 `StatusStamp`'s unused `closed` tone dropped (—): "Available today" on a search result's
+- L3 `StatusStamp`'s unused `closed` tone dropped (`790856d`): "Available today" on a search result's
   card looks as before (browse only).
+- L4 Booking and the review form on `FormScrollView` `align="top"`, as the provider's forms
+  (—): both open from the top with the page's padding, `lg` between groups (was `xl`) (browse
+  only up to Send request and Send review).
 
 ### Step definitions
 
@@ -356,7 +359,6 @@ warnings from `format:check`. The 2026-11-07 handoff and its open items are in
 Audited against the code 2026-11-15: done, out-of-scope, duplicate and stale lines removed.
 
 - U3's Figma comparison (node 26:9583): the booking summary and "Request sent" cards are built; only the diff is owed (the foundation pass's list).
-- The customer's forms on UP7's `FormScrollView` `align="top"`: BookingScreen and ReviewFormScreen still open centred.
 - Onboarding step-3 image without chat bubbles (needs the image from Mahmoud).
 - The Jobs tab's blue band follows whatever Home's redesign decides about the band (Account
   dropped it in D-C1).
