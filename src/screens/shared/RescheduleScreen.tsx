@@ -31,6 +31,7 @@ const CANT_MOVE_MESSAGE = "This visit can't get a new time now.";
 
 // The way out of a time that can't be picked.
 const BACK_TO_JOB = { label: 'Back to the job', onPress: () => router.back() };
+const OPEN_ACCOUNT = { label: 'Open Account', onPress: () => router.navigate('/profile') };
 
 // Back to the job once the server took the new time; it refetches on focus
 // and shows the proposal.
@@ -100,11 +101,12 @@ export const RescheduleScreen = observer(function RescheduleScreen({
         <LoadState>
           <EmptyState
             icon="calendar-outline"
-            action={BACK_TO_JOB}
+            // The provider's way back to accepting is the switch in Account.
+            action={role === REQUEST_ACTOR_ROLE.CUSTOMER ? BACK_TO_JOB : OPEN_ACCOUNT}
             message={
               role === REQUEST_ACTOR_ROLE.CUSTOMER
-                ? `${job.otherPartyName} isn't taking new jobs right now, so no new time can be picked.`
-                : "You've paused new jobs. Turn availability back on in Account to pick a new time."
+                ? `${job.otherPartyName} isn't accepting new jobs right now, so no new time can be picked.`
+                : "Not accepting new jobs. Customers can't book you right now."
             }
           />
         </LoadState>

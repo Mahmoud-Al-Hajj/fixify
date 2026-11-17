@@ -120,7 +120,7 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
         </View>
 
         {profile.bio ? (
-          <Section title="Experience & Specialities">
+          <Section title="Experience & specialities">
             <Typography variant="body" color="text.heading">
               {profile.bio}
             </Typography>

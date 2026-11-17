@@ -12,7 +12,6 @@ import { Notice } from '@/components/ui/Notice';
 import { HeaderBand } from '@/components/ui/HeaderBand';
 import { Screen } from '@/components/ui/Screen';
 import { Spinner } from '@/components/ui/Spinner';
-import { StatusStamp } from '@/components/ui/StatusStamp';
 import { Typography } from '@/components/ui/Typography';
 import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
 import { todaySummary } from '@/lib/providerText';
@@ -37,6 +36,8 @@ function reload(): Promise<unknown> {
   return Promise.all([jobsStore.load(ROLE), availabilityStore.load(), notificationsStore.load()]);
 }
 
+const NOT_ACCEPTING = "Not accepting new jobs. Customers can't book you right now.";
+
 // A warning, shown only while the provider is paused: customers can't book
 // them. The switch lives on their profile, so pressing this opens it. Nothing
 // shows while they are taking jobs; a spinner until the first answer.
@@ -51,12 +52,11 @@ const PausedNotice = observer(function PausedNotice() {
     <Card
       variant="flat"
       onPress={() => router.navigate('/profile')}
-      accessibilityLabel="Closed: customers can't book you. Open your profile to change it">
+      accessibilityLabel={`${NOT_ACCEPTING}. Open your profile to change it`}>
       <View style={styles.paused}>
-        <StatusStamp tone="closed" label="Closed" />
         <View style={styles.grow}>
           <Typography variant="body" color="text.heading">
-            {"Customers can't book you"}
+            {NOT_ACCEPTING}
           </Typography>
         </View>
         <Icon name="chevron-forward" color="textMuted.default" />
@@ -114,7 +114,8 @@ const SetupPrompts = observer(function SetupPrompts() {
 });
 
 const BLOCKED_COPY: Record<BookingBlock, string> = {
-  paused: "You're closed, so customers can't book you.",
+  // The card above already says the provider isn't accepting new jobs.
+  paused: "Customers can't book you right now.",
   setup: 'Finish the steps above so customers can book you.',
 };
 

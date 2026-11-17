@@ -59,7 +59,7 @@ export const BookingScreen = observer(function BookingScreen() {
             Request sent
           </Typography>
           <Typography variant="body" color="textMuted.default" align="center">
-            Request sent to {draft.providerName}. They&apos;ll reply with a quote.
+            {draft.providerName} will reply with a quote.
           </Typography>
           <Card variant="flat">
             <View style={styles.summary}>

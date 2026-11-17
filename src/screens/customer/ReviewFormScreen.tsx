@@ -133,7 +133,7 @@ export const ReviewFormScreen = observer(function ReviewFormScreen({
           multiline
         />
         {store.error ? <Notice message={store.error} /> : null}
-        <Button label="Submit" fullWidth loading={store.isSubmitting} onPress={send} />
+        <Button label="Send review" fullWidth loading={store.isSubmitting} onPress={send} />
       </FormScrollView>
     </Screen>
   );

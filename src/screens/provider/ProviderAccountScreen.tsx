@@ -48,7 +48,7 @@ function profileStats(profile: ProviderDetails): ProfileStat[] {
   ];
 }
 
-// Taking new jobs: never optimistic. The switch shows the saved value and is
+// Accepting new jobs: never optimistic. The switch shows the saved value and is
 // disabled while a change is saved; a failed save leaves it where it was.
 const AcceptingSwitch = observer(function AcceptingSwitch() {
   const store = availabilityStore;
@@ -58,7 +58,7 @@ const AcceptingSwitch = observer(function AcceptingSwitch() {
     <View style={styles.section}>
       <ListGroup>
         <SwitchRow
-          label="Taking new jobs"
+          label="Accepting new jobs"
           supporting={
             store.isSaving
               ? 'Saving…'

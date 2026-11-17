@@ -2,7 +2,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
 
-import { EmptyState } from '@/components/ui/EmptyState';
+import { EmptyState, type EmptyStateAction } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { LoadState } from '@/components/ui/LoadState';
 import { Page } from '@/components/ui/Page';
@@ -16,6 +16,12 @@ import { SlotFormFooter } from '@/screens/shared/SlotFormFooter';
 import { DurationChips, SlotDayPicker } from '@/screens/shared/SlotPicker';
 import { followUpFormStore } from '@/stores/FollowUpFormStore';
 import { providerJobStore, REQUEST_NOT_FOUND_MESSAGE } from '@/stores/ProviderJobStore';
+
+const NOT_ACCEPTING = "Not accepting new jobs. Customers can't book you right now.";
+const OPEN_ACCOUNT: EmptyStateAction = {
+  label: 'Open Account',
+  onPress: () => router.navigate('/profile'),
+};
 
 export interface FollowUpFormScreenProps {
   // Null when the route's id isn't a request id.
@@ -57,7 +63,8 @@ export const FollowUpFormScreen = observer(function FollowUpFormScreen({
           ) : store.jobId !== jobId ? (
             <Spinner accessibilityLabel="Loading available times" />
           ) : (
-            <EmptyState message="You've paused new jobs. Turn availability back on in Account to book a follow-up." />
+            // The way back to accepting is the switch in Account.
+            <EmptyState message={NOT_ACCEPTING} action={OPEN_ACCOUNT} />
           )}
         </LoadState>
       </Screen>

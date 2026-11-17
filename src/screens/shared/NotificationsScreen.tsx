@@ -1,4 +1,4 @@
-import { useFocusEffect } from 'expo-router';
+import { Stack, useFocusEffect } from 'expo-router';
 import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
 import { SectionList, StyleSheet, View } from 'react-native';
@@ -36,6 +36,27 @@ function markAllRead(): void {
   void notificationsStore.markAllRead();
 }
 
+// A list-wide action, at the end of the top app bar as in M3; shown while
+// anything is unread.
+const MarkAllReadButton = observer(function MarkAllReadButton() {
+  const store = notificationsStore;
+  if (!store.hasUnread) return null;
+  return (
+    <Button
+      label="Mark all as read"
+      onPress={markAllRead}
+      variant="ghost"
+      size="sm"
+      disabled={store.isMarkingAll}
+    />
+  );
+});
+
+// Module-level, so the header's options keep one function across renders.
+function headerRight() {
+  return <MarkAllReadButton />;
+}
+
 // The notification feed, for both roles: what the other party did on your
 // jobs, newest first under sticky day headings, each row opening that job and
 // marked with an icon for what happened (N2). No design frame exists, so it
@@ -66,6 +87,7 @@ export const NotificationsScreen = observer(function NotificationsScreen({
 
   return (
     <Screen edges={['right', 'bottom', 'left']} background="surface.background">
+      <Stack.Screen options={{ headerRight }} />
       <SectionList
         sections={store.sections}
         keyExtractor={(row) => row.key}
@@ -76,15 +98,6 @@ export const NotificationsScreen = observer(function NotificationsScreen({
           <View style={styles.header}>
             {store.error ? <Notice message={store.error} /> : null}
             {store.markError ? <Notice message={store.markError} /> : null}
-            {store.hasUnread ? (
-              <Button
-                label="Mark all as read"
-                onPress={markAllRead}
-                variant="ghost"
-                size="sm"
-                disabled={store.isMarkingAll}
-              />
-            ) : null}
           </View>
         }
         ListEmptyComponent={

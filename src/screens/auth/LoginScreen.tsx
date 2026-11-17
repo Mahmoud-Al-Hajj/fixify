@@ -33,7 +33,7 @@ export const LoginScreen = observer(function LoginScreen() {
             Welcome
           </Typography>
           <Typography variant="body" color="textMuted.default" align="center">
-            Create an account or login to your existing account
+            Create an account or log in to your existing account
           </Typography>
           {authStore.signedOutNotice ? <Notice message={authStore.signedOutNotice} /> : null}
         </View>

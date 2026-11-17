@@ -42,7 +42,7 @@ export const ProfileSlotsSection = observer(function ProfileSlotsSection({
         </View>
       )}
       {store.notAccepting ? (
-        <EmptyState message="Not taking new jobs right now." />
+        <EmptyState message="Not accepting new jobs right now." />
       ) : store.slotsError ? (
         <ErrorState
           message={store.slotsError}
