@@ -298,11 +298,32 @@ action, so its fallback reads "We couldn't restore your session. Try again." (UP
 | UP10 the intake diagnosis as `DiagnosisSection`: the intake's result is the job screens' "AI diagnosis" card (confidence as a `DetailRow`, not a coloured band, so a suggestion doesn't read as settled; Urgent as the red `MetaRow`), with its parts and actions inside (`children`); one primary button and the rest as links: Find providers, then Change trade and Diagnose again; "Choose the trade" is the primary button when there's no trade or no result, with Diagnose again or Try again as a link; the note and title are a polite live region on every side; `confidenceTone` removed | built; phone check pending (needs an intake diagnosis, a write on live) | `9b99827` |
 | UP11 auth forms: `TextInput` `revealable` (with `secureTextEntry`, a Show/Hide password button at the end of the field; the border moves to a box around the input, the same size, decision D) on Login's and both Signup passwords; Signup's full name and phone autofill (`name`, `tel`) and capitalised words; provider signup's two steps as `ProgressSteps` (Signup step 1, Trades step 2, the page-dot style as onboarding's); ProviderTrades on `Page`, from the top; Signup's header otherwise as it was | built; phone check pending (signed out, browse only; creating an account is a write) | `6bd196c` |
 
+## UI pass 3: the AI experience and the whole app (research approved 2026-11-17)
+
+Research, sources and the proposals: `docs/ui-research-3-2026-11-17.md` (R1–R7). Approved
+2026-11-17: all steps, in the doc's order, two steps per commit; the copy as the doc proposes.
+HX waits for `expo-haptics` and an EAS build (Mahmoud). Server asks, not built: the AI asking
+clarifying questions back, a diagnosis rating, a star histogram, jobs completed. R6 found
+nothing to fix; R4 is in AI2 and AI5; R1 keeps the Jobs band as it is.
+
+| Step | Status | Commit |
+|---|---|---|
+| AI1 the AI as an author ("Fixify AI" with an icon on its bubbles); the result read once | to do | — |
+| AI4 confidence with what to do; the safety note first; the trade icon; the service type | to do | — |
+| AI3 the wait as an AI bubble with real counts and a stall line | to do | — |
+| AI2 the empty intake as a short guide: what to include, photo tips, starter chips | to do | — |
+| AI5 next-move chips under the result (Add a close-up, Add more detail) | to do | — |
+| P1 four-step progress on both job screens | to do | — |
+| H1 customer Home: the AI entry as the second top task | to do | — |
+| T1 the profile header's rating with its count; "New on Fixify" | to do | — |
+| H2 provider home: a next-visit card | to do | — |
+| HX haptics on four confirmed moments | waits for the library decision | — |
+
 ## Where the last session stopped (2026-11-17)
 
 Last commit: see `git log`. The UI pass is built (UP1–UP8, UP5b, UP10, UP11, `d889dfd` …
-`0501195`); UP9 waits for node 26:9583. Then four Later items, one commit each (listed under
-"Phone checks owed"). The phone is always on the deployed server, browse only: flows that
+`0501195`); UP9 waits for node 26:9583. Then six Later items, one commit each (LT1–LT6, listed
+under "Phone checks owed"), and UI pass 3 (above). The phone is always on the deployed server, browse only: flows that
 write stay jest-only without Mahmoud's yes on live. Owed from 2026-11-15 on the release APK:
 the app reaches live, J1's photos and diagnosis, the still map (does the credit pill wrap to
 two lines and crowd the pin, from M3), the picker and "Use my location", U5r's cards and
@@ -315,21 +336,23 @@ warnings from `format:check`. The 2026-11-07 handoff and its open items are in
 
 - The UI pass, each as its row says: UP1–UP8, UP5b, UP11 (browse only); UP10 (needs an intake
   diagnosis, a write on live).
-- L1 ProviderTrades' chips `selection="multiple"` (`a7ff57c`): with TalkBack on, signup's trade
+- LT1–LT6 are the Later items done 2026-11-17 (their commits say L1–L6; renamed because the
+  Next pass already has an L4).
+- LT1 ProviderTrades' chips `selection="multiple"` (`a7ff57c`): with TalkBack on, signup's trade
   chips announce as a multiple choice (signed out, browse only).
-- L2 the not-accepting sentence as `lib/providerText` `NOT_ACCEPTING_MESSAGE` (`ab8a76e`): unchanged on
+- LT2 the not-accepting sentence as `lib/providerText` `NOT_ACCEPTING_MESSAGE` (`ab8a76e`): unchanged on
   the provider home's notice, the follow-up form and the provider's new time (needs a paused
   provider, a write on live).
-- L3 `StatusStamp`'s unused `closed` tone dropped (`790856d`): "Available today" on a search result's
+- LT3 `StatusStamp`'s unused `closed` tone dropped (`790856d`): "Available today" on a search result's
   card looks as before (browse only).
-- L4 Booking and the review form on `FormScrollView` `align="top"`, as the provider's forms
+- LT4 Booking and the review form on `FormScrollView` `align="top"`, as the provider's forms
   (`5e4be65`): both open from the top with the page's padding, `lg` between groups (was `xl`)
   (browse only up to Send request and Send review).
-- L5 the paused notice's spoken label without the doubled period ("…right now. Open your
+- LT5 the paused notice's spoken label without the doubled period ("…right now. Open your
   profile to change it") (`b6b2cb0`): TalkBack on the provider home's paused card (needs a
   paused provider, a write on live).
-- L6 `StatusStamp` without its one-value `tone` prop (—): with L3, "Available today" on a search
-  result's card looks as before (browse only).
+- LT6 `StatusStamp` without its one-value `tone` prop (`88bccd4`): with LT3, "Available today"
+  on a search result's card looks as before (browse only).
 
 ### Step definitions
 
@@ -364,7 +387,6 @@ warnings from `format:check`. The 2026-11-07 handoff and its open items are in
 Audited against the code 2026-11-15: done, out-of-scope, duplicate and stale lines removed.
 
 - U3's Figma comparison (node 26:9583): the booking summary and "Request sent" cards are built; only the diff is owed (the foundation pass's list).
-- Onboarding step-3 image without chat bubbles (needs the image from Mahmoud).
 - The Jobs tab's blue band follows whatever Home's redesign decides about the band (Account
   dropped it in D-C1).
 - `TextInput`'s field label is `text.primary`; the reference calls field labels muted. It touches every form, so it was left out of UP3.
