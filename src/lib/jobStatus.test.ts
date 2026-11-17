@@ -6,6 +6,8 @@ import type { PriceStatus, RequestActorRole, RequestStatus, VisitStatus } from '
 import {
   isOpenVisit,
   isYourTurn,
+  JOB_STEPS,
+  jobStep,
   jobStatusView,
   jobTitle,
   proposalLine,
@@ -247,4 +249,15 @@ test('the proposal line names the time unshifted, worded for whose move it is', 
     `Rana Khoury proposed a new time: ${when}.`,
   );
   expect(formatTime(start)).toMatch(/10[:.]00/);
+});
+
+test.each<[RequestStatus, number | null]>([
+  ['pending', 0],
+  ['scheduled', 1],
+  ['in_progress', 2],
+  ['completed', JOB_STEPS.length],
+  ['rejected', null],
+  ['cancelled', null],
+])('a %s job is at step %p', (status, step) => {
+  expect(jobStep(status)).toBe(step);
 });

@@ -18,12 +18,13 @@ import { Screen } from '@/components/ui/Screen';
 import { Section } from '@/components/ui/Section';
 import { Sheet } from '@/components/ui/Sheet';
 import { StatusBand } from '@/components/ui/StatusBand';
+import { StatusSteps } from '@/components/ui/StatusSteps';
 import { Typography } from '@/components/ui/Typography';
 import { confirmDestructive } from '@/lib/confirm';
 import { formatDay, formatDayAtTime, formatTime } from '@/lib/dateTime';
 import { DETAIL_STATE } from '@/lib/detailState';
 import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
-import { jobStatusView } from '@/lib/jobStatus';
+import { JOB_STEPS, jobStatusView, jobStep } from '@/lib/jobStatus';
 import { formatPrice } from '@/lib/price';
 import { CallButton } from '@/screens/shared/CallButton';
 import { DetailRow } from '@/screens/shared/DetailRow';
@@ -153,6 +154,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
   }
 
   const status = jobStatusView(job.status, job.priceStatus, REQUEST_ACTOR_ROLE.CUSTOMER);
+  const step = jobStep(job.status);
   const price = store.quotedPrice;
   const { askedFor } = store;
   // A price waiting on the customer is the one decision here, so it leads,
@@ -202,6 +204,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
         {/* The status and what happens next read as one group, as on the provider's. */}
         <View style={styles.top}>
           <StatusBand label={status.label} color={status.color} background={status.background} />
+          {step !== null ? <StatusSteps steps={JOB_STEPS} current={step} /> : null}
           {store.headline !== null ? (
             <NextStepCard text={store.headline} tone={store.nextStepTone}>
               {store.canReview ? (

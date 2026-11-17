@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { observer } from 'mobx-react-lite';
-import { useCallback } from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { useCallback, useRef } from 'react';
+import { FlatList, StyleSheet, View, type TextInput } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { ChatBubble } from '@/components/ui/ChatBubble';
@@ -60,6 +60,9 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
 
   const store = intakeStore;
   const { diagnosedTrade } = store;
+  // An opening line or "Add more detail" puts the cursor in the composer.
+  const composerRef = useRef<TextInput>(null);
+  const focusComposer = () => composerRef.current?.focus();
 
   // The C1-2 provider list for this trade, carrying the session to the booking.
   const findProviders = (categoryId: number) => {
@@ -77,7 +80,10 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
         <LoadState>
           <IntakeGuide
             showsStarters={store.showsStarters}
-            onPickStarter={(line) => store.setDraftText(line)}
+            onPickStarter={(line) => {
+              store.setDraftText(line);
+              focusComposer();
+            }}
           />
         </LoadState>
       ) : store.loadError ? (
@@ -116,6 +122,9 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
                 guidance={store.diagnosisGuidance}
                 readingLine={store.analysisReadingLine}
                 isSlow={store.analysisIsSlow}
+                onAddCloseUp={() => store.addFromCamera()}
+                onAddDetail={focusComposer}
+                canAddPhotos={store.canAddPhotos}
                 canStartAnalysis={store.canStartAnalysis}
                 isStarting={store.isStarting}
                 canRetry={!store.capReached}
@@ -163,6 +172,7 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
           onPickPhotos={() => store.addFromLibrary()}
           onTakePhoto={() => store.addFromCamera()}
           canAddPhotos={store.canAddPhotos}
+          inputRef={composerRef}
           photoHint={store.photoHint ?? undefined}
           onSend={() => store.send()}
           canSend={store.canSend}

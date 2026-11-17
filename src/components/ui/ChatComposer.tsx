@@ -1,5 +1,6 @@
 import { Image } from 'expo-image';
 import { useHeaderHeight } from 'expo-router/react-navigation';
+import type { Ref } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -34,6 +35,8 @@ export interface ChatComposerProps {
   sending: boolean;
   // Shown above the input.
   error?: string;
+  // The text input, for a screen that puts the cursor there ("Add more detail").
+  inputRef?: Ref<TextInput>;
 }
 
 // The input grows with its text up to this many lines, then scrolls.
@@ -86,6 +89,7 @@ export function ChatComposer({
   canSend,
   sending,
   error,
+  inputRef,
 }: ChatComposerProps) {
   // Must render inside a navigator; the chat screen is inside a Stack.
   const headerHeight = useHeaderHeight();
@@ -142,6 +146,7 @@ export function ChatComposer({
           color="text.primary"
         />
         <TextInput
+          ref={inputRef}
           value={value}
           onChangeText={onChangeText}
           placeholder="Message"

@@ -9,6 +9,7 @@ import { Link } from '@/components/ui/Link';
 import { Notice } from '@/components/ui/Notice';
 import { Typography } from '@/components/ui/Typography';
 import type { IntakeDiagnosis } from '@/api/intake';
+import { CONFIDENCE } from '@/lib/enums';
 import { ChipsSkeleton } from '@/screens/shared/ChipsSkeleton';
 import { DetailRow } from '@/screens/shared/DetailRow';
 import { DiagnosisSection } from '@/screens/shared/DiagnosisSection';
@@ -26,6 +27,10 @@ export interface DiagnosisCardProps {
   // While it runs: what the AI is reading, and whether it's past the usual wait.
   readingLine: string;
   isSlow: boolean;
+  // After a result, the moves that can sharpen it: the camera, the composer.
+  onAddCloseUp: () => void;
+  onAddDetail: () => void;
+  canAddPhotos: boolean;
   canStartAnalysis: boolean;
   isStarting: boolean;
   // False once the server said the session reached its attempt cap.
@@ -55,6 +60,9 @@ export function DiagnosisCard({
   guidance,
   readingLine,
   isSlow,
+  onAddCloseUp,
+  onAddDetail,
+  canAddPhotos,
   canStartAnalysis,
   isStarting,
   canRetry,
@@ -156,6 +164,22 @@ export function DiagnosisCard({
   }
 
   if (view === 'done' && diagnosis !== null) {
+    // The moves that can sharpen the result, while diagnosing again is
+    // possible; on a low read they come before Find providers, so the details
+    // are gathered first (research doc 3, AI5).
+    const nextMoves = canRetry ? (
+      <ChipRow accessibilityLabel="Improve the diagnosis">
+        <Chip
+          label="Add a close-up"
+          selected={false}
+          selection="action"
+          disabled={!canAddPhotos}
+          onPress={onAddCloseUp}
+        />
+        <Chip label="Add more detail" selected={false} selection="action" onPress={onAddDetail} />
+      </ChipRow>
+    ) : null;
+    const isLow = diagnosis.confidence === CONFIDENCE.LOW;
     // A suggestion, never a settled fact (CLAUDE.md "AI intake in the UI").
     // The AI's message above says why, so the card holds the facts.
     return (
@@ -180,10 +204,12 @@ export function DiagnosisCard({
           </View>
         ) : null}
         <View style={styles.section}>
+          {isLow ? nextMoves : null}
           {onFindProviders ? (
             <Button label="Find providers" fullWidth onPress={onFindProviders} />
           ) : null}
           {isChoosingTrade && onChooseTrade ? tradeList : null}
+          {isLow ? null : nextMoves}
           {links('Diagnose again', true)}
           {errorText}
         </View>
