@@ -302,7 +302,8 @@ action, so its fallback reads "We couldn't restore your session. Try again." (UP
 
 Research, sources and the proposals: `docs/ui-research-3-2026-11-17.md` (R1–R7). Approved
 2026-11-17: all steps, in the doc's order, two steps per commit; the copy as the doc proposes.
-HX approved 2026-11-17 (`expo-haptics`, a new EAS build). Server asks, not built: the AI asking
+HX approved 2026-11-17 (`expo-haptics`, a new EAS build). Server asks (written up for
+Mahmoud in `docs/server-asks-2026-11-17.md`, S1–S4), not built: the AI asking
 clarifying questions back, a diagnosis rating, a star histogram, jobs completed. R6 found
 nothing to fix; R4 is in AI2 and AI5; R1 keeps the Jobs band as it is.
 
