@@ -6,27 +6,27 @@ import { Icon } from '@/components/ui/Icon';
 import { MetaRow } from '@/components/ui/MetaRow';
 import { Typography } from '@/components/ui/Typography';
 import { formatDay, formatDayAtTime, formatTime } from '@/lib/dateTime';
-import { REQUEST_ACTOR_ROLE, REQUEST_STATUS } from '@/lib/enums';
+import { REQUEST_STATUS, type RequestActorRole } from '@/lib/enums';
 import { jobStatusView, jobTitle, shownStart, yourTurnAction } from '@/lib/jobStatus';
 import { theme } from '@/theme/theme';
 
-const ROLE = REQUEST_ACTOR_ROLE.CUSTOMER;
-
 export interface UpNextCardProps {
-  // JobsStore.upNext.
+  // The customer's JobsStore.upNext, or the provider's nextVisitOn().
   job: ListedRequest;
+  role: RequestActorRole;
   // Opens the job.
   onPress: (jobId: string) => void;
 }
 
-// The one job the customer's Home leads with, above the banner. A job
-// that waits on them is solid brand blue and names the move, as the next-step
+// The one job a Home leads with: the customer's, above the banner; the
+// provider's next visit today, above their tabs (UI pass 3, H2). A job that
+// waits on the user is solid brand blue and names the move, as the next-step
 // card does (V2b). Any other is the white "Upcoming Task" card of "Home
 // (1).png" (node 32:5579): a blue label, the job, and its next visit's day
 // and time, or the time asked for while no visit exists.
-export function UpNextCard({ job, onPress }: UpNextCardProps) {
+export function UpNextCard({ job, role, onPress }: UpNextCardProps) {
   const title = jobTitle(job);
-  const action = yourTurnAction(job, ROLE);
+  const action = yourTurnAction(job, role);
 
   if (action !== null) {
     return (
@@ -55,7 +55,7 @@ export function UpNextCard({ job, onPress }: UpNextCardProps) {
   const label =
     job.status === REQUEST_STATUS.SCHEDULED
       ? 'Up next'
-      : jobStatusView(job.status, job.priceStatus, ROLE).label;
+      : jobStatusView(job.status, job.priceStatus, role).label;
   const start = shownStart(job);
   const spokenTime = start === null ? '' : `, ${formatDayAtTime(start)}`;
 

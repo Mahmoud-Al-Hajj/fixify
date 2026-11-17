@@ -462,6 +462,31 @@ test("the visits on a day are the booked and under-way jobs' next visits that da
   expect(store.visitsOn(new Date(2026, 10, 11))).toBe(0);
 });
 
+test("a day's next visit is the job under way, else the soonest; none on a day without", async () => {
+  const later = listed({
+    id: 'r-40',
+    nextVisit: visit({ scheduledStart: '2026-11-09T15:00:00.000' }),
+  });
+  const sooner = listed({
+    id: 'r-41',
+    nextVisit: visit({ scheduledStart: '2026-11-09T09:00:00.000' }),
+  });
+  const underWay = listed({
+    id: 'r-42',
+    status: 'in_progress',
+    nextVisit: visit({ status: 'in_progress', scheduledStart: '2026-11-09T12:00:00.000' }),
+  });
+  const store = new JobsStore();
+  listRequestsMock.mockResolvedValue({ requests: [later, sooner] });
+  await store.load('provider');
+  expect(store.nextVisitOn(new Date(2026, 10, 9))?.id).toBe('r-41');
+  expect(store.nextVisitOn(new Date(2026, 10, 10))).toBeNull();
+
+  listRequestsMock.mockResolvedValue({ requests: [later, sooner, underWay] });
+  await store.load('provider');
+  expect(store.nextVisitOn(new Date(2026, 10, 9))?.id).toBe('r-42');
+});
+
 test("switching side goes back to To do, since Waiting is the provider's alone", async () => {
   const store = new JobsStore();
   await store.load('provider');

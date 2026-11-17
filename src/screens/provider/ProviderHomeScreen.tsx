@@ -18,6 +18,7 @@ import { NOT_ACCEPTING_MESSAGE, todaySummary } from '@/lib/providerText';
 import { JobList } from '@/screens/shared/JobList';
 import { JobsEmpty } from '@/screens/shared/JobsEmpty';
 import { ListSkeleton } from '@/screens/shared/ListSkeleton';
+import { UpNextCard } from '@/screens/shared/UpNextCard';
 import { authStore } from '@/stores/AuthStore';
 import { availabilityStore, type BookingBlock } from '@/stores/AvailabilityStore';
 import { jobsStore, type JobGroupKey } from '@/stores/JobsStore';
@@ -148,6 +149,8 @@ export const ProviderHomeScreen = observer(function ProviderHomeScreen() {
 
   const store = jobsStore;
   const hasJobs = store.hasJobsFor(ROLE);
+  // Today's visit under way or next, read on each render (the phone's date).
+  const nextVisit = store.nextVisitOn();
   const band = (
     <HeaderBand
       title={authStore.user?.fullName ?? ''}
@@ -199,6 +202,7 @@ export const ProviderHomeScreen = observer(function ProviderHomeScreen() {
         emptyMessages={{ ...EMPTY_MESSAGES, toDo: `No new requests. ${whoBooks()}` }}
         onOpenJob={openJob}
         onRefresh={reload}>
+        {nextVisit !== null ? <UpNextCard job={nextVisit} role={ROLE} onPress={openJob} /> : null}
         <PausedNotice />
         <SetupPrompts />
       </JobList>

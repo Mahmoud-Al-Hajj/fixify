@@ -17,7 +17,7 @@ import { Typography } from '@/components/ui/Typography';
 import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
 import { LOAD_STATE } from '@/lib/loadState';
 import { tradeIcon } from '@/lib/tradeIcons';
-import { UpNextCard } from '@/screens/customer/UpNextCard';
+import { UpNextCard } from '@/screens/shared/UpNextCard';
 import { categoriesStore } from '@/stores/CategoriesStore';
 import { districtStore } from '@/stores/DistrictStore';
 import { intakeStore } from '@/stores/IntakeStore';
@@ -118,7 +118,13 @@ export const CustomerHomeScreen = observer(function CustomerHomeScreen() {
         />
 
         <View style={styles.content}>
-          {jobsStore.upNext ? <UpNextCard job={jobsStore.upNext} onPress={openJob} /> : null}
+          {jobsStore.upNext ? (
+            <UpNextCard
+              job={jobsStore.upNext}
+              role={REQUEST_ACTOR_ROLE.CUSTOMER}
+              onPress={openJob}
+            />
+          ) : null}
           <Banner
             label={{ text: 'Fixify AI', icon: 'sparkles' }}
             text="Not sure who to call?"

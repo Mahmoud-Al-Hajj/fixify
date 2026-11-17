@@ -21,7 +21,7 @@ Figma file `Lh6ZmllxF1t4Sxi8aC1Prm` (the API is rate-limited at times; then use 
 | Frame | Node | Shows | Built as |
 |---|---|---|---|
 | Signup + Onboarding.png | 23:641 | welcome, onboarding steps, login, signup | `(onboarding)`, `login*`, `signup*`; the token source |
-| Home (1).png | 32:5579 | blue header band with location and search field, the "Upcoming Task" card (`UpNextCard`, filled blue when the job waits on the customer) when a job is up next, then the banner, which since UI pass 3 H1 speaks for the AI and opens the intake ("Fixify AI", "Not sure who to call?"), 3-column trade tiles, pill tab bar | `CustomerHomeScreen`, `HeroHeader`, `UpNextCard`, `Banner`, `PillTabBar` |
+| Home (1).png | 32:5579 | blue header band with location and search field, the "Upcoming Task" card (`screens/shared/UpNextCard`, filled blue when the job waits on the user; also the provider home's visit today, H2) when a job is up next, then the banner, which since UI pass 3 H1 speaks for the AI and opens the intake ("Fixify AI", "Not sure who to call?"), 3-column trade tiles, pill tab bar | `CustomerHomeScreen`, `HeroHeader`, `UpNextCard`, `Banner`, `PillTabBar` |
 | Tasker list.png | 24:3300 | provider cards on a gray page | `ProviderListScreen`, `ProviderCard` |
 | Tasker's Profile.png | 24:6002 | profile header card with stats, ratings, reviews, fixed Book bar | `ProviderProfileScreen`, `ProviderAccountScreen` (borrowed), `ProfileHeader`, `Stars`, `Rating` |
 | Sample Booking Process.png | 26:9583 | booking summary, confirmation | `BookingScreen` (summary/confirmation cut to Later, U3) |
