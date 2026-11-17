@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { FormScrollView } from '@/components/ui/FormScrollView';
 import { Link } from '@/components/ui/Link';
 import { Notice } from '@/components/ui/Notice';
+import { ProgressSteps } from '@/components/ui/ProgressSteps';
 import { Screen } from '@/components/ui/Screen';
 import { TextInput } from '@/components/ui/TextInput';
 import { Typography } from '@/components/ui/Typography';
@@ -33,6 +34,8 @@ export const SignupScreen = observer(function SignupScreen() {
     <Screen edges={['right', 'bottom', 'left']}>
       <FormScrollView>
         <View style={styles.header}>
+          {/* A provider's signup has a second step, the trades. */}
+          {signupFormStore.needsTradesStep ? <ProgressSteps total={2} current={0} /> : null}
           <Typography variant="headline" color="text.secondary">
             Create your account
           </Typography>
@@ -63,6 +66,8 @@ export const SignupScreen = observer(function SignupScreen() {
             value={signupFormStore.fullName}
             onChangeText={(value) => signupFormStore.setFullName(value)}
             placeholder="Your full name"
+            autoCapitalize="words"
+            autoComplete="name"
             error={signupFormStore.fullNameError}
           />
           <TextInput
@@ -81,6 +86,7 @@ export const SignupScreen = observer(function SignupScreen() {
             onChangeText={(value) => signupFormStore.setPhone(value)}
             placeholder="+961 70 123 456"
             keyboardType="phone-pad"
+            autoComplete="tel"
             error={signupFormStore.phoneError}
           />
           <TextInput
@@ -89,6 +95,7 @@ export const SignupScreen = observer(function SignupScreen() {
             onChangeText={(value) => signupFormStore.setPassword(value)}
             placeholder="At least 8 characters"
             secureTextEntry
+            revealable
             autoCapitalize="none"
             autoComplete="new-password"
             error={signupFormStore.passwordError}
@@ -99,6 +106,7 @@ export const SignupScreen = observer(function SignupScreen() {
             onChangeText={(value) => signupFormStore.setConfirmPassword(value)}
             placeholder="Re-enter your password"
             secureTextEntry
+            revealable
             autoCapitalize="none"
             autoComplete="new-password"
             error={signupFormStore.confirmPasswordError}

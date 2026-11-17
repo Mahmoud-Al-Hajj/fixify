@@ -26,6 +26,9 @@ export type IconName =
   | 'camera-outline'
   | 'send'
   | 'close'
+  // TextInput's show/hide password toggle.
+  | 'eye-outline'
+  | 'eye-off-outline'
   | 'chevron-forward'
   | 'ellipse'
   | 'search-outline'

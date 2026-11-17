@@ -1,13 +1,15 @@
 import { useFocusEffect } from 'expo-router';
 import { observer } from 'mobx-react-lite';
 import { useCallback, useEffect } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
 import { ChipRow } from '@/components/ui/ChipRow';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Notice } from '@/components/ui/Notice';
+import { Page } from '@/components/ui/Page';
+import { ProgressSteps } from '@/components/ui/ProgressSteps';
 import { Screen } from '@/components/ui/Screen';
 import { Typography } from '@/components/ui/Typography';
 import { LOAD_STATE } from '@/lib/loadState';
@@ -31,8 +33,9 @@ export const ProviderTradesScreen = observer(function ProviderTradesScreen() {
 
   return (
     <Screen edges={['right', 'bottom', 'left']}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <Page>
         <View style={styles.header}>
+          <ProgressSteps total={2} current={1} />
           <Typography variant="headline" color="text.secondary">
             Choose your trades
           </Typography>
@@ -85,18 +88,12 @@ export const ProviderTradesScreen = observer(function ProviderTradesScreen() {
             />
           </View>
         )}
-      </ScrollView>
+      </Page>
     </Screen>
   );
 });
 
 const styles = StyleSheet.create({
-  content: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    padding: theme.spacing.lg,
-    gap: theme.spacing.xl,
-  },
   header: {
     gap: theme.spacing.xs,
   },
