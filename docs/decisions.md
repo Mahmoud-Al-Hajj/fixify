@@ -97,6 +97,16 @@ The "no empty catch, no swallowed promise" rule has these exceptions only:
   the server already confirmed and the screen already shows; a phone that can't vibrate, or
   a call that fails, loses nothing, so the promise is caught and dropped.
 
+## Primitives
+
+- **`ui/RefreshControl` forwards `children` and `style`** (2026-11-17). On Android, a
+  `ScrollView` with a `refreshControl` clones that element with the native scroll view, the
+  screen's whole content, as its children and its own layout style. UP4's wrapper (`cf4142c`)
+  took only `refreshing` and `onRefresh`, so every screen with pull-to-refresh (`Page`, the job
+  lists, Home, the provider list, Notifications) rendered blank above the tab bar, with no
+  error. The two props are set by `ScrollView` only, never by a screen, so the "no `style` on
+  a primitive" rule still holds for screens.
+
 ## Process
 
 - **Edit with the Edit tool, never with scripts.** A scripted replace corrupted the login
