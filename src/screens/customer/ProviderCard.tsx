@@ -78,9 +78,7 @@ export const ProviderCard = memo(function ProviderCard({ provider, onPress }: Pr
 
         <View style={styles.ratingRow}>
           <Rating average={rating.average} count={rating.count} />
-          {isAvailableToday(earliestSlot) ? (
-            <StatusStamp tone="open" label="Available today" />
-          ) : null}
+          {isAvailableToday(earliestSlot) ? <StatusStamp label="Available today" /> : null}
         </View>
 
         <MetaRow

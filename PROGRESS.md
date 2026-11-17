@@ -326,8 +326,10 @@ warnings from `format:check`. The 2026-11-07 handoff and its open items are in
   (`5e4be65`): both open from the top with the page's padding, `lg` between groups (was `xl`)
   (browse only up to Send request and Send review).
 - L5 the paused notice's spoken label without the doubled period ("…right now. Open your
-  profile to change it") (—): TalkBack on the provider home's paused card (needs a paused
-  provider, a write on live).
+  profile to change it") (`b6b2cb0`): TalkBack on the provider home's paused card (needs a
+  paused provider, a write on live).
+- L6 `StatusStamp` without its one-value `tone` prop (—): with L3, "Available today" on a search
+  result's card looks as before (browse only).
 
 ### Step definitions
 
