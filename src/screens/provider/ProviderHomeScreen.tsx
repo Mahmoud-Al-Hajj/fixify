@@ -14,7 +14,7 @@ import { Screen } from '@/components/ui/Screen';
 import { Spinner } from '@/components/ui/Spinner';
 import { Typography } from '@/components/ui/Typography';
 import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
-import { todaySummary } from '@/lib/providerText';
+import { NOT_ACCEPTING_MESSAGE, todaySummary } from '@/lib/providerText';
 import { JobList } from '@/screens/shared/JobList';
 import { JobsEmpty } from '@/screens/shared/JobsEmpty';
 import { ListSkeleton } from '@/screens/shared/ListSkeleton';
@@ -36,8 +36,6 @@ function reload(): Promise<unknown> {
   return Promise.all([jobsStore.load(ROLE), availabilityStore.load(), notificationsStore.load()]);
 }
 
-const NOT_ACCEPTING = "Not accepting new jobs. Customers can't book you right now.";
-
 // A warning, shown only while the provider is paused: customers can't book
 // them. The switch lives on their profile, so pressing this opens it. Nothing
 // shows while they are taking jobs; a spinner until the first answer.
@@ -52,11 +50,11 @@ const PausedNotice = observer(function PausedNotice() {
     <Card
       variant="flat"
       onPress={() => router.navigate('/profile')}
-      accessibilityLabel={`${NOT_ACCEPTING}. Open your profile to change it`}>
+      accessibilityLabel={`${NOT_ACCEPTING_MESSAGE}. Open your profile to change it`}>
       <View style={styles.paused}>
         <View style={styles.grow}>
           <Typography variant="body" color="text.heading">
-            {NOT_ACCEPTING}
+            {NOT_ACCEPTING_MESSAGE}
           </Typography>
         </View>
         <Icon name="chevron-forward" color="textMuted.default" />

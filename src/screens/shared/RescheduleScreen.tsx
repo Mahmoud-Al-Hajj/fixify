@@ -13,6 +13,7 @@ import { Spinner } from '@/components/ui/Spinner';
 import { Typography } from '@/components/ui/Typography';
 import { formatDay, formatDuration, formatTimeRange } from '@/lib/dateTime';
 import { REQUEST_ACTOR_ROLE, type RequestActorRole } from '@/lib/enums';
+import { NOT_ACCEPTING_MESSAGE } from '@/lib/providerText';
 import { ChipsSkeleton } from '@/screens/shared/ChipsSkeleton';
 import { SlotFormFooter } from '@/screens/shared/SlotFormFooter';
 import { SlotDayPicker } from '@/screens/shared/SlotPicker';
@@ -106,7 +107,7 @@ export const RescheduleScreen = observer(function RescheduleScreen({
             message={
               role === REQUEST_ACTOR_ROLE.CUSTOMER
                 ? `${job.otherPartyName} isn't accepting new jobs right now, so no new time can be picked.`
-                : "Not accepting new jobs. Customers can't book you right now."
+                : NOT_ACCEPTING_MESSAGE
             }
           />
         </LoadState>

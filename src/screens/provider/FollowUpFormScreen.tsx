@@ -11,13 +11,13 @@ import { Section } from '@/components/ui/Section';
 import { Spinner } from '@/components/ui/Spinner';
 import { Typography } from '@/components/ui/Typography';
 import { formatDuration } from '@/lib/dateTime';
+import { NOT_ACCEPTING_MESSAGE } from '@/lib/providerText';
 import { ChipsSkeleton } from '@/screens/shared/ChipsSkeleton';
 import { SlotFormFooter } from '@/screens/shared/SlotFormFooter';
 import { DurationChips, SlotDayPicker } from '@/screens/shared/SlotPicker';
 import { followUpFormStore } from '@/stores/FollowUpFormStore';
 import { providerJobStore, REQUEST_NOT_FOUND_MESSAGE } from '@/stores/ProviderJobStore';
 
-const NOT_ACCEPTING = "Not accepting new jobs. Customers can't book you right now.";
 const OPEN_ACCOUNT: EmptyStateAction = {
   label: 'Open Account',
   onPress: () => router.navigate('/profile'),
@@ -64,7 +64,7 @@ export const FollowUpFormScreen = observer(function FollowUpFormScreen({
             <Spinner accessibilityLabel="Loading available times" />
           ) : (
             // The way back to accepting is the switch in Account.
-            <EmptyState message={NOT_ACCEPTING} action={OPEN_ACCOUNT} />
+            <EmptyState message={NOT_ACCEPTING_MESSAGE} action={OPEN_ACCOUNT} />
           )}
         </LoadState>
       </Screen>
