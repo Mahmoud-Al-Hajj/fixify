@@ -302,7 +302,7 @@ action, so its fallback reads "We couldn't restore your session. Try again." (UP
 
 Research, sources and the proposals: `docs/ui-research-3-2026-11-17.md` (R1–R7). Approved
 2026-11-17: all steps, in the doc's order, two steps per commit; the copy as the doc proposes.
-HX waits for `expo-haptics` and an EAS build (Mahmoud). Server asks, not built: the AI asking
+HX approved 2026-11-17 (`expo-haptics`, a new EAS build). Server asks, not built: the AI asking
 clarifying questions back, a diagnosis rating, a star histogram, jobs completed. R6 found
 nothing to fix; R4 is in AI2 and AI5; R1 keeps the Jobs band as it is.
 
@@ -316,8 +316,8 @@ nothing to fix; R4 is in AI2 and AI5; R1 keeps the Jobs band as it is.
 | P1 `ui/StatusSteps` (new): four labelled segments under the status band on both job screens, Requested, Booked, In progress, Done (`lib/jobStatus` `JOB_STEPS`, `jobStep`, with tests); behind it filled with a check, the current one filled with its label in brand blue, ahead grey; "Step 2 of 4, Booked" to a screen reader; a completed job has all four checked; none on a rejected or cancelled job | built; phone check pending (browse only; watch the labels at the largest font) | `a8fef9d` (with AI5) |
 | H1 customer Home (the doc misread Home, whose hero field already opens the intake). Built in `7b2fb08` as an `AiEntryCard` replacing the banner; then Mahmoud kept the banner (2026-11-17): the design's banner, same photo and card, now speaks for the AI and opens the intake as the hero's field does (`openIntake`), always shown, under the up-next card when one shows: "Fixify AI" with `sparkles`, "Not sure who to call?", "Describe it or send a photo, and we'll suggest the trade.", a chevron, the ripple. `ui/Banner` gains `label?`, `supporting?`, `onPress?` with `accessibilityLabel`; `AiEntryCard` removed. Settles the Later line on the Jobs band: it stays as it is | built; phone check pending (browse only) | `7b2fb08`, then `b1b47c9` |
 | T1 the provider profile's rating stat with its count ("4.8" over "12 reviews", was "Rating"); with no rating, "New" over "On Fixify" instead of no stat | built; phone check pending (browse only) | `7b2fb08` (with H1) |
-| H2 provider home: today's visit, under way or next, as the customer's up-next card above the tabs (`UpNextCard` moves to `screens/shared/` with a `role`: the second screen that needs it); `JobsStore.nextVisitOn(day)` (the job under way, else the soonest visit that day, with tests; shares `visitsOn`'s filter); none on a day without visits; a new time waiting on the provider turns it "Needs you", as on the customer's | built; phone check pending (browse only; needs a visit booked for today) | — |
-| HX haptics on four confirmed moments | waits for the library decision | — |
+| H2 provider home: today's visit, under way or next, as the customer's up-next card above the tabs (`UpNextCard` moves to `screens/shared/` with a `role`: the second screen that needs it); `JobsStore.nextVisitOn(day)` (the job under way, else the soonest visit that day, with tests; shares `visitsOn`'s filter); none on a day without visits; a new time waiting on the provider turns it "Needs you", as on the customer's | built; phone check pending (browse only; needs a visit booked for today) | `afc0839` |
+| HX haptics (approved 2026-11-17): `expo-haptics` ~57.0.3, `lib/haptics` `confirmHaptic` (Android's `CONFIRM`, loaded on first call so an older build still starts; the catch in `docs/decisions.md`), fired by the stores only after the server confirmed: quote accepted (`JobStore.acceptQuote`), job completed and marked paid (`ProviderJobStore`), the diagnosis arriving while pending (`IntakeStore.load`) | built — jest (the existing tests pass; the calls themselves untested); needs a new EAS dev build, then the phone check (the writes need a yes on live) | — |
 
 ## Where the last session stopped (2026-11-17)
 

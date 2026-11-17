@@ -21,6 +21,7 @@ import { ApiError, toUserMessage } from '@/lib/apiClient';
 import { addVisitToCalendar, CALENDAR_ERROR_MESSAGE } from '@/lib/calendar';
 import { formatDay, formatTime, minutesBetween } from '@/lib/dateTime';
 import { detailState, type DetailState } from '@/lib/detailState';
+import { confirmHaptic } from '@/lib/haptics';
 import {
   CONFLICT_CODE,
   MESSAGE_SENDER,
@@ -425,6 +426,7 @@ export class JobStore {
   async acceptQuote(): Promise<void> {
     const kind = this.isRevisedQuote ? 'newPrice' : 'booked';
     if (await this.act('accept', acceptQuote)) {
+      confirmHaptic();
       runInAction(() => {
         this.accepted = kind;
       });
