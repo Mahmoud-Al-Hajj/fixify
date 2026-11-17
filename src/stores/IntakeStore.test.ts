@@ -420,6 +420,29 @@ test('still pending 60 s after the 202, the analysis shows as failed and polling
   expect(getMock).toHaveBeenCalledTimes(30);
 });
 
+test('past 25 s the wait is marked slow, and a new analysis starts not slow', async () => {
+  jest.useFakeTimers();
+  const store = await startedStore();
+  expect(store.analysisReadingLine).toBe('Reading your message');
+
+  await jest.advanceTimersByTimeAsync(24_000);
+  expect(store.analysisIsSlow).toBe(false);
+  await jest.advanceTimersByTimeAsync(2_000);
+  expect(store.analysisIsSlow).toBe(true);
+
+  store.reset();
+  expect(store.analysisIsSlow).toBe(false);
+});
+
+test('the opening lines show until the customer starts a draft', () => {
+  const store = new IntakeStore();
+  expect(store.showsStarters).toBe(true);
+  store.setDraftText('The tap drips');
+  expect(store.showsStarters).toBe(false);
+  store.setDraftText('  ');
+  expect(store.showsStarters).toBe(true);
+});
+
 test('leaving the chat stops polling; coming back reads once, then polls again', async () => {
   jest.useFakeTimers();
   const store = await startedStore();

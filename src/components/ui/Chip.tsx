@@ -10,12 +10,16 @@ export interface ChipProps {
   selected: boolean;
   onPress: () => void;
   disabled?: boolean;
-  // Whether this chip's set allows several choices or exactly one.
-  selection?: 'multiple' | 'single';
+  // Whether this chip's set allows several choices or exactly one; 'action'
+  // for a suggestion that does something when tapped (M3's suggestion chip),
+  // a button that is never checked (pass selected false).
+  selection?: 'multiple' | 'single' | 'action';
 }
 
+const ROLE = { multiple: 'checkbox', single: 'radio', action: 'button' } as const;
+
 // A toggleable option in a set: it reads as a checkbox when several can be
-// chosen, and as a radio button when only one can.
+// chosen, and as a radio button when only one can; or a suggested action.
 export function Chip({
   label,
   selected,
@@ -27,9 +31,9 @@ export function Chip({
     <Pressable
       onPress={onPress}
       disabled={disabled}
-      accessibilityRole={selection === 'single' ? 'radio' : 'checkbox'}
+      accessibilityRole={ROLE[selection]}
       accessibilityLabel={label}
-      accessibilityState={{ checked: selected, disabled }}
+      accessibilityState={selection === 'action' ? { disabled } : { checked: selected, disabled }}
       android_ripple={selected ? RIPPLE_ON_BRAND : RIPPLE_ON_LIGHT}
       style={[
         styles.base,

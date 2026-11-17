@@ -4,9 +4,8 @@ import { useCallback } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
-import { ChatBubble, type ChatBubbleAuthor } from '@/components/ui/ChatBubble';
+import { ChatBubble } from '@/components/ui/ChatBubble';
 import { ChatComposer } from '@/components/ui/ChatComposer';
-import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { LoadState } from '@/components/ui/LoadState';
 import { Screen } from '@/components/ui/Screen';
@@ -19,10 +18,8 @@ import { categoriesStore } from '@/stores/CategoriesStore';
 import { intakeStore } from '@/stores/IntakeStore';
 import { theme } from '@/theme/theme';
 
-import { DiagnosisCard } from './DiagnosisCard';
-
-// The AI's messages are named, so its reply reads as its own voice.
-const AI_AUTHOR: ChatBubbleAuthor = { name: 'Fixify AI', icon: 'sparkles' };
+import { AI_AUTHOR, DiagnosisCard } from './DiagnosisCard';
+import { IntakeGuide } from './IntakeGuide';
 
 const SKELETON_BUBBLES = [
   { key: 'first', side: 'end', width: 'long' },
@@ -78,7 +75,10 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
     <Screen edges={['right', 'bottom', 'left']}>
       {store.sessionId === null ? (
         <LoadState>
-          <EmptyState message="Tell us what's wrong. Photos help us understand the problem." />
+          <IntakeGuide
+            showsStarters={store.showsStarters}
+            onPickStarter={(line) => store.setDraftText(line)}
+          />
         </LoadState>
       ) : store.loadError ? (
         <LoadState>
@@ -114,6 +114,8 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
                 view={store.analysisView}
                 diagnosis={store.diagnosis}
                 guidance={store.diagnosisGuidance}
+                readingLine={store.analysisReadingLine}
+                isSlow={store.analysisIsSlow}
                 canStartAnalysis={store.canStartAnalysis}
                 isStarting={store.isStarting}
                 canRetry={!store.capReached}

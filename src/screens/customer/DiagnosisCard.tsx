@@ -2,11 +2,11 @@ import { StyleSheet, View } from 'react-native';
 
 import { Button, type ButtonVariant } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { ChatBubble, type ChatBubbleAuthor } from '@/components/ui/ChatBubble';
 import { Chip } from '@/components/ui/Chip';
 import { ChipRow } from '@/components/ui/ChipRow';
 import { Link } from '@/components/ui/Link';
 import { Notice } from '@/components/ui/Notice';
-import { Spinner } from '@/components/ui/Spinner';
 import { Typography } from '@/components/ui/Typography';
 import type { IntakeDiagnosis } from '@/api/intake';
 import { ChipsSkeleton } from '@/screens/shared/ChipsSkeleton';
@@ -15,11 +15,17 @@ import { DiagnosisSection } from '@/screens/shared/DiagnosisSection';
 import type { AnalysisView } from '@/stores/IntakeStore';
 import { theme } from '@/theme/theme';
 
+// The AI's messages are named, so its reply reads as its own voice.
+export const AI_AUTHOR: ChatBubbleAuthor = { name: 'Fixify AI', icon: 'sparkles' };
+
 export interface DiagnosisCardProps {
   view: AnalysisView;
   diagnosis: IntakeDiagnosis | null;
   // What to do about the result's confidence, under its title.
   guidance: string | null;
+  // While it runs: what the AI is reading, and whether it's past the usual wait.
+  readingLine: string;
+  isSlow: boolean;
   canStartAnalysis: boolean;
   isStarting: boolean;
   // False once the server said the session reached its attempt cap.
@@ -47,6 +53,8 @@ export function DiagnosisCard({
   view,
   diagnosis,
   guidance,
+  readingLine,
+  isSlow,
   canStartAnalysis,
   isStarting,
   canRetry,
@@ -126,19 +134,24 @@ export function DiagnosisCard({
   }
 
   if (view === 'pending') {
+    // In the conversation, as the AI's reply on its way: what it is reading
+    // (real counts, no invented stages), and a new line once it runs long.
+    const wait = isSlow
+      ? 'Taking a little longer than usual.'
+      : 'This usually takes 10–20 seconds.';
     return (
-      <Card key="pending">
-        <View style={styles.section}>
-          <Typography variant="label" color="text.heading">
-            Looking at your problem…
-          </Typography>
-          <Typography variant="body" color="textMuted.default">
-            This usually takes 10–20 seconds.
-          </Typography>
-          <Spinner accessibilityLabel="Diagnosing" />
-          {chooseTrade('Choose the trade myself')}
+      <View key="pending" style={styles.section}>
+        <View accessibilityLiveRegion="polite">
+          <ChatBubble
+            side="start"
+            author={AI_AUTHOR}
+            pending
+            text={`${readingLine}. ${wait}`}
+            photos={[]}
+          />
         </View>
-      </Card>
+        {chooseTrade('Choose the trade myself')}
+      </View>
     );
   }
 

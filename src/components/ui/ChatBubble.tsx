@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Icon, type IconName } from './Icon';
 import { PhotoGrid, type PhotoGridPhoto } from './PhotoGrid';
+import { Spinner } from './Spinner';
 import { Typography } from './Typography';
 import { theme } from '@/theme/theme';
 
@@ -16,14 +17,16 @@ export interface ChatBubbleProps {
   side: 'start' | 'end';
   text: string | null;
   photos: readonly PhotoGridPhoto[];
-  // Already formatted for display.
-  time: string;
+  // Already formatted for display; none while the message is still coming.
+  time?: string;
   author?: ChatBubbleAuthor;
+  // The author is still writing it: a small spinner after their name.
+  pending?: boolean;
 }
 
 // One message in a conversation: who wrote it (when named), its photos, its
 // text, and when it was sent.
-export function ChatBubble({ side, text, photos, time, author }: ChatBubbleProps) {
+export function ChatBubble({ side, text, photos, time, author, pending = false }: ChatBubbleProps) {
   const isEnd = side === 'end';
   return (
     <View style={[styles.bubble, isEnd ? styles.end : styles.start]}>
@@ -33,6 +36,9 @@ export function ChatBubble({ side, text, photos, time, author }: ChatBubbleProps
           <Typography variant="labelSmall" color="primary.ink">
             {author.name}
           </Typography>
+          {pending ? (
+            <Spinner size="small" accessibilityLabel={`${author.name} is working`} />
+          ) : null}
         </View>
       ) : null}
       {photos.length > 0 ? <PhotoGrid photos={photos} variant="inline" /> : null}
@@ -41,12 +47,14 @@ export function ChatBubble({ side, text, photos, time, author }: ChatBubbleProps
           {text}
         </Typography>
       ) : null}
-      <Typography
-        variant="bodySmall"
-        color={isEnd ? 'text.inverse' : 'textMuted.default'}
-        align="right">
-        {time}
-      </Typography>
+      {time !== undefined ? (
+        <Typography
+          variant="bodySmall"
+          color={isEnd ? 'text.inverse' : 'textMuted.default'}
+          align="right">
+          {time}
+        </Typography>
+      ) : null}
     </View>
   );
 }
