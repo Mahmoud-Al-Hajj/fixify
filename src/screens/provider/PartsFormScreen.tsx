@@ -122,38 +122,38 @@ export const PartsFormScreen = observer(function PartsFormScreen({ jobId }: Part
 
   return (
     <Screen edges={['right', 'bottom', 'left']} background="surface.background">
-      <FormScrollView>
-        <View style={styles.content}>
-          {store.rows.length === 0 ? (
-            <EmptyState message="No parts yet. Add what this job needs." />
-          ) : (
-            store.rows.map((row) => <PartRowCard key={row.key} row={row} />)
-          )}
-          <Button
-            label="Add a part"
-            variant="outlinePrimary"
-            fullWidth
-            disabled={!store.canAddRow || store.isSubmitting}
-            onPress={() => store.addRow()}
-          />
-          {!store.canAddRow ? (
-            <Typography variant="body" color="textMuted.default" align="center">
-              A job can list up to {PARTS_MAX} parts.
-            </Typography>
-          ) : null}
-          {store.error ? <Notice message={store.error} /> : null}
-          <Button label="Save parts" fullWidth loading={store.isSubmitting} onPress={save} />
-        </View>
+      <FormScrollView align="top">
+        {store.rows.length === 0 ? (
+          <EmptyState message="No parts yet. Add what this job needs." />
+        ) : (
+          <View style={styles.list}>
+            {store.rows.map((row) => (
+              <PartRowCard key={row.key} row={row} />
+            ))}
+          </View>
+        )}
+        <Button
+          label="Add a part"
+          variant="outlinePrimary"
+          fullWidth
+          disabled={!store.canAddRow || store.isSubmitting}
+          onPress={() => store.addRow()}
+        />
+        {!store.canAddRow ? (
+          <Typography variant="body" color="textMuted.default" align="center">
+            A job can list up to {PARTS_MAX} parts.
+          </Typography>
+        ) : null}
+        {store.error ? <Notice message={store.error} /> : null}
+        <Button label="Save parts" fullWidth loading={store.isSubmitting} onPress={save} />
       </FormScrollView>
     </Screen>
   );
 });
 
 const styles = StyleSheet.create({
-  // FormScrollView has no vertical padding, and a long list would meet the header.
-  content: {
-    paddingVertical: theme.spacing.lg,
-    gap: theme.spacing.md,
+  list: {
+    gap: theme.spacing.sm,
   },
   card: {
     gap: theme.spacing.sm,

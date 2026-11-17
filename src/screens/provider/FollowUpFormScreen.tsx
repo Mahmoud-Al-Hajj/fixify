@@ -77,7 +77,8 @@ export const FollowUpFormScreen = observer(function FollowUpFormScreen({
             Booking this finishes the current visit. You&apos;ll start the new one when you come
             back.
           </Typography>
-          <Typography variant="body" color="textMuted.default">
+          {/* A field label, as TextInput's. */}
+          <Typography variant="labelSmall" color="text.primary">
             How long is the visit?
           </Typography>
           <DurationChips

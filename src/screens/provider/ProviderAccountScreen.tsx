@@ -153,24 +153,26 @@ export const ProviderAccountScreen = observer(function ProviderAccountScreen() {
         />
         <AcceptingSwitch />
 
-        <ListGroup>
-          <ListRow
-            leadingIcon="location-outline"
-            title="District"
-            supporting={profile.area ?? NO_DISTRICT}
-            actionLabel={profile.area ? 'Change' : 'Set'}
-            accessibilityLabel={`District: ${profile.area ?? NO_DISTRICT}. ${profile.area ? 'Change' : 'Set'}`}
-            onPress={() => router.push('/area')}
-          />
-          <ListRow
-            leadingIcon="time-outline"
-            title="Working hours"
-            supporting={hoursSummary(store.workingHours ?? [])}
-            actionLabel={store.hoursMissing ? 'Set' : 'Change'}
-            accessibilityLabel={`Working hours: ${hoursSummary(store.workingHours ?? [])}. ${store.hoursMissing ? 'Set' : 'Change'}`}
-            onPress={() => router.push('/hours')}
-          />
-        </ListGroup>
+        <Section title="Work" titleVariant="overline">
+          <ListGroup>
+            <ListRow
+              leadingIcon="location-outline"
+              title="District"
+              supporting={profile.area ?? NO_DISTRICT}
+              actionLabel={profile.area ? 'Change' : 'Set'}
+              accessibilityLabel={`District: ${profile.area ?? NO_DISTRICT}. ${profile.area ? 'Change' : 'Set'}`}
+              onPress={() => router.push('/area')}
+            />
+            <ListRow
+              leadingIcon="time-outline"
+              title="Working hours"
+              supporting={hoursSummary(store.workingHours ?? [])}
+              actionLabel={store.hoursMissing ? 'Set' : 'Change'}
+              accessibilityLabel={`Working hours: ${hoursSummary(store.workingHours ?? [])}. ${store.hoursMissing ? 'Set' : 'Change'}`}
+              onPress={() => router.push('/hours')}
+            />
+          </ListGroup>
+        </Section>
 
         <RateRows categories={profile.categories} />
 
@@ -183,11 +185,13 @@ export const ProviderAccountScreen = observer(function ProviderAccountScreen() {
         ) : null}
 
         {user ? (
-          <ListGroup>
-            <EmailRow email={user.email} />
-            <PhoneRow phone={user.phone} />
-            <EditDetailsRow href="/edit-profile" />
-          </ListGroup>
+          <Section title="Details" titleVariant="overline">
+            <ListGroup>
+              <EmailRow email={user.email} />
+              <PhoneRow phone={user.phone} />
+              <EditDetailsRow href="/edit-profile" />
+            </ListGroup>
+          </Section>
         ) : null}
 
         {authStore.error ? <Notice message={authStore.error} /> : null}

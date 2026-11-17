@@ -86,7 +86,7 @@ export const QuoteFormScreen = observer(function QuoteFormScreen({ jobId }: Quot
   return (
     <Screen edges={['right', 'bottom', 'left']} background="surface.background">
       {title}
-      <FormScrollView>
+      <FormScrollView align="top">
         {job !== null ? (
           <Card variant="flat">
             <View style={styles.job}>

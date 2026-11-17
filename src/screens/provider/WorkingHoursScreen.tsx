@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
 import { ChipRow } from '@/components/ui/ChipRow';
+import { Footer } from '@/components/ui/Footer';
 import { ListGroup } from '@/components/ui/ListGroup';
 import { ListRow } from '@/components/ui/ListRow';
 import { Notice } from '@/components/ui/Notice';
@@ -103,7 +104,8 @@ export const WorkingHoursScreen = observer(function WorkingHoursScreen() {
 
   const store = workingHoursFormStore;
   return (
-    <Screen edges={['right', 'bottom', 'left']} background="surface.background">
+    // The footer pads the bottom inset.
+    <Screen edges={['right', 'left']} background="surface.background">
       <Page>
         <Typography variant="body" color="textMuted.default">
           Customers can book times inside these hours.
@@ -124,10 +126,12 @@ export const WorkingHoursScreen = observer(function WorkingHoursScreen() {
         </ListGroup>
 
         {store.sameEveryDay ? <SharedHours /> : <WeekHours />}
+      </Page>
 
+      <Footer>
         {store.error ? <Notice message={store.error} /> : null}
         <Button label="Save hours" fullWidth loading={store.isSubmitting} onPress={save} />
-      </Page>
+      </Footer>
     </Screen>
   );
 });
