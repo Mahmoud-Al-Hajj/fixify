@@ -4,7 +4,7 @@ import { useCallback } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
-import { ChatBubble } from '@/components/ui/ChatBubble';
+import { ChatBubble, type ChatBubbleAuthor } from '@/components/ui/ChatBubble';
 import { ChatComposer } from '@/components/ui/ChatComposer';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -20,6 +20,9 @@ import { intakeStore } from '@/stores/IntakeStore';
 import { theme } from '@/theme/theme';
 
 import { DiagnosisCard } from './DiagnosisCard';
+
+// The AI's messages are named, so its reply reads as its own voice.
+const AI_AUTHOR: ChatBubbleAuthor = { name: 'Fixify AI', icon: 'sparkles' };
 
 const SKELETON_BUBBLES = [
   { key: 'first', side: 'end', width: 'long' },
@@ -95,6 +98,7 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
           renderItem={({ item }) => (
             <ChatBubble
               side={item.sender === MESSAGE_SENDER.CUSTOMER ? 'end' : 'start'}
+              author={item.sender === MESSAGE_SENDER.AI ? AI_AUTHOR : undefined}
               text={item.body}
               photos={item.photos.map((photo) => ({
                 key: String(photo.id),
@@ -109,6 +113,7 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
               <DiagnosisCard
                 view={store.analysisView}
                 diagnosis={store.diagnosis}
+                guidance={store.diagnosisGuidance}
                 canStartAnalysis={store.canStartAnalysis}
                 isStarting={store.isStarting}
                 canRetry={!store.capReached}

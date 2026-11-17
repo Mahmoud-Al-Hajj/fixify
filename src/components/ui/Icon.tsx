@@ -35,6 +35,8 @@ export type IconName =
   | 'notifications-outline'
   | 'create-outline'
   | 'alert-circle-outline'
+  // The AI's mark on its messages (filled, so it isn't Cleaning's outline).
+  | 'sparkles'
   // One per job event type (lib/jobEvents.ts eventMark).
   | 'document-text-outline'
   | 'pricetag-outline'

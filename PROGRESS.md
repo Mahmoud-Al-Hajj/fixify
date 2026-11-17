@@ -308,8 +308,8 @@ nothing to fix; R4 is in AI2 and AI5; R1 keeps the Jobs band as it is.
 
 | Step | Status | Commit |
 |---|---|---|
-| AI1 the AI as an author ("Fixify AI" with an icon on its bubbles); the result read once | to do | — |
-| AI4 confidence with what to do; the safety note first; the trade icon; the service type | to do | — |
+| AI1 the AI as an author: `ChatBubble` `author?` (an icon and a name above the message), the AI's messages "Fixify AI" with the filled `sparkles` in `primary.default` (the outline is Cleaning's trade icon, so not that one); the result read once: the intake's card drops the explanation the AI's message already gives (`DiagnosisSection` `showsExplanation`), as does the no-trade card | built; phone check pending (needs an intake diagnosis, a write on live) | — |
+| AI4 confidence with what to do: `lib/confidence` `confidenceGuidance` (with tests), `IntakeStore.diagnosisGuidance`, under the intake's title: high "Fairly sure, from what you sent.", medium "A likely cause. A close-up photo could make it clearer.", low "Not sure yet. Add a close-up or more detail, then diagnose again." (at the cap, medium and low "… Your provider checks it on site."); the Confidence row stays everywhere. On all three diagnosis cards: the trade's `IconBadge` beside the title, the safety note first, "Kind of job" (`lib/serviceType`) | built; phone check pending (the job screens browse only; the intake needs a write) | — |
 | AI3 the wait as an AI bubble with real counts and a stall line | to do | — |
 | AI2 the empty intake as a short guide: what to include, photo tips, starter chips | to do | — |
 | AI5 next-move chips under the result (Add a close-up, Add more detail) | to do | — |

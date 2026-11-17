@@ -18,6 +18,8 @@ import { theme } from '@/theme/theme';
 export interface DiagnosisCardProps {
   view: AnalysisView;
   diagnosis: IntakeDiagnosis | null;
+  // What to do about the result's confidence, under its title.
+  guidance: string | null;
   canStartAnalysis: boolean;
   isStarting: boolean;
   // False once the server said the session reached its attempt cap.
@@ -44,6 +46,7 @@ export interface DiagnosisCardProps {
 export function DiagnosisCard({
   view,
   diagnosis,
+  guidance,
   canStartAnalysis,
   isStarting,
   canRetry,
@@ -141,11 +144,14 @@ export function DiagnosisCard({
 
   if (view === 'done' && diagnosis !== null) {
     // A suggestion, never a settled fact (CLAUDE.md "AI intake in the UI").
+    // The AI's message above says why, so the card holds the facts.
     return (
       <DiagnosisSection
         key="done"
         diagnosis={diagnosis}
-        note="AI suggestion, the provider confirms on site">
+        note="AI suggestion, the provider confirms on site"
+        guidance={guidance ?? undefined}
+        showsExplanation={false}>
         {diagnosis.suggestedParts.length > 0 ? (
           <View style={styles.parts}>
             <Typography variant="labelSmall" color="textMuted.default">
@@ -178,9 +184,6 @@ export function DiagnosisCard({
         <View style={styles.section}>
           <Typography variant="label" color="text.heading">
             This doesn&apos;t match a trade we cover.
-          </Typography>
-          <Typography variant="body" color="text.heading">
-            {diagnosis.explanation}
           </Typography>
           {chooseTrade('Choose the trade', 'primary')}
           {links('Diagnose again', false)}

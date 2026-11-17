@@ -11,6 +11,7 @@ import {
   type IntakeMessage,
 } from '@/api/intake';
 import { ApiError, toUserMessage } from '@/lib/apiClient';
+import { confidenceGuidance } from '@/lib/confidence';
 import { AI_STATUS, MESSAGE_SENDER, type AiStatus } from '@/lib/enums';
 import { compressPhoto, pickFromLibrary, takeWithCamera, type PickResult } from '@/lib/photos';
 import { DEFAULT_JOB_MINUTES, type SessionBooking } from '@/lib/sessionBooking';
@@ -212,6 +213,13 @@ export class IntakeStore {
       return 'Send a photo or more detail, then diagnose again.';
     }
     return null;
+  }
+
+  // What the customer can do about the diagnosis's confidence; diagnosing
+  // again is offered only before the server's cap.
+  get diagnosisGuidance(): string | null {
+    if (this.diagnosis === null) return null;
+    return confidenceGuidance(this.diagnosis.confidence, !this.capReached);
   }
 
   // The server books a session only once it has the customer's words.
