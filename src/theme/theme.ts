@@ -14,7 +14,7 @@ export const theme = {
     primary: {
       default: '#006BAA', // Primary/Primary
       deep: '#00578A', // Primary/600 — Home header band (node 32:5579)
-      ink: '#00436A', // Primary/700 — Home banner text (node 32:5579)
+      ink: '#00436A', // Primary/700 — dark brand text (node 32:5579's banner; the AI's name)
       // Light fill behind primary content: the "Completed" band in "Scheduled
       // appointments with tasker.png", sampled from the PNG (approved 2026-11-06).
       tint: '#E8F5FC',
@@ -204,13 +204,6 @@ export const theme = {
 
   // The onboarding step bars (approved 2026-11-07, U9).
   progressHeight: 4,
-
-  // The Home banner (node 32:5579): card height, and the photo's width over
-  // its height as exported (home-banner.png, 572x507).
-  banner: {
-    height: 150,
-    imageAspectRatio: 572 / 507,
-  },
 
   // The tinted pill behind the active tab's icon, as Material's navigation
   // bar ("C · Now", approved 2026-11-07).

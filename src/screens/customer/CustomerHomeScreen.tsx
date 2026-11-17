@@ -4,7 +4,6 @@ import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { Banner } from '@/components/ui/Banner';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -17,6 +16,7 @@ import { Typography } from '@/components/ui/Typography';
 import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
 import { LOAD_STATE } from '@/lib/loadState';
 import { tradeIcon } from '@/lib/tradeIcons';
+import { AiEntryCard } from '@/screens/customer/AiEntryCard';
 import { UpNextCard } from '@/screens/customer/UpNextCard';
 import { categoriesStore } from '@/stores/CategoriesStore';
 import { districtStore } from '@/stores/DistrictStore';
@@ -29,6 +29,13 @@ const COLUMNS = 3;
 
 function openJob(jobId: string): void {
   router.push({ pathname: '/jobs/[id]', params: { id: jobId } });
+}
+
+// The hero's field and the AI card. A booked session is frozen; the next
+// problem starts a new one.
+function openIntake(): void {
+  if (intakeStore.isBooked) intakeStore.startNew();
+  router.push('/intake');
 }
 
 // The same three loads as a visit. The spinner is the jobs list's, so the Jobs
@@ -70,9 +77,9 @@ function TradesSkeleton() {
 }
 
 // Figma node 32:5579 ("Home"): the blue header with the district and a field
-// that opens intake, then the job that is up next, or the banner while there
-// is none (also while the jobs load or fail: the Jobs tab shows that error),
-// then the trades grid. A tile opens that trade's provider list. The bell
+// that opens intake, then the job that is up next (none while the jobs load or
+// fail: the Jobs tab shows that error), then the AI card in the design's
+// banner place (H1), then the trades grid. A tile opens that trade's provider list. The bell
 // opens notifications, with a dot while any is unread.
 export const CustomerHomeScreen = observer(function CustomerHomeScreen() {
   useFocusEffect(
@@ -103,11 +110,7 @@ export const CustomerHomeScreen = observer(function CustomerHomeScreen() {
           title="I need help with"
           fieldPlaceholder="Describe the problem or add a photo"
           fieldAccessibilityLabel="Describe a problem"
-          onFieldPress={() => {
-            // A booked session is frozen; the next problem starts a new one.
-            if (intakeStore.isBooked) intakeStore.startNew();
-            router.push('/intake');
-          }}
+          onFieldPress={openIntake}
           bell={{
             hasUnread: notificationsStore.hasUnread,
             onPress: () => router.push('/notifications'),
@@ -115,14 +118,8 @@ export const CustomerHomeScreen = observer(function CustomerHomeScreen() {
         />
 
         <View style={styles.content}>
-          {jobsStore.upNext ? (
-            <UpNextCard job={jobsStore.upNext} onPress={openJob} />
-          ) : (
-            <Banner
-              text="From small fixes to big repairs, we make your home better."
-              image={require('@/assets/images/home-banner.png')}
-            />
-          )}
+          {jobsStore.upNext ? <UpNextCard job={jobsStore.upNext} onPress={openJob} /> : null}
+          <AiEntryCard onPress={openIntake} />
 
           <View style={styles.trades}>
             <Typography variant="title" color="text.heading">

@@ -19,7 +19,7 @@ export interface UpNextCardProps {
   onPress: (jobId: string) => void;
 }
 
-// The one job the customer's Home leads with, in place of the banner. A job
+// The one job the customer's Home leads with, above the AI card. A job
 // that waits on them is solid brand blue and names the move, as the next-step
 // card does (V2b). Any other is the white "Upcoming Task" card of "Home
 // (1).png" (node 32:5579): a blue label, the job, and its next visit's day

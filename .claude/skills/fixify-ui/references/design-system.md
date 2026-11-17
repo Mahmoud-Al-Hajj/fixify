@@ -21,7 +21,7 @@ Figma file `Lh6ZmllxF1t4Sxi8aC1Prm` (the API is rate-limited at times; then use 
 | Frame | Node | Shows | Built as |
 |---|---|---|---|
 | Signup + Onboarding.png | 23:641 | welcome, onboarding steps, login, signup | `(onboarding)`, `login*`, `signup*`; the token source |
-| Home (1).png | 32:5579 | blue header band with location and search field, banner (or the "Upcoming Task" card in its place: `UpNextCard`, filled blue when the job waits on the customer), 3-column trade tiles, pill tab bar | `CustomerHomeScreen`, `HeroHeader`, `Banner`, `UpNextCard`, `PillTabBar` |
+| Home (1).png | 32:5579 | blue header band with location and search field, the "Upcoming Task" card (`UpNextCard`, filled blue when the job waits on the customer) when a job is up next, then in the design's banner place the AI card (`AiEntryCard`, a deliberate departure, UI pass 3 H1: the promo banner is gone), 3-column trade tiles, pill tab bar | `CustomerHomeScreen`, `HeroHeader`, `UpNextCard`, `AiEntryCard`, `PillTabBar` |
 | Tasker list.png | 24:3300 | provider cards on a gray page | `ProviderListScreen`, `ProviderCard` |
 | Tasker's Profile.png | 24:6002 | profile header card with stats, ratings, reviews, fixed Book bar | `ProviderProfileScreen`, `ProviderAccountScreen` (borrowed), `ProfileHeader`, `Stars`, `Rating` |
 | Sample Booking Process.png | 26:9583 | booking summary, confirmation | `BookingScreen` (summary/confirmation cut to Later, U3) |
@@ -47,7 +47,7 @@ Colors (`theme.colors`, typed as `ColorPath` like `'text.heading'`):
 | Neutral fill (ended status band, chips) | `surface.subtle` |
 | Brand: primary buttons, key figures, links | `primary.default` |
 | Light primary fill (completed band, icon badges) | `primary.tint` (#E8F5FC) |
-| Header band | `primary.deep`; banner text `primary.ink` |
+| Header band | `primary.deep`; dark brand text `primary.ink` (the AI's name on its messages) |
 | Active / positive | `secondary.default`, `secondary.dark` |
 | Light active fill (active status band) | `secondary.tint` (#F5FCE8) |
 | Titles and values | `text.heading` (`text.primary` is pure black, rarely right) |
@@ -108,7 +108,6 @@ Screens import UI only from here. Primitives take no `style` prop.
 | `ProfileHeader` | `name`, `subtitle`, `stats: {value,label,icon?}[]` | A person's summary card with figures |
 | `HeroHeader` | `location`, `title`, `fieldPlaceholder`, `onFieldPress`, … | Customer Home's blue band only (its props are Home-specific) |
 | `HeaderBand` | `title`, `subtitle?`, `bell?` | The blue band on any other main screen (My jobs, provider home): a title (announced as a heading, UP1), an optional subtitle and the notifications bell. Figures go elsewhere (the Jobs counts are on `SegmentTabs`); the provider's subtitle is one line of today's work ("Today: 2 visits · 1 request to answer", `lib/providerText` `todaySummary`). Runs under the status bar: leave out the `top` edge and set light status bar icons on focus |
-| `Banner` | `text`, `image` | Promo card with a photo |
 | `MetaRow` | `icon`, `text`, `color?` (`muted` default, `urgent` = `status.error`) | A small icon before a caption: date, time, next slot; `urgent` for a job that can't wait |
 | `Rating` / `Stars` | `average`, `count` / `value`, `size` | Ratings |
 | `RatingSummary` | `average`, `count` | A provider's overall rating ("Customer Ratings", node 24:6002): the average in `headline` (one big figure per screen, V9a: also the job's price on `QuoteCard`, in `headline` under an `overline` label ("Quote", "New price", "Agreed price") as the card's focal point (1b, approved 2026-11-11), and on the provider's Price section, and `ProviderCard`'s price in `titleSmall`), `lg` stars and "Based on N ratings" beside it; one screen-reader stop. Only when there is a rating |
@@ -222,7 +221,7 @@ app says provider (and "Task" only appears in the design PNGs).
 ## 7. Known drift, kept on purpose
 
 Don't "fix" these without asking. From `PROGRESS.md` ("Drift kept on purpose"): review cards
-use radius 16; the Home banner photo stays inside its card; the profile header shows district ·
+use radius 16; the Home banner is replaced by the AI card (H1); the profile header shows district ·
 experience, not the searched trade. The status band is a rounded strip inside the card's
 padding, not edge to edge (C1-7b-1); since L2 it is tinted per status as in the design. The
 ended (gray) band uses `surface.subtle`, a shade lighter than the PNG's #DBDFE1, because that

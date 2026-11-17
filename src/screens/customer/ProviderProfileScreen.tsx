@@ -96,8 +96,17 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
   const hasRating = average !== null;
   const stats: ProfileStat[] = [];
   if (rate !== null) stats.push({ value: formatPrice(rate), label: 'Starting price' });
-  if (hasRating)
-    stats.push({ value: formatRating(average), label: 'Rating', icon: 'star-outline' });
+  // The count beside the average: a high average from few ratings reads as
+  // less sure (Baymard). With none yet, the provider is new, not hidden.
+  stats.push(
+    hasRating
+      ? {
+          value: formatRating(average),
+          label: `${count} ${count === 1 ? 'review' : 'reviews'}`,
+          icon: 'star-outline',
+        }
+      : { value: 'New', label: 'On Fixify' },
+  );
   const showFooter = canBook && store.slotsByDay.length > 0;
 
   return (
