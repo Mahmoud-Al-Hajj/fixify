@@ -67,6 +67,7 @@ export const ProviderTradesScreen = observer(function ProviderTradesScreen() {
                   key={category.id}
                   label={category.name}
                   selected={signupFormStore.isCategorySelected(category.id)}
+                  selection="multiple"
                   onPress={() => signupFormStore.toggleCategory(category.id)}
                 />
               ))}

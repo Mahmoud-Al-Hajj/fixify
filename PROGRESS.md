@@ -315,6 +315,8 @@ warnings from `format:check`. The 2026-11-07 handoff and its open items are in
 
 - The UI pass, each as its row says: UP1–UP8, UP5b, UP11 (browse only); UP10 (needs an intake
   diagnosis, a write on live).
+- L1 ProviderTrades' chips `selection="multiple"` (—): with TalkBack on, signup's trade chips
+  announce as a multiple choice (signed out, browse only).
 
 ### Step definitions
 
@@ -350,7 +352,6 @@ Audited against the code 2026-11-15: done, out-of-scope, duplicate and stale lin
 
 - U3's Figma comparison (node 26:9583): the booking summary and "Request sent" cards are built; only the diff is owed (the foundation pass's list).
 - The customer's forms on UP7's `FormScrollView` `align="top"`: BookingScreen and ReviewFormScreen still open centred.
-- ProviderTrades' chips without `selection="multiple"` (Trades and rates sets it), so TalkBack may announce a single choice: one prop (seen in UP11).
 - `StatusStamp`'s `closed` tone is unused since UP8 took "Closed" off the provider home: drop it, or keep it for a later use.
 - "Not accepting new jobs. Customers can't book you right now." is written in three screens (ProviderHome, FollowUpForm, Reschedule): one shared constant (seen in UP8).
 - Onboarding step-3 image without chat bubbles (needs the image from Mahmoud).
