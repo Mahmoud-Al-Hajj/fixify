@@ -5,8 +5,9 @@
 # The flows run on the live server and are browse-only. Before running, this
 # script refuses any flow that taps a label that would write to the server.
 #
-# Needs: Maestro on PATH, Metro running (npm run phone), and these variables
-# (accounts and jobs that already exist on live):
+# Run it with `npm run automation`, with Metro already running (`npm run phone`).
+# The values below come from .maestro/.env.local (gitignored; copy .env.example),
+# or from the shell. They name accounts and jobs that already exist on live:
 #   MAESTRO_CUSTOMER_EMAIL, MAESTRO_CUSTOMER_PASSWORD
 #   MAESTRO_TRADE             a trade name on the customer's Home
 #   MAESTRO_BOOK_PROVIDER     a provider in that trade with free times
@@ -17,6 +18,18 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 FLOWS="$ROOT/.maestro"
+
+# Maestro's install folder and the JDK, so no terminal setup is needed.
+export PATH="$PATH:$HOME/.maestro/bin"
+export JAVA_HOME="${JAVA_HOME:-C:/Program Files/Java/jdk-21}"
+command -v maestro > /dev/null || { echo "Maestro isn't installed (see docs/decisions.md)." >&2; exit 1; }
+
+if [ -f "$FLOWS/.env.local" ]; then
+  set -a
+  # shellcheck source=/dev/null
+  . "$FLOWS/.env.local"
+  set +a
+fi
 
 REQUIRED=(
   MAESTRO_CUSTOMER_EMAIL MAESTRO_CUSTOMER_PASSWORD MAESTRO_TRADE MAESTRO_BOOK_PROVIDER
@@ -38,6 +51,14 @@ if grep -rnE "(tapOn|text):.*($WRITES)" "$FLOWS/flows" "$FLOWS/subflows"; then
   exit 1
 fi
 
+if ! adb get-state > /dev/null 2>&1; then
+  echo "No phone over adb: plug it in, unlock it and allow USB debugging." >&2
+  exit 1
+fi
+if ! curl -s -m 3 http://localhost:8081/status | grep -q running; then
+  echo "Metro isn't running: start it with npm run phone in another terminal." >&2
+  exit 1
+fi
 adb reverse tcp:8081 tcp:8081
 
 OUT="$ROOT/e2e-output/$(date +%Y-%m-%d_%H-%M-%S)"

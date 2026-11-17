@@ -336,8 +336,8 @@ warnings from `format:check`. The 2026-11-07 handoff and its open items are in
 
 - E1 Maestro automation (initial, 2026-11-17): `.maestro/` flows 01–06 for the checks below,
   `npm run automation` (`run-all.sh`, values from the gitignored `.maestro/.env.local`, the live guard, output in `e2e-output/`). Not passing yet: the
-  first run lost the phone over adb during flow 01. Flow 05 needs a paused Elie (and a job under
-  way for the follow-up form), writes on live awaiting Mahmoud's call. TalkBack checks (L1, L5,
+  first run lost the phone over adb during flow 01. Flow 05 is left out of the run (Mahmoud,
+  2026-11-17): it needs a paused Elie and a job under way, both writes on live. TalkBack checks (L1, L5,
   UP1) still need a human.
 - The UI pass, each as its row says: UP1–UP8, UP5b, UP11 (browse only); UP10 (needs an intake
   diagnosis, a write on live).

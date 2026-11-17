@@ -65,7 +65,7 @@
     "watch": "tsc --noEmit --watch",
     "typecheck": "tsc --noEmit",
     "test": "jest",
-    "e2e": "bash .maestro/run-all.sh"
+    "automation": "node .maestro/run.mjs"
   },
   "jest": {
     "preset": "jest-expo",
