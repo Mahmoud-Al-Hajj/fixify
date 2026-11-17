@@ -12,6 +12,7 @@ import {
 } from '@/api/intake';
 import { ApiError, toUserMessage } from '@/lib/apiClient';
 import { confidenceGuidance } from '@/lib/confidence';
+import { confirmHaptic } from '@/lib/haptics';
 import { readingLine } from '@/lib/intakeText';
 import { AI_STATUS, MESSAGE_SENDER, type AiStatus } from '@/lib/enums';
 import { compressPhoto, pickFromLibrary, takeWithCamera, type PickResult } from '@/lib/photos';
@@ -444,6 +445,14 @@ export class IntakeStore {
     try {
       const { session } = await getIntakeSession(sessionId);
       if (seq !== this.loadSeq) return;
+      // The diagnosis arriving while the customer waited on it.
+      if (
+        this.aiStatus === AI_STATUS.PENDING &&
+        session.aiStatus === AI_STATUS.DONE &&
+        session.diagnosis !== null
+      ) {
+        confirmHaptic();
+      }
       runInAction(() => {
         this.messages = session.messages;
         this.aiStatus = session.aiStatus;

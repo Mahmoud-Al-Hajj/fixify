@@ -23,6 +23,7 @@ import { addVisitToCalendar, CALENDAR_ERROR_MESSAGE } from '@/lib/calendar';
 import { formatDate, formatDay, formatTime, isOnDate, minutesBetween } from '@/lib/dateTime';
 import { detailState, type DetailState } from '@/lib/detailState';
 import { directionsUrl, type GeoPoint } from '@/lib/geo';
+import { confirmHaptic } from '@/lib/haptics';
 import { openUrl } from '@/lib/links';
 import {
   CONFLICT_CODE,
@@ -528,6 +529,7 @@ export class ProviderJobStore {
 
   async complete(): Promise<void> {
     if (await this.act('complete', completeRequest)) {
+      confirmHaptic();
       runInAction(() => {
         this.completed = true;
       });
@@ -539,7 +541,7 @@ export class ProviderJobStore {
   }
 
   async markPaid(): Promise<void> {
-    await this.act('markPaid', markRequestPaid);
+    if (await this.act('markPaid', markRequestPaid)) confirmHaptic();
   }
 
   // The answers to the customer's new time for the next visit, and the
