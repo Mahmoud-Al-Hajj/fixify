@@ -50,7 +50,7 @@ const PausedNotice = observer(function PausedNotice() {
     <Card
       variant="flat"
       onPress={() => router.navigate('/profile')}
-      accessibilityLabel={`${NOT_ACCEPTING_MESSAGE}. Open your profile to change it`}>
+      accessibilityLabel={`${NOT_ACCEPTING_MESSAGE} Open your profile to change it`}>
       <View style={styles.paused}>
         <View style={styles.grow}>
           <Typography variant="body" color="text.heading">

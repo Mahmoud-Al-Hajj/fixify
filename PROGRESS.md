@@ -323,8 +323,11 @@ warnings from `format:check`. The 2026-11-07 handoff and its open items are in
 - L3 `StatusStamp`'s unused `closed` tone dropped (`790856d`): "Available today" on a search result's
   card looks as before (browse only).
 - L4 Booking and the review form on `FormScrollView` `align="top"`, as the provider's forms
-  (—): both open from the top with the page's padding, `lg` between groups (was `xl`) (browse
-  only up to Send request and Send review).
+  (`5e4be65`): both open from the top with the page's padding, `lg` between groups (was `xl`)
+  (browse only up to Send request and Send review).
+- L5 the paused notice's spoken label without the doubled period ("…right now. Open your
+  profile to change it") (—): TalkBack on the provider home's paused card (needs a paused
+  provider, a write on live).
 
 ### Step definitions
 
