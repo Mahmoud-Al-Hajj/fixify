@@ -21,9 +21,9 @@ export interface VisitRowsProps {
 
 // The visits on both sides' job screens. The next one leads: its day big, the
 // time range under it, its status on the right, then Add to calendar when
-// given. Every other visit is one row, when on the left and its status on the
-// right, in the server's order. The section around them belongs to each
-// screen.
+// given, with a note that a moved visit isn't changed there. Every other
+// visit is one row, when on the left and its status on the right, in the
+// server's order. The section around them belongs to each screen.
 export function VisitRows({ visits, next, onAddToCalendar, calendarError }: VisitRowsProps) {
   return (
     <>
@@ -37,7 +37,7 @@ export function VisitRows({ visits, next, onAddToCalendar, calendarError }: Visi
             <Typography variant="title" color="text.heading">
               {formatDay(next.scheduledStart)}
             </Typography>
-            <Typography variant="label" color="text.secondary">
+            <Typography variant="label" color="text.heading">
               {formatTimeRange(next.scheduledStart, next.scheduledEnd)}
             </Typography>
           </View>
@@ -47,11 +47,18 @@ export function VisitRows({ visits, next, onAddToCalendar, calendarError }: Visi
         </View>
       ) : null}
       {next !== null && onAddToCalendar !== undefined ? (
-        <Link
-          label="Add to calendar"
-          accessibilityLabel={`Add the visit on ${formatDay(next.scheduledStart)} to your calendar`}
-          onPress={onAddToCalendar}
-        />
+        // The app can't edit the event it hands over, so the note says so
+        // before it's added.
+        <View style={styles.calendar}>
+          <Link
+            label="Add to calendar"
+            accessibilityLabel={`Add the visit on ${formatDay(next.scheduledStart)} to your calendar`}
+            onPress={onAddToCalendar}
+          />
+          <Typography variant="bodySmall" color="textMuted.default">
+            If this visit moves, change it in your calendar too.
+          </Typography>
+        </View>
       ) : null}
       {calendarError ? <Notice message={calendarError} /> : null}
       {visits.map((visit) =>
@@ -75,6 +82,9 @@ const styles = StyleSheet.create({
   },
   when: {
     flexShrink: 1,
+    gap: theme.spacing.xs,
+  },
+  calendar: {
     gap: theme.spacing.xs,
   },
 });

@@ -3,12 +3,9 @@ import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
-import { Footer } from '@/components/ui/Footer';
 import { LoadState } from '@/components/ui/LoadState';
-import { Notice } from '@/components/ui/Notice';
 import { Page } from '@/components/ui/Page';
 import { Screen } from '@/components/ui/Screen';
 import { Section } from '@/components/ui/Section';
@@ -16,7 +13,9 @@ import { Spinner } from '@/components/ui/Spinner';
 import { Typography } from '@/components/ui/Typography';
 import { formatDay, formatDuration, formatTimeRange } from '@/lib/dateTime';
 import { REQUEST_ACTOR_ROLE, type RequestActorRole } from '@/lib/enums';
+import { NOT_ACCEPTING_MESSAGE } from '@/lib/providerText';
 import { ChipsSkeleton } from '@/screens/shared/ChipsSkeleton';
+import { SlotFormFooter } from '@/screens/shared/SlotFormFooter';
 import { SlotDayPicker } from '@/screens/shared/SlotPicker';
 import { jobStore } from '@/stores/JobStore';
 import { providerJobStore } from '@/stores/ProviderJobStore';
@@ -29,7 +28,11 @@ export interface RescheduleScreenProps {
   role: RequestActorRole;
 }
 
-const CANT_MOVE_MESSAGE = "This visit can't get a new time now. Go back to see the job.";
+const CANT_MOVE_MESSAGE = "This visit can't get a new time now.";
+
+// The way out of a time that can't be picked.
+const BACK_TO_JOB = { label: 'Back to the job', onPress: () => router.back() };
+const OPEN_ACCOUNT = { label: 'Open Account', onPress: () => router.navigate('/profile') };
 
 // Back to the job once the server took the new time; it refetches on focus
 // and shows the proposal.
@@ -49,7 +52,7 @@ export const RescheduleScreen = observer(function RescheduleScreen({
 }: RescheduleScreenProps) {
   // The job screen underneath holds this job while the form is open.
   const jobs = role === REQUEST_ACTOR_ROLE.CUSTOMER ? jobStore : providerJobStore;
-  const job = jobs.isOpen(jobId) ? jobs.job : null;
+  const job = jobs.jobFor(jobId);
   const visit = job !== null && jobs.canProposeTime ? jobs.nextVisit : null;
   const length = jobs.visitLength;
   // Primitives, so the focus callback stays stable across renders.
@@ -84,7 +87,7 @@ export const RescheduleScreen = observer(function RescheduleScreen({
       <Screen edges={['right', 'bottom', 'left']} background="surface.background">
         <LoadState>
           {job === null || visit === null || length === null ? (
-            <EmptyState message={CANT_MOVE_MESSAGE} />
+            <EmptyState message={CANT_MOVE_MESSAGE} icon="calendar-outline" action={BACK_TO_JOB} />
           ) : (
             <Spinner accessibilityLabel="Loading available times" />
           )}
@@ -98,10 +101,13 @@ export const RescheduleScreen = observer(function RescheduleScreen({
       <Screen edges={['right', 'bottom', 'left']} background="surface.background">
         <LoadState>
           <EmptyState
+            icon="calendar-outline"
+            // The provider's way back to accepting is the switch in Account.
+            action={role === REQUEST_ACTOR_ROLE.CUSTOMER ? BACK_TO_JOB : OPEN_ACCOUNT}
             message={
               role === REQUEST_ACTOR_ROLE.CUSTOMER
-                ? `${job.otherPartyName} isn't taking new jobs right now, so no new time can be picked.`
-                : "You've paused new jobs. Turn availability back on in Account to pick a new time."
+                ? `${job.otherPartyName} isn't accepting new jobs right now, so no new time can be picked.`
+                : NOT_ACCEPTING_MESSAGE
             }
           />
         </LoadState>
@@ -109,13 +115,10 @@ export const RescheduleScreen = observer(function RescheduleScreen({
     );
   }
 
-  // Outside hasTimes: a refused time can leave no times to pick.
-  const showFooter = store.submitError !== null || store.hasTimes;
-
   return (
     <Screen
       // The footer pads the bottom inset while it shows.
-      edges={showFooter ? ['right', 'left'] : ['right', 'bottom', 'left']}
+      edges={store.showsFooter ? ['right', 'left'] : ['right', 'bottom', 'left']}
       background="surface.background">
       <Page
         refreshing={store.pull.isPulling}
@@ -125,7 +128,7 @@ export const RescheduleScreen = observer(function RescheduleScreen({
             <Typography variant="title" color="text.heading">
               {formatDay(visit.scheduledStart)}
             </Typography>
-            <Typography variant="label" color="text.secondary">
+            <Typography variant="label" color="text.heading">
               {formatTimeRange(visit.scheduledStart, visit.scheduledEnd)}
             </Typography>
           </View>
@@ -160,24 +163,16 @@ export const RescheduleScreen = observer(function RescheduleScreen({
         </Section>
       </Page>
 
-      {showFooter ? (
-        <Footer>
-          {store.submitError !== null ? <Notice message={store.submitError} /> : null}
-          {store.hasTimes ? (
-            <Button
-              label="Propose this time"
-              fullWidth
-              disabled={store.selectedSlot === null}
-              loading={store.isSubmitting}
-              onPress={() => void propose()}
-            />
-          ) : null}
-          {store.hasTimes && store.selectedSlot === null ? (
-            <Typography variant="body" color="textMuted.default" align="center">
-              Pick a time above.
-            </Typography>
-          ) : null}
-        </Footer>
+      {store.showsFooter ? (
+        <SlotFormFooter
+          label="Propose this time"
+          error={store.submitError}
+          showsButton={store.hasTimes}
+          canSubmit={store.hasSelection}
+          showsPickHint={store.showsPickHint}
+          submitting={store.isSubmitting}
+          onSubmit={() => void propose()}
+        />
       ) : null}
     </Screen>
   );

@@ -35,12 +35,11 @@ export const ProfileBookFooter = observer(function ProfileBookFooter({
 }: ProfileBookFooterProps) {
   const store = providerProfileStore;
   // Why the button is off until a time is picked.
-  const pickHint =
-    store.selectedSlot === null ? (
-      <Typography variant="body" color="textMuted.default" align="center">
-        Pick a time above.
-      </Typography>
-    ) : null;
+  const pickHint = !store.hasSelection ? (
+    <Typography variant="body" color="textMuted.default" align="center">
+      Pick a time above.
+    </Typography>
+  ) : null;
 
   return (
     <Footer>
@@ -50,8 +49,8 @@ export const ProfileBookFooter = observer(function ProfileBookFooter({
           <Button
             label="Use this time"
             fullWidth
-            disabled={store.selectedSlot === null}
-            loading={jobStore.actionInFlight === 'retime'}
+            disabled={!store.hasSelection}
+            loading={jobStore.isRetiming}
             onPress={() => {
               if (store.selectedSlot !== null) void retimeTo(store.selectedSlot.start);
             }}
@@ -63,7 +62,7 @@ export const ProfileBookFooter = observer(function ProfileBookFooter({
           <Button
             label="Request this time"
             fullWidth
-            disabled={store.selectedSlot === null}
+            disabled={!store.hasSelection}
             onPress={() => {
               const draft = store.bookingDraft(categoryId, session?.intakeSessionId ?? null);
               if (draft === null) return;

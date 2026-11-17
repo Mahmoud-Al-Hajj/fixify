@@ -11,6 +11,8 @@ import {
   type IntakeMessage,
 } from '@/api/intake';
 import { ApiError, toUserMessage } from '@/lib/apiClient';
+import { confidenceGuidance } from '@/lib/confidence';
+import { readingLine } from '@/lib/intakeText';
 import { AI_STATUS, MESSAGE_SENDER, type AiStatus } from '@/lib/enums';
 import { compressPhoto, pickFromLibrary, takeWithCamera, type PickResult } from '@/lib/photos';
 import { DEFAULT_JOB_MINUTES, type SessionBooking } from '@/lib/sessionBooking';
@@ -25,6 +27,8 @@ const AI_NOT_CONFIGURED_CODE = 'AI_NOT_CONFIGURED';
 // the chat is focused, given up 60 s after the analysis started.
 const POLL_INTERVAL_MS = 2_000;
 const ANALYSIS_DEADLINE_MS = 60_000;
+// Past the "10–20 seconds" the screen promises.
+const SLOW_ANALYSIS_MS = 25_000;
 
 // What the chat shows for the analysis. noTrade: a diagnosis with no trade
 // that fits. failed also covers a pending analysis past the deadline, and a
@@ -81,6 +85,8 @@ export class IntakeStore {
   // Learnt only from the 429: GET doesn't return the attempt count.
   capReached = false;
   analysisTimedOut = false;
+  // Pending past SLOW_ANALYSIS_MS: the wait says so rather than sitting still.
+  analysisIsSlow = false;
   // The server has no AI configured (503): the customer picks the trade.
   aiUnavailable = false;
   isChoosingTrade = false;
@@ -212,6 +218,27 @@ export class IntakeStore {
       return 'Send a photo or more detail, then diagnose again.';
     }
     return null;
+  }
+
+  // What the AI reads while it diagnoses: the customer's messages with text
+  // and every photo in the session.
+  get analysisReadingLine(): string {
+    const sent = this.messages.filter((message) => message.sender === MESSAGE_SENDER.CUSTOMER);
+    const texts = sent.filter((message) => message.body !== null).length;
+    const photos = sent.reduce((total, message) => total + message.photos.length, 0);
+    return readingLine(texts, photos);
+  }
+
+  // The empty conversation's opening lines, until the customer starts a draft.
+  get showsStarters(): boolean {
+    return this.draftText.trim() === '' && this.draftPhotos.length === 0;
+  }
+
+  // What the customer can do about the diagnosis's confidence; diagnosing
+  // again is offered only before the server's cap.
+  get diagnosisGuidance(): string | null {
+    if (this.diagnosis === null) return null;
+    return confidenceGuidance(this.diagnosis.confidence, !this.capReached);
   }
 
   // The server books a session only once it has the customer's words.
@@ -521,6 +548,7 @@ export class IntakeStore {
     this.analysisError = null;
     this.capReached = false;
     this.analysisTimedOut = false;
+    this.analysisIsSlow = false;
     this.analysisStartedAt = null;
     this.aiUnavailable = false;
     this.isChoosingTrade = false;
@@ -531,6 +559,7 @@ export class IntakeStore {
   private followAnalysis(): void {
     this.analysisStartedAt = Date.now();
     this.analysisTimedOut = false;
+    this.analysisIsSlow = false;
   }
 
   // One GET; then, while the analysis is pending, another in 2 s, until the
@@ -540,11 +569,17 @@ export class IntakeStore {
     await this.load();
     if (this.aiStatus !== AI_STATUS.PENDING) return;
     const startedAt = this.analysisStartedAt ?? Date.now();
-    if (Date.now() - startedAt >= ANALYSIS_DEADLINE_MS) {
+    const elapsed = Date.now() - startedAt;
+    if (elapsed >= ANALYSIS_DEADLINE_MS) {
       runInAction(() => {
         this.analysisTimedOut = true;
       });
       return;
+    }
+    if (elapsed >= SLOW_ANALYSIS_MS && !this.analysisIsSlow) {
+      runInAction(() => {
+        this.analysisIsSlow = true;
+      });
     }
     this.analysisStartedAt = startedAt;
     this.schedulePoll();

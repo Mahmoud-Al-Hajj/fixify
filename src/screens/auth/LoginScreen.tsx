@@ -6,6 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { Link } from '@/components/ui/Link';
 import { Logo } from '@/components/ui/Logo';
+import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
 import { Typography } from '@/components/ui/Typography';
 import { authStore } from '@/stores/AuthStore';
@@ -32,13 +33,9 @@ export const LoginScreen = observer(function LoginScreen() {
             Welcome
           </Typography>
           <Typography variant="body" color="textMuted.default" align="center">
-            Create an account or login to your existing account
+            Create an account or log in to your existing account
           </Typography>
-          {authStore.signedOutNotice ? (
-            <Typography variant="bodySmall" color="status.error" align="center">
-              {authStore.signedOutNotice}
-            </Typography>
-          ) : null}
+          {authStore.signedOutNotice ? <Notice message={authStore.signedOutNotice} /> : null}
         </View>
 
         <View style={styles.actions}>

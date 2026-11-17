@@ -14,10 +14,13 @@ export function DetailRow({ label, value }: DetailRowProps) {
   return (
     // Read as one item, "Urgency: Urgent", not two stops.
     <View style={styles.row} accessible accessibilityLabel={`${label}: ${value}`}>
-      <Typography variant="bodySmall" color="textMuted.default">
-        {label}
-      </Typography>
-      <View style={styles.value}>
+      {/* Both sides shrink, so at a large font neither is squeezed to a few letters. */}
+      <View style={styles.shrink}>
+        <Typography variant="bodySmall" color="textMuted.default">
+          {label}
+        </Typography>
+      </View>
+      <View style={styles.shrink}>
         <Typography variant="body" color="text.heading" align="right">
           {value}
         </Typography>
@@ -32,7 +35,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: theme.spacing.md,
   },
-  value: {
+  shrink: {
     flexShrink: 1,
   },
 });

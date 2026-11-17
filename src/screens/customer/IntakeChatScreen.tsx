@@ -1,12 +1,11 @@
 import { router, useFocusEffect } from 'expo-router';
 import { observer } from 'mobx-react-lite';
-import { useCallback } from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { useCallback, useRef } from 'react';
+import { FlatList, StyleSheet, View, type TextInput } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { ChatBubble } from '@/components/ui/ChatBubble';
 import { ChatComposer } from '@/components/ui/ChatComposer';
-import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { LoadState } from '@/components/ui/LoadState';
 import { Screen } from '@/components/ui/Screen';
@@ -19,7 +18,8 @@ import { categoriesStore } from '@/stores/CategoriesStore';
 import { intakeStore } from '@/stores/IntakeStore';
 import { theme } from '@/theme/theme';
 
-import { DiagnosisCard } from './DiagnosisCard';
+import { AI_AUTHOR, DiagnosisCard } from './DiagnosisCard';
+import { IntakeGuide } from './IntakeGuide';
 
 const SKELETON_BUBBLES = [
   { key: 'first', side: 'end', width: 'long' },
@@ -60,6 +60,9 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
 
   const store = intakeStore;
   const { diagnosedTrade } = store;
+  // An opening line or "Add more detail" puts the cursor in the composer.
+  const composerRef = useRef<TextInput>(null);
+  const focusComposer = () => composerRef.current?.focus();
 
   // The C1-2 provider list for this trade, carrying the session to the booking.
   const findProviders = (categoryId: number) => {
@@ -75,7 +78,13 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
     <Screen edges={['right', 'bottom', 'left']}>
       {store.sessionId === null ? (
         <LoadState>
-          <EmptyState message="Tell us what's wrong. Photos help us understand the problem." />
+          <IntakeGuide
+            showsStarters={store.showsStarters}
+            onPickStarter={(line) => {
+              store.setDraftText(line);
+              focusComposer();
+            }}
+          />
         </LoadState>
       ) : store.loadError ? (
         <LoadState>
@@ -95,6 +104,7 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
           renderItem={({ item }) => (
             <ChatBubble
               side={item.sender === MESSAGE_SENDER.CUSTOMER ? 'end' : 'start'}
+              author={item.sender === MESSAGE_SENDER.AI ? AI_AUTHOR : undefined}
               text={item.body}
               photos={item.photos.map((photo) => ({
                 key: String(photo.id),
@@ -109,6 +119,12 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
               <DiagnosisCard
                 view={store.analysisView}
                 diagnosis={store.diagnosis}
+                guidance={store.diagnosisGuidance}
+                readingLine={store.analysisReadingLine}
+                isSlow={store.analysisIsSlow}
+                onAddCloseUp={() => store.addFromCamera()}
+                onAddDetail={focusComposer}
+                canAddPhotos={store.canAddPhotos}
                 canStartAnalysis={store.canStartAnalysis}
                 isStarting={store.isStarting}
                 canRetry={!store.capReached}
@@ -142,7 +158,7 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
 
       {store.isBooked ? (
         <View style={styles.booked}>
-          <Typography variant="body" color="text.primary" align="center">
+          <Typography variant="body" color="textMuted.default" align="center">
             This problem has been booked.
           </Typography>
           <Button label="Describe a new problem" fullWidth onPress={() => store.startNew()} />
@@ -156,6 +172,7 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
           onPickPhotos={() => store.addFromLibrary()}
           onTakePhoto={() => store.addFromCamera()}
           canAddPhotos={store.canAddPhotos}
+          inputRef={composerRef}
           photoHint={store.photoHint ?? undefined}
           onSend={() => store.send()}
           canSend={store.canSend}

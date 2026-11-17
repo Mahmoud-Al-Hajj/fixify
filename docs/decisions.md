@@ -26,7 +26,9 @@ Choices already made, with their reasons. Reopen one only with a new reason.
   keystore (so it can't install over the template-key APKs built before; the old app is
   uninstalled once). The native-library hold is lifted: a library with native code is still
   asked for in its step's plan, and takes a new dev build. `.env*` is gitignored, so never
-  uploaded; a dev build reads its JS and env from Metro.
+  uploaded; a dev build reads its JS and env from Metro. The release APK is the `preview`
+  profile (B2, 2026-11-15), its two public `EXPO_PUBLIC_*` values set in `eas.json`'s `env`
+  (they are readable in any APK anyway) rather than as EAS environment variables.
 - **`expo-calendar` ~57.0.6: adopted** (K1, 2026-11-15) for Add to calendar, through
   `expo-calendar/legacy`'s `createEventInCalendarAsync` only, wrapped in `src/lib/calendar.ts`.
   It opens the calendar app's own new-event screen, filled in; the user saves there, so the
@@ -92,5 +94,10 @@ The "no empty catch, no swallowed promise" rule has these exceptions only:
   throws on conflicting patterns), so the customer side owns `/`, `/jobs`, `/account`,
   `/district`, `/providers`, `/book`, `/intake` and `/review`, and provider screens use other
   paths.
+- **Maestro for phone checks: adopted** (2026-11-17). A CLI installed on the PC, not an npm
+  dependency. The flows in `.maestro/` drive the dev client on the phone against live, so they
+  only browse: forms stop before Send, and `run-all.sh` refuses any flow that taps a label
+  that writes. Each flow records a video and screenshots every screen into `e2e-output/`
+  (gitignored). TalkBack's announcements still need a human.
 - **Out of scope by decision**: the list in CLAUDE.md. The map-pin booking address asked for
   on 2026-11-07 would reverse it and sits under Later in PROGRESS.md.

@@ -1,10 +1,12 @@
 import { useFocusEffect } from 'expo-router';
+import { setStatusBarStyle } from 'expo-status-bar';
 import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
+import { HeaderBand } from '@/components/ui/HeaderBand';
 import { LoadState } from '@/components/ui/LoadState';
 import { Notice } from '@/components/ui/Notice';
 import { Page } from '@/components/ui/Page';
@@ -27,22 +29,27 @@ function pull(): Promise<void> {
 
 // The provider's own reviews. No provider design exists, so it borrows the
 // customer-facing profile's Customer Ratings and review cards (node 24:6002):
-// the average and its stars first, then the most recent reviews. Fetched
-// again on every visit and on pull.
+// the average and its stars first, then the most recent reviews. The title is
+// Home's blue band ("Home (1).png"), as on the Jobs tab. Fetched again on every
+// visit and on pull.
 export const ReviewsScreen = observer(function ReviewsScreen() {
-  useFocusEffect(useCallback(reload, []));
+  useFocusEffect(
+    useCallback(() => {
+      reload();
+      // Light icons on the blue band, only while this screen is showing.
+      setStatusBarStyle('light');
+      return () => setStatusBarStyle('dark');
+    }, []),
+  );
 
   const store = myReviewsStore;
   const { rating } = store;
+  const band = <HeaderBand title="Your reviews" />;
 
   if (!store.hasLoaded || rating === null) {
     return (
-      <Screen edges={['top', 'right', 'left']} background="surface.background">
-        <View style={styles.title}>
-          <Typography variant="title" color="text.heading">
-            Your reviews
-          </Typography>
-        </View>
+      <Screen edges={['right', 'left']} background="surface.background">
+        {band}
         {store.error ? (
           <LoadState>
             <ErrorState message={store.error} onRetry={reload} retrying={store.isLoading} />
@@ -55,11 +62,9 @@ export const ReviewsScreen = observer(function ReviewsScreen() {
   }
 
   return (
-    <Screen edges={['top', 'right', 'left']} background="surface.background">
+    <Screen edges={['right', 'left']} background="surface.background">
+      {band}
       <Page refreshing={store.pull.isPulling} onRefresh={pull}>
-        <Typography variant="title" color="text.heading">
-          Your reviews
-        </Typography>
         {store.error ? <Notice message={store.error} /> : null}
 
         {store.isEmpty || rating.average === null ? (
@@ -90,9 +95,6 @@ export const ReviewsScreen = observer(function ReviewsScreen() {
 });
 
 const styles = StyleSheet.create({
-  title: {
-    padding: theme.spacing.lg,
-  },
   list: {
     gap: theme.spacing.sm,
   },

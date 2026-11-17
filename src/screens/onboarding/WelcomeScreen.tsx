@@ -30,19 +30,19 @@ export const WelcomeScreen = observer(function WelcomeScreen() {
         <View style={styles.header}>
           <Logo size="lg" />
           <Typography variant="title" color="textMuted.default" align="center">
-            Your Home, Fixed Fast
+            Your home, fixed fast.
           </Typography>
         </View>
 
         <View style={styles.actions}>
           <Button
-            label="Looking for a provider"
+            label="I need a provider"
             variant="outlinePrimary"
             fullWidth
             onPress={() => handleSelectRole('customer')}
           />
           <Button
-            label="I am a provider"
+            label="I'm a provider"
             variant="outlinePrimary"
             fullWidth
             onPress={() => handleSelectRole('provider')}

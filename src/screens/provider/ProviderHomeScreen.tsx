@@ -12,13 +12,13 @@ import { Notice } from '@/components/ui/Notice';
 import { HeaderBand } from '@/components/ui/HeaderBand';
 import { Screen } from '@/components/ui/Screen';
 import { Spinner } from '@/components/ui/Spinner';
-import { StatusStamp } from '@/components/ui/StatusStamp';
 import { Typography } from '@/components/ui/Typography';
 import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
-import { todaySummary } from '@/lib/providerText';
+import { NOT_ACCEPTING_MESSAGE, todaySummary } from '@/lib/providerText';
 import { JobList } from '@/screens/shared/JobList';
 import { JobsEmpty } from '@/screens/shared/JobsEmpty';
 import { ListSkeleton } from '@/screens/shared/ListSkeleton';
+import { UpNextCard } from '@/screens/shared/UpNextCard';
 import { authStore } from '@/stores/AuthStore';
 import { availabilityStore, type BookingBlock } from '@/stores/AvailabilityStore';
 import { jobsStore, type JobGroupKey } from '@/stores/JobsStore';
@@ -51,12 +51,11 @@ const PausedNotice = observer(function PausedNotice() {
     <Card
       variant="flat"
       onPress={() => router.navigate('/profile')}
-      accessibilityLabel="Closed: customers can't book you. Open your profile to change it">
+      accessibilityLabel={`${NOT_ACCEPTING_MESSAGE} Open your profile to change it`}>
       <View style={styles.paused}>
-        <StatusStamp tone="closed" label="Closed" />
         <View style={styles.grow}>
           <Typography variant="body" color="text.heading">
-            {"Customers can't book you"}
+            {NOT_ACCEPTING_MESSAGE}
           </Typography>
         </View>
         <Icon name="chevron-forward" color="textMuted.default" />
@@ -114,7 +113,8 @@ const SetupPrompts = observer(function SetupPrompts() {
 });
 
 const BLOCKED_COPY: Record<BookingBlock, string> = {
-  paused: "You're closed, so customers can't book you.",
+  // The card above already says the provider isn't accepting new jobs.
+  paused: "Customers can't book you right now.",
   setup: 'Finish the steps above so customers can book you.',
 };
 
@@ -149,6 +149,8 @@ export const ProviderHomeScreen = observer(function ProviderHomeScreen() {
 
   const store = jobsStore;
   const hasJobs = store.hasJobsFor(ROLE);
+  // Today's visit under way or next, read on each render (the phone's date).
+  const nextVisit = store.nextVisitOn();
   const band = (
     <HeaderBand
       title={authStore.user?.fullName ?? ''}
@@ -200,6 +202,7 @@ export const ProviderHomeScreen = observer(function ProviderHomeScreen() {
         emptyMessages={{ ...EMPTY_MESSAGES, toDo: `No new requests. ${whoBooks()}` }}
         onOpenJob={openJob}
         onRefresh={reload}>
+        {nextVisit !== null ? <UpNextCard job={nextVisit} role={ROLE} onPress={openJob} /> : null}
         <PausedNotice />
         <SetupPrompts />
       </JobList>

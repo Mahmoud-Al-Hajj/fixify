@@ -105,6 +105,20 @@ export function yourTurnAction(job: YourTurnJob, role: RequestActorRole): string
   return price === null ? action : `${action} of ${formatPrice(price)}`;
 }
 
+// When a job in a list happens: its next visit, or the time asked for while
+// no visit exists yet.
+export function shownStart(job: {
+  nextVisit: { scheduledStart: string } | null;
+  requestedStart: string | null;
+}): string | null {
+  return job.nextVisit?.scheduledStart ?? job.requestedStart;
+}
+
+// "Plumbing with Nour": the job as a card names it.
+export function jobTitle(job: { categoryName: string; otherPartyName: string }): string {
+  return `${job.categoryName} with ${job.otherPartyName}`;
+}
+
 function view(label: string, tone: Tone): JobStatusView {
   return { label, ...tone };
 }
@@ -175,6 +189,27 @@ const VISIT_LABELS: Record<VisitStatus, string> = {
   [VISIT_STATUS.DONE]: 'Done',
   [VISIT_STATUS.CANCELLED]: 'Cancelled',
 };
+
+// The stages a job moves through, as `ui/StatusSteps` shows them under the
+// status (research doc 3, P1). The quote is not a stage: there is no "quoted"
+// status.
+export const JOB_STEPS = ['Requested', 'Booked', 'In progress', 'Done'] as const;
+
+const STEP_OF_STATUS: Record<RequestStatus, number | null> = {
+  [REQUEST_STATUS.PENDING]: 0,
+  [REQUEST_STATUS.SCHEDULED]: 1,
+  [REQUEST_STATUS.IN_PROGRESS]: 2,
+  // Every step behind it.
+  [REQUEST_STATUS.COMPLETED]: JOB_STEPS.length,
+  // Ends, not stages: the status band says it alone.
+  [REQUEST_STATUS.REJECTED]: null,
+  [REQUEST_STATUS.CANCELLED]: null,
+};
+
+// The step under way, JOB_STEPS.length once done, null for an ended job.
+export function jobStep(status: RequestStatus): number | null {
+  return STEP_OF_STATUS[status];
+}
 
 export function visitStatusLabel(status: VisitStatus): string {
   return VISIT_LABELS[status];

@@ -76,7 +76,7 @@ export const JobFooterAction = observer(function JobFooterAction({ jobId }: JobF
 
 function nextStepButton(jobId: string): ReactNode {
   const store = providerJobStore;
-  const busy = store.actionInFlight !== null;
+  const busy = store.isBusy;
   if (store.canQuote) {
     return (
       <Button
@@ -93,7 +93,7 @@ function nextStepButton(jobId: string): ReactNode {
         label={store.startLabel}
         fullWidth
         disabled={busy}
-        loading={store.actionInFlight === 'start'}
+        loading={store.isStarting}
         onPress={confirmStart}
       />
     );
@@ -104,7 +104,7 @@ function nextStepButton(jobId: string): ReactNode {
         label="Mark as complete"
         fullWidth
         disabled={busy}
-        loading={store.actionInFlight === 'complete'}
+        loading={store.isCompleting}
         onPress={confirmComplete}
       />
     );
@@ -115,7 +115,7 @@ function nextStepButton(jobId: string): ReactNode {
         label="Mark as paid (cash)"
         fullWidth
         disabled={busy}
-        loading={store.actionInFlight === 'markPaid'}
+        loading={store.isMarkingPaid}
         onPress={confirmMarkPaid}
       />
     );

@@ -3,6 +3,7 @@ import { when } from 'mobx';
 
 import { listDistricts, type DistrictsResponse } from '@/api/districts';
 import { ApiError } from '@/lib/apiClient';
+import { LOAD_STATE } from '@/lib/loadState';
 import { getItem, removeItem, setItem } from '@/lib/storage';
 import { authStore } from '@/stores/AuthStore';
 
@@ -121,6 +122,24 @@ test('a failed load reports the error', async () => {
   expect(store.error).toBe('Could not reach');
   expect(store.hasLoaded).toBe(false);
   expect(store.isLoading).toBe(false);
+});
+
+test('loadState follows the loads, and a failed reload keeps the list', async () => {
+  const store = await hydratedStore();
+  expect(store.loadState).toBe(LOAD_STATE.LOADING);
+
+  listDistrictsMock.mockRejectedValueOnce(new ApiError(0, 'NETWORK_ERROR', 'Could not reach'));
+  await store.load();
+  expect(store.loadState).toBe(LOAD_STATE.ERROR);
+
+  listDistrictsMock.mockResolvedValueOnce({ districts: ['Beirut'] });
+  await store.load();
+  expect(store.loadState).toBe(LOAD_STATE.READY);
+
+  listDistrictsMock.mockRejectedValueOnce(new ApiError(0, 'NETWORK_ERROR', 'Could not reach'));
+  await store.load();
+  expect(store.loadState).toBe(LOAD_STATE.READY);
+  expect(store.districts).toEqual(['Beirut']);
 });
 
 test('an older response arriving last does not overwrite the newer one', async () => {

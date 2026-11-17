@@ -18,11 +18,13 @@ import { Screen } from '@/components/ui/Screen';
 import { Section } from '@/components/ui/Section';
 import { Sheet } from '@/components/ui/Sheet';
 import { StatusBand } from '@/components/ui/StatusBand';
+import { StatusSteps } from '@/components/ui/StatusSteps';
 import { Typography } from '@/components/ui/Typography';
 import { confirmDestructive } from '@/lib/confirm';
-import { formatDay, formatTime } from '@/lib/dateTime';
+import { formatDay, formatDayAtTime, formatTime } from '@/lib/dateTime';
+import { DETAIL_STATE } from '@/lib/detailState';
 import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
-import { jobStatusView } from '@/lib/jobStatus';
+import { JOB_STEPS, jobStatusView, jobStep } from '@/lib/jobStatus';
 import { formatPrice } from '@/lib/price';
 import { CallButton } from '@/screens/shared/CallButton';
 import { DetailRow } from '@/screens/shared/DetailRow';
@@ -33,6 +35,7 @@ import { JobPhotoGroups } from '@/screens/shared/JobPhotoGroups';
 import { JobTimeline } from '@/screens/shared/JobTimeline';
 import { NextStepCard } from '@/screens/shared/NextStepCard';
 import { VisitProposal } from '@/screens/shared/VisitProposal';
+import { WhereSection } from '@/screens/shared/WhereSection';
 import { jobPhotosStore } from '@/stores/JobPhotosStore';
 import { JOB_NOT_FOUND_MESSAGE, jobStore } from '@/stores/JobStore';
 import { jobTimelineStore } from '@/stores/JobTimelineStore';
@@ -95,7 +98,7 @@ const AcceptedSheet = observer(function AcceptedSheet() {
         <>
           <Typography variant="body" color="text.heading" align="center">
             {nextVisit !== null
-              ? `${name} will come on ${formatDay(nextVisit.scheduledStart)} at ${formatTime(nextVisit.scheduledStart)}.`
+              ? `${name} will come on ${formatDayAtTime(nextVisit.scheduledStart)}.`
               : `${name} has your booking.`}
           </Typography>
           {price !== null ? (
@@ -125,18 +128,17 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
   );
 
   const store = jobStore;
-  // Until open() runs, the store may still hold the previous job.
-  const isCurrent = store.isOpen(jobId);
-  const job = isCurrent ? store.job : null;
+  const job = store.jobFor(jobId);
+  const viewState = store.viewState(jobId);
 
-  if (jobId === null || job === null) {
+  if (job === null) {
     return (
       <Screen edges={['right', 'bottom', 'left']} background="surface.background">
-        {jobId === null ? (
+        {viewState === DETAIL_STATE.MISSING ? (
           <LoadState>
             <EmptyState message={JOB_NOT_FOUND_MESSAGE} />
           </LoadState>
-        ) : isCurrent && store.error ? (
+        ) : viewState === DETAIL_STATE.ERROR && store.error !== null ? (
           <LoadState>
             <ErrorState
               message={store.error}
@@ -152,8 +154,9 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
   }
 
   const status = jobStatusView(job.status, job.priceStatus, REQUEST_ACTOR_ROLE.CUSTOMER);
+  const step = jobStep(job.status);
   const price = store.quotedPrice;
-  const { actionInFlight, askedFor } = store;
+  const { askedFor } = store;
   // A price waiting on the customer is the one decision here, so it leads,
   // with the answer's error under it; an agreed price stays with the record.
   const quoteFirst = store.canRespondToQuote;
@@ -198,18 +201,22 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
           )
         }>
         {store.error ? <Notice message={store.error} /> : null}
-        <StatusBand label={status.label} color={status.color} background={status.background} />
-        {store.headline !== null ? (
-          <NextStepCard text={store.headline} tone={store.nextStepTone}>
-            {store.canReview ? (
-              <Button
-                label="Leave a review"
-                fullWidth
-                onPress={() => router.push({ pathname: '/review/[id]', params: { id: job.id } })}
-              />
-            ) : null}
-          </NextStepCard>
-        ) : null}
+        {/* The status and what happens next read as one group, as on the provider's. */}
+        <View style={styles.top}>
+          <StatusBand label={status.label} color={status.color} background={status.background} />
+          {step !== null ? <StatusSteps steps={JOB_STEPS} current={step} /> : null}
+          {store.headline !== null ? (
+            <NextStepCard text={store.headline} tone={store.nextStepTone}>
+              {store.canReview ? (
+                <Button
+                  label="Leave a review"
+                  fullWidth
+                  onPress={() => router.push({ pathname: '/review/[id]', params: { id: job.id } })}
+                />
+              ) : null}
+            </NextStepCard>
+          ) : null}
+        </View>
         {quoteFirst ? quote : null}
         {quoteFirst ? actionNotice : null}
 
@@ -231,14 +238,6 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
                 <DetailRow label="Time" value={formatTime(askedFor)} />
               </>
             ) : null}
-            <DetailRow label="Address" value={job.addressText} />
-            {job.latitude !== null ? (
-              <MetaRow icon="location-outline" text="Pinned on the map" />
-            ) : null}
-            {job.addressDetails !== null ? (
-              <DetailRow label="Directions" value={job.addressDetails} />
-            ) : null}
-            {job.isUrgent ? <DetailRow label="Urgency" value="Urgent" /> : null}
             <CallButton
               name={job.otherPartyName}
               onPress={() => store.call()}
@@ -247,8 +246,17 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
           </View>
         </Card>
 
+        <WhereSection
+          address={job.addressText}
+          directions={job.addressDetails}
+          isUrgent={job.isUrgent}>
+          {job.latitude !== null ? (
+            <MetaRow icon="location-outline" text="Pinned on the map" />
+          ) : null}
+        </WhereSection>
+
         <Section title="Job details" variant="card">
-          <Typography variant="body" color="text.secondary">
+          <Typography variant="body" color="text.heading">
             {job.description}
           </Typography>
           {/* The photos sent while describing the problem; tap one for full screen. */}
@@ -284,7 +292,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
             {store.canProposeTime ? (
               <Link
                 label="Propose a new time"
-                disabled={actionInFlight !== null}
+                disabled={store.isBusy}
                 onPress={() => router.push({ pathname: '/new-time/[id]', params: { id: job.id } })}
               />
             ) : null}
@@ -293,7 +301,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
                 proposal={store.proposal}
                 name={job.otherPartyName}
                 busy={store.timeAnswerBusy}
-                disabled={actionInFlight !== null}
+                disabled={store.isBusy}
                 error={store.timeError}
                 onAccept={() => store.acceptTime()}
                 onDecline={() => store.declineTime()}
@@ -303,13 +311,18 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
           </Section>
         ) : null}
 
-        {/* The provider's before and after photos, once there are any. */}
+        {/* The provider's before and after photos, once there are any, or why they couldn't load. */}
         {jobPhotosStore.photos.length > 0 ? (
           <Section title="Photos" variant="card">
             <JobPhotoGroups
               photosByKind={jobPhotosStore.photosByKind}
               photoSource={(url) => jobPhotosStore.photoSource(url)}
             />
+          </Section>
+        ) : jobPhotosStore.error !== null ? (
+          // A failed load, not an empty one; pulling the job tries again.
+          <Section title="Photos" variant="card">
+            <Notice message={jobPhotosStore.error} />
           </Section>
         ) : null}
 
@@ -330,9 +343,9 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
         {/* Can't be undone and rarely wanted, so it is quiet; it still asks first. */}
         {store.canCancel ? (
           <Link
-            label={actionInFlight === 'cancel' ? 'Cancelling…' : 'Cancel this job'}
+            label={store.isCancelling ? 'Cancelling…' : 'Cancel this job'}
             variant="destructive"
-            disabled={actionInFlight !== null}
+            disabled={store.isBusy}
             onPress={confirmCancel}
           />
         ) : null}
@@ -343,6 +356,9 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
 });
 
 const styles = StyleSheet.create({
+  top: {
+    gap: theme.spacing.sm,
+  },
   section: {
     gap: theme.spacing.sm,
   },

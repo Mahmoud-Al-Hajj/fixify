@@ -85,6 +85,20 @@ export class FollowUpFormStore {
     return this.slots.find(({ start }) => start === this.selectedStart) ?? null;
   }
 
+  get hasSelection(): boolean {
+    return this.selectedSlot !== null;
+  }
+
+  // Why the button is off: there are times, none picked yet.
+  get showsPickHint(): boolean {
+    return this.hasTimes && !this.hasSelection;
+  }
+
+  // A refused booking can leave no times to pick; its error still shows.
+  get showsFooter(): boolean {
+    return this.submitError !== null || this.hasTimes;
+  }
+
   // Runs on every focus. The same job keeps what was chosen, while it's offered.
   open(jobId: string, providerId: string): Promise<void> {
     if (jobId !== this.jobId) {

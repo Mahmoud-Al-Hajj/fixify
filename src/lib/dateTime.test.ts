@@ -4,6 +4,7 @@ import {
   dayHeading,
   formatDate,
   formatDay,
+  formatDayAtTime,
   formatDayOfMonth,
   formatDuration,
   formatSlotStart,
@@ -80,6 +81,11 @@ test.each([
   expect(formatDay(value, locale)).toBe(day);
   expect(formatTime(value, locale)).toBe(time);
   expect(formatDate(value, locale)).toBe(date);
+  expect(formatDayAtTime(value, locale)).toBe(`${day} at ${time}`);
+});
+
+test('a moment late at night keeps its own day and digits', () => {
+  expect(formatDayAtTime('2026-10-18T23:30:00.000', 'en-GB')).toBe('Sun 18 Oct at 23:30');
 });
 
 test('a day tile reads the weekday and the day of the month', () => {

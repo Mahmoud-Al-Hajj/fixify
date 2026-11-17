@@ -10,12 +10,14 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { HeroHeader } from '@/components/ui/HeroHeader';
 import { Icon } from '@/components/ui/Icon';
+import { RefreshControl } from '@/components/ui/RefreshControl';
 import { Screen } from '@/components/ui/Screen';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Typography } from '@/components/ui/Typography';
 import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
+import { LOAD_STATE } from '@/lib/loadState';
 import { tradeIcon } from '@/lib/tradeIcons';
-import { UpNextCard } from '@/screens/customer/UpNextCard';
+import { UpNextCard } from '@/screens/shared/UpNextCard';
 import { categoriesStore } from '@/stores/CategoriesStore';
 import { districtStore } from '@/stores/DistrictStore';
 import { intakeStore } from '@/stores/IntakeStore';
@@ -27,6 +29,25 @@ const COLUMNS = 3;
 
 function openJob(jobId: string): void {
   router.push({ pathname: '/jobs/[id]', params: { id: jobId } });
+}
+
+// The hero's field and the AI card. A booked session is frozen; the next
+// problem starts a new one.
+function openIntake(): void {
+  if (intakeStore.isBooked) intakeStore.startNew();
+  router.push('/intake');
+}
+
+// The same three loads as a visit. The spinner is the jobs list's, so the Jobs
+// tab shows it too while its jobs reload.
+function pull(): Promise<void> {
+  return jobsStore.pull.run(() =>
+    Promise.all([
+      categoriesStore.load(),
+      notificationsStore.load(),
+      jobsStore.load(REQUEST_ACTOR_ROLE.CUSTOMER),
+    ]),
+  );
 }
 
 const SKELETON_TILES = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'];
@@ -56,9 +77,9 @@ function TradesSkeleton() {
 }
 
 // Figma node 32:5579 ("Home"): the blue header with the district and a field
-// that opens intake, then the job that is up next, or the banner while there
-// is none (also while the jobs load or fail: the Jobs tab shows that error),
-// then the trades grid. A tile opens that trade's provider list. The bell
+// that opens intake, then the job that is up next (none while the jobs load or
+// fail: the Jobs tab shows that error), then the design's banner speaking for
+// the AI and opening the intake (H1), then the trades grid. A tile opens that trade's provider list. The bell
 // opens notifications, with a dot while any is unread.
 export const CustomerHomeScreen = observer(function CustomerHomeScreen() {
   useFocusEffect(
@@ -74,7 +95,8 @@ export const CustomerHomeScreen = observer(function CustomerHomeScreen() {
 
   return (
     <Screen edges={['right', 'left']} background="surface.background">
-      <ScrollView>
+      <ScrollView
+        refreshControl={<RefreshControl refreshing={jobsStore.pull.isPulling} onRefresh={pull} />}>
         <HeroHeader
           location={
             districtStore.isHydrated ? (districtStore.selected ?? 'Choose your district') : null
@@ -88,11 +110,7 @@ export const CustomerHomeScreen = observer(function CustomerHomeScreen() {
           title="I need help with"
           fieldPlaceholder="Describe the problem or add a photo"
           fieldAccessibilityLabel="Describe a problem"
-          onFieldPress={() => {
-            // A booked session is frozen; the next problem starts a new one.
-            if (intakeStore.isBooked) intakeStore.startNew();
-            router.push('/intake');
-          }}
+          onFieldPress={openIntake}
           bell={{
             hasUnread: notificationsStore.hasUnread,
             onPress: () => router.push('/notifications'),
@@ -101,28 +119,35 @@ export const CustomerHomeScreen = observer(function CustomerHomeScreen() {
 
         <View style={styles.content}>
           {jobsStore.upNext ? (
-            <UpNextCard job={jobsStore.upNext} onPress={openJob} />
-          ) : (
-            <Banner
-              text="From small fixes to big repairs, we make your home better."
-              image={require('@/assets/images/home-banner.png')}
+            <UpNextCard
+              job={jobsStore.upNext}
+              role={REQUEST_ACTOR_ROLE.CUSTOMER}
+              onPress={openJob}
             />
-          )}
+          ) : null}
+          <Banner
+            label={{ text: 'Fixify AI', icon: 'sparkles' }}
+            text="Not sure who to call?"
+            supporting="Describe it or send a photo, and we'll suggest the trade."
+            image={require('@/assets/images/home-banner.png')}
+            onPress={openIntake}
+            accessibilityLabel="Not sure who to call? Describe it or send a photo, and Fixify AI suggests the trade"
+          />
 
           <View style={styles.trades}>
             <Typography variant="title" color="text.heading">
               Trades
             </Typography>
 
-            {categoriesStore.error ? (
+            {categoriesStore.loadState === LOAD_STATE.ERROR && categoriesStore.error !== null ? (
               <ErrorState
                 message={categoriesStore.error}
                 onRetry={() => categoriesStore.load()}
                 retrying={categoriesStore.isLoading}
               />
-            ) : !categoriesStore.hasLoaded ? (
+            ) : categoriesStore.loadState === LOAD_STATE.LOADING ? (
               <TradesSkeleton />
-            ) : categoriesStore.isEmpty ? (
+            ) : categoriesStore.loadState === LOAD_STATE.EMPTY ? (
               <EmptyState message="No trades are available right now." />
             ) : (
               <View style={styles.grid}>

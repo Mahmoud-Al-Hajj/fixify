@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
 import { observer } from 'mobx-react-lite';
 import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -16,11 +15,11 @@ import { Screen } from '@/components/ui/Screen';
 import { Section } from '@/components/ui/Section';
 import { TextInput } from '@/components/ui/TextInput';
 import { Typography } from '@/components/ui/Typography';
+import { LOAD_STATE } from '@/lib/loadState';
 import { availabilityStore } from '@/stores/AvailabilityStore';
 import { categoriesFormStore } from '@/stores/CategoriesFormStore';
 import { ChipsSkeleton } from '@/screens/shared/ChipsSkeleton';
 import { categoriesStore } from '@/stores/CategoriesStore';
-import { theme } from '@/theme/theme';
 
 // Back to the profile once the server stored the set; it shows them.
 async function save(): Promise<void> {
@@ -35,18 +34,20 @@ function blockingState() {
   if (availabilityStore.profile === null) {
     return <EmptyState message="Couldn't open your trades. Go back and try again." />;
   }
-  if (!categoriesStore.hasLoaded) {
-    return categoriesStore.error ? (
+  const state = categoriesStore.loadState;
+  if (state === LOAD_STATE.ERROR && categoriesStore.error !== null) {
+    return (
       <ErrorState
         message={categoriesStore.error}
         onRetry={() => categoriesStore.load()}
         retrying={categoriesStore.isLoading}
       />
-    ) : (
-      <ChipsSkeleton accessibilityLabel="Loading trades" />
     );
   }
-  return categoriesStore.isEmpty ? (
+  if (state === LOAD_STATE.LOADING) {
+    return <ChipsSkeleton accessibilityLabel="Loading trades" />;
+  }
+  return state === LOAD_STATE.EMPTY ? (
     <EmptyState message="No trades are available right now." />
   ) : null;
 }
@@ -73,61 +74,51 @@ export const CategoriesFormScreen = observer(function CategoriesFormScreen() {
 
   return (
     <Screen edges={['right', 'bottom', 'left']} background="surface.background">
-      <FormScrollView>
-        <View style={styles.content}>
-          <Typography variant="body" color="textMuted.default">
-            Customers find you under the trades you pick. Jobs already booked aren&apos;t affected.
-          </Typography>
+      <FormScrollView align="top">
+        <Typography variant="body" color="textMuted.default">
+          Customers find you under the trades you pick. Jobs already booked aren&apos;t affected.
+        </Typography>
 
-          <Section title="Trades you offer">
-            <ChipRow accessibilityLabel="Your trades">
-              {categoriesStore.categories.map(({ id, name }) => (
-                <Chip
-                  key={id}
-                  label={name}
-                  selected={store.isSelected(id)}
-                  selection="multiple"
-                  onPress={() => store.toggle(id)}
-                />
-              ))}
-            </ChipRow>
-            {store.selectionError ? (
-              <Typography variant="bodySmall" color="status.error">
-                {store.selectionError}
-              </Typography>
-            ) : null}
-          </Section>
-
-          {store.selectedCategories.length > 0 ? (
-            <Section title="Callout rates">
-              {store.selectedCategories.map(({ id, name }) => (
-                <Card key={id} variant="flat">
-                  <TextInput
-                    label={name}
-                    value={store.rateOf(id)}
-                    onChangeText={(text) => store.setRate(id, text)}
-                    error={store.rateErrors[id]}
-                    helperText="Optional. Shown as your from price"
-                    keyboardType="decimal-pad"
-                    editable={!store.isSubmitting}
-                  />
-                </Card>
-              ))}
-            </Section>
+        <Section title="Trades you offer">
+          <ChipRow accessibilityLabel="Your trades">
+            {categoriesStore.categories.map(({ id, name }) => (
+              <Chip
+                key={id}
+                label={name}
+                selected={store.isSelected(id)}
+                selection="multiple"
+                onPress={() => store.toggle(id)}
+              />
+            ))}
+          </ChipRow>
+          {store.selectionError ? (
+            <Typography variant="bodySmall" color="status.error">
+              {store.selectionError}
+            </Typography>
           ) : null}
+        </Section>
 
-          {store.error ? <Notice message={store.error} /> : null}
-          <Button label="Save" fullWidth loading={store.isSubmitting} onPress={save} />
-        </View>
+        {store.selectedCategories.length > 0 ? (
+          <Section title="Callout rates">
+            {store.selectedCategories.map(({ id, name }) => (
+              <Card key={id} variant="flat">
+                <TextInput
+                  label={name}
+                  value={store.rateOf(id)}
+                  onChangeText={(text) => store.setRate(id, text)}
+                  error={store.rateErrors[id]}
+                  helperText="Optional. Shown as your from price"
+                  keyboardType="decimal-pad"
+                  editable={!store.isSubmitting}
+                />
+              </Card>
+            ))}
+          </Section>
+        ) : null}
+
+        {store.error ? <Notice message={store.error} /> : null}
+        <Button label="Save" fullWidth loading={store.isSubmitting} onPress={save} />
       </FormScrollView>
     </Screen>
   );
-});
-
-const styles = StyleSheet.create({
-  // FormScrollView has no vertical padding, and a long list would meet the header.
-  content: {
-    paddingVertical: theme.spacing.lg,
-    gap: theme.spacing.lg,
-  },
 });

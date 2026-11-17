@@ -1,0 +1,47 @@
+# Provider signup's trade chips, signed out.
+# Phone checks owed: L1 (the chip set is named "Your trades"; that TalkBack calls it a
+# multiple choice needs a human), UP11 (the signup form, the password toggle,
+# the two steps).
+# The details step registers nothing for a provider (SignupFormStore.submitDetails);
+# the flow STOPS before "Create account", so no account is made.
+appId: com.mahjooj.fixify
+name: 06 trades chips
+---
+- runFlow: ../subflows/launch-signed-out.yaml
+- startRecording: 06-trades-chips
+
+- tapOn: "I'm a provider"
+- tapOn: 'Skip'
+- tapOn: 'Continue with email'
+- extendedWaitUntil:
+    visible: 'Create your account'
+    timeout: 10000
+- assertVisible: 'Signing up as a provider ·'
+- takeScreenshot: 06-1-signup-details
+
+# Throwaway values that pass validation; they never reach the server.
+- tapOn: 'Your full name'
+- inputText: 'Maestro Check'
+- tapOn: 'you@example.com'
+- inputText: 'maestro.check@example.com'
+- tapOn: '\+961 70 123 456'
+- inputText: '+96170123456'
+- tapOn: 'At least 8 characters'
+- inputText: 'checkonly123'
+- tapOn: 'Re-enter your password'
+- inputText: 'checkonly123'
+- hideKeyboard
+- takeScreenshot: 06-2-signup-filled
+- scrollUntilVisible:
+    element: 'Continue'
+    direction: DOWN
+# Moves to step 2 without a request.
+- tapOn: 'Continue'
+
+- extendedWaitUntil:
+    visible: 'Your trades'
+    timeout: 20000
+- assertVisible: 'Create account'
+- takeScreenshot: 06-3-trades-chips
+
+- stopRecording

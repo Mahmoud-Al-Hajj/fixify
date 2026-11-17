@@ -338,9 +338,11 @@ test('only an offered slot can be chosen', async () => {
 
   store.selectSlot('2026-10-30T09:00:00.000');
   expect(store.selectedSlot).toBeNull();
+  expect(store.hasSelection).toBe(false);
 
   store.selectSlot(sun15.start);
   expect(store.selectedSlot).toEqual(sun15);
+  expect(store.hasSelection).toBe(true);
 });
 
 test('the first day is shown; choosing a slot shows its day', async () => {

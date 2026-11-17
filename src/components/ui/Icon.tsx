@@ -26,12 +26,17 @@ export type IconName =
   | 'camera-outline'
   | 'send'
   | 'close'
+  // TextInput's show/hide password toggle.
+  | 'eye-outline'
+  | 'eye-off-outline'
   | 'chevron-forward'
   | 'ellipse'
   | 'search-outline'
   | 'notifications-outline'
   | 'create-outline'
   | 'alert-circle-outline'
+  // The AI's mark on its messages (filled, so it isn't Cleaning's outline).
+  | 'sparkles'
   // One per job event type (lib/jobEvents.ts eventMark).
   | 'document-text-outline'
   | 'pricetag-outline'

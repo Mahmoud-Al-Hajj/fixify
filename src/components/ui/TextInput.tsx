@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  Pressable,
   StyleSheet,
   TextInput as RNTextInput,
   View,
@@ -7,6 +8,7 @@ import {
   type TextInputProps as RNTextInputProps,
 } from 'react-native';
 
+import { Icon } from './Icon';
 import { Typography } from './Typography';
 import { resolveColor, resolveFontFamily, theme } from '@/theme/theme';
 
@@ -18,6 +20,8 @@ export interface TextInputProps {
   error?: string;
   helperText?: string;
   secureTextEntry?: boolean;
+  // With secureTextEntry: a Show/Hide button at the end of the field (D).
+  revealable?: boolean;
   keyboardType?: KeyboardTypeOptions;
   autoCapitalize?: RNTextInputProps['autoCapitalize'];
   autoComplete?: RNTextInputProps['autoComplete'];
@@ -39,6 +43,7 @@ export function TextInput({
   error,
   helperText,
   secureTextEntry = false,
+  revealable = false,
   keyboardType = 'default',
   autoCapitalize,
   autoComplete,
@@ -47,6 +52,12 @@ export function TextInput({
   maxLength,
 }: TextInputProps) {
   const [isFocused, setIsFocused] = useState(false);
+  const [isRevealed, setIsRevealed] = useState(false);
+  const hasToggle = secureTextEntry && revealable;
+  // The error is part of the label, so TalkBack reads it when the field is
+  // focused ("Email, Enter your email.").
+  const name = label ?? placeholder;
+  const spokenLabel = error && name ? `${name}, ${error}` : name;
 
   // Border color depends on error/focus/state — can't live in a static
   // StyleSheet, so it's patched in as the one dynamic value.
@@ -64,29 +75,39 @@ export function TextInput({
         </Typography>
       ) : null}
 
-      <RNTextInput
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={resolveColor('textMuted.subtle')}
-        secureTextEntry={secureTextEntry}
-        keyboardType={keyboardType}
-        autoCapitalize={autoCapitalize}
-        autoComplete={autoComplete}
-        editable={editable}
-        multiline={multiline}
-        maxLength={maxLength}
-        onFocus={() => setIsFocused(true)}
-        onBlur={() => setIsFocused(false)}
-        accessibilityLabel={label ?? placeholder}
-        accessibilityState={{ disabled: !editable }}
-        style={[
-          styles.input,
-          { borderColor },
-          multiline && styles.multiline,
-          !editable && styles.disabled,
-        ]}
-      />
+      <View style={[styles.field, { borderColor }, !editable && styles.disabled]}>
+        <RNTextInput
+          value={value}
+          onChangeText={onChangeText}
+          placeholder={placeholder}
+          placeholderTextColor={resolveColor('textMuted.subtle')}
+          secureTextEntry={secureTextEntry && !isRevealed}
+          keyboardType={keyboardType}
+          autoCapitalize={autoCapitalize}
+          autoComplete={autoComplete}
+          editable={editable}
+          multiline={multiline}
+          maxLength={maxLength}
+          onFocus={() => setIsFocused(true)}
+          onBlur={() => setIsFocused(false)}
+          accessibilityLabel={spokenLabel}
+          accessibilityState={{ disabled: !editable }}
+          style={[styles.input, multiline && styles.multiline]}
+        />
+        {hasToggle ? (
+          <Pressable
+            onPress={() => setIsRevealed((shown) => !shown)}
+            disabled={!editable}
+            // The field's border takes from the button's height; this gives it back.
+            hitSlop={{ top: theme.borderWidth, bottom: theme.borderWidth }}
+            accessibilityRole="button"
+            accessibilityLabel={isRevealed ? 'Hide password' : 'Show password'}
+            accessibilityState={{ disabled: !editable }}
+            style={({ pressed }) => [styles.toggle, pressed && styles.pressed]}>
+            <Icon name={isRevealed ? 'eye-off-outline' : 'eye-outline'} color="textMuted.default" />
+          </Pressable>
+        ) : null}
+      </View>
 
       {error ? (
         <Typography variant="bodySmall" color="status.error">
@@ -105,10 +126,17 @@ const styles = StyleSheet.create({
   container: {
     gap: theme.spacing.xs,
   },
-  input: {
-    minHeight: theme.touchTarget,
+  // The bordered box; the input and any toggle sit inside it, so the input's
+  // heights leave out the border to keep the box at its size.
+  field: {
+    flexDirection: 'row',
+    alignItems: 'center',
     borderWidth: theme.borderWidth,
     borderRadius: theme.radii.sm,
+  },
+  input: {
+    flex: 1,
+    minHeight: theme.touchTarget - 2 * theme.borderWidth,
     paddingVertical: theme.spacing.sm,
     paddingHorizontal: theme.spacing.md,
     fontFamily: resolveFontFamily('body'),
@@ -119,8 +147,18 @@ const styles = StyleSheet.create({
   // A height, not numberOfLines: Android lays the box out at one line and
   // ignores numberOfLines for its height.
   multiline: {
-    minHeight: MULTILINE_ROWS * theme.lineHeights.body + 2 * theme.spacing.sm,
+    minHeight:
+      MULTILINE_ROWS * theme.lineHeights.body + 2 * theme.spacing.sm - 2 * theme.borderWidth,
     textAlignVertical: 'top',
+  },
+  toggle: {
+    width: theme.touchTarget,
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pressed: {
+    opacity: theme.opacity.pressed,
   },
   disabled: {
     opacity: theme.opacity.disabled,

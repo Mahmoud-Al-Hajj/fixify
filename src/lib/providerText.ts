@@ -1,6 +1,10 @@
 import type { ProviderSummary } from '@/api/providers';
 import { isOnDate } from '@/lib/dateTime';
 
+// The provider's own line while they aren't accepting new jobs: the home's
+// notice, the follow-up form and a new time.
+export const NOT_ACCEPTING_MESSAGE = "Not accepting new jobs. Customers can't book you right now.";
+
 // The search card's "Available today": the provider's earliest free slot
 // falls on the phone's date. The server only offers slots from now on.
 export function isAvailableToday(earliestSlot: string | null, now: Date = new Date()): boolean {

@@ -4,6 +4,7 @@ import { FlatList, StyleSheet, View } from 'react-native';
 
 import { EmptyState, type EmptyStateAction } from '@/components/ui/EmptyState';
 import { Notice } from '@/components/ui/Notice';
+import { RefreshControl } from '@/components/ui/RefreshControl';
 import { JobCard, type JobCardProps } from '@/screens/shared/JobCard';
 import { JobTabs } from '@/screens/shared/JobTabs';
 import { jobsStore, type JobGroupKey } from '@/stores/JobsStore';
@@ -49,8 +50,12 @@ export const JobList = observer(function JobList({
         keyExtractor={(job) => job.id}
         renderItem={({ item }) => <JobCard job={item} role={role} onPress={onOpenJob} />}
         contentContainerStyle={styles.list}
-        refreshing={store.pull.isPulling}
-        onRefresh={() => store.pull.run(onRefresh)}
+        refreshControl={
+          <RefreshControl
+            refreshing={store.pull.isPulling}
+            onRefresh={() => store.pull.run(onRefresh)}
+          />
+        }
         ListEmptyComponent={
           <View style={styles.empty}>
             <EmptyState

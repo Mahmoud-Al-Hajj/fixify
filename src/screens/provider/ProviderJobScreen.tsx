@@ -16,11 +16,13 @@ import { ProfileHeader, type ProfileStat } from '@/components/ui/ProfileHeader';
 import { Screen } from '@/components/ui/Screen';
 import { Section } from '@/components/ui/Section';
 import { StatusBand } from '@/components/ui/StatusBand';
+import { StatusSteps } from '@/components/ui/StatusSteps';
 import { Typography } from '@/components/ui/Typography';
 import { confirmDestructive } from '@/lib/confirm';
 import { formatDate, formatDay, formatTime } from '@/lib/dateTime';
+import { DETAIL_STATE } from '@/lib/detailState';
 import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
-import { jobStatusView } from '@/lib/jobStatus';
+import { JOB_STEPS, jobStatusView, jobStep } from '@/lib/jobStatus';
 import { formatPrice } from '@/lib/price';
 import { JobCompletedSheet } from '@/screens/provider/JobCompletedSheet';
 import { JobFooterAction } from '@/screens/provider/JobFooterAction';
@@ -34,6 +36,7 @@ import { NextStepCard } from '@/screens/shared/NextStepCard';
 import { PartRows } from '@/screens/shared/PartRows';
 import { PinMap } from '@/screens/shared/PinMap';
 import { VisitProposal } from '@/screens/shared/VisitProposal';
+import { WhereSection } from '@/screens/shared/WhereSection';
 import { jobPhotosStore } from '@/stores/JobPhotosStore';
 import { jobTimelineStore } from '@/stores/JobTimelineStore';
 import { providerJobStore, REQUEST_NOT_FOUND_MESSAGE } from '@/stores/ProviderJobStore';
@@ -84,18 +87,17 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
   );
 
   const store = providerJobStore;
-  // Until open() runs, the store may still hold the previous job.
-  const isCurrent = store.isOpen(jobId);
-  const job = isCurrent ? store.job : null;
+  const job = store.jobFor(jobId);
+  const viewState = store.viewState(jobId);
 
-  if (jobId === null || job === null) {
+  if (job === null) {
     return (
       <Screen edges={['right', 'bottom', 'left']} background="surface.background">
-        {jobId === null ? (
+        {viewState === DETAIL_STATE.MISSING ? (
           <LoadState>
             <EmptyState message={REQUEST_NOT_FOUND_MESSAGE} />
           </LoadState>
-        ) : isCurrent && store.error ? (
+        ) : viewState === DETAIL_STATE.ERROR && store.error !== null ? (
           <LoadState>
             <ErrorState
               message={store.error}
@@ -111,6 +113,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
   }
 
   const status = jobStatusView(job.status, job.priceStatus, REQUEST_ACTOR_ROLE.PROVIDER);
+  const step = jobStep(job.status);
   const { diagnosis, customerMessages, priceSummary, askedFor, pin } = store;
   const when: ProfileStat[] =
     askedFor === null
@@ -139,27 +142,17 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
 
         <View style={styles.top}>
           <StatusBand label={status.label} color={status.color} background={status.background} />
+          {step !== null ? <StatusSteps steps={JOB_STEPS} current={step} /> : null}
           {store.nextStep !== null ? (
             <NextStepCard text={store.nextStep} tone={store.nextStepTone} />
           ) : null}
           <ProfileHeader name={job.otherPartyName} subtitle={job.categoryName} stats={when} />
         </View>
 
-        <Section title="Where" variant="card">
-          <View style={styles.iconRow}>
-            <Icon name="location-outline" size="sm" color="textMuted.subtle" />
-            <View style={styles.grow}>
-              <Typography variant="body" color="text.heading">
-                {job.addressText}
-              </Typography>
-            </View>
-          </View>
-          {job.addressDetails !== null ? (
-            <Typography variant="body" color="text.secondary">
-              {job.addressDetails}
-            </Typography>
-          ) : null}
-          {job.isUrgent ? <DetailRow label="Urgency" value="Urgent" /> : null}
+        <WhereSection
+          address={job.addressText}
+          directions={job.addressDetails}
+          isUrgent={job.isUrgent}>
           {/* Only a booking with a pin: older ones show the address alone. */}
           {pin !== null ? (
             <>
@@ -181,10 +174,10 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
               {store.directionsError ? <Notice message={store.directionsError} /> : null}
             </>
           ) : null}
-        </Section>
+        </WhereSection>
 
         <Section title="The problem" variant="card">
-          <Typography variant="body" color="text.secondary">
+          <Typography variant="body" color="text.heading">
             {job.description}
           </Typography>
         </Section>
@@ -228,7 +221,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
             {store.canProposeTime ? (
               <Link
                 label="Propose a new time"
-                disabled={store.actionInFlight !== null}
+                disabled={store.isBusy}
                 onPress={() =>
                   router.push({ pathname: '/move-visit/[id]', params: { id: job.id } })
                 }
@@ -239,7 +232,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
                 proposal={store.proposal}
                 name={job.otherPartyName}
                 busy={store.timeAnswerBusy}
-                disabled={store.actionInFlight !== null}
+                disabled={store.isBusy}
                 error={store.timeError}
                 onAccept={() => store.acceptTime()}
                 onDecline={() => store.declineTime()}
@@ -249,7 +242,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
             {store.canAddFollowUp ? (
               <Link
                 label="Add a follow-up visit"
-                disabled={store.actionInFlight !== null}
+                disabled={store.isBusy}
                 onPress={() => router.push({ pathname: '/follow-up/[id]', params: { id: job.id } })}
               />
             ) : null}
@@ -268,7 +261,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
             {store.canEditParts ? (
               <Link
                 label="Edit parts list"
-                disabled={store.actionInFlight !== null}
+                disabled={store.isBusy}
                 onPress={() => router.push({ pathname: '/parts/[id]', params: { id: job.id } })}
               />
             ) : null}
@@ -298,7 +291,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
             {store.canRevise ? (
               <Link
                 label="Revise the price"
-                disabled={store.actionInFlight !== null}
+                disabled={store.isBusy}
                 onPress={() => router.push({ pathname: '/quote/[id]', params: { id: job.id } })}
               />
             ) : null}
@@ -318,17 +311,17 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
         {/* Can't be undone, so it is quiet; it still asks first. */}
         {store.canReject ? (
           <Link
-            label={store.actionInFlight === 'reject' ? 'Declining…' : 'Decline this request'}
+            label={store.isRejecting ? 'Declining…' : 'Decline this request'}
             variant="destructive"
-            disabled={store.actionInFlight !== null}
+            disabled={store.isBusy}
             onPress={confirmDecline}
           />
         ) : null}
         {store.canCancel ? (
           <Link
-            label={store.actionInFlight === 'cancel' ? 'Cancelling…' : 'Cancel this job'}
+            label={store.isCancelling ? 'Cancelling…' : 'Cancel this job'}
             variant="destructive"
-            disabled={store.actionInFlight !== null}
+            disabled={store.isBusy}
             onPress={confirmCancel}
           />
         ) : null}
@@ -343,14 +336,6 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
 const styles = StyleSheet.create({
   top: {
     gap: theme.spacing.sm,
-  },
-  iconRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: theme.spacing.xs,
-  },
-  grow: {
-    flex: 1,
   },
   figure: {
     gap: theme.spacing.xs,

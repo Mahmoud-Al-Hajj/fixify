@@ -1,0 +1,18 @@
+# Maestro workspace: the flows in flows/, in order; subflows/ only run from them.
+# Run with `npm run e2e` (run-all.sh), never bare: the script holds the live guard.
+# 05 paused provider is left out for now: on live, Elie is accepting jobs and has no
+# job under way, and changing either is a write.
+flows:
+  - flows/01-customer-browse.yaml
+  - flows/02-booking-form.yaml
+  - flows/03-review-form.yaml
+  - flows/04-provider-home.yaml
+  - flows/06-trades-chips.yaml
+executionOrder:
+  continueOnFailure: true
+  flowsOrder:
+    - 01 customer browse
+    - 02 booking form
+    - 03 review form
+    - 04 provider home
+    - 06 trades chips

@@ -1,24 +1,36 @@
 import { StyleSheet, View } from 'react-native';
 
-import { Button } from '@/components/ui/Button';
+import { Button, type ButtonVariant } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { ChatBubble, type ChatBubbleAuthor } from '@/components/ui/ChatBubble';
 import { Chip } from '@/components/ui/Chip';
 import { ChipRow } from '@/components/ui/ChipRow';
+import { Link } from '@/components/ui/Link';
 import { Notice } from '@/components/ui/Notice';
-import { Spinner } from '@/components/ui/Spinner';
-import { StatusBand } from '@/components/ui/StatusBand';
 import { Typography } from '@/components/ui/Typography';
 import type { IntakeDiagnosis } from '@/api/intake';
-import { confidenceLabel, confidenceTone } from '@/lib/confidence';
-import { formatDuration } from '@/lib/dateTime';
+import { CONFIDENCE } from '@/lib/enums';
 import { ChipsSkeleton } from '@/screens/shared/ChipsSkeleton';
 import { DetailRow } from '@/screens/shared/DetailRow';
+import { DiagnosisSection } from '@/screens/shared/DiagnosisSection';
 import type { AnalysisView } from '@/stores/IntakeStore';
 import { theme } from '@/theme/theme';
+
+// The AI's messages are named, so its reply reads as its own voice.
+export const AI_AUTHOR: ChatBubbleAuthor = { name: 'Fixify AI', icon: 'sparkles' };
 
 export interface DiagnosisCardProps {
   view: AnalysisView;
   diagnosis: IntakeDiagnosis | null;
+  // What to do about the result's confidence, under its title.
+  guidance: string | null;
+  // While it runs: what the AI is reading, and whether it's past the usual wait.
+  readingLine: string;
+  isSlow: boolean;
+  // After a result, the moves that can sharpen it: the camera, the composer.
+  onAddCloseUp: () => void;
+  onAddDetail: () => void;
+  canAddPhotos: boolean;
   canStartAnalysis: boolean;
   isStarting: boolean;
   // False once the server said the session reached its attempt cap.
@@ -45,6 +57,12 @@ export interface DiagnosisCardProps {
 export function DiagnosisCard({
   view,
   diagnosis,
+  guidance,
+  readingLine,
+  isSlow,
+  onAddCloseUp,
+  onAddDetail,
+  canAddPhotos,
   canStartAnalysis,
   isStarting,
   canRetry,
@@ -82,25 +100,29 @@ export function DiagnosisCard({
       ))}
     </ChipRow>
   );
-  const chooseTrade = (label: string) =>
+  const chooseTrade = (label: string, variant: ButtonVariant = 'outlinePrimary') =>
     !onChooseTrade ? null : isChoosingTrade ? (
       tradeList
     ) : (
-      <Button label={label} variant="outlinePrimary" fullWidth onPress={onChooseTrade} />
+      <Button label={label} variant={variant} fullWidth onPress={onChooseTrade} />
     );
-  const diagnoseAgain = (label: string) => (
-    <>
-      <Button
-        label={label}
-        variant="outlinePrimary"
-        fullWidth
-        disabled={!canStartAnalysis}
-        loading={isStarting}
-        onPress={onStartAnalysis}
-      />
-      {hintText}
-    </>
-  );
+  // The lesser actions as links under the one primary button: Change trade
+  // (until the trades replace it) and Diagnose again or Try again.
+  const links = (retryLabel: string, withChangeTrade: boolean) => {
+    const changeTrade = withChangeTrade && !isChoosingTrade ? onChooseTrade : undefined;
+    if (!changeTrade && !canRetry) return null;
+    return (
+      <>
+        <View style={styles.links}>
+          {changeTrade ? <Link label="Change trade" onPress={changeTrade} /> : null}
+          {canRetry ? (
+            <Link label={retryLabel} disabled={!canStartAnalysis} onPress={onStartAnalysis} />
+          ) : null}
+        </View>
+        {canRetry ? hintText : null}
+      </>
+    );
+  };
 
   if (view === 'none') {
     return (
@@ -120,79 +142,78 @@ export function DiagnosisCard({
   }
 
   if (view === 'pending') {
+    // In the conversation, as the AI's reply on its way: what it is reading
+    // (real counts, no invented stages), and a new line once it runs long.
+    const wait = isSlow
+      ? 'Taking a little longer than usual.'
+      : 'This usually takes 10–20 seconds.';
     return (
-      <Card key="pending">
-        <View style={styles.section}>
-          <Typography variant="label" color="text.heading">
-            Looking at your problem…
-          </Typography>
-          <Typography variant="body" color="textMuted.default">
-            This usually takes 10–20 seconds.
-          </Typography>
-          <Spinner accessibilityLabel="Diagnosing" />
-          {chooseTrade('Choose the trade myself')}
+      <View key="pending" style={styles.section}>
+        <View accessibilityLiveRegion="polite">
+          <ChatBubble
+            side="start"
+            author={AI_AUTHOR}
+            pending
+            text={`${readingLine}. ${wait}`}
+            photos={[]}
+          />
         </View>
-      </Card>
+        {chooseTrade('Choose the trade myself')}
+      </View>
     );
   }
 
   if (view === 'done' && diagnosis !== null) {
+    // The moves that can sharpen the result, while diagnosing again is
+    // possible; on a low read they come before Find providers, so the details
+    // are gathered first (research doc 3, AI5).
+    const nextMoves = canRetry ? (
+      <ChipRow accessibilityLabel="Improve the diagnosis">
+        <Chip
+          label="Add a close-up"
+          selected={false}
+          selection="action"
+          disabled={!canAddPhotos}
+          onPress={onAddCloseUp}
+        />
+        <Chip label="Add more detail" selected={false} selection="action" onPress={onAddDetail} />
+      </ChipRow>
+    ) : null;
+    const isLow = diagnosis.confidence === CONFIDENCE.LOW;
+    // A suggestion, never a settled fact (CLAUDE.md "AI intake in the UI").
+    // The AI's message above says why, so the card holds the facts.
     return (
-      <Card key="done">
+      <DiagnosisSection
+        key="done"
+        diagnosis={diagnosis}
+        note="AI suggestion, the provider confirms on site"
+        guidance={guidance ?? undefined}
+        showsExplanation={false}>
+        {diagnosis.suggestedParts.length > 0 ? (
+          <View style={styles.parts}>
+            <Typography variant="labelSmall" color="textMuted.default">
+              Parts it may need
+            </Typography>
+            {diagnosis.suggestedParts.map(({ name, quantity, unit }, index) => (
+              <DetailRow
+                key={`${name}-${index}`}
+                label={name}
+                value={unit !== null ? `${quantity} ${unit}` : String(quantity)}
+              />
+            ))}
+          </View>
+        ) : null}
         <View style={styles.section}>
-          {/* Read out when it arrives. A suggestion, never a settled fact
-              (CLAUDE.md "AI intake in the UI"). */}
-          <View accessibilityLiveRegion="polite" style={styles.facts}>
-            <Typography variant="labelSmall" color="secondary.ink">
-              AI suggestion, the provider confirms on site
-            </Typography>
-            <Typography variant="titleSmall" color="text.heading">
-              {diagnosis.title}
-            </Typography>
-          </View>
-          <StatusBand
-            label={`Confidence: ${confidenceLabel(diagnosis.confidence)}`}
-            {...confidenceTone(diagnosis.confidence)}
-          />
-          <View style={styles.facts}>
-            <Typography variant="body" color="text.secondary">
-              Trade: {diagnosis.category}
-            </Typography>
-            <Typography variant="body" color="text.secondary">
-              About {formatDuration(diagnosis.durationMinutes)}
-            </Typography>
-            {diagnosis.isUrgent ? (
-              <Typography variant="body" color="status.error">
-                Urgent: book the earliest time you can
-              </Typography>
-            ) : null}
-          </View>
-          <Typography variant="body" color="text.primary">
-            {diagnosis.explanation}
-          </Typography>
-          {diagnosis.safetyNote !== null ? <Notice message={diagnosis.safetyNote} /> : null}
-          {diagnosis.suggestedParts.length > 0 ? (
-            <View style={styles.facts}>
-              <Typography variant="labelSmall" color="textMuted.default">
-                Parts it may need
-              </Typography>
-              {diagnosis.suggestedParts.map(({ name, quantity, unit }, index) => (
-                <DetailRow
-                  key={`${name}-${index}`}
-                  label={name}
-                  value={unit !== null ? `${quantity} ${unit}` : String(quantity)}
-                />
-              ))}
-            </View>
-          ) : null}
+          {isLow ? nextMoves : null}
           {onFindProviders ? (
             <Button label="Find providers" fullWidth onPress={onFindProviders} />
           ) : null}
-          {chooseTrade('Change trade')}
-          {canRetry ? diagnoseAgain('Diagnose again') : null}
+          {isChoosingTrade && onChooseTrade ? tradeList : null}
+          {isLow ? null : nextMoves}
+          {links('Diagnose again', true)}
           {errorText}
         </View>
-      </Card>
+      </DiagnosisSection>
     );
   }
 
@@ -203,11 +224,8 @@ export function DiagnosisCard({
           <Typography variant="label" color="text.heading">
             This doesn&apos;t match a trade we cover.
           </Typography>
-          <Typography variant="body" color="text.primary">
-            {diagnosis.explanation}
-          </Typography>
-          {chooseTrade('Choose the trade')}
-          {canRetry ? diagnoseAgain('Diagnose again') : null}
+          {chooseTrade('Choose the trade', 'primary')}
+          {links('Diagnose again', false)}
           {errorText}
         </View>
       </Card>
@@ -220,8 +238,8 @@ export function DiagnosisCard({
         <Typography variant="label" color="text.heading">
           We couldn&apos;t diagnose this.
         </Typography>
-        {chooseTrade('Choose the trade')}
-        {canRetry ? diagnoseAgain('Try again') : null}
+        {chooseTrade('Choose the trade', 'primary')}
+        {links('Try again', false)}
         {errorText}
       </View>
     </Card>
@@ -232,7 +250,13 @@ const styles = StyleSheet.create({
   section: {
     gap: theme.spacing.md,
   },
-  facts: {
+  parts: {
     gap: theme.spacing.xs,
+  },
+  links: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: theme.spacing.lg,
   },
 });

@@ -2,6 +2,7 @@ import { makeAutoObservable, runInAction } from 'mobx';
 
 import { listDistricts } from '@/api/districts';
 import { toUserMessage } from '@/lib/apiClient';
+import { listLoadState, type LoadState } from '@/lib/loadState';
 import { getItem, removeItem, setItem } from '@/lib/storage';
 import { authStore } from '@/stores/AuthStore';
 
@@ -35,6 +36,10 @@ export class DistrictStore {
   // Loaded and still nothing to choose from.
   get isEmpty(): boolean {
     return this.hasLoaded && this.districts.length === 0;
+  }
+
+  get loadState(): LoadState {
+    return listLoadState(this);
   }
 
   async hydrate(): Promise<void> {

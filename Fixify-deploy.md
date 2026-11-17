@@ -55,26 +55,22 @@ The app on the phone while developing: a dev client that loads its JS from Metro
   logs you out.
 - Then `npm run phone` as before.
 
-## Release APK (client, on the laptop)
+## Release APK (client, on EAS)
 
-The demo build of the client, talking to this server. Built in the client repo
-(`Desktop/fixify`).
+The demo build of the client, talking to this server (B2). The local Gradle build is retired
+(`docs/decisions.md`).
 
-- API: a release build reads `.env` only (`EXPO_PUBLIC_API_URL=https://fixify-api.duckdns.org`,
-  `EXPO_PUBLIC_USE_RN_FETCH=1`). `.env.development.local` (localhost) is for dev builds and is
-  never bundled. The API is HTTPS, so the app needs no cleartext setting.
-- Build:
-  - `npx expo prebuild --platform android --no-install` after any `app.json` or icon change
-    (`android/` is gitignored and regenerated; prebuild may clear it first).
-  - `cd android && ./gradlew assembleRelease`
-  - Output: `android/app/build/outputs/apk/release/app-release.apk`
-- Signing: release uses the template debug key (`android/app/debug.keystore`), the same key and
-  package (`com.mahjooj.fixify`) as the dev client. Installing it replaces the dev client on the
-  phone; `npm run android` brings the dev client back.
-- Install only when Mahmoud says: `adb install -r android/app/build/outputs/apk/release/app-release.apk`.
+- API: `.env*` is gitignored, so EAS never sees it; the `preview` profile in `eas.json` sets
+  `EXPO_PUBLIC_API_URL=https://fixify-api.duckdns.org` and `EXPO_PUBLIC_USE_RN_FETCH=1`. Keep
+  them in step with `.env`. The API is HTTPS, so the app needs no cleartext setting.
+- Build: `npx eas-cli@27.10.0 build -p android --profile preview`, or by hand with
+  `npx eas-cli@latest workflow:run .eas/workflows/preview-build.yml`. Free tier, queued.
+- The JS is bundled at build time, so build after the last client commit it should carry.
+- Signing: the same package (`com.mahjooj.fixify`) and EAS-managed keystore as the dev client,
+  so it installs over the dev client and keeps the login. To develop again, reinstall the dev
+  client from its last build page, then `npm run phone`.
+- Install only when Mahmoud says: from the build page (link or QR), or `adb install -r <apk>`.
 - It uses live `fixify` data: no test taps without Mahmoud's OK.
-- The JS is bundled at build time, so rebuild after the last client commit (12 Nov) before
-  installing.
 
 ## Known risks / open items
 

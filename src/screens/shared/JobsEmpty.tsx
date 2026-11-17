@@ -1,10 +1,11 @@
 import { observer } from 'mobx-react-lite';
 import type { ReactNode } from 'react';
-import { RefreshControl, ScrollView, StyleSheet } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 
 import { EmptyState, type EmptyStateAction } from '@/components/ui/EmptyState';
 import { LoadState } from '@/components/ui/LoadState';
 import { Notice } from '@/components/ui/Notice';
+import { RefreshControl } from '@/components/ui/RefreshControl';
 import { jobsStore } from '@/stores/JobsStore';
 import { theme } from '@/theme/theme';
 

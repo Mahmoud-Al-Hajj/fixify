@@ -18,6 +18,9 @@ expo-env.d.ts
 *.key
 *.mobileprovision
 
+# Maestro runs (videos, screenshots, reports)
+e2e-output/
+
 # Metro
 .metro-health-check*
 

@@ -220,6 +220,34 @@ test('a conflict says so and shows what is still offered, without retrying', asy
   expect(store.isSubmitting).toBe(false);
 });
 
+test('the footer, button and hint follow the times and the choice', async () => {
+  const store = new FollowUpFormStore();
+  await store.open('r-1', 'p-1');
+  expect([store.showsFooter, store.hasSelection, store.showsPickHint]).toEqual([true, false, true]);
+
+  store.selectSlot(morning.start);
+  expect([store.showsFooter, store.hasSelection, store.showsPickHint]).toEqual([true, true, false]);
+
+  listSlotsMock.mockResolvedValue({ slots: [] });
+  await store.loadSlots();
+  expect([store.showsFooter, store.hasSelection, store.showsPickHint]).toEqual([
+    false,
+    false,
+    false,
+  ]);
+});
+
+test('a conflict with no times left keeps the footer for its error', async () => {
+  const store = await openedWithChoice();
+  addVisitMock.mockRejectedValue(new ApiError(409, 'CONFLICT', 'Overlaps'));
+  listSlotsMock.mockResolvedValueOnce({ slots: [] });
+
+  await store.submit();
+
+  expect(store.hasTimes).toBe(false);
+  expect([store.showsFooter, store.showsPickHint]).toEqual([true, false]);
+});
+
 test('a job that moved on says the visit was not added', async () => {
   const store = await openedWithChoice();
   addVisitMock.mockRejectedValue(new ApiError(409, 'INVALID_TRANSITION', 'Not in progress'));

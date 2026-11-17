@@ -144,6 +144,10 @@ export class ProviderProfileStore {
     return this.slots.find(({ start }) => start === this.selectedSlotStart) ?? null;
   }
 
+  get hasSelection(): boolean {
+    return this.selectedSlot !== null;
+  }
+
   // A provider looking at their own profile.
   get isOwnProfile(): boolean {
     return this.profile !== null && this.profile.id === authStore.user?.id;

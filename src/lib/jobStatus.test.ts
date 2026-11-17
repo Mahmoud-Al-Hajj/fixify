@@ -6,14 +6,38 @@ import type { PriceStatus, RequestActorRole, RequestStatus, VisitStatus } from '
 import {
   isOpenVisit,
   isYourTurn,
+  JOB_STEPS,
+  jobStep,
   jobStatusView,
+  jobTitle,
   proposalLine,
+  shownStart,
   visitProposal,
   visitStatusLabel,
   waitsOnYou,
   yourTurnAction,
   type YourTurnJob,
 } from './jobStatus';
+
+test.each<[string, string | null, string | null, string | null]>([
+  [
+    'the next visit',
+    '2026-11-18T10:00:00.000',
+    '2026-11-17T09:00:00.000',
+    '2026-11-18T10:00:00.000',
+  ],
+  ['the time asked for', null, '2026-11-17T09:00:00.000', '2026-11-17T09:00:00.000'],
+  ['nothing', null, null, null],
+])('a job in a list shows %s', (_name, visitStart, requestedStart, expected) => {
+  const nextVisit = visitStart === null ? null : { scheduledStart: visitStart };
+  expect(shownStart({ nextVisit, requestedStart })).toBe(expected);
+});
+
+test('a job card names the trade and the other party', () => {
+  expect(jobTitle({ categoryName: 'Plumbing', otherPartyName: 'Nour Haddad' })).toBe(
+    'Plumbing with Nour Haddad',
+  );
+});
 
 test.each<[VisitStatus, string]>([
   ['scheduled', 'Scheduled'],
@@ -225,4 +249,15 @@ test('the proposal line names the time unshifted, worded for whose move it is', 
     `Rana Khoury proposed a new time: ${when}.`,
   );
   expect(formatTime(start)).toMatch(/10[:.]00/);
+});
+
+test.each<[RequestStatus, number | null]>([
+  ['pending', 0],
+  ['scheduled', 1],
+  ['in_progress', 2],
+  ['completed', JOB_STEPS.length],
+  ['rejected', null],
+  ['cancelled', null],
+])('a %s job is at step %p', (status, step) => {
+  expect(jobStep(status)).toBe(step);
 });

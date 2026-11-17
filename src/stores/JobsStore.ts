@@ -226,12 +226,24 @@ export class JobsStore {
   // visit, so a visit already done drops out and two on one job count once.
   // A method, not a getter: it reads the phone's date when called.
   visitsOn(day: Date = new Date()): number {
+    return this.bookedOn(day).length;
+  }
+
+  // The provider home's next-visit card: of those jobs, the one under way,
+  // else the soonest visit. Null on a day with none. A method, as visitsOn.
+  nextVisitOn(day: Date = new Date()): ListedRequest | null {
+    const jobs = this.bookedOn(day);
+    jobs.sort((a, b) => underWayFirst(a, b) || bySoonestVisit(a, b));
+    return jobs[0] ?? null;
+  }
+
+  private bookedOn(day: Date): ListedRequest[] {
     return this.requests.filter(
       (job) =>
         groupOf(job, this.role) === 'booked' &&
         job.nextVisit !== null &&
         isOnDate(job.nextVisit.scheduledStart, day),
-    ).length;
+    );
   }
 
   // The one job Home leads with: the user's move first, then a job under way,

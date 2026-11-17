@@ -2,6 +2,7 @@ import { makeAutoObservable, runInAction } from 'mobx';
 
 import { listCategories, type Category } from '@/api/categories';
 import { toUserMessage } from '@/lib/apiClient';
+import { listLoadState, type LoadState } from '@/lib/loadState';
 
 export class CategoriesStore {
   categories: Category[] = [];
@@ -18,6 +19,10 @@ export class CategoriesStore {
   // Loaded and still nothing to choose from.
   get isEmpty(): boolean {
     return this.hasLoaded && this.categories.length === 0;
+  }
+
+  get loadState(): LoadState {
+    return listLoadState(this);
   }
 
   find(id: number): Category | undefined {

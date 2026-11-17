@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { observer } from 'mobx-react-lite';
 import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -50,7 +50,8 @@ export const BookingScreen = observer(function BookingScreen() {
   if (created !== null) {
     return (
       <Screen edges={['right', 'bottom', 'left']}>
-        <View style={styles.state}>
+        {/* Scrolls only when a large font makes it taller than the screen. */}
+        <ScrollView contentContainerStyle={styles.state}>
           <View style={styles.centered}>
             <SuccessMark announcement="Request sent" />
           </View>
@@ -58,7 +59,7 @@ export const BookingScreen = observer(function BookingScreen() {
             Request sent
           </Typography>
           <Typography variant="body" color="textMuted.default" align="center">
-            Request sent to {draft.providerName}. They&apos;ll reply with a quote.
+            {draft.providerName} will reply with a quote.
           </Typography>
           <Card variant="flat">
             <View style={styles.summary}>
@@ -90,14 +91,14 @@ export const BookingScreen = observer(function BookingScreen() {
             fullWidth
             onPress={() => router.dismissAll()}
           />
-        </View>
+        </ScrollView>
       </Screen>
     );
   }
 
   return (
     <Screen edges={['right', 'bottom', 'left']}>
-      <FormScrollView>
+      <FormScrollView align="top">
         <Card>
           <View style={styles.summary}>
             <Typography variant="titleSmall" color="text.heading">
@@ -167,7 +168,7 @@ export const BookingScreen = observer(function BookingScreen() {
 
 const styles = StyleSheet.create({
   state: {
-    flex: 1,
+    flexGrow: 1,
     justifyContent: 'center',
     gap: theme.spacing.md,
     padding: theme.spacing.lg,

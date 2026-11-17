@@ -1,7 +1,7 @@
-import { useFocusEffect } from 'expo-router';
+import { Stack, useFocusEffect } from 'expo-router';
 import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
-import { RefreshControl, SectionList, StyleSheet, View } from 'react-native';
+import { SectionList, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -11,6 +11,7 @@ import { IconBadge } from '@/components/ui/IconBadge';
 import { ListSectionHeader } from '@/components/ui/ListSectionHeader';
 import { LoadState } from '@/components/ui/LoadState';
 import { Notice } from '@/components/ui/Notice';
+import { RefreshControl } from '@/components/ui/RefreshControl';
 import { Screen } from '@/components/ui/Screen';
 import { Typography } from '@/components/ui/Typography';
 import { ListSkeleton } from '@/screens/shared/ListSkeleton';
@@ -33,6 +34,27 @@ function pull(): Promise<void> {
 
 function markAllRead(): void {
   void notificationsStore.markAllRead();
+}
+
+// A list-wide action, at the end of the top app bar as in M3; shown while
+// anything is unread.
+const MarkAllReadButton = observer(function MarkAllReadButton() {
+  const store = notificationsStore;
+  if (!store.hasUnread) return null;
+  return (
+    <Button
+      label="Mark all as read"
+      onPress={markAllRead}
+      variant="ghost"
+      size="sm"
+      disabled={store.isMarkingAll}
+    />
+  );
+});
+
+// Module-level, so the header's options keep one function across renders.
+function headerRight() {
+  return <MarkAllReadButton />;
 }
 
 // The notification feed, for both roles: what the other party did on your
@@ -65,6 +87,7 @@ export const NotificationsScreen = observer(function NotificationsScreen({
 
   return (
     <Screen edges={['right', 'bottom', 'left']} background="surface.background">
+      <Stack.Screen options={{ headerRight }} />
       <SectionList
         sections={store.sections}
         keyExtractor={(row) => row.key}
@@ -75,15 +98,6 @@ export const NotificationsScreen = observer(function NotificationsScreen({
           <View style={styles.header}>
             {store.error ? <Notice message={store.error} /> : null}
             {store.markError ? <Notice message={store.markError} /> : null}
-            {store.hasUnread ? (
-              <Button
-                label="Mark all as read"
-                onPress={markAllRead}
-                variant="ghost"
-                size="sm"
-                disabled={store.isMarkingAll}
-              />
-            ) : null}
           </View>
         }
         ListEmptyComponent={

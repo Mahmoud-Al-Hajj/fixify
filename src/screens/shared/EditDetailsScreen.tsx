@@ -31,47 +31,40 @@ export const EditDetailsScreen = observer(function EditDetailsScreen() {
 
   return (
     <Screen edges={['right', 'bottom', 'left']} background="surface.background">
-      <FormScrollView>
-        <View style={styles.content}>
-          <Card variant="flat">
-            <View style={styles.fields}>
-              <TextInput
-                label="Full name"
-                value={store.fullName}
-                onChangeText={(value) => store.setFullName(value)}
-                placeholder="Your full name"
-                autoCapitalize="words"
-                autoComplete="name"
-                error={store.fullNameError}
-                editable={!store.isSubmitting}
-              />
-              <TextInput
-                label="Phone"
-                value={store.phone}
-                onChangeText={(value) => store.setPhone(value)}
-                placeholder="+961 70 123 456"
-                keyboardType="phone-pad"
-                autoComplete="tel"
-                error={store.phoneError}
-                editable={!store.isSubmitting}
-              />
-            </View>
-          </Card>
+      <FormScrollView align="top">
+        <Card variant="flat">
+          <View style={styles.fields}>
+            <TextInput
+              label="Full name"
+              value={store.fullName}
+              onChangeText={(value) => store.setFullName(value)}
+              autoCapitalize="words"
+              autoComplete="name"
+              error={store.fullNameError}
+              editable={!store.isSubmitting}
+            />
+            {/* The format as helper text, not a placeholder, so it stays while typing. */}
+            <TextInput
+              label="Phone"
+              value={store.phone}
+              onChangeText={(value) => store.setPhone(value)}
+              helperText="For example +961 70 123 456"
+              keyboardType="phone-pad"
+              autoComplete="tel"
+              error={store.phoneError}
+              editable={!store.isSubmitting}
+            />
+          </View>
+        </Card>
 
-          {store.error ? <Notice message={store.error} /> : null}
-          <Button label="Save" fullWidth loading={store.isSubmitting} onPress={save} />
-        </View>
+        {store.error ? <Notice message={store.error} /> : null}
+        <Button label="Save" fullWidth loading={store.isSubmitting} onPress={save} />
       </FormScrollView>
     </Screen>
   );
 });
 
 const styles = StyleSheet.create({
-  // FormScrollView has no vertical padding.
-  content: {
-    paddingVertical: theme.spacing.lg,
-    gap: theme.spacing.lg,
-  },
   fields: {
     gap: theme.spacing.md,
   },

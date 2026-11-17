@@ -1,0 +1,41 @@
+# Customer browse: Home → a trade's providers → a provider's profile.
+# Phone checks owed: UP1–UP4 (browse), L3 and L6 ("Available today" looks as before).
+appId: com.mahjooj.fixify
+name: 01 customer browse
+---
+- runFlow: ../subflows/login-as-customer.yaml
+- startRecording: 01-customer-browse
+
+- assertVisible: 'I need help with'
+- assertVisible: '.*District: .*'
+- assertVisible: '${MAESTRO_TRADE} providers'
+- takeScreenshot: 01-1-home
+
+- tapOn: '${MAESTRO_TRADE} providers'
+- extendedWaitUntil:
+    visible: 'Results \(.*'
+    timeout: 20000
+- assertVisible: 'Sort providers'
+- assertVisible: 'Top rated'
+- assertVisible: '${MAESTRO_BOOK_PROVIDER}.*'
+- runFlow:
+    when:
+      visible: 'Available today'
+    commands:
+      - assertVisible: 'Available today'
+- takeScreenshot: 01-2-provider-list
+
+- tapOn: '${MAESTRO_BOOK_PROVIDER}.*'
+- extendedWaitUntil:
+    visible: 'Available times'
+    timeout: 20000
+- assertVisible: 'Profile'
+- assertVisible: '${MAESTRO_BOOK_PROVIDER}'
+- assertVisible: 'Trades'
+- takeScreenshot: 01-3-provider-profile
+- scrollUntilVisible:
+    element: 'Customer reviews'
+    direction: DOWN
+- takeScreenshot: 01-4-provider-profile-reviews
+
+- stopRecording

@@ -1,16 +1,18 @@
 import { useFocusEffect } from 'expo-router';
 import { observer } from 'mobx-react-lite';
 import { useCallback, useEffect } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
 import { ChipRow } from '@/components/ui/ChipRow';
-import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Notice } from '@/components/ui/Notice';
+import { Page } from '@/components/ui/Page';
+import { ProgressSteps } from '@/components/ui/ProgressSteps';
 import { Screen } from '@/components/ui/Screen';
 import { Typography } from '@/components/ui/Typography';
+import { LOAD_STATE } from '@/lib/loadState';
 import { ChipsSkeleton } from '@/screens/shared/ChipsSkeleton';
 import { authStore } from '@/stores/AuthStore';
 import { categoriesStore } from '@/stores/CategoriesStore';
@@ -31,8 +33,9 @@ export const ProviderTradesScreen = observer(function ProviderTradesScreen() {
 
   return (
     <Screen edges={['right', 'bottom', 'left']}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <Page>
         <View style={styles.header}>
+          <ProgressSteps total={2} current={1} />
           <Typography variant="headline" color="text.secondary">
             Choose your trades
           </Typography>
@@ -41,16 +44,21 @@ export const ProviderTradesScreen = observer(function ProviderTradesScreen() {
           </Typography>
         </View>
 
-        {categoriesStore.error ? (
+        {categoriesStore.loadState === LOAD_STATE.ERROR && categoriesStore.error !== null ? (
           <ErrorState
             message={categoriesStore.error}
             onRetry={() => categoriesStore.load()}
             retrying={categoriesStore.isLoading}
           />
-        ) : !categoriesStore.hasLoaded ? (
+        ) : categoriesStore.loadState === LOAD_STATE.LOADING ? (
           <ChipsSkeleton accessibilityLabel="Loading trades" />
-        ) : categoriesStore.isEmpty ? (
-          <EmptyState message="No trades are available right now." />
+        ) : categoriesStore.loadState === LOAD_STATE.EMPTY ? (
+          // Signup can't go on without a trade, so an empty list can be tried again too.
+          <ErrorState
+            message="No trades are available right now."
+            onRetry={() => categoriesStore.load()}
+            retrying={categoriesStore.isLoading}
+          />
         ) : (
           <View style={styles.form}>
             <ChipRow accessibilityLabel="Your trades">
@@ -59,6 +67,7 @@ export const ProviderTradesScreen = observer(function ProviderTradesScreen() {
                   key={category.id}
                   label={category.name}
                   selected={signupFormStore.isCategorySelected(category.id)}
+                  selection="multiple"
                   onPress={() => signupFormStore.toggleCategory(category.id)}
                 />
               ))}
@@ -80,18 +89,12 @@ export const ProviderTradesScreen = observer(function ProviderTradesScreen() {
             />
           </View>
         )}
-      </ScrollView>
+      </Page>
     </Screen>
   );
 });
 
 const styles = StyleSheet.create({
-  content: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    padding: theme.spacing.lg,
-    gap: theme.spacing.xl,
-  },
   header: {
     gap: theme.spacing.xs,
   },

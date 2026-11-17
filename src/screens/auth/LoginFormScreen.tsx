@@ -57,6 +57,7 @@ export const LoginFormScreen = observer(function LoginFormScreen() {
             onChangeText={(value) => loginFormStore.setPassword(value)}
             placeholder="Your password"
             secureTextEntry
+            revealable
             autoCapitalize="none"
             autoComplete="password"
             error={loginFormStore.passwordError}

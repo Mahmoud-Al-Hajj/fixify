@@ -1,0 +1,48 @@
+# Booking form: a provider's profile → a time → "Send a request".
+# Phone checks owed: L4 (Booking opens from the top, lg between groups).
+# STOPS before "Send request": nothing is sent.
+appId: com.mahjooj.fixify
+name: 02 booking form
+---
+- runFlow: ../subflows/login-as-customer.yaml
+- startRecording: 02-booking-form
+
+- tapOn: '${MAESTRO_TRADE} providers'
+- extendedWaitUntil:
+    visible: '${MAESTRO_BOOK_PROVIDER}.*'
+    timeout: 20000
+- tapOn: '${MAESTRO_BOOK_PROVIDER}.*'
+- extendedWaitUntil:
+    visible: 'Available times'
+    timeout: 20000
+- scrollUntilVisible:
+    element: 'Times on .*'
+    direction: DOWN
+- assertVisible: 'Pick a time above.'
+- takeScreenshot: 02-1-profile-times
+
+# The first time offered on the shown day ("14:00–15:00").
+- tapOn:
+    text: '.*\d:\d\d.\d{1,2}:\d\d.*'
+    index: 0
+- assertNotVisible: 'Pick a time above.'
+- assertVisible: 'Request this time'
+- takeScreenshot: 02-2-profile-time-picked
+
+# Navigation only: opens the form, sends nothing.
+- tapOn: 'Request this time'
+- extendedWaitUntil:
+    visible: 'Send a request'
+    timeout: 10000
+- assertVisible: 'Describe the problem'
+- assertVisible: 'Address'
+- assertVisible: 'Directions for the provider'
+- takeScreenshot: 02-3-booking-top
+- scrollUntilVisible:
+    element: 'Send request'
+    direction: DOWN
+- assertVisible: 'Urgent'
+- assertVisible: 'Send request'
+- takeScreenshot: 02-4-booking-bottom
+
+- stopRecording

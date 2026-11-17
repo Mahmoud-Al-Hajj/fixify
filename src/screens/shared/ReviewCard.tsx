@@ -41,8 +41,11 @@ const styles = StyleSheet.create({
   },
   spread: {
     flexDirection: 'row',
+    // At a large font the date drops under the stars.
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
     gap: theme.spacing.md,
+    rowGap: theme.spacing.xs,
   },
 });

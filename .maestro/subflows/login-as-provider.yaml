@@ -1,0 +1,13 @@
+# Signs in as the provider from MAESTRO_PROVIDER_EMAIL / MAESTRO_PROVIDER_PASSWORD
+# and waits for the Jobs tab.
+appId: com.mahjooj.fixify
+---
+- runFlow:
+    file: login.yaml
+    env:
+      ROLE_BUTTON: "I'm a provider"
+      EMAIL: ${MAESTRO_PROVIDER_EMAIL}
+      PASSWORD: ${MAESTRO_PROVIDER_PASSWORD}
+- extendedWaitUntil:
+    visible: 'To do'
+    timeout: 30000

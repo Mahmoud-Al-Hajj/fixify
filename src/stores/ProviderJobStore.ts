@@ -21,6 +21,7 @@ import { PullState } from '@/helpers/PullState';
 import { ApiError, toUserMessage } from '@/lib/apiClient';
 import { addVisitToCalendar, CALENDAR_ERROR_MESSAGE } from '@/lib/calendar';
 import { formatDate, formatDay, formatTime, isOnDate, minutesBetween } from '@/lib/dateTime';
+import { detailState, type DetailState } from '@/lib/detailState';
 import { directionsUrl, type GeoPoint } from '@/lib/geo';
 import { openUrl } from '@/lib/links';
 import {
@@ -195,6 +196,31 @@ export class ProviderJobStore {
   // Solid brand blue while the next step is the provider's to take.
   get nextStepTone(): 'default' | 'action' {
     return this.isYourTurn || this.proposalWaitsOnYou ? 'action' : 'default';
+  }
+
+  // Any action waiting on the server; every action control is disabled.
+  get isBusy(): boolean {
+    return this.actionInFlight !== null;
+  }
+
+  get isRejecting(): boolean {
+    return this.actionInFlight === 'reject';
+  }
+
+  get isCancelling(): boolean {
+    return this.actionInFlight === 'cancel';
+  }
+
+  get isStarting(): boolean {
+    return this.actionInFlight === 'start';
+  }
+
+  get isCompleting(): boolean {
+    return this.actionInFlight === 'complete';
+  }
+
+  get isMarkingPaid(): boolean {
+    return this.actionInFlight === 'markPaid';
   }
 
   // The answer to a new time waiting on the server, for its buttons.
@@ -406,6 +432,20 @@ export class ProviderJobStore {
   // Whether the store holds this job. Until open() runs it may hold another.
   isOpen(id: string | null): boolean {
     return id !== null && this.jobId === id;
+  }
+
+  // The job for this id, or null while the store holds another.
+  jobFor(id: string | null): RequestDetails | null {
+    return this.isOpen(id) ? this.job : null;
+  }
+
+  viewState(id: string | null): DetailState {
+    return detailState({
+      hasId: id !== null,
+      isCurrent: this.isOpen(id),
+      hasItem: this.job !== null,
+      error: this.error,
+    });
   }
 
   // What the customer wrote and photographed, without the AI's replies.
