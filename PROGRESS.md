@@ -317,9 +317,11 @@ warnings from `format:check`. The 2026-11-07 handoff and its open items are in
   diagnosis, a write on live).
 - L1 ProviderTrades' chips `selection="multiple"` (`a7ff57c`): with TalkBack on, signup's trade
   chips announce as a multiple choice (signed out, browse only).
-- L2 the not-accepting sentence as `lib/providerText` `NOT_ACCEPTING_MESSAGE` (—): unchanged on
+- L2 the not-accepting sentence as `lib/providerText` `NOT_ACCEPTING_MESSAGE` (`ab8a76e`): unchanged on
   the provider home's notice, the follow-up form and the provider's new time (needs a paused
   provider, a write on live).
+- L3 `StatusStamp`'s unused `closed` tone dropped (—): "Available today" on a search result's
+  card looks as before (browse only).
 
 ### Step definitions
 
@@ -355,7 +357,6 @@ Audited against the code 2026-11-15: done, out-of-scope, duplicate and stale lin
 
 - U3's Figma comparison (node 26:9583): the booking summary and "Request sent" cards are built; only the diff is owed (the foundation pass's list).
 - The customer's forms on UP7's `FormScrollView` `align="top"`: BookingScreen and ReviewFormScreen still open centred.
-- `StatusStamp`'s `closed` tone is unused since UP8 took "Closed" off the provider home: drop it, or keep it for a later use.
 - Onboarding step-3 image without chat bubbles (needs the image from Mahmoud).
 - The Jobs tab's blue band follows whatever Home's redesign decides about the band (Account
   dropped it in D-C1).
