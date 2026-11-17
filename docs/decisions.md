@@ -94,5 +94,10 @@ The "no empty catch, no swallowed promise" rule has these exceptions only:
   throws on conflicting patterns), so the customer side owns `/`, `/jobs`, `/account`,
   `/district`, `/providers`, `/book`, `/intake` and `/review`, and provider screens use other
   paths.
+- **Maestro for phone checks: adopted** (2026-11-17). A CLI installed on the PC, not an npm
+  dependency. The flows in `.maestro/` drive the dev client on the phone against live, so they
+  only browse: forms stop before Send, and `run-all.sh` refuses any flow that taps a label
+  that writes. Each flow records a video and screenshots every screen into `e2e-output/`
+  (gitignored). TalkBack's announcements still need a human.
 - **Out of scope by decision**: the list in CLAUDE.md. The map-pin booking address asked for
   on 2026-11-07 would reverse it and sits under Later in PROGRESS.md.

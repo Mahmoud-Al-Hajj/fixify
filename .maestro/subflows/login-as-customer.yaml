@@ -1,0 +1,13 @@
+# Signs in as the customer from MAESTRO_CUSTOMER_EMAIL / MAESTRO_CUSTOMER_PASSWORD
+# and waits for Home.
+appId: com.mahjooj.fixify
+---
+- runFlow:
+    file: login.yaml
+    env:
+      ROLE_BUTTON: 'I need a provider'
+      EMAIL: ${MAESTRO_CUSTOMER_EMAIL}
+      PASSWORD: ${MAESTRO_CUSTOMER_PASSWORD}
+- extendedWaitUntil:
+    visible: 'I need help with'
+    timeout: 30000

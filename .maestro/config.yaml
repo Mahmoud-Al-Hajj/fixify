@@ -1,0 +1,13 @@
+# Maestro workspace: the flows in flows/, in order; subflows/ only run from them.
+# Run with `npm run e2e` (run-all.sh), never bare: the script holds the live guard.
+flows:
+  - flows/*
+executionOrder:
+  continueOnFailure: true
+  flowsOrder:
+    - 01 customer browse
+    - 02 booking form
+    - 03 review form
+    - 04 provider home
+    - 05 paused provider
+    - 06 trades chips

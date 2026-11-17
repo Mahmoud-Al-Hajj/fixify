@@ -1,0 +1,26 @@
+# Review form: the customer's completed job → "Leave a review".
+# Phone checks owed: L4 (the form opens from the top), UP5 (the provider's header,
+# "How was the job?"), UP8 ("Send review").
+# STOPS before "Send review": nothing is sent.
+appId: com.mahjooj.fixify
+name: 03 review form
+---
+- runFlow: ../subflows/login-as-customer.yaml
+- startRecording: 03-review-form
+
+- openLink: 'fixify://jobs/${MAESTRO_REVIEW_JOB_ID}'
+- extendedWaitUntil:
+    visible: 'Leave a review'
+    timeout: 20000
+- takeScreenshot: 03-1-completed-job
+
+# Navigation only: opens the form, sends nothing.
+- tapOn: 'Leave a review'
+- extendedWaitUntil:
+    visible: 'How was the job?'
+    timeout: 10000
+- assertVisible: 'Please share your experience \(optional\)'
+- assertVisible: 'Send review'
+- takeScreenshot: 03-2-review-form
+
+- stopRecording

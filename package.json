@@ -64,7 +64,8 @@
     "clean": "expo clean",
     "watch": "tsc --noEmit --watch",
     "typecheck": "tsc --noEmit",
-    "test": "jest"
+    "test": "jest",
+    "e2e": "bash .maestro/run-all.sh"
   },
   "jest": {
     "preset": "jest-expo",

@@ -1,0 +1,17 @@
+# Logs in from a fresh start. Takes ROLE_BUTTON ("I need a provider" or
+# "I'm a provider"), EMAIL and PASSWORD from the calling subflow.
+# Logging in is the only POST the flows send; it creates no records.
+appId: com.mahjooj.fixify
+---
+- runFlow: launch-signed-out.yaml
+- tapOn: ${ROLE_BUTTON}
+- tapOn: 'Skip'
+- tapOn: 'Log in'
+- tapOn: 'you@example.com'
+- inputText: ${EMAIL}
+- tapOn: 'Your password'
+- inputText: ${PASSWORD}
+- hideKeyboard
+- tapOn:
+    text: 'Log in'
+    index: 0

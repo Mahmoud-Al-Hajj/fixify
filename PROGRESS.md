@@ -334,6 +334,11 @@ warnings from `format:check`. The 2026-11-07 handoff and its open items are in
 
 ### Phone checks owed
 
+- E1 Maestro automation (initial, 2026-11-17): `.maestro/` flows 01–06 for the checks below,
+  `npm run e2e` (`run-all.sh`, the live guard, output in `e2e-output/`). Not passing yet: the
+  first run lost the phone over adb during flow 01. Flow 05 needs a paused Elie (and a job under
+  way for the follow-up form), writes on live awaiting Mahmoud's call. TalkBack checks (L1, L5,
+  UP1) still need a human.
 - The UI pass, each as its row says: UP1–UP8, UP5b, UP11 (browse only); UP10 (needs an intake
   diagnosis, a write on live).
 - LT1–LT6 are the Later items done 2026-11-17 (their commits say L1–L6; renamed because the

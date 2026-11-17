@@ -1,0 +1,26 @@
+# Provider home: the band, the job tabs, each tab's list.
+# Phone checks owed: UP1–UP8 on the provider side (browse).
+appId: com.mahjooj.fixify
+name: 04 provider home
+---
+- runFlow: ../subflows/login-as-provider.yaml
+- startRecording: 04-provider-home
+
+- assertVisible: '(Today: .*|No visits today|Your jobs)'
+- assertVisible: 'To do.*'
+- assertVisible: 'Waiting.*'
+- assertVisible: 'Booked.*'
+- assertVisible: 'Past.*'
+- assertVisible: 'Jobs'
+- assertVisible: 'Reviews'
+- assertVisible: 'Account'
+- takeScreenshot: 04-1-home-to-do
+
+- tapOn: 'Waiting.*'
+- takeScreenshot: 04-2-home-waiting
+- tapOn: 'Booked.*'
+- takeScreenshot: 04-3-home-booked
+- tapOn: 'Past.*'
+- takeScreenshot: 04-4-home-past
+
+- stopRecording
