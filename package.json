@@ -52,8 +52,8 @@
   },
   "scripts": {
     "start": "expo start",
-    "phone": "adb shell am force-stop com.mahjooj.fixify && adb reverse tcp:3000 tcp:3000 && adb reverse tcp:8081 tcp:8081 && expo start --dev-client --android",
-    "phone:clean": "adb shell am force-stop com.mahjooj.fixify && adb reverse tcp:3000 tcp:3000 && adb reverse tcp:8081 tcp:8081 && expo start --dev-client --android --clear",
+    "phone": "adb shell am force-stop com.mahjooj.fixify && adb reverse tcp:8081 tcp:8081 && expo start --dev-client --android",
+    "phone:clean": "adb shell am force-stop com.mahjooj.fixify && adb reverse tcp:8081 tcp:8081 && expo start --dev-client --android --clear",
     "tsc": "tsc",
     "android": "expo run:android",
     "ios": "expo run:ios",
