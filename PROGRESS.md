@@ -293,23 +293,28 @@ action, so its fallback reads "We couldn't restore your session. Try again." (UP
 | UP5b the customer's failed photo load: the job screen's Photos card shows when the load failed with no photos held, with the error as a `Notice` (as the provider's since UP5); held photos stay without the error on a failed reload; empty stays hidden | built; phone check pending (browse only) | `35fbbf3` |
 | UP6 job screens aligned: `shared/WhereSection` on both job screens (the address after its icon, the directions muted, the customer's "Pinned on the map", the provider's map and Directions); Urgent as the job card's red `MetaRow` there and in the AI diagnosis; the customer's status band and next step grouped at `sm`, as the provider's; `Notice` `tone` `warning` (tokens `status.warning` #ED6C02 and `status.warningInk` #663C00, decision C) on the safety note in the diagnosis and the intake | built; phone check pending (browse only) | `d23b929` |
 | UP7 provider rhythm: `FormScrollView` `align` (`'top'`: the page's padding and `lg` between groups, from the top; `'center'` kept for sign-in) on Quote, Parts (the part cards listed at `sm`), Trades and rates, and Your details; Working hours' "Save hours" and its error in a `Footer`; the follow-up's "How long is the visit?" as a field label (`labelSmall`, as `TextInput`'s); Reviews titled by a `HeaderBand`, as the Jobs tab; the provider's Account groups titled "Work" and "Details" (overline, as the customer's); Your details drops the name placeholder and gives the phone format as helper text | built; phone check pending (browse only; the forms' saves are writes) | `d5b1f0c` |
-| UP8 copy (E): one vocabulary for not accepting, the switch "Accepting new jobs", Home's card (no "Closed" stamp), the follow-up and the provider's new time "Not accepting new jobs. Customers can't book you right now." with "Open Account", the customer's "isn't accepting" and "Not accepting new jobs right now."; the empty jobs line "Customers can't book you right now."; Welcome "Your home, fixed fast." with "I need a provider" / "I'm a provider"; "log in"; "Experience & specialities"; "Send review"; "{name} will reply with a quote."; "Mark all as read" in the Notifications header's right (M3's top app bar action). "Closed" kept for a closed day in Working hours; no label on Your details' card (the header names it) | built; phone check pending (browse only; the review form and booking success need a write) | — |
+| UP8 copy (E): one vocabulary for not accepting, the switch "Accepting new jobs", Home's card (no "Closed" stamp), the follow-up and the provider's new time "Not accepting new jobs. Customers can't book you right now." with "Open Account", the customer's "isn't accepting" and "Not accepting new jobs right now."; the empty jobs line "Customers can't book you right now."; Welcome "Your home, fixed fast." with "I need a provider" / "I'm a provider"; "log in"; "Experience & specialities"; "Send review"; "{name} will reply with a quote."; "Mark all as read" in the Notifications header's right (M3's top app bar action). "Closed" kept for a closed day in Working hours; no label on Your details' card (the header names it) | built; phone check pending (browse only; the review form and booking success need a write) | `0501195` |
 | UP9 Booking summary as `DetailRow`s with `Avatar` | waits for node 26:9583 | — |
 | UP10 the intake diagnosis as `DiagnosisSection`: the intake's result is the job screens' "AI diagnosis" card (confidence as a `DetailRow`, not a coloured band, so a suggestion doesn't read as settled; Urgent as the red `MetaRow`), with its parts and actions inside (`children`); one primary button and the rest as links: Find providers, then Change trade and Diagnose again; "Choose the trade" is the primary button when there's no trade or no result, with Diagnose again or Try again as a link; the note and title are a polite live region on every side; `confidenceTone` removed | built; phone check pending (needs an intake diagnosis, a write on live) | `9b99827` |
 | UP11 auth forms: `TextInput` `revealable` (with `secureTextEntry`, a Show/Hide password button at the end of the field; the border moves to a box around the input, the same size, decision D) on Login's and both Signup passwords; Signup's full name and phone autofill (`name`, `tel`) and capitalised words; provider signup's two steps as `ProgressSteps` (Signup step 1, Trades step 2, the page-dot style as onboarding's); ProviderTrades on `Page`, from the top; Signup's header otherwise as it was | built; phone check pending (signed out, browse only; creating an account is a write) | `6bd196c` |
 
-## Where the last session stopped (2026-11-15)
+## Where the last session stopped (2026-11-17)
 
-Last commit: see `git log` (after B2, `1016ceb`). Built 2026-11-15 in the "Next pass" section:
-K1, M1a–M3 (server M0 deployed), U5r, CW, R1–R5, J1, W1b, and B2 (the `preview` profile); the
-first release APK on EAS was building at the end of the session. Nothing since M1a has been
-seen on the phone. The phone is always on the deployed server, browse only: flows that write
-(proposing a new time, R2–R4) stay jest-only without Mahmoud's yes on live. Phone checks owed
-on that APK: the app reaches live, J1's photos and diagnosis, the still map (does the credit
-pill wrap to two lines and crowd the pin, from M3), the picker and "Use my location", U5r's
-cards and header. Owed: 5 Figma diff rows under the foundation pass, once the API's 429
-lifts (about 2026-11-19). Left alone by Mahmoud's call: the unformatted md/config files and the CRLF warnings
-from `format:check`. The 2026-11-07 handoff and its open items are in `docs/progress-archive.md`.
+Last commit: see `git log`. The UI pass is built (UP1–UP8, UP5b, UP10, UP11, `d889dfd` …
+`0501195`); UP9 waits for node 26:9583. Then four Later items, one commit each (listed under
+"Phone checks owed"). The phone is always on the deployed server, browse only: flows that
+write stay jest-only without Mahmoud's yes on live. Owed from 2026-11-15 on the release APK:
+the app reaches live, J1's photos and diagnosis, the still map (does the credit pill wrap to
+two lines and crowd the pin, from M3), the picker and "Use my location", U5r's cards and
+header. Owed: 5 Figma diff rows under the foundation pass, once the API's 429 lifts (about
+2026-11-19). Left alone by Mahmoud's call: the unformatted md/config files and the CRLF
+warnings from `format:check`. The 2026-11-07 handoff and its open items are in
+`docs/progress-archive.md`.
+
+### Phone checks owed
+
+- The UI pass, each as its row says: UP1–UP8, UP5b, UP11 (browse only); UP10 (needs an intake
+  diagnosis, a write on live).
 
 ### Step definitions
 
@@ -351,7 +356,6 @@ Audited against the code 2026-11-15: done, out-of-scope, duplicate and stale lin
 - Onboarding step-3 image without chat bubbles (needs the image from Mahmoud).
 - The Jobs tab's blue band follows whatever Home's redesign decides about the band (Account
   dropped it in D-C1).
-- A UI pass over every screen, beyond the 2026-11-07 critique's fixes and the foundation pass (asked 2026-11-07).
 - `TextInput`'s field label is `text.primary`; the reference calls field labels muted. It touches every form, so it was left out of UP3.
 
 Items rejected for good are in CLAUDE.md "Explicitly out of scope" and are not repeated here.
