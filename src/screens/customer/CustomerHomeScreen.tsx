@@ -4,6 +4,7 @@ import { observer } from 'mobx-react-lite';
 import { useCallback } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { Banner } from '@/components/ui/Banner';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -16,7 +17,6 @@ import { Typography } from '@/components/ui/Typography';
 import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
 import { LOAD_STATE } from '@/lib/loadState';
 import { tradeIcon } from '@/lib/tradeIcons';
-import { AiEntryCard } from '@/screens/customer/AiEntryCard';
 import { UpNextCard } from '@/screens/customer/UpNextCard';
 import { categoriesStore } from '@/stores/CategoriesStore';
 import { districtStore } from '@/stores/DistrictStore';
@@ -78,8 +78,8 @@ function TradesSkeleton() {
 
 // Figma node 32:5579 ("Home"): the blue header with the district and a field
 // that opens intake, then the job that is up next (none while the jobs load or
-// fail: the Jobs tab shows that error), then the AI card in the design's
-// banner place (H1), then the trades grid. A tile opens that trade's provider list. The bell
+// fail: the Jobs tab shows that error), then the design's banner speaking for
+// the AI and opening the intake (H1), then the trades grid. A tile opens that trade's provider list. The bell
 // opens notifications, with a dot while any is unread.
 export const CustomerHomeScreen = observer(function CustomerHomeScreen() {
   useFocusEffect(
@@ -119,7 +119,14 @@ export const CustomerHomeScreen = observer(function CustomerHomeScreen() {
 
         <View style={styles.content}>
           {jobsStore.upNext ? <UpNextCard job={jobsStore.upNext} onPress={openJob} /> : null}
-          <AiEntryCard onPress={openIntake} />
+          <Banner
+            label={{ text: 'Fixify AI', icon: 'sparkles' }}
+            text="Not sure who to call?"
+            supporting="Describe it or send a photo, and we'll suggest the trade."
+            image={require('@/assets/images/home-banner.png')}
+            onPress={openIntake}
+            accessibilityLabel="Not sure who to call? Describe it or send a photo, and Fixify AI suggests the trade"
+          />
 
           <View style={styles.trades}>
             <Typography variant="title" color="text.heading">

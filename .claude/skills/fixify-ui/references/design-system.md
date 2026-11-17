@@ -21,7 +21,7 @@ Figma file `Lh6ZmllxF1t4Sxi8aC1Prm` (the API is rate-limited at times; then use 
 | Frame | Node | Shows | Built as |
 |---|---|---|---|
 | Signup + Onboarding.png | 23:641 | welcome, onboarding steps, login, signup | `(onboarding)`, `login*`, `signup*`; the token source |
-| Home (1).png | 32:5579 | blue header band with location and search field, the "Upcoming Task" card (`UpNextCard`, filled blue when the job waits on the customer) when a job is up next, then in the design's banner place the AI card (`AiEntryCard`, a deliberate departure, UI pass 3 H1: the promo banner is gone), 3-column trade tiles, pill tab bar | `CustomerHomeScreen`, `HeroHeader`, `UpNextCard`, `AiEntryCard`, `PillTabBar` |
+| Home (1).png | 32:5579 | blue header band with location and search field, the "Upcoming Task" card (`UpNextCard`, filled blue when the job waits on the customer) when a job is up next, then the banner, which since UI pass 3 H1 speaks for the AI and opens the intake ("Fixify AI", "Not sure who to call?"), 3-column trade tiles, pill tab bar | `CustomerHomeScreen`, `HeroHeader`, `UpNextCard`, `Banner`, `PillTabBar` |
 | Tasker list.png | 24:3300 | provider cards on a gray page | `ProviderListScreen`, `ProviderCard` |
 | Tasker's Profile.png | 24:6002 | profile header card with stats, ratings, reviews, fixed Book bar | `ProviderProfileScreen`, `ProviderAccountScreen` (borrowed), `ProfileHeader`, `Stars`, `Rating` |
 | Sample Booking Process.png | 26:9583 | booking summary, confirmation | `BookingScreen` (summary/confirmation cut to Later, U3) |
@@ -100,6 +100,7 @@ Screens import UI only from here. Primitives take no `style` prop.
 | `IconBadge` | `name`, `tone` (`primary`, `secondary`), `dot?` | An icon in a tinted circle: a card's mark (a job's trade icon, a notification's event from `lib/jobEvents` `eventMark`, green for a step forward); `dot` puts a white-ringed `status.success` dot on its corner for something unread (N2) |
 | `SuccessMark` | `announcement` | A confirmed success, only after the server answered: an 80 `secondary.tint` circle springs in, its `xl` check follows, a ring spreads once (`lib/motion` `SUCCESS_*`); announced to TalkBack; still with reduce motion. On "Request sent" (5a) and "Thanks for your review" with the sent `Stars` (5b), inline; in a success `Sheet` for a quote accepted ("You're booked", "New price agreed", 5c) and a job completed ("Job complete", the cash to collect, 5d) |
 | `Icon` | `name: IconName`, `size?`, `color?` | Decorative glyphs (Ionicons); add a name to the union when needed |
+| `Banner` | `text`, `image`, `label?` (`text`, `icon`), `supporting?`, `onPress?` with `accessibilityLabel` | The white card with copy beside a photo (node 32:5579); pressable, it ripples and ends its copy with a chevron. Home's AI entry |
 | `Avatar` | `name`, `size`, `variant?` (`subtle`: coloured by the name through `lib/avatarTone`, `primary.ink` on `primary.tint`, `secondary.ink` on `secondary.tint` or `textMuted.default` on `surface.subtle`; `filled` blue with white initials) | Initials beside a person's name |
 | `StatusStamp` | `label` | A saved open status in a tinted pill: `secondary.tint` + dot. Used for "Available today" on `ProviderCard`'s rating row |
 | `SwitchRow` | `label`, `supporting?`, `value`, `disabled?`, `onValueChange` | An on/off setting as one row of a `ListGroup`; the whole row is the switch. `value` is the saved value: never optimistic, disabled while saving |
@@ -221,7 +222,7 @@ app says provider (and "Task" only appears in the design PNGs).
 ## 7. Known drift, kept on purpose
 
 Don't "fix" these without asking. From `PROGRESS.md` ("Drift kept on purpose"): review cards
-use radius 16; the Home banner is replaced by the AI card (H1); the profile header shows district ·
+use radius 16; the Home banner photo stays inside its card and the banner is the AI's entry (H1); the profile header shows district ·
 experience, not the searched trade. The status band is a rounded strip inside the card's
 padding, not edge to edge (C1-7b-1); since L2 it is tinted per status as in the design. The
 ended (gray) band uses `surface.subtle`, a shade lighter than the PNG's #DBDFE1, because that
