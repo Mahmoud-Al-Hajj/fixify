@@ -1,0 +1,18 @@
+# Starts a flow on the customer's Home. Reuses the session an earlier flow left:
+# back to Home by link, no login. Anything else (signed out, the provider, the app
+# not running, the dev launcher, a screen a failed flow left) gets a fresh launch
+# and login, so each flow also runs alone.
+appId: com.mahjooj.fixify
+---
+- openLink: 'fixify:///'
+# Home keeps its scroll (01 scrolls to a trade tile), so scroll back up to its top.
+# On any other screen this times out and the login below runs.
+- scrollUntilVisible:
+    element: 'I need help with'
+    direction: UP
+    timeout: 15000
+    optional: true
+- runFlow:
+    when:
+      notVisible: 'I need help with'
+    file: login-as-customer.yaml

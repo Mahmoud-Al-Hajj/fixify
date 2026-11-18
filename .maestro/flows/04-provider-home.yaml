@@ -3,7 +3,7 @@
 appId: com.mahjooj.fixify
 name: 04 provider home
 ---
-- runFlow: ../subflows/login-as-provider.yaml
+- runFlow: ../subflows/ensure-provider.yaml
 - startRecording: 04-provider-home
 
 - assertVisible: '(Today: .*|No visits today|Your jobs)'

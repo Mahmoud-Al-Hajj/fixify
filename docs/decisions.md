@@ -120,5 +120,16 @@ The "no empty catch, no swallowed promise" rule has these exceptions only:
   only browse: forms stop before Send, and `run-all.sh` refuses any flow that taps a label
   that writes. Each flow records a video and screenshots every screen into `e2e-output/`
   (gitignored). TalkBack's announcements still need a human.
+  E1 (2026-11-18): each flow starts with `subflows/ensure-*`, which reuses the session an
+  earlier flow left and logs in only when the right home isn't there, so a full run logs in
+  once per account; `npm run automation -- 01 04` runs only those flows from `config.yaml`.
+  A fresh start is `clearState` plus one dev-client link with `disableOnboarding`,
+  `disableAutoLaunch` and `disableFab` (Expo's flags for automation: no first-run sheet, no
+  dev menu, no gear); `launchApp` is refused because it grants the app every permission, and
+  the phone guard refuses any other command that changes the phone's settings. Samsung Pass's
+  save prompt, which covers the app after a password form, is dismissed by
+  `subflows/dismiss-save-prompt.yaml` (Cancel by id; taps by id or point are refused unless
+  allow-listed). Flows target visible text: `ui/ChipRow`'s set names aren't in Maestro's
+  hierarchy. One run at a time, and Maestro's phone helpers are stopped before and after.
 - **Out of scope by decision**: the list in CLAUDE.md. The map-pin booking address asked for
   on 2026-11-07 would reverse it and sits under Later in PROGRESS.md.

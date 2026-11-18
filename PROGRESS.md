@@ -337,8 +337,10 @@ warnings from `format:check`. The 2026-11-07 handoff and its open items are in
 ### Phone checks owed
 
 - E1 Maestro automation (initial, 2026-11-17): `.maestro/` flows 01–06 for the checks below,
-  `npm run automation` (`run-all.sh`, values from the gitignored `.maestro/.env.local`, the live guard, output in `e2e-output/`). Not passing yet: the
-  first run lost the phone over adb during flow 01. Flow 05 is left out of the run (Mahmoud,
+  `npm run automation` (`run-all.sh`, values from the gitignored `.maestro/.env.local`, the live guard, output in `e2e-output/`).
+  E1 session reuse and fixes (2026-11-18): a full run passes, 01–04 and 06 in 8 m 16 s with one
+  login per account; `-- 01 02 03` in 3 m 39 s with one login; `-- 05` and `-- 99` refused.
+  Hand cases (Ctrl+C then rerun, a second run, a locked phone): passed (Mahmoud, 2026-11-18). Flow 05 is left out of the run (Mahmoud,
   2026-11-17): it needs a paused Elie and a job under way, both writes on live. TalkBack checks (L1, L5,
   UP1) still need a human.
 - The UI pass, each as its row says: UP1–UP8, UP5b, UP11 (browse only); UP10 (needs an intake
@@ -395,5 +397,7 @@ Audited against the code 2026-11-15: done, out-of-scope, duplicate and stale lin
 
 - U3's Figma comparison (node 26:9583): the booking summary and "Request sent" cards are built; only the diff is owed (the foundation pass's list).
 - `TextInput`'s field label is `text.primary`; the reference calls field labels muted. It touches every form, so it was left out of UP3.
+- E2 Maestro flows for the whole app (2026-11-18, after E1): browse flows for the screens no flow covers (customer Jobs, a job, Notifications, Account; provider job, Reviews, Working hours, Trades & rates, Account) and the write path (intake, booking, quote, start, complete, paid, review), which Mahmoud approved on live. Plan the accounts and the records it leaves.
+- `ui/ChipRow`'s set name (`accessibilityLabel` on a plain `View`) never reaches Maestro's hierarchy (E1, 2026-11-18); check with TalkBack (the L1 check) whether it is read out, and if not, a ChipRow fix as its own step.
 
 Items rejected for good are in CLAUDE.md "Explicitly out of scope" and are not repeated here.

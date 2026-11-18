@@ -1,0 +1,14 @@
+# Samsung Pass offers to save a sign-in when a screen with a password field closes
+# (login, signup's step 1), sometimes before the next screen shows, sometimes a second
+# after. It covers the app and, as a system window, outlives clearState. Run this
+# where a password form closes; it does nothing when the prompt isn't there.
+# Its cancel button saves nothing on the phone ("Never" would). Tapped by id, since
+# run-all.sh's live guard refuses that label; the id is on the guard's allow list.
+appId: com.mahjooj.fixify
+---
+- runFlow:
+    when:
+      visible: 'Save sign-in info to Samsung Pass\?'
+    commands:
+      - tapOn:
+          id: 'android:id/autofill_save_no'

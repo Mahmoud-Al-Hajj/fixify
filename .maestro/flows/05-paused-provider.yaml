@@ -7,7 +7,7 @@
 appId: com.mahjooj.fixify
 name: 05 paused provider
 ---
-- runFlow: ../subflows/login-as-provider.yaml
+- runFlow: ../subflows/ensure-provider.yaml
 - startRecording: 05-paused-provider
 
 # The notice's text and its accessibility label (content-desc).
@@ -20,6 +20,7 @@ name: 05 paused provider
 - extendedWaitUntil:
     visible: 'Visits'
     timeout: 20000
+    label: "MAESTRO_PROVIDER_JOB_ID is the provider's job under way"
 - scrollUntilVisible:
     element: 'Add a follow-up visit'
     direction: DOWN

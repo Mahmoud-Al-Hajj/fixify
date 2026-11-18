@@ -3,15 +3,18 @@
 # Browse-only: nothing here writes to the server.
 appId: com.mahjooj.fixify
 ---
-- launchApp:
-    clearState: true
-- openLink: 'fixify://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081'
-# The dev client's first-run sheet about its developer menu.
-- runFlow:
-    when:
-      visible: 'Continue'
-    commands:
-      - tapOn: 'Continue'
+# A save prompt left by a failed run would cover Welcome.
+- runFlow: dismiss-save-prompt.yaml
+# clearState wipes the data without launching the app or granting permissions
+# (launchApp would grant every permission the app asks for). The flows never
+# change the phone's settings (run-all.sh refuses those commands).
+- clearState
+# One link starts the app and loads it from Metro. The flags are the dev client's
+# switches for automation, kept in its prefs: disableOnboarding (no first-run
+# sheet), disableAutoLaunch (no dev menu at launch), disableFab (no gear button).
+# A launchApp before it would open the dev launcher, which drops a link while it loads.
+- openLink: 'fixify://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081&disableOnboarding=1&disableAutoLaunch=1&disableFab=1'
 - extendedWaitUntil:
     visible: 'Your home, fixed fast.'
-    timeout: 60000
+    timeout: 120000
+    label: "The app didn't load from Metro: is npm run phone running?"
