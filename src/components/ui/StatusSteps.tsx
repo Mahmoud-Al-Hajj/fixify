@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Icon } from './Icon';
 import { Typography } from './Typography';
 import { theme } from '@/theme/theme';
+import type { ColorPath } from '@/theme/types';
 
 export interface StatusStepsProps {
   steps: readonly string[];
@@ -10,10 +11,23 @@ export interface StatusStepsProps {
   current: number;
 }
 
-// Where a process stands, as a row of labelled segments: a step behind it is
-// filled and checked, the one under way filled and in brand blue, the ones
-// ahead grey. The check and the label carry it, not colour alone. One stop
-// for a screen reader: "Step 2 of 4, Booked".
+type StepState = 'done' | 'current' | 'ahead';
+
+const LABEL_COLOR: Record<StepState, ColorPath> = {
+  done: 'textMuted.default',
+  current: 'primary.default',
+  ahead: 'textMuted.subtle',
+};
+
+function lineColor(reached: boolean) {
+  return reached ? styles.reached : styles.ahead;
+}
+
+// Where a process stands, as dots on a line with the labels centred under
+// them (a horizontal stepper): a step behind it is a blue dot with a check,
+// the one under way a blue dot marked "you are here" with its label in brand
+// blue, the ones ahead an empty ring. The mark and the label carry it, not
+// colour alone. One stop for a screen reader: "Step 2 of 4, Booked".
 export function StatusSteps({ steps, current }: StatusStepsProps) {
   const total = steps.length;
   const spoken =
@@ -28,23 +42,24 @@ export function StatusSteps({ steps, current }: StatusStepsProps) {
       accessibilityLabel="Progress"
       accessibilityValue={{ text: spoken }}>
       {steps.map((label, index) => {
-        const isDone = index < current;
-        const isCurrent = index === current;
+        const state: StepState = index < current ? 'done' : index === current ? 'current' : 'ahead';
         return (
           <View key={label} style={styles.step}>
-            <View style={[styles.bar, isDone || isCurrent ? styles.reached : styles.ahead]} />
-            <View style={styles.label}>
-              {isDone ? <Icon name="checkmark" size="sm" color="primary.default" /> : null}
-              <View style={styles.text}>
-                <Typography
-                  variant="labelSmall"
-                  color={
-                    isCurrent ? 'primary.default' : isDone ? 'text.heading' : 'textMuted.default'
-                  }>
-                  {label}
-                </Typography>
+            <View style={styles.track}>
+              {/* The first step's left half and the last's right stay unfilled. */}
+              <View style={[styles.line, index > 0 && lineColor(index <= current)]} />
+              <View style={[styles.dot, state === 'ahead' ? styles.ring : styles.filled]}>
+                {state === 'done' ? (
+                  <Icon name="checkmark" size="sm" color="text.inverse" />
+                ) : state === 'current' ? (
+                  <Icon name="ellipse" size="sm" color="text.inverse" />
+                ) : null}
               </View>
+              <View style={[styles.line, index < total - 1 && lineColor(index < current)]} />
             </View>
+            <Typography variant="labelSmall" color={LABEL_COLOR[state]} align="center">
+              {label}
+            </Typography>
           </View>
         );
       })}
@@ -55,15 +70,22 @@ export function StatusSteps({ steps, current }: StatusStepsProps) {
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
-    gap: theme.spacing.xs,
   },
+  // Each step owns half of the line on either side of its dot, so the dots
+  // sit centred over their labels and the halves meet between steps.
   step: {
     flex: 1,
+    alignItems: 'center',
     gap: theme.spacing.xs,
   },
-  bar: {
+  track: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'stretch',
+  },
+  line: {
+    flex: 1,
     height: theme.progressHeight,
-    borderRadius: theme.radii.full,
   },
   reached: {
     backgroundColor: theme.colors.primary.default,
@@ -71,12 +93,19 @@ const styles = StyleSheet.create({
   ahead: {
     backgroundColor: theme.colors.border.default,
   },
-  label: {
-    flexDirection: 'row',
+  dot: {
+    width: theme.iconSizes.lg,
+    height: theme.iconSizes.lg,
+    borderRadius: theme.radii.full,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  // Wraps under a large font rather than pushing the next step.
-  text: {
-    flexShrink: 1,
+  filled: {
+    backgroundColor: theme.colors.primary.default,
+  },
+  ring: {
+    borderWidth: theme.borderWidth,
+    borderColor: theme.colors.border.default,
+    backgroundColor: theme.colors.surface.default,
   },
 });

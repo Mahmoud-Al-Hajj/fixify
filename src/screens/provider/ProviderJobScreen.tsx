@@ -335,7 +335,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
 
 const styles = StyleSheet.create({
   top: {
-    gap: theme.spacing.sm,
+    gap: theme.spacing.md,
   },
   figure: {
     gap: theme.spacing.xs,

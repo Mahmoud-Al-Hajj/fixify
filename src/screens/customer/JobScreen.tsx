@@ -357,7 +357,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
 
 const styles = StyleSheet.create({
   top: {
-    gap: theme.spacing.sm,
+    gap: theme.spacing.md,
   },
   section: {
     gap: theme.spacing.sm,
