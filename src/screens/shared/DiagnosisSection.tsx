@@ -27,8 +27,9 @@ export interface DiagnosisSectionProps {
 }
 
 // The AI's diagnosis, on both job screens and in the intake: labelled a
-// suggestion, the safety note first when there is one, then its confidence,
-// the trade it suggests, the kind of job, the time on site and why.
+// suggestion, the safety note first when there is one, then what it noticed,
+// its confidence, the trade it suggests, the kind of job, the time on site
+// and why.
 export function DiagnosisSection({
   diagnosis,
   note,
@@ -60,6 +61,17 @@ export function DiagnosisSection({
       {diagnosis.safetyNote !== null ? (
         <Notice message={diagnosis.safetyNote} tone="warning" />
       ) : null}
+      {/* What the AI saw in the messages and photos; none before prompt v5. */}
+      {diagnosis.observations.length > 0 ? (
+        <View style={styles.observations}>
+          <Typography variant="labelSmall" color="textMuted.default">
+            What it noticed
+          </Typography>
+          {diagnosis.observations.map((observation, index) => (
+            <MetaRow key={`${index}-${observation}`} icon="eye-outline" text={observation} />
+          ))}
+        </View>
+      ) : null}
       <DetailRow label="Confidence" value={confidenceLabel(diagnosis.confidence)} />
       <DetailRow label="Suggested trade" value={diagnosis.category ?? 'None fits'} />
       <DetailRow label="Kind of job" value={serviceTypeLabel(diagnosis.serviceType)} />
@@ -85,6 +97,9 @@ const styles = StyleSheet.create({
   },
   heading: {
     flex: 1,
+    gap: theme.spacing.xs,
+  },
+  observations: {
     gap: theme.spacing.xs,
   },
 });

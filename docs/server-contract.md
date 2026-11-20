@@ -73,6 +73,14 @@ first-class state, not a spinner over nothing.
 
 Never present an AI suggestion as a settled fact. Confidence is displayed, not hidden.
 
+**Diagnosis fields from prompt v5** (fixify-server `18bcbbd`, `diagnosis-schema.ts`):
+`observations` is 1–4 short facts the AI read from the messages or photos, `[]` on a
+diagnosis stored before v5; `missingInfo` is `{ kind: 'photo' | 'detail', ask }` or `null`.
+Both are always present in the session and the issue card; a diagnosis without them is
+malformed (`lib/diagnosis` `isWellFormedDiagnosis`), so the client needs the server deployed
+first. The observations show on every diagnosis card ("What it noticed"). `missingInfo.ask`
+already ends the AI's message (`aiMessageBody`), so no screen repeats it.
+
 ## Photos
 
 - Use the Expo image picker. Cap the count and compress on the phone before upload: long edge

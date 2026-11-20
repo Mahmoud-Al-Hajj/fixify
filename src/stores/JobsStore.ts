@@ -1,6 +1,6 @@
 import { makeAutoObservable, runInAction } from 'mobx';
 
-import type { IntakeDiagnosis, IntakeMessage } from '@/api/intake';
+import type { IntakeMessage } from '@/api/intake';
 import {
   listRequests,
   type IssueCard,
@@ -11,16 +11,15 @@ import {
 import { PullState } from '@/helpers/PullState';
 import { toUserMessage } from '@/lib/apiClient';
 import { isOnDate, isWallClock } from '@/lib/dateTime';
+import { isWellFormedDiagnosis } from '@/lib/diagnosis';
 import {
   AI_STATUS,
-  CONFIDENCE,
   isEnumValue,
   ITEM_SOURCE,
   MESSAGE_SENDER,
   PRICE_STATUS,
   REQUEST_ACTOR_ROLE,
   REQUEST_STATUS,
-  SERVICE_TYPE,
   VISIT_STATUS,
   type RequestActorRole,
   type RequestStatus,
@@ -62,13 +61,6 @@ export function isWellFormedRequest(request: ServiceRequest): boolean {
     isTimeOrNull(request.paidAt) &&
     isTimeOrNull(request.respondedAt) &&
     isTimeOrNull(request.completedAt)
-  );
-}
-
-function isWellFormedDiagnosis(diagnosis: IntakeDiagnosis): boolean {
-  return (
-    isEnumValue(CONFIDENCE, diagnosis.confidence) &&
-    isEnumValue(SERVICE_TYPE, diagnosis.serviceType)
   );
 }
 

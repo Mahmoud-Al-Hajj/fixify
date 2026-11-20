@@ -344,8 +344,10 @@ test('the shared store resets on sign-out', async () => {
 // --- Analysis (C1-6a) ---
 
 const diagnosis: IntakeDiagnosis = {
+  observations: ['Water pools under the sink.'],
   title: 'Leaking trap under the sink',
   confidence: 'medium',
+  missingInfo: null,
   category: 'Plumber',
   categoryId: 2,
   serviceType: 'repair',
@@ -559,6 +561,18 @@ test('a diagnosis with no trade, or one the server could not read, has its own v
     session([message(1, 'Odd noise')], { aiStatus: 'done', diagnosis: null }),
   );
   expect(unreadable.analysisView).toBe('failed');
+});
+
+test('a malformed diagnosis is a load error, never shown', async () => {
+  const store = await focusedStore(
+    session([message(1, 'Leak'), aiMessage(2)], {
+      aiStatus: 'done',
+      diagnosis: { ...diagnosis, observations: undefined as unknown as string[] },
+    }),
+  );
+
+  expect(store.loadError).toBe('Something went wrong. Please try again.');
+  expect(store.diagnosis).toBeNull();
 });
 
 test('Diagnose again waits for something new from the customer', async () => {

@@ -1,5 +1,11 @@
 import { apiRequest, authorizedImageSource } from '@/lib/apiClient';
-import type { AiStatus, Confidence, MessageSender, ServiceType } from '@/lib/enums';
+import type {
+  AiStatus,
+  Confidence,
+  MessageSender,
+  MissingInfoKind,
+  ServiceType,
+} from '@/lib/enums';
 
 // Up to five photos on a slow connection take longer than the default
 // timeout, and a turn that timed out after the server stored it would be sent
@@ -53,12 +59,18 @@ export interface AddIntakeMessageResponse {
 }
 
 // The AI's read of the problem: fixify-server
-// src/libraries/ai/diagnosis-schema.ts:10-26, plus categoryId resolved from the
-// category name (src/libraries/intake.ts:205-217). category is null when no
-// trade fits; durationMinutes is on-site time for one visit.
+// src/libraries/ai/diagnosis-schema.ts:31-43, as read back (:57-60), plus
+// categoryId resolved from the category name (src/libraries/intake.ts:175-187).
+// category is null when no trade fits; durationMinutes is on-site time for one
+// visit. observations: 1–4 facts from the messages or photos, [] on a
+// diagnosis stored before prompt v5. missingInfo: what would settle it, null
+// when nothing would or before v5; its ask already ends the AI's message
+// (aiMessageBody, :49-53), so no screen shows it again.
 export interface IntakeDiagnosis {
+  observations: string[];
   title: string;
   confidence: Confidence;
+  missingInfo: { kind: MissingInfoKind; ask: string } | null;
   category: string | null;
   categoryId: number | null;
   serviceType: ServiceType;

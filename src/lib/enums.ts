@@ -75,6 +75,15 @@ export const CONFIDENCE = {
 
 export type Confidence = (typeof CONFIDENCE)[keyof typeof CONFIDENCE];
 
+// fixify-server src/libraries/ai/diagnosis-schema.ts:9-11. What a diagnosis
+// says would settle it: a photo or a detail.
+export const MISSING_INFO_KIND = {
+  PHOTO: 'photo',
+  DETAIL: 'detail',
+} as const;
+
+export type MissingInfoKind = (typeof MISSING_INFO_KIND)[keyof typeof MISSING_INFO_KIND];
+
 // fixify-server src/constants/visit-status.ts:1-9. A visit's state. en_route is
 // the server's word; nothing in the app sets it.
 export const VISIT_STATUS = {

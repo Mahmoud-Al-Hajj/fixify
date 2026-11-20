@@ -12,6 +12,7 @@ import {
 } from '@/api/intake';
 import { ApiError, toUserMessage } from '@/lib/apiClient';
 import { confidenceGuidance } from '@/lib/confidence';
+import { isWellFormedDiagnosis } from '@/lib/diagnosis';
 import { confirmHaptic } from '@/lib/haptics';
 import { readingLine } from '@/lib/intakeText';
 import { AI_STATUS, MESSAGE_SENDER, type AiStatus } from '@/lib/enums';
@@ -445,6 +446,9 @@ export class IntakeStore {
     try {
       const { session } = await getIntakeSession(sessionId);
       if (seq !== this.loadSeq) return;
+      if (session.diagnosis !== null && !isWellFormedDiagnosis(session.diagnosis)) {
+        throw new Error('GET /intake-sessions/:id returned a malformed diagnosis');
+      }
       // The diagnosis arriving while the customer waited on it.
       if (
         this.aiStatus === AI_STATUS.PENDING &&
