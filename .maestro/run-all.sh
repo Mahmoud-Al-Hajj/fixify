@@ -6,7 +6,7 @@
 #   npm run automation -- 01 04   only those flows (config.yaml's order and
 #                                 continueOnFailure don't apply to a pick)
 #   npm run automation -- --write WRITES ON LIVE: write/write.yaml, the cleanup
-#                                 then W1, under a new run tag
+#                                 then W1–W5, under a new run tag
 #   npm run automation -- --clean WRITES ON LIVE: write/cleanup.yaml alone
 #
 # The flows in flows/ run on the live server and are browse-only. Before running,
@@ -119,19 +119,19 @@ done
 # Live guard: a tap on any of these labels would write to the server. Checked on every
 # tap command, on text: under one, and on ROLE_BUTTON, which login.yaml taps by
 # variable; case-blind, since Maestro's docs don't say whether text matching is.
-WRITES='Send request|Send review|Create account|Accept|Decline|Mark as|Start job|Propose this time|Book this visit|Save|Cancel|Withdraw|Log out|Keep current time|Send a quote|Send new price'
+WRITES='Send request|Send review|Create account|Accept|Decline|Mark as|Mark complete|Mark paid|Start job|Start now|Propose this time|Book this visit|Save|Cancel|Withdraw|Log out|Keep current time|Send a quote|Send quote|Send new price'
 TAPS='\b(tapOn|doubleTapOn|longPressOn|text)'
 # Every guard reads every flow, write/ too. write/ alone may tap these, exactly as
 # written: the writes of the approved write path (E2b).
 SCAN=("$FLOWS/flows" "$FLOWS/subflows" "$FLOWS/write")
-WRITE_TAPS='Send request|Cancel this job|Cancel job'
+WRITE_TAPS='Send request|Cancel this job|Cancel job|Send a quote|Send quote|Accept|Start job|Start now|Mark as complete|Mark complete|Mark as paid\.\*|Mark paid|Send review'
 if grep -rniE "($TAPS|ROLE_BUTTON):.*($WRITES)" "${SCAN[@]}" \
   | grep -vE "^$FLOWS/write/[^:]+:[0-9]+:\s*-?\s*(tapOn|text): '($WRITE_TAPS)'\s*$"; then
   echo "Refused: a flow above taps a label that writes to the server." >&2
   exit 1
 fi
 # A label from a variable hides from the check above, so only these may be tapped.
-ALLOWED_VARS='ROLE_BUTTON|MAESTRO_TRADE|MAESTRO_BOOK_PROVIDER'
+ALLOWED_VARS='ROLE_BUTTON|MAESTRO_TRADE|MAESTRO_BOOK_PROVIDER|MAESTRO_RUN_TAG'
 if grep -rniE "$TAPS:" "${SCAN[@]}" \
   | sed -E "s/\\\$\{($ALLOWED_VARS)\}//g" | grep -E '\$\{'; then
   echo "Refused: a flow above taps a label from a variable the live guard can't check." >&2
@@ -213,7 +213,8 @@ cd "$OUT"
 
 if [ "$MODE" = write ]; then
   TARGETS=("$FLOWS/write/write.yaml")
-  echo "WRITES ON LIVE, as $MAESTRO_CUSTOMER_EMAIL: the cleanup, then W1 as \"$MAESTRO_RUN_TAG\"."
+  echo "WRITES ON LIVE, as $MAESTRO_CUSTOMER_EMAIL and $MAESTRO_PROVIDER_EMAIL: the cleanup, then W1–W5 as \"$MAESTRO_RUN_TAG\"."
+  echo "About 15 minutes: five logins and a diagnosis."
 elif [ "$MODE" = clean ]; then
   TARGETS=("$FLOWS/write/cleanup.yaml")
   echo "WRITES ON LIVE, as $MAESTRO_CUSTOMER_EMAIL: cancels the open Maestro run jobs."

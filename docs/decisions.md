@@ -162,5 +162,14 @@ The "no empty catch, no swallowed promise" rule has these exceptions only:
   only when both accounts are in `MAESTRO_WRITE_ACCOUNTS`. W1 changes the AI's trade to
   `MAESTRO_TRADE` by hand when it suggests another (or none), so the booking reaches
   `MAESTRO_BOOK_PROVIDER`; it waits up to 90 s for the diagnosis.
+  E2b-2 (2026-11-20): W2 Elie quotes $25, W3 the customer accepts, W4 Elie starts, completes
+  and marks paid, W5 the customer reviews 5 stars, "Good job."; `write.yaml` runs the cleanup
+  and W1–W5, a fresh login at each switch of account. Each part finds the job by its tag in the
+  tab it should be in, or the next one, and writes only while the button that starts its write
+  shows; otherwise it checks the result is there, so a rerun after a failure picks up where it
+  stopped. A refused accept (409) fails W3, never retried. The guard's write labels gain the
+  confirm buttons (`Send quote`, `Start now`, `Mark complete`, `Mark paid`). Every write run
+  leaves a completed, paid, reviewed job and a 5-star review on Elie's public profile (no
+  delete exists); accepted (Mahmoud, 2026-11-20).
 - **Out of scope by decision**: the list in CLAUDE.md. The map-pin booking address asked for
   on 2026-11-07 would reverse it and sits under Later in PROGRESS.md.

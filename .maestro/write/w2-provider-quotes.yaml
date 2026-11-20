@@ -1,0 +1,53 @@
+# WRITES ON LIVE. W2: the provider opens the run's job (their card reads out the
+# address, which holds MAESTRO_RUN_TAG) and quotes $25. A rerun after the quote went
+# finds the job under Waiting, already "Quote sent", and only checks it.
+appId: com.mahjooj.fixify
+name: w2 provider quotes
+tags:
+  - writes
+---
+- runFlow: ../subflows/ensure-provider.yaml
+- startRecording: w2-provider-quotes
+
+- tapOn: 'To do.*'
+- extendedWaitUntil:
+    visible: '.* with .*, .*|No new requests\..*'
+    timeout: 20000
+- runFlow:
+    when:
+      notVisible: '.*${MAESTRO_RUN_TAG}.*'
+    commands:
+      - tapOn: 'Waiting.*'
+- extendedWaitUntil:
+    visible: '.*${MAESTRO_RUN_TAG}.*'
+    timeout: 20000
+    label: "The run's job is in the provider's To do or Waiting"
+- tapOn: '.*${MAESTRO_RUN_TAG}.*'
+- extendedWaitUntil:
+    visible: 'Send a quote|Quote sent'
+    timeout: 20000
+    label: 'The job waits for a quote, or has one'
+
+- runFlow:
+    when:
+      visible: 'Send a quote'
+    commands:
+      - tapOn: 'Send a quote'
+      - extendedWaitUntil:
+          visible: 'Send quote'
+          timeout: 20000
+      # The field, not its label above it (both read "Your price").
+      - tapOn:
+          text: 'Your price'
+          below: 'Your price'
+      - inputText: '25'
+      - hideKeyboard
+      - takeScreenshot: w2-1-quote-form
+      - tapOn: 'Send quote'
+- extendedWaitUntil:
+    visible: 'Quote sent'
+    timeout: 30000
+    label: 'The server took the quote'
+- takeScreenshot: w2-2-quote-sent
+
+- stopRecording
