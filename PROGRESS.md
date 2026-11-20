@@ -230,7 +230,9 @@ and the fixify-ui reference as of `66c43ee`, `docs/progress-archive.md`), each r
 "recorded, not re-fetched". On 2026-11-14 it answered 429 again ("retry after 32881 seconds",
 about 23:00 that day). On 2026-11-15 one fetch passed (node 32:5579, diffed: the heading and
 tile labels match but for the approved type scale; `UpNextCard` has no node), then 429 again
-("retry after 350741 seconds", about 2026-11-19). Owed, to fetch and diff once the limit lifts:
+("retry after 350741 seconds", about 2026-11-19). On 2026-11-20 the first fetch (26:9583) got
+429 again ("retry after 303759 seconds", about 2026-11-24; Figma names the cause: a Viewer or
+Collaborator seat on the Starter plan has limited API access). Owed, to fetch and diff once the limit lifts:
 - 1b, node 24:3300: `ProviderCard`'s name, trade line, "from" and price, the results line.
 - 1b, node 24:6002: the profile's body text (Experience & Specialities, trades and rates,
   available times).
