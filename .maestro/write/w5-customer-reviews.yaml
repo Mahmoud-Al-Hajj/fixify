@@ -14,8 +14,12 @@ tags:
     timeout: 20000
 - tapOn: 'Past.*'
 - extendedWaitUntil:
-    visible: '.* with .*, Completed, .*${MAESTRO_RUN_TAG}.*'
+    visible: '.* with .*, .*|No past jobs yet\.'
     timeout: 20000
+# Other jobs can push the run's card below the fold.
+- scrollUntilVisible:
+    element: '.* with .*, Completed, .*${MAESTRO_RUN_TAG}.*'
+    direction: DOWN
     label: "The run's job is completed in the customer's Past"
 - tapOn: '.* with .*, Completed, .*${MAESTRO_RUN_TAG}.*'
 - extendedWaitUntil:

@@ -13,14 +13,20 @@ tags:
 - extendedWaitUntil:
     visible: '.* with .*, .*|Nothing booked yet\.'
     timeout: 20000
+# Other jobs can push the run's card below the fold.
+- scrollUntilVisible:
+    element: '.*${MAESTRO_RUN_TAG}.*'
+    direction: DOWN
+    timeout: 10000
+    optional: true
 - runFlow:
     when:
       notVisible: '.*${MAESTRO_RUN_TAG}.*'
     commands:
       - tapOn: 'Past.*'
-- extendedWaitUntil:
-    visible: '.*${MAESTRO_RUN_TAG}.*'
-    timeout: 20000
+- scrollUntilVisible:
+    element: '.*${MAESTRO_RUN_TAG}.*'
+    direction: DOWN
     label: "The run's job is in the provider's Booked or Past"
 - tapOn: '.*${MAESTRO_RUN_TAG}.*'
 - extendedWaitUntil:

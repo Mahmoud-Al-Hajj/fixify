@@ -202,5 +202,13 @@ The "no empty catch, no swallowed promise" rule has these exceptions only:
   leaves a completed, paid, reviewed job and a 5-star review on Elie's public profile (no
   delete exists); accepted (Mahmoud, 2026-11-20). E3a: a tap on `${MAESTRO_RUN_TAG}` is
   allowed in `write/` only, since run-all.sh makes the tag for a write run alone.
+  E3f (2026-11-20, from an edge-case review before the first phone run): the cleanup cancels
+  only a job not already "Cancelled" (cancelling updates the job screen, not the list, which
+  refetches on focus and can briefly offer the cancelled card again); W3 checks the accept by
+  "Accept" gone, since the stepper always shows "Booked"; W2–W5 scroll to the run's card before
+  deciding it is in the other tab (other jobs can push it below the fold); `ensure-customer`
+  scrolls Home back up only on a customer screen with the tab bar, so a switch from the
+  provider or a signed-out start skips its 15 s. Not built until timed on the phone: switching
+  accounts by Log out instead of a fresh start.
 - **Out of scope by decision**: the list in CLAUDE.md. The map-pin booking address asked for
   on 2026-11-07 would reverse it and sits under Later in PROGRESS.md.

@@ -1,17 +1,28 @@
-# WRITES ON LIVE. On an open job the customer can cancel: cancels it and goes back to
-# the list. Fails when the server refuses (the button comes back with the error).
+# WRITES ON LIVE. On a job the customer opened from Jobs: cancels it unless it is
+# already cancelled, then goes back to the list. Fails when the server refuses (the
+# button comes back with the error).
 appId: com.mahjooj.fixify
 ---
-- scrollUntilVisible:
-    element: 'Cancel this job'
-    direction: DOWN
-- tapOn: 'Cancel this job'
-# Android's dialog: "Keep job" or "Cancel job".
-- tapOn: 'Cancel job'
 - extendedWaitUntil:
-    notVisible: 'Cancel this job|Cancelling…'
+    visible: 'Where'
     timeout: 20000
-    label: 'The server cancelled the job'
+    label: 'The job opened'
+# Cancelling updates only the job screen; the list refetches when it is shown again, so
+# for a moment it can still offer a job just cancelled. That one is left as it is.
+- runFlow:
+    when:
+      notVisible: 'Cancelled'
+    commands:
+      - scrollUntilVisible:
+          element: 'Cancel this job'
+          direction: DOWN
+      - tapOn: 'Cancel this job'
+      # Android's dialog: "Keep job" or "Cancel job".
+      - tapOn: 'Cancel job'
+      - extendedWaitUntil:
+          notVisible: 'Cancel this job|Cancelling…'
+          timeout: 20000
+          label: 'The server cancelled the job'
 - back
 - extendedWaitUntil:
     visible: 'My jobs'

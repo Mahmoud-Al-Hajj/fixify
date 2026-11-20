@@ -18,14 +18,20 @@ tags:
 - extendedWaitUntil:
     visible: '.* with .*, .*|No open requests\.'
     timeout: 20000
+# Other jobs can push the run's card below the fold.
+- scrollUntilVisible:
+    element: '.*${MAESTRO_RUN_TAG}.*'
+    direction: DOWN
+    timeout: 10000
+    optional: true
 - runFlow:
     when:
       notVisible: '.*${MAESTRO_RUN_TAG}.*'
     commands:
       - tapOn: 'Booked.*'
-- extendedWaitUntil:
-    visible: '.*${MAESTRO_RUN_TAG}.*'
-    timeout: 20000
+- scrollUntilVisible:
+    element: '.*${MAESTRO_RUN_TAG}.*'
+    direction: DOWN
     label: "The run's job is in the customer's Requests or Booked"
 - tapOn: '.*${MAESTRO_RUN_TAG}.*'
 - extendedWaitUntil:
@@ -44,7 +50,11 @@ tags:
           timeout: 30000
           label: 'The server took the accept'
       - tapOn: 'Done'
-- assertVisible: 'Booked'
+# The stepper always shows "Booked", so no quote left to accept is the check.
+- extendedWaitUntil:
+    notVisible: 'Accept'
+    timeout: 20000
+    label: 'The job is booked'
 - takeScreenshot: w3-2-booked
 
 - stopRecording
