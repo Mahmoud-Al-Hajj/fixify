@@ -131,9 +131,11 @@ if grep -rniE "($TAPS|ROLE_BUTTON):.*($WRITES)" "${SCAN[@]}" \
   exit 1
 fi
 # A label from a variable hides from the check above, so only these may be tapped.
-ALLOWED_VARS='ROLE_BUTTON|MAESTRO_TRADE|MAESTRO_BOOK_PROVIDER|MAESTRO_RUN_TAG'
+# MAESTRO_RUN_TAG only in write/: run-all.sh makes it, for a write run alone.
+ALLOWED_VARS='ROLE_BUTTON|MAESTRO_TRADE|MAESTRO_BOOK_PROVIDER'
 if grep -rniE "$TAPS:" "${SCAN[@]}" \
-  | sed -E "s/\\\$\{($ALLOWED_VARS)\}//g" | grep -E '\$\{'; then
+  | sed -E -e "s/\\\$\{($ALLOWED_VARS)\}//g" -e "\|^$FLOWS/write/|s/\\\$\{MAESTRO_RUN_TAG\}//g" \
+  | grep -E '\$\{'; then
   echo "Refused: a flow above taps a label from a variable the live guard can't check." >&2
   exit 1
 fi

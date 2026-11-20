@@ -200,6 +200,7 @@ The "no empty catch, no swallowed promise" rule has these exceptions only:
   stopped. A refused accept (409) fails W3, never retried. The guard's write labels gain the
   confirm buttons (`Send quote`, `Start now`, `Mark complete`, `Mark paid`). Every write run
   leaves a completed, paid, reviewed job and a 5-star review on Elie's public profile (no
-  delete exists); accepted (Mahmoud, 2026-11-20).
+  delete exists); accepted (Mahmoud, 2026-11-20). E3a: a tap on `${MAESTRO_RUN_TAG}` is
+  allowed in `write/` only, since run-all.sh makes the tag for a write run alone.
 - **Out of scope by decision**: the list in CLAUDE.md. The map-pin booking address asked for
   on 2026-11-07 would reverse it and sits under Later in PROGRESS.md.

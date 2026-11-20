@@ -373,6 +373,12 @@ warnings from `format:check`. The 2026-11-07 handoff and its open items are in
   complete and paid, W5 review; each part checks the job's state first and skips a write
   already done. Guards checked offline (`Mark paid`, `Send quote` refused in browse flows,
   `Decline` refused in `write/`). Phone runs: pending (`--write` once, full; then a browse run).
+  E3 the rest of the Maestro coverage (planned and approved 2026-11-20): E3a the run tag
+  tappable in `write/` only (done; a `flows/` tap on it refused); E3b flow 09 customer forms
+  (district, edit details, the booking pin); E3c flow 10 provider forms (district, a day's and
+  a time's hours, the profile edit, activity); E3d W3b in the write run: Elie paused for about
+  2 minutes (approved) for flow 05's checks (LT2, LT5's label) and the booked job's forms, then
+  resumed, with a resume at the start of every write and clean run; flow 05 goes.
 - The UI pass, each as its row says: UP1–UP8, UP5b, UP11 (browse only); UP10 (needs an intake
   diagnosis, a write on live).
 - LT1–LT6 are the Later items done 2026-11-17 (their commits say L1–L6; renamed because the
