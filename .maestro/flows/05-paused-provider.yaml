@@ -16,7 +16,7 @@ name: 05 paused provider
 - assertNotVisible: '.*right now\.\. .*'
 - takeScreenshot: 05-1-home-paused-notice
 
-- openLink: 'fixify://requests/${MAESTRO_PROVIDER_JOB_ID}'
+- openLink: 'fixify:///requests/${MAESTRO_PROVIDER_JOB_ID}'
 - extendedWaitUntil:
     visible: 'Visits'
     timeout: 20000

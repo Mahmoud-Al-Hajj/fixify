@@ -1,0 +1,10 @@
+# WRITES ON LIVE. The write path, in order, under one MAESTRO_RUN_TAG
+# ("Maestro run <YYYYMMDD-HHMMSS>", made by run-all.sh): first the cleanup of jobs
+# earlier runs left open, then W1. Run only by `npm run automation -- --write`.
+appId: com.mahjooj.fixify
+name: write path
+tags:
+  - writes
+---
+- runFlow: cleanup.yaml
+- runFlow: w1-customer-books.yaml

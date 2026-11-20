@@ -139,5 +139,28 @@ The "no empty catch, no swallowed promise" rule has these exceptions only:
   flows and the subflows use. A Metro left running for hours can slow down until the dev client
   never loads (2026-11-18: idle at a full core, manifest 10–18 s, a blank app); a fresh
   `npm run phone` answers in under a second.
+  E2c (2026-11-20, from a review against Maestro's docs): the live guard checks every tap
+  command (`tapOn`, `doubleTapOn`, `longPressOn`), case-blind since the docs don't say whether
+  text matching is, plus `ROLE_BUTTON`'s values; it refuses a tap on a `${…}` label other than
+  `ROLE_BUTTON`, `MAESTRO_TRADE` and `MAESTRO_BOOK_PROVIDER`, and any `pressKey` (no label to
+  check; Enter can submit a form). A job list waits for a card or its empty message before its
+  first screenshot (the tabs only filter jobs loaded once). Not taken: `testID` selectors (a
+  `ui/` change, and the guard reads labels), `containsDescendants` for 08's card pick (whether
+  Maestro sees text under a labelled card isn't documented), `onFlowComplete: stopRecording`
+  (what a failed flow does to an open recording isn't documented). `hideKeyboard` presses back
+  on Android, which would leave a screen with no keyboard up; kept while runs pass.
+  E2b-1 (2026-11-20, writes on live, approved by Mahmoud): `.maestro/write/`, run only by
+  `npm run automation -- --write` (cleanup, then W1) or `-- --clean` (cleanup alone), never
+  from `config.yaml` (`excludeTags: writes`, and its `flows:` list names only `flows/`). Each
+  write run gets a new tag, `Maestro run <YYYYMMDD-HHMMSS>`, put in the intake message (a
+  customer's card reads out the description) and the address (a provider's card reads out the
+  address), so a later part and the cleanup find the job by text, with no id passed between
+  flows. The cleanup cancels, as the customer, every open card under Requests and Booked with
+  "Maestro run" in it (cards on screen only, at most 10 a tab); a run that fails after
+  "complete" leaves a completed, unreviewed tagged job, accepted. Every guard reads `write/`
+  too, and only `write/` may tap the labels in `WRITE_TAPS`, exactly as written; writes run
+  only when both accounts are in `MAESTRO_WRITE_ACCOUNTS`. W1 changes the AI's trade to
+  `MAESTRO_TRADE` by hand when it suggests another (or none), so the booking reaches
+  `MAESTRO_BOOK_PROVIDER`; it waits up to 90 s for the diagnosis.
 - **Out of scope by decision**: the list in CLAUDE.md. The map-pin booking address asked for
   on 2026-11-07 would reverse it and sits under Later in PROGRESS.md.

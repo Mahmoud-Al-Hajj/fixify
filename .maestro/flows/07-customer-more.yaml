@@ -22,6 +22,11 @@ name: 07 customer more
     visible: 'My jobs'
     timeout: 20000
 - tapOn: 'Requests.*'
+# The tabs only filter the jobs loaded once, so a card ("<Trade> with <Name>, <status>")
+# or Requests' empty message means every tab is ready for its screenshot.
+- extendedWaitUntil:
+    visible: '.* with .*, .*|No open requests\.'
+    timeout: 20000
 - takeScreenshot: 07-2-jobs-requests
 - tapOn: 'Booked.*'
 - takeScreenshot: 07-3-jobs-booked
@@ -40,7 +45,6 @@ name: 07 customer more
 - scrollUntilVisible:
     element: 'Visits'
     direction: DOWN
-- assertVisible: 'Visits'
 - scrollUntilVisible:
     element: 'Timeline'
     direction: DOWN

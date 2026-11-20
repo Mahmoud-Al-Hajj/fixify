@@ -6,6 +6,12 @@ name: 04 provider home
 - runFlow: ../subflows/ensure-provider.yaml
 - startRecording: 04-provider-home
 
+# The tabs only filter the jobs loaded once, so a card ("<Trade> with <Name>, <status>")
+# or To do's empty message means every tab is ready for its screenshot.
+- extendedWaitUntil:
+    visible: '.* with .*, .*|No new requests\..*'
+    timeout: 20000
+
 - assertVisible: '(Today: .*|No visits today|Your jobs)'
 - assertVisible: 'To do.*'
 - assertVisible: 'Waiting.*'

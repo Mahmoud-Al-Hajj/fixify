@@ -1,0 +1,43 @@
+# WRITES ON LIVE. Cancels, as the customer, every open job a Maestro run left: a card
+# under Requests or Booked whose description holds "Maestro run". Only cards on screen,
+# no scrolling down the list (enough for the demo account), at most 10 per tab.
+# Run by write.yaml before W1, and alone by `npm run automation -- --clean`.
+appId: com.mahjooj.fixify
+name: cleanup
+tags:
+  - writes
+---
+- runFlow: ../subflows/ensure-customer.yaml
+- tapOn: 'Jobs'
+- extendedWaitUntil:
+    visible: 'My jobs'
+    timeout: 20000
+
+# A customer's card reads "<Trade> with <Name>, <status>, <description>…"; these are
+# the statuses a customer can still cancel from (lib/jobStatus).
+- tapOn: 'Requests.*'
+- extendedWaitUntil:
+    visible: '.* with .*, .*|No open requests\.'
+    timeout: 20000
+- repeat:
+    times: 10
+    while:
+      visible: '.* with .*, (Waiting for a quote|Quote to review), .*Maestro run .*'
+    commands:
+      - tapOn:
+          text: '.* with .*, (Waiting for a quote|Quote to review), .*Maestro run .*'
+          index: 0
+      - runFlow: cancel-open-job.yaml
+- tapOn: 'Booked.*'
+- extendedWaitUntil:
+    visible: '.* with .*, .*|Nothing booked yet\.'
+    timeout: 20000
+- repeat:
+    times: 10
+    while:
+      visible: '.* with .*, (Booked|In progress|New price to review), .*Maestro run .*'
+    commands:
+      - tapOn:
+          text: '.* with .*, (Booked|In progress|New price to review), .*Maestro run .*'
+          index: 0
+      - runFlow: cancel-open-job.yaml

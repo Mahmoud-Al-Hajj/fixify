@@ -1,0 +1,85 @@
+# WRITES ON LIVE. W1: the customer describes a problem to Fixify AI, gets a diagnosis,
+# and books MAESTRO_BOOK_PROVIDER's first free time under MAESTRO_TRADE. The run tag is
+# in the message (the customer's card shows the description) and in the address (the
+# provider's card shows the address), so later parts and the cleanup find the job.
+appId: com.mahjooj.fixify
+name: w1 customer books
+tags:
+  - writes
+---
+- runFlow: ../subflows/ensure-customer.yaml
+- startRecording: w1-customer-books
+
+- tapOn: 'Not sure who to call\?.*'
+# A chat booked earlier in this app run is kept; starting a new one is on the phone only.
+- runFlow:
+    when:
+      visible: 'Describe a new problem'
+    commands:
+      - tapOn: 'Describe a new problem'
+- tapOn: 'Message'
+- inputText: '${MAESTRO_RUN_TAG}. Test booking: the kitchen socket sparks when the kettle is plugged in.'
+- tapOn: 'Send'
+- extendedWaitUntil:
+    visible: '.*${MAESTRO_RUN_TAG}.*'
+    timeout: 20000
+    label: 'The message reached the server'
+- takeScreenshot: w1-1-message
+- tapOn:
+    text: 'Get diagnosis'
+    enabled: true
+- extendedWaitUntil:
+    visible: "Find providers|Choose the trade|We couldn't diagnose this\\.|This doesn't match a trade we cover\\."
+    timeout: 90000
+    label: 'The AI answered within 90 s'
+- takeScreenshot: w1-2-diagnosis
+
+# A suggested trade other than MAESTRO_TRADE (or none) is changed by hand; the trade's
+# chip opens its providers.
+- runFlow:
+    when:
+      notVisible: 'Suggested trade: ${MAESTRO_TRADE}'
+    commands:
+      - tapOn: 'Change trade|Choose the trade'
+      - tapOn: '${MAESTRO_TRADE}'
+- runFlow:
+    when:
+      visible: 'Find providers'
+    commands:
+      - tapOn: 'Find providers'
+- extendedWaitUntil:
+    visible: '${MAESTRO_BOOK_PROVIDER}.*'
+    timeout: 20000
+    label: 'MAESTRO_BOOK_PROVIDER is listed under MAESTRO_TRADE'
+- tapOn: '${MAESTRO_BOOK_PROVIDER}.*'
+- extendedWaitUntil:
+    visible: 'Available times'
+    timeout: 20000
+
+# The first time offered (the chip's text as in flow 02).
+- scrollUntilVisible:
+    element: '\d{1,2}:\d\d(.[AP]M)? – \d{1,2}:\d\d(.[AP]M)?'
+    direction: DOWN
+    label: 'MAESTRO_BOOK_PROVIDER has free times this week'
+- tapOn:
+    text: '\d{1,2}:\d\d(.[AP]M)? – \d{1,2}:\d\d(.[AP]M)?'
+    index: 0
+- tapOn: 'Request this time'
+- extendedWaitUntil:
+    visible: 'Send a request'
+    timeout: 10000
+- tapOn: 'Area, street, building, floor'
+- inputText: '${MAESTRO_RUN_TAG}, test address'
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'Send request'
+    direction: DOWN
+- takeScreenshot: w1-3-booking
+- tapOn: 'Send request'
+- extendedWaitUntil:
+    visible: 'See your job'
+    timeout: 30000
+    label: 'The server created the request'
+- takeScreenshot: w1-4-request-sent
+
+- stopRecording

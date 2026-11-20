@@ -5,11 +5,15 @@
 #   npm run automation            every flow in config.yaml, in its order
 #   npm run automation -- 01 04   only those flows (config.yaml's order and
 #                                 continueOnFailure don't apply to a pick)
+#   npm run automation -- --write WRITES ON LIVE: write/write.yaml, the cleanup
+#                                 then W1, under a new run tag
+#   npm run automation -- --clean WRITES ON LIVE: write/cleanup.yaml alone
 #
-# The flows run on the live server and are browse-only. Before running, this
-# script refuses any flow that taps a label that would write to the server, or
-# that uses a Maestro command that changes the phone's settings. It only reads
-# the phone's state; it never wakes, unlocks or reconfigures it.
+# The flows in flows/ run on the live server and are browse-only. Before running,
+# this script refuses any flow that taps a label that would write to the server
+# (write/ may tap only the labels in WRITE_TAPS), or that uses a Maestro command
+# that changes the phone's settings. It only reads the phone's state; it never
+# wakes, unlocks or reconfigures it.
 #
 # Run it with Metro already running (`npm run phone`).
 # The values below come from .maestro/.env.local (gitignored; copy .env.example),
@@ -22,6 +26,8 @@
 #                             flow 05, switched off, needs them paused)
 #   MAESTRO_PROVIDER_JOB_ID   flow 05 only: their job under way, a scheduled next
 #                             visit, no open proposal
+#   MAESTRO_WRITE_ACCOUNTS    --write and --clean: the emails writes may run as,
+#                             comma-separated; both accounts above must be in it
 # Only the values the chosen flows and the subflows use are required.
 set -euo pipefail
 
@@ -33,6 +39,20 @@ APP_ID=com.mahjooj.fixify
 export PATH="$PATH:$HOME/.maestro/bin"
 export JAVA_HOME="${JAVA_HOME:-C:/Program Files/Java/jdk-21}"
 command -v maestro > /dev/null || { echo "Maestro isn't installed (see docs/decisions.md)." >&2; exit 1; }
+
+# The write modes take no flow numbers.
+MODE=browse
+case "${1:-}" in
+  --write) MODE=write ;;
+  --clean) MODE=clean ;;
+esac
+if [ "$MODE" != browse ]; then
+  if [ "$#" -gt 1 ]; then
+    echo "--$MODE runs on its own: no flow numbers with it." >&2
+    exit 1
+  fi
+  shift
+fi
 
 # Which flows: the ones config.yaml lists (05 is left out there), all or by number.
 mapfile -t LISTED < <(grep -oE 'flows/[0-9]{2}-[A-Za-z0-9-]+\.yaml' "$FLOWS/config.yaml")
@@ -60,8 +80,27 @@ if [ -f "$FLOWS/.env.local" ]; then
   set +a
 fi
 
+# A write run's tag, in the job's description and address: unique per run, so a job an
+# earlier run left can't be taken for this run's.
+if [ "$MODE" = write ]; then
+  export MAESTRO_RUN_TAG="Maestro run $(date +%Y%m%d-%H%M%S)"
+fi
+# Writes run only as the accounts listed for them.
+if [ "$MODE" != browse ]; then
+  for email in "${MAESTRO_CUSTOMER_EMAIL:-}" "${MAESTRO_PROVIDER_EMAIL:-}"; do
+    if [[ -z "$email" || ",${MAESTRO_WRITE_ACCOUNTS:-}," != *",$email,"* ]]; then
+      echo "Refused: \"$email\" isn't in MAESTRO_WRITE_ACCOUNTS, the accounts writes may run as." >&2
+      exit 1
+    fi
+  done
+fi
+
 # The ${MAESTRO_*} names the flows that will run and every subflow use.
-if [ "${#SELECTED[@]}" -eq 0 ]; then
+if [ "$MODE" = write ]; then
+  RUN_FILES=("$FLOWS"/write/*.yaml)
+elif [ "$MODE" = clean ]; then
+  RUN_FILES=("$FLOWS/write/cleanup.yaml" "$FLOWS/write/cancel-open-job.yaml")
+elif [ "${#SELECTED[@]}" -eq 0 ]; then
   RUN_FILES=("${LISTED[@]/#/$FLOWS/}")
 else
   RUN_FILES=("${SELECTED[@]}")
@@ -77,22 +116,42 @@ for name in "${REQUIRED[@]}"; do
 done
 [ "$missing" -eq 0 ] || exit 1
 
-# Live guard: a tap on any of these labels would write to the server.
+# Live guard: a tap on any of these labels would write to the server. Checked on every
+# tap command, on text: under one, and on ROLE_BUTTON, which login.yaml taps by
+# variable; case-blind, since Maestro's docs don't say whether text matching is.
 WRITES='Send request|Send review|Create account|Accept|Decline|Mark as|Start job|Propose this time|Book this visit|Save|Cancel|Withdraw|Log out|Keep current time|Send a quote|Send new price'
-if grep -rnE "(tapOn|text):.*($WRITES)" "$FLOWS/flows" "$FLOWS/subflows"; then
+TAPS='\b(tapOn|doubleTapOn|longPressOn|text)'
+# Every guard reads every flow, write/ too. write/ alone may tap these, exactly as
+# written: the writes of the approved write path (E2b).
+SCAN=("$FLOWS/flows" "$FLOWS/subflows" "$FLOWS/write")
+WRITE_TAPS='Send request|Cancel this job|Cancel job'
+if grep -rniE "($TAPS|ROLE_BUTTON):.*($WRITES)" "${SCAN[@]}" \
+  | grep -vE "^$FLOWS/write/[^:]+:[0-9]+:\s*-?\s*(tapOn|text): '($WRITE_TAPS)'\s*$"; then
   echo "Refused: a flow above taps a label that writes to the server." >&2
+  exit 1
+fi
+# A label from a variable hides from the check above, so only these may be tapped.
+ALLOWED_VARS='ROLE_BUTTON|MAESTRO_TRADE|MAESTRO_BOOK_PROVIDER'
+if grep -rniE "$TAPS:" "${SCAN[@]}" \
+  | sed -E "s/\\\$\{($ALLOWED_VARS)\}//g" | grep -E '\$\{'; then
+  echo "Refused: a flow above taps a label from a variable the live guard can't check." >&2
+  exit 1
+fi
+# A key press has no label to check, and Enter can submit a form.
+if grep -rnE "^\s*-?\s*pressKey\b" "${SCAN[@]}"; then
+  echo "Refused: a flow above presses a key, which the live guard can't check." >&2
   exit 1
 fi
 # A tap by id or point has no label to check, so only the listed ones may run.
 ALLOWED_IDS='android:id/autofill_save_no'
-if grep -rnE "^\s*-?\s*(id|point):" "$FLOWS/flows" "$FLOWS/subflows" | grep -vE "id: '($ALLOWED_IDS)'"; then
+if grep -rnE "^\s*-?\s*(id|point):" "${SCAN[@]}" | grep -vE "id: '($ALLOWED_IDS)'"; then
   echo "Refused: a flow above taps by id or point, which the live guard can't check." >&2
   exit 1
 fi
 # Phone guard: commands that change the phone's settings or grant/deny permissions
 # (launchApp grants every permission the app asks for; clearState + openLink don't).
 SETTINGS='launchApp|setAirplaneMode|toggleAirplaneMode|setLocation|travel|setOrientation|setPermissions|addMedia|clearKeychain'
-if grep -rnE "^\s*-?\s*($SETTINGS)\b|:\s*['\"]?(allow|deny)['\"]?\s*$" "$FLOWS/flows" "$FLOWS/subflows"; then
+if grep -rnE "^\s*-?\s*($SETTINGS)\b|:\s*['\"]?(allow|deny)['\"]?\s*$" "${SCAN[@]}"; then
   echo "Refused: a flow above changes the phone's settings or permissions." >&2
   exit 1
 fi
@@ -152,7 +211,13 @@ OUT="$ROOT/e2e-output/$(date +%Y-%m-%d_%H-%M-%S)"
 mkdir -p "$OUT"
 cd "$OUT"
 
-if [ "${#SELECTED[@]}" -eq 0 ]; then
+if [ "$MODE" = write ]; then
+  TARGETS=("$FLOWS/write/write.yaml")
+  echo "WRITES ON LIVE, as $MAESTRO_CUSTOMER_EMAIL: the cleanup, then W1 as \"$MAESTRO_RUN_TAG\"."
+elif [ "$MODE" = clean ]; then
+  TARGETS=("$FLOWS/write/cleanup.yaml")
+  echo "WRITES ON LIVE, as $MAESTRO_CUSTOMER_EMAIL: cancels the open Maestro run jobs."
+elif [ "${#SELECTED[@]}" -eq 0 ]; then
   TARGETS=("$FLOWS")
   echo "Running every flow: ${LISTED[*]}"
 else

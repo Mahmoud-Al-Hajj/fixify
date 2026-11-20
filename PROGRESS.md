@@ -359,6 +359,15 @@ warnings from `format:check`. The 2026-11-07 handoff and its open items are in
   before scrolling past them, `subflows/open-provider-profile`, three-slash links, required values
   from the flows that run); `-- 01 02 03 07 08` passed 5/5 in 6 m 31 s with one login per
   account. E2b, the write half, is planned and approved but not built (Later).
+  E2c guard and flow fixes (2026-11-20): the guard covers every tap command, variable labels
+  and `pressKey` (five bad flows refused); 04 and 07 wait for the job list before the first
+  screenshot; 05's link has three slashes; 07 drops a repeated check. Full run: pending (no
+  phone attached).
+  E2b-1 the write path's first half (2026-11-20, on live): `-- --write` runs the cleanup and W1
+  (intake → diagnosis → `MAESTRO_BOOK_PROVIDER` → booking, tagged); `-- --clean` the cleanup
+  alone. Guards checked offline (write labels outside `write/` and unlisted ones inside it
+  refused, accounts not in `MAESTRO_WRITE_ACCOUNTS` refused, `--write 01` refused). Phone runs:
+  pending (`--write` once, then `--clean`, then a browse run).
 - The UI pass, each as its row says: UP1–UP8, UP5b, UP11 (browse only); UP10 (needs an intake
   diagnosis, a write on live).
 - LT1–LT6 are the Later items done 2026-11-17 (their commits say L1–L6; renamed because the
@@ -413,7 +422,7 @@ Audited against the code 2026-11-15: done, out-of-scope, duplicate and stale lin
 
 - U3's Figma comparison (node 26:9583): the booking summary and "Request sent" cards are built; only the diff is owed (the foundation pass's list).
 - `TextInput`'s field label is `text.primary`; the reference calls field labels muted. It touches every form, so it was left out of UP3.
-- E2b the Maestro write path on live (planned and approved 2026-11-18; E2a, the browse half, is built): `.maestro/write/`, run only by `npm run automation -- --write` with its own guard; W1 customer intake → diagnosis → Elie → booking (address tagged "Maestro run <tag>"), W2 Elie quotes $25, W3 the customer accepts, W4 Elie starts, completes and marks paid, W5 the customer reviews 5 stars, "Good job."; as the demo customer and Elie. Each part checks the run tag before it writes; a failed run leaves its job for cleaning by hand.
+- E2b the Maestro write path on live (planned and approved 2026-11-18; E2a, the browse half, is built): `.maestro/write/`, run only by `npm run automation -- --write` with its own guard; W1 customer intake → diagnosis → Elie → booking (address tagged "Maestro run <tag>"), W2 Elie quotes $25, W3 the customer accepts, W4 Elie starts, completes and marks paid, W5 the customer reviews 5 stars, "Good job."; as the demo customer and Elie. Revised 2026-11-20 (Mahmoud): the tag is unique per run (`Maestro run <YYYYMMDD-HHMMSS>`); write flows carry a `writes` tag that `config.yaml` excludes; one parent flow runs W1–W5 and each part finds the job by its tag, checks its state first (already done: skip; expected: write; else fail), never retries a write, and treats a 409 as look again; a cleanup subflow cancels, as the customer, every tagged job not completed or cancelled, at the start of each write run and alone with `-- --clean`; a run that fails after "complete" leaves a completed, unreviewed tagged job, accepted. Two steps: E2b-1 (W1 and cleanup, built 2026-11-20), E2b-2 (W2–W5).
 - `ui/ChipRow`'s set name (`accessibilityLabel` on a plain `View`) never reaches Maestro's hierarchy (E1, 2026-11-18); check with TalkBack (the L1 check) whether it is read out, and if not, a ChipRow fix as its own step.
 
 Items rejected for good are in CLAUDE.md "Explicitly out of scope" and are not repeated here.

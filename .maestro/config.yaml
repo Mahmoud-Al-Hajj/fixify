@@ -10,6 +10,9 @@ flows:
   - flows/04-provider-home.yaml
   - flows/08-provider-more.yaml
   - flows/06-trades-chips.yaml
+# The write path (write/, tagged writes) never runs from here: run-all.sh --write.
+excludeTags:
+  - writes
 # Grouped by account, so a full run logs in once per account.
 executionOrder:
   continueOnFailure: true
