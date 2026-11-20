@@ -382,6 +382,8 @@ warnings from `format:check`. The 2026-11-07 handoff and its open items are in
   E3f write-path hardening (2026-11-20, approved): the cleanup skips a job already cancelled,
   W3's accept checked by "Accept" gone, W2–W5 scroll to the run's card, `ensure-customer` skips
   its 15 s scroll off a customer screen. Phone run: pending, with E2b's.
+  E3b flow 09 customer forms (2026-11-20): the district picker, "Your details", the booking
+  map pin, looking only; in `config.yaml` after 07. Guards pass; phone run: pending.
 - The UI pass, each as its row says: UP1–UP8, UP5b, UP11 (browse only); UP10 (needs an intake
   diagnosis, a write on live).
 - LT1–LT6 are the Later items done 2026-11-17 (their commits say L1–L6; renamed because the

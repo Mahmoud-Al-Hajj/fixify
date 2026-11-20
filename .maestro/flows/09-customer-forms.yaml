@@ -1,0 +1,72 @@
+# Customer, the forms no other flow opens: the district picker, "Your details" and the
+# booking form's map pin. Browse-only: no district is picked (that is kept on the
+# phone), nothing is saved, "Use my location" is never tapped (it asks for the
+# location permission, MapPickerStore), and the booking form is left unsent.
+appId: com.mahjooj.fixify
+name: 09 customer forms
+---
+- runFlow: ../subflows/ensure-customer.yaml
+- startRecording: 09-customer-forms
+
+- openLink: 'fixify:///account'
+- extendedWaitUntil:
+    visible: 'Search district.*'
+    timeout: 20000
+- tapOn: 'Search district.*'
+- extendedWaitUntil:
+    notVisible: 'Loading districts'
+    timeout: 20000
+- assertVisible: 'Choose your district'
+- assertNotVisible: 'No districts are available right now\.'
+- takeScreenshot: 09-1-district-picker
+- back
+
+- tapOn: 'Edit name and phone'
+- extendedWaitUntil:
+    visible: 'Your details'
+    timeout: 20000
+- assertVisible: 'Full name'
+- assertVisible: 'Phone'
+- assertVisible: 'Save'
+- takeScreenshot: 09-2-your-details
+- back
+
+- openLink: 'fixify:///'
+- runFlow: ../subflows/open-provider-profile.yaml
+- scrollUntilVisible:
+    element: '\d{1,2}:\d\d(.[AP]M)? – \d{1,2}:\d\d(.[AP]M)?'
+    direction: DOWN
+    label: 'MAESTRO_BOOK_PROVIDER has free times this week'
+- tapOn:
+    text: '\d{1,2}:\d\d(.[AP]M)? – \d{1,2}:\d\d(.[AP]M)?'
+    index: 0
+# Navigation only: opens the form, sends nothing.
+- tapOn: 'Request this time'
+- extendedWaitUntil:
+    visible: 'Send a request'
+    timeout: 10000
+# "Pinned location. Change" when a pin is already on the form.
+- scrollUntilVisible:
+    element: 'Pin your address on the map|Pinned location\. Change'
+    direction: DOWN
+- tapOn: 'Pin your address on the map|Pinned location\. Change'
+- extendedWaitUntil:
+    visible: 'Pin your location'
+    timeout: 10000
+- extendedWaitUntil:
+    notVisible: 'Loading the map'
+    timeout: 20000
+- assertVisible: 'Use my location'
+- assertVisible: 'Use this location'
+- takeScreenshot: 09-3-map-pin
+# Back to the form, then to the profile: the form is left unsent.
+- back
+- extendedWaitUntil:
+    visible: 'Send a request'
+    timeout: 10000
+- back
+- extendedWaitUntil:
+    visible: 'Available times'
+    timeout: 10000
+
+- stopRecording

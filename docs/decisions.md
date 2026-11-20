@@ -210,5 +210,8 @@ The "no empty catch, no swallowed promise" rule has these exceptions only:
   scrolls Home back up only on a customer screen with the tab bar, so a switch from the
   provider or a signed-out start skips its 15 s. Not built until timed on the phone: switching
   accounts by Log out instead of a fresh start.
+  E3b (2026-11-20): flow 09 opens the customer's district picker, "Your details" and the
+  booking form's map pin, looking only: no district picked (kept on the phone), nothing saved,
+  "Use my location" never tapped (it asks for the location permission), the form left unsent.
 - **Out of scope by decision**: the list in CLAUDE.md. The map-pin booking address asked for
   on 2026-11-07 would reverse it and sits under Later in PROGRESS.md.

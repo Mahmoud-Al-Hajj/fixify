@@ -7,6 +7,7 @@ flows:
   - flows/02-booking-form.yaml
   - flows/03-review-form.yaml
   - flows/07-customer-more.yaml
+  - flows/09-customer-forms.yaml
   - flows/04-provider-home.yaml
   - flows/08-provider-more.yaml
   - flows/06-trades-chips.yaml
@@ -21,6 +22,7 @@ executionOrder:
     - 02 booking form
     - 03 review form
     - 07 customer more
+    - 09 customer forms
     - 04 provider home
     - 08 provider more
     - 06 trades chips
