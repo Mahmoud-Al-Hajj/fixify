@@ -56,7 +56,7 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
   useFocusEffect(
     useCallback(() => {
       if (providerId !== null) {
-        providerProfileStore.open(providerId, fixedDuration);
+        void providerProfileStore.open(providerId, fixedDuration);
       }
     }, [providerId, fixedDuration]),
   );

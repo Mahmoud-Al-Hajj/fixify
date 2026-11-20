@@ -14,7 +14,7 @@ export class OnboardingStore {
 
   constructor() {
     makeAutoObservable(this);
-    this.hydrate();
+    void this.hydrate();
   }
 
   async hydrate(): Promise<void> {

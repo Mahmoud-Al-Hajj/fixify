@@ -327,7 +327,9 @@ export class JobStore {
         return job.hasReview
           ? `Thanks. Your review is on ${name}'s profile, tied to this job.`
           : `Job done. How did ${name} do?`;
-      default:
+      // The status band says it all.
+      case REQUEST_STATUS.REJECTED:
+      case REQUEST_STATUS.CANCELLED:
         return null;
     }
   }

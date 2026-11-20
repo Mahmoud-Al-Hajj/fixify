@@ -96,6 +96,36 @@ The "no empty catch, no swallowed promise" rule has these exceptions only:
 - **`lib/haptics`' catch** (`haptics.ts`, `confirmHaptic`). The vibration follows an action
   the server already confirmed and the screen already shows; a phone that can't vibrate, or
   a call that fails, loses nothing, so the promise is caught and dropped.
+- **The splash screen's catches** (`app/_layout.tsx`, `preventAutoHideAsync` and `hideAsync`;
+  LR1, 2026-11-20). Either can reject (no splash registered, already hidden); the app starts
+  either way, so the rejection is logged with `console.warn` in development only and
+  otherwise dropped.
+
+## Lint (LR1, 2026-11-20)
+
+`eslint.config.js` turns CLAUDE.md's mechanical rules into errors, with typed linting
+(`projectService`) on `src/`:
+
+- **Promises.** `no-floating-promises`: an action's promise is awaited, or marked `void`
+  where it is fired and forgotten. `no-misused-promises` runs with
+  `checksVoidReturn.attributes: false`, for this reason: store actions called from the UI
+  never reject: every await is inside a try/catch that sets the store's error and never
+  rethrows, or awaits another action that obeys this rule. Code before the try is
+  synchronous and does no I/O (guards, field writes, pure helpers). A throw there is a bug
+  and is meant to surface, not be caught as a user-facing error. This is why
+  no-misused-promises runs with attributes: false. Every action reached from the UI was
+  audited against this on 2026-11-20 (all held). `helpers/PullState.run` has no catch of
+  its own: it passes a rejection through, so callers must pass loads that obey the rule.
+- **Switches.** `switch-exhaustiveness-check` with `considerDefaultExhaustiveForUnions:
+  false`: a switch over a server vocabulary lists every value and has no `default`, so a new
+  status fails lint and `tsc`.
+- **Banned:** `any` and `@ts-` comments; `fetch` outside `lib/apiClient.ts`; `new Date(x)`,
+  `Date.parse` and `toISOString` outside `lib/dateTime.ts` and tests; hex colours outside
+  `src/theme/`; a number above 0 on a spacing, type or radius key; a `Pressable` without
+  `accessibilityRole` or `accessibilityLabel`; in screens and routes, React Native's `Text`,
+  `TextInput`, `Button`, touchables, `ActivityIndicator`, `RefreshControl`,
+  `KeyboardAvoidingView` and `Keyboard` (type imports allowed), and Expo template files.
+- **Cost:** typed lint takes `eslint src` from about 15 s to about 26 s.
 
 ## Primitives
 

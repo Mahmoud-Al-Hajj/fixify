@@ -175,7 +175,7 @@ export class IntakeStore {
       case AI_STATUS.DONE:
         if (this.diagnosis === null) return 'failed';
         return this.diagnosis.categoryId === null ? 'noTrade' : 'done';
-      default:
+      case AI_STATUS.FAILED:
         return 'failed';
     }
   }
@@ -599,7 +599,7 @@ export class IntakeStore {
     if (!this.isFocused) return;
     this.pollTimer = setTimeout(() => {
       this.pollTimer = null;
-      this.refreshAnalysis();
+      void this.refreshAnalysis();
     }, POLL_INTERVAL_MS);
   }
 

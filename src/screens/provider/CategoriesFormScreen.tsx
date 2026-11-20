@@ -57,7 +57,7 @@ function blockingState() {
 // Opened once per visit.
 export const CategoriesFormScreen = observer(function CategoriesFormScreen() {
   useEffect(() => {
-    categoriesStore.load();
+    void categoriesStore.load();
     categoriesFormStore.open();
   }, []);
 

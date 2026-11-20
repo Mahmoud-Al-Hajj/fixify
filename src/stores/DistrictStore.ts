@@ -30,7 +30,7 @@ export class DistrictStore {
       loadSeq: false,
       selectionSeq: false,
     });
-    this.hydrate();
+    void this.hydrate();
   }
 
   // Loaded and still nothing to choose from.

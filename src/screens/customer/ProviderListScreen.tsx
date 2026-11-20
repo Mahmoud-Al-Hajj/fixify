@@ -51,7 +51,7 @@ export const ProviderListScreen = observer(function ProviderListScreen({
   useFocusEffect(
     useCallback(() => {
       if (categoryId !== null) {
-        providerSearchStore.search(categoryId, districtStore.selected, durationMinutes);
+        void providerSearchStore.search(categoryId, districtStore.selected, durationMinutes);
       }
     }, [categoryId, durationMinutes]),
   );

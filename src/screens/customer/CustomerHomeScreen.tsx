@@ -84,7 +84,7 @@ function TradesSkeleton() {
 export const CustomerHomeScreen = observer(function CustomerHomeScreen() {
   useFocusEffect(
     useCallback(() => {
-      categoriesStore.load();
+      void categoriesStore.load();
       void notificationsStore.load();
       void jobsStore.load(REQUEST_ACTOR_ROLE.CUSTOMER);
       // Light icons on the blue header, only while Home is showing.

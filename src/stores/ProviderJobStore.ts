@@ -417,7 +417,9 @@ export class ProviderJobStore {
         return job.paidAt === null
           ? `Job done. Mark it paid once ${name} pays you${amount} in cash.`
           : `Paid in cash on ${formatDate(job.paidAt)}. Nothing left to do.`;
-      default:
+      // The status band says it all.
+      case REQUEST_STATUS.REJECTED:
+      case REQUEST_STATUS.CANCELLED:
         return null;
     }
   }

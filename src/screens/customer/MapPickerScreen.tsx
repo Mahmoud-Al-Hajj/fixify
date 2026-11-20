@@ -29,7 +29,7 @@ export const MapPickerScreen = observer(function MapPickerScreen() {
   // location is already allowed), else Beirut; closed again when the screen
   // goes, so the next opening never shows a stale map.
   useEffect(() => {
-    mapPickerStore.open(bookingFormStore.pin);
+    void mapPickerStore.open(bookingFormStore.pin);
     return () => mapPickerStore.close();
   }, []);
 

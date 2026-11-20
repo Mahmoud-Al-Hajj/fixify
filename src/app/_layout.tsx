@@ -11,8 +11,12 @@ import { fontStore } from '@/stores/FontStore';
 import { onboardingStore } from '@/stores/OnboardingStore';
 import { resolveColor, theme } from '@/theme/theme';
 
-SplashScreen.preventAutoHideAsync();
-fontStore.load();
+// The splash calls can reject (no splash registered, already hidden); the app
+// starts either way (docs/decisions.md, "Deliberate catches").
+SplashScreen.preventAutoHideAsync().catch((e) => {
+  if (__DEV__) console.warn('splash', e);
+});
+void fontStore.load();
 
 // Hold the native splash until the fonts have settled, onboarding state has
 // loaded from storage and the stored session has been checked with the
@@ -20,7 +24,9 @@ fontStore.load();
 when(
   () => fontStore.isSettled && onboardingStore.isHydrated && !authStore.isRestoring,
   () => {
-    SplashScreen.hideAsync();
+    SplashScreen.hideAsync().catch((e) => {
+      if (__DEV__) console.warn('splash', e);
+    });
   },
 );
 

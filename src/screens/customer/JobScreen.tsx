@@ -54,7 +54,7 @@ function confirmCancel(): void {
     message: 'The provider will see that you cancelled.',
     confirmLabel: 'Cancel job',
     keepLabel: 'Keep job',
-    onConfirm: () => jobStore.cancel(),
+    onConfirm: () => void jobStore.cancel(),
   });
 }
 
@@ -71,7 +71,7 @@ function declineQuote(name: string): void {
     message: `${name} may send a new price, or you can cancel the request.`,
     confirmLabel: 'Decline quote',
     keepLabel: 'Keep quote',
-    onConfirm: () => jobStore.declineQuote(),
+    onConfirm: () => void jobStore.declineQuote(),
   });
 }
 
@@ -120,9 +120,9 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
   useFocusEffect(
     useCallback(() => {
       if (jobId !== null) {
-        jobStore.open(jobId);
-        jobPhotosStore.open(jobId);
-        jobTimelineStore.open(jobId);
+        void jobStore.open(jobId);
+        void jobPhotosStore.open(jobId);
+        void jobTimelineStore.open(jobId);
       }
     }, [jobId]),
   );

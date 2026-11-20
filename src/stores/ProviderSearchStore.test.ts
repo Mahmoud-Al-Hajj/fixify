@@ -157,7 +157,7 @@ test.each([
   await store.search(3, 'Metn');
   listProvidersMock.mockReturnValueOnce(deferred<ListProvidersResponse>().promise);
 
-  store.search(categoryId, area);
+  void store.search(categoryId, area);
 
   expect(store.providers).toEqual([]);
   expect(store.hasLoaded).toBe(false);

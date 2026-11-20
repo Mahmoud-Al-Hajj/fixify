@@ -53,7 +53,7 @@ function confirmDecline(): void {
     message: "The customer will see that you can't take this job.",
     confirmLabel: 'Decline',
     keepLabel: 'Keep request',
-    onConfirm: () => providerJobStore.reject(),
+    onConfirm: () => void providerJobStore.reject(),
   });
 }
 
@@ -63,7 +63,7 @@ function confirmCancel(): void {
     message: 'The customer will see that you cancelled.',
     confirmLabel: 'Cancel job',
     keepLabel: 'Keep job',
-    onConfirm: () => providerJobStore.cancel(),
+    onConfirm: () => void providerJobStore.cancel(),
   });
 }
 
@@ -79,9 +79,9 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
   useFocusEffect(
     useCallback(() => {
       if (jobId !== null) {
-        providerJobStore.open(jobId);
-        jobPhotosStore.open(jobId);
-        jobTimelineStore.open(jobId);
+        void providerJobStore.open(jobId);
+        void jobPhotosStore.open(jobId);
+        void jobTimelineStore.open(jobId);
       }
     }, [jobId]),
   );
@@ -159,7 +159,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
               <PinMap
                 pin={pin}
                 press={{
-                  onPress: () => store.openDirections(),
+                  onPress: () => void store.openDirections(),
                   accessibilityLabel: "Map of the job's location. Opens directions",
                 }}
               />

@@ -53,7 +53,7 @@ function ConversationSkeleton() {
 export const IntakeChatScreen = observer(function IntakeChatScreen() {
   useFocusEffect(
     useCallback(() => {
-      intakeStore.focus();
+      void intakeStore.focus();
       return () => intakeStore.blur();
     }, []),
   );
@@ -135,7 +135,7 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
                 onChooseTrade={
                   store.canChooseTrade
                     ? () => {
-                        if (!categoriesStore.hasLoaded) categoriesStore.load();
+                        if (!categoriesStore.hasLoaded) void categoriesStore.load();
                         store.openTradePicker();
                       }
                     : undefined
