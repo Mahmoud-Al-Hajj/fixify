@@ -5,9 +5,11 @@
 #   npm run automation            every flow in config.yaml, in its order
 #   npm run automation -- 01 04   only those flows (config.yaml's order and
 #                                 continueOnFailure don't apply to a pick)
-#   npm run automation -- --write WRITES ON LIVE: write/write.yaml, the cleanup
-#                                 then W1–W5, under a new run tag
-#   npm run automation -- --clean WRITES ON LIVE: write/cleanup.yaml alone
+#   npm run automation -- --write WRITES ON LIVE: write/write.yaml, the provider
+#                                 resumed and the cleanup, then W1–W5 with W3b,
+#                                 under a new run tag
+#   npm run automation -- --clean WRITES ON LIVE: write/clean.yaml, the provider
+#                                 resumed and the jobs earlier runs left open cancelled
 #
 # The flows in flows/ run on the live server and are browse-only. Before running,
 # this script refuses any flow that taps a label that would write to the server
@@ -22,10 +24,7 @@
 #   MAESTRO_TRADE             a trade name on the customer's Home
 #   MAESTRO_BOOK_PROVIDER     a provider in that trade with free times
 #   MAESTRO_REVIEW_JOB_ID     the customer's completed job with no review
-#   MAESTRO_PROVIDER_EMAIL, MAESTRO_PROVIDER_PASSWORD   the provider account (only
-#                             flow 05, switched off, needs them paused)
-#   MAESTRO_PROVIDER_JOB_ID   flow 05 only: their job under way, a scheduled next
-#                             visit, no open proposal
+#   MAESTRO_PROVIDER_EMAIL, MAESTRO_PROVIDER_PASSWORD   the provider account
 #   MAESTRO_WRITE_ACCOUNTS    --write and --clean: the emails writes may run as,
 #                             comma-separated; both accounts above must be in it
 # Only the values the chosen flows and the subflows use are required.
@@ -54,7 +53,7 @@ if [ "$MODE" != browse ]; then
   shift
 fi
 
-# Which flows: the ones config.yaml lists (05 is left out there), all or by number.
+# Which flows: the ones config.yaml lists, all or by number.
 mapfile -t LISTED < <(grep -oE 'flows/[0-9]{2}-[A-Za-z0-9-]+\.yaml' "$FLOWS/config.yaml")
 SELECTED=()
 for arg in "$@"; do
@@ -99,7 +98,8 @@ fi
 if [ "$MODE" = write ]; then
   RUN_FILES=("$FLOWS"/write/*.yaml)
 elif [ "$MODE" = clean ]; then
-  RUN_FILES=("$FLOWS/write/cleanup.yaml" "$FLOWS/write/cancel-open-job.yaml")
+  RUN_FILES=("$FLOWS/write/clean.yaml" "$FLOWS/write/resume-accepting.yaml"
+    "$FLOWS/write/cleanup.yaml" "$FLOWS/write/cancel-open-job.yaml")
 elif [ "${#SELECTED[@]}" -eq 0 ]; then
   RUN_FILES=("${LISTED[@]/#/$FLOWS/}")
 else
@@ -124,7 +124,7 @@ TAPS='\b(tapOn|doubleTapOn|longPressOn|text)'
 # Every guard reads every flow, write/ too. write/ alone may tap these, exactly as
 # written: the writes of the approved write path (E2b).
 SCAN=("$FLOWS/flows" "$FLOWS/subflows" "$FLOWS/write")
-WRITE_TAPS='Send request|Cancel this job|Cancel job|Send a quote|Send quote|Accept|Start job|Start now|Mark as complete|Mark complete|Mark as paid\.\*|Mark paid|Send review'
+WRITE_TAPS='Accepting new jobs|Send request|Cancel this job|Cancel job|Send a quote|Send quote|Accept|Start job|Start now|Mark as complete|Mark complete|Mark as paid\.\*|Mark paid|Send review'
 if grep -rniE "($TAPS|ROLE_BUTTON):.*($WRITES)" "${SCAN[@]}" \
   | grep -vE "^$FLOWS/write/[^:]+:[0-9]+:\s*-?\s*(tapOn|text): '($WRITE_TAPS)'\s*$"; then
   echo "Refused: a flow above taps a label that writes to the server." >&2
@@ -215,11 +215,11 @@ cd "$OUT"
 
 if [ "$MODE" = write ]; then
   TARGETS=("$FLOWS/write/write.yaml")
-  echo "WRITES ON LIVE, as $MAESTRO_CUSTOMER_EMAIL and $MAESTRO_PROVIDER_EMAIL: the cleanup, then W1–W5 as \"$MAESTRO_RUN_TAG\"."
-  echo "About 15 minutes: five logins and a diagnosis."
+  echo "WRITES ON LIVE, as $MAESTRO_CUSTOMER_EMAIL and $MAESTRO_PROVIDER_EMAIL: the provider resumed, the cleanup, then W1–W5 with W3b as \"$MAESTRO_RUN_TAG\"."
+  echo "About 17 minutes: six logins and a diagnosis; W3b pauses the provider for about 2."
 elif [ "$MODE" = clean ]; then
-  TARGETS=("$FLOWS/write/cleanup.yaml")
-  echo "WRITES ON LIVE, as $MAESTRO_CUSTOMER_EMAIL: cancels the open Maestro run jobs."
+  TARGETS=("$FLOWS/write/clean.yaml")
+  echo "WRITES ON LIVE, as $MAESTRO_PROVIDER_EMAIL and $MAESTRO_CUSTOMER_EMAIL: resumes the provider, cancels the open Maestro run jobs."
 elif [ "${#SELECTED[@]}" -eq 0 ]; then
   TARGETS=("$FLOWS")
   echo "Running every flow: ${LISTED[*]}"

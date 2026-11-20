@@ -217,5 +217,16 @@ The "no empty catch, no swallowed promise" rule has these exceptions only:
   a day's hours (whichever the account's week shows: the same hours every day, or a row per
   day) and "Your details", looking only: a district tap saves at once, so none is tapped; no
   time picked, nothing saved. `/activity` is the Notifications 08 already opens.
+  E3d (2026-11-20, Mahmoud: option A): flow 05 goes; its checks are W3b in the write run, on
+  the run's booked job: the provider pauses (about 2 minutes, approved), the home's notice and
+  the provider's New time form show the not-accepting sentence (LT2), the notice's label has no
+  doubled period (LT5), the parts form opens, and they accept again. The follow-up form, LT2's
+  third place, shows only on a job under way (`ProviderJobStore.canAddFollowUp`), so it stays a
+  hand check rather than stretching the pause through W4's start (option B, not taken); it
+  shows the same `NOT_ACCEPTING_MESSAGE`. The switch is read by its checked state, the saved
+  value. `write/resume-accepting` switches the provider back on when a run left them paused; it
+  runs first in `write.yaml` (a paused provider would stop W1's booking) and in the new
+  `write/clean.yaml` (`--clean`), at the cost of one more login a run, and it also undoes a
+  pause set by hand on the demo provider. W3 also opens the customer's New time form, unsent.
 - **Out of scope by decision**: the list in CLAUDE.md. The map-pin booking address asked for
   on 2026-11-07 would reverse it and sits under Later in PROGRESS.md.

@@ -387,6 +387,11 @@ warnings from `format:check`. The 2026-11-07 handoff and its open items are in
   E3c flow 10 provider forms (2026-11-20): the district list, a working-hours time picker or a
   day's hours, "Your details", looking only; in `config.yaml` after 08. Guards pass; phone run:
   pending.
+  E3d W3b paused provider (2026-11-20, option A): flow 05 deleted; W3b pauses Elie on the run's
+  booked job for LT2 (home notice, New time form) and LT5's label, opens the parts form, then
+  resumes; `write/resume-accepting` runs first in every write run and in `write/clean.yaml`;
+  W3 opens the customer's New time form. Guards pass; phone run: pending. Still by hand: LT2's
+  follow-up form (needs a job under way), LT5 as TalkBack speaks it.
 - The UI pass, each as its row says: UP1–UP8, UP5b, UP11 (browse only); UP10 (needs an intake
   diagnosis, a write on live).
 - LT1–LT6 are the Later items done 2026-11-17 (their commits say L1–L6; renamed because the

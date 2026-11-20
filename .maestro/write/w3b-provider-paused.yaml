@@ -1,0 +1,79 @@
+# WRITES ON LIVE. W3b, flow 05's checks on the run's booked job: the provider pauses
+# (about 2 minutes, approved 2026-11-20), the not-accepting sentence shows on the home's
+# notice and the provider's New time form (LT2), the notice's label has no doubled
+# period (LT5), the parts form opens; then they accept new jobs again. The follow-up
+# form (LT2's third place) needs a job under way and stays a hand check. A run that
+# fails while paused is resumed by the next write or clean run (resume-accepting).
+appId: com.mahjooj.fixify
+name: w3b provider paused
+tags:
+  - writes
+---
+- runFlow: ../subflows/ensure-provider.yaml
+- startRecording: w3b-provider-paused
+
+- tapOn: 'Account'
+- extendedWaitUntil:
+    visible: 'Accepting new jobs'
+    timeout: 20000
+- runFlow:
+    when:
+      visible:
+        text: 'Accepting new jobs'
+        checked: true
+    commands:
+      - tapOn:
+          text: 'Accepting new jobs'
+          checked: true
+      - extendedWaitUntil:
+          visible:
+            text: 'Accepting new jobs'
+            checked: false
+            enabled: true
+          timeout: 20000
+          label: 'The server saved not accepting new jobs'
+
+# The home's notice: its text and its accessibility label (content-desc).
+- tapOn: 'Jobs'
+- extendedWaitUntil:
+    visible: "Not accepting new jobs. Customers can't book you right now."
+    timeout: 20000
+- assertVisible: "Not accepting new jobs. Customers can't book you right now. Open your profile to change it"
+- assertNotVisible: '.*right now\.\. .*'
+- takeScreenshot: w3b-1-home-paused
+
+- tapOn: 'Booked.*'
+- scrollUntilVisible:
+    element: '.*${MAESTRO_RUN_TAG}.*'
+    direction: DOWN
+    label: "The run's job is in the provider's Booked"
+- tapOn: '.*${MAESTRO_RUN_TAG}.*'
+- extendedWaitUntil:
+    visible: 'Start job'
+    timeout: 20000
+    label: "The run's job is booked, not started"
+# Navigation only.
+- scrollUntilVisible:
+    element: 'Propose a new time'
+    direction: DOWN
+- tapOn: 'Propose a new time'
+- extendedWaitUntil:
+    visible: "Not accepting new jobs. Customers can't book you right now."
+    timeout: 20000
+- assertVisible: 'New time'
+- assertVisible: 'Open Account'
+- takeScreenshot: w3b-2-new-time-paused
+- back
+# Navigation only: the parts form is saved by its own button, never tapped.
+- scrollUntilVisible:
+    element: 'Edit parts list'
+    direction: DOWN
+- tapOn: 'Edit parts list'
+- extendedWaitUntil:
+    visible: 'Parts list'
+    timeout: 20000
+- takeScreenshot: w3b-3-parts-form
+- back
+
+- runFlow: resume-accepting.yaml
+- stopRecording

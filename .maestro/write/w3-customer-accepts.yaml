@@ -56,5 +56,15 @@ tags:
     timeout: 20000
     label: 'The job is booked'
 - takeScreenshot: w3-2-booked
+# Navigation only: the customer's form for a new time, left unsent.
+- scrollUntilVisible:
+    element: 'Propose a new time'
+    direction: DOWN
+- tapOn: 'Propose a new time'
+- extendedWaitUntil:
+    visible: 'New time'
+    timeout: 20000
+- takeScreenshot: w3-3-new-time
+- back
 
 - stopRecording

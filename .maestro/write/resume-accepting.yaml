@@ -1,0 +1,28 @@
+# WRITES ON LIVE. Switches the provider back to accepting new jobs when a run left them
+# paused (W3b pauses them for its checks). Run first by write.yaml, so W1 can book them,
+# and by clean.yaml. It also undoes a pause set by hand on the demo provider.
+appId: com.mahjooj.fixify
+---
+- runFlow: ../subflows/ensure-provider.yaml
+- tapOn: 'Account'
+# The row is the switch: its checked state is the saved value (never optimistic).
+- extendedWaitUntil:
+    visible: 'Accepting new jobs'
+    timeout: 20000
+- runFlow:
+    when:
+      visible:
+        text: 'Accepting new jobs'
+        checked: false
+    commands:
+      - tapOn:
+          text: 'Accepting new jobs'
+          checked: false
+      - extendedWaitUntil:
+          visible:
+            text: 'Accepting new jobs'
+            checked: true
+            enabled: true
+          timeout: 20000
+          label: 'The server saved accepting new jobs'
+- tapOn: 'Jobs'
