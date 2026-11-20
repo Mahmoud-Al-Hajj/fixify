@@ -3,6 +3,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { when } from 'mobx';
 import { observer } from 'mobx-react-lite';
 import { StyleSheet } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { STACK_ANIMATION } from '@/lib/motion';
 import { authStore } from '@/stores/AuthStore';
@@ -41,31 +42,38 @@ export default observer(function RootLayout() {
     headerStyle: styles.header,
   };
 
+  // One gesture root for the app (react-native-gesture-handler requires it
+  // around any GestureDetector outside a Modal: PhotoCompare, BA1).
   return (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={authStore.restoreError !== null}>
-        <Stack.Screen name="session-error" />
-      </Stack.Protected>
-      <Stack.Protected guard={!onboardingStore.hasCompletedOnboarding}>
-        <Stack.Screen name="(onboarding)" />
-      </Stack.Protected>
-      <Stack.Protected guard={onboardingStore.hasCompletedOnboarding && authStore.isSignedOut}>
-        <Stack.Screen name="login" />
-        <Stack.Screen name="login-email" options={authFormOptions} />
-        <Stack.Screen name="signup" options={authFormOptions} />
-        <Stack.Screen name="signup-trades" options={authFormOptions} />
-      </Stack.Protected>
-      <Stack.Protected guard={authStore.isCustomer}>
-        <Stack.Screen name="(customer)" />
-      </Stack.Protected>
-      <Stack.Protected guard={authStore.isProvider}>
-        <Stack.Screen name="(provider)" />
-      </Stack.Protected>
-    </Stack>
+    <GestureHandlerRootView style={styles.root}>
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Protected guard={authStore.restoreError !== null}>
+          <Stack.Screen name="session-error" />
+        </Stack.Protected>
+        <Stack.Protected guard={!onboardingStore.hasCompletedOnboarding}>
+          <Stack.Screen name="(onboarding)" />
+        </Stack.Protected>
+        <Stack.Protected guard={onboardingStore.hasCompletedOnboarding && authStore.isSignedOut}>
+          <Stack.Screen name="login" />
+          <Stack.Screen name="login-email" options={authFormOptions} />
+          <Stack.Screen name="signup" options={authFormOptions} />
+          <Stack.Screen name="signup-trades" options={authFormOptions} />
+        </Stack.Protected>
+        <Stack.Protected guard={authStore.isCustomer}>
+          <Stack.Screen name="(customer)" />
+        </Stack.Protected>
+        <Stack.Protected guard={authStore.isProvider}>
+          <Stack.Screen name="(provider)" />
+        </Stack.Protected>
+      </Stack>
+    </GestureHandlerRootView>
   );
 });
 
 const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
   header: {
     backgroundColor: theme.colors.surface.default,
   },

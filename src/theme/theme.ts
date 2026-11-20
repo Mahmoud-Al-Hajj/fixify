@@ -37,6 +37,9 @@ export const theme = {
       background: '#F5F7F9', // Neutral/100 — Home page background (node 32:5579)
       // Behind a sheet: M3's scrim, black at 32% (approved 2026-11-14, step 3a).
       scrim: 'rgba(0, 0, 0, 0.32)',
+      // Behind white text laid over a photo: black at 55% keeps text.inverse
+      // at 4.7:1 even over a white photo (WCAG 1.4.3; approved 2026-11-20, BA1).
+      overlay: 'rgba(0, 0, 0, 0.55)',
     },
     text: {
       primary: '#000000', // Label Color/Light/Primary
@@ -239,6 +242,14 @@ export const theme = {
   // The square a photo thumbnail fills, in the chat composer and bubbles.
   // A product decision (C1-5); no design exists for the chat.
   photoThumbnail: 72,
+
+  // A job's before and after photos, one over the other (BA1, approved
+  // 2026-11-20): a 4:3 frame, as a phone's camera shoots, and a divider wide
+  // enough to see over a photo.
+  photoCompare: {
+    aspectRatio: 4 / 3,
+    divider: 2,
+  },
 
   // Fixify.png (the wordmark asset) is 2161x437 intrinsic — widths below match
   // the two sizes actually used in the design (LoginScreen entry vs. WelcomeScreen).

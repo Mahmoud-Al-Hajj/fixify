@@ -56,6 +56,8 @@ Colors (`theme.colors`, typed as `ColorPath` like `'text.heading'`):
 | Disabled | `textMuted.disabled` |
 | Lines | `border.default` |
 | Errors | `status.error`; success `status.success` |
+| Behind a sheet | `surface.scrim` (32% black) |
+| Behind white text over a photo | `surface.overlay` (55% black: 4.7:1 even over white; BA1) |
 
 The two tints were sampled from the design PNG (L2, 2026-11-06). There are no warning/info
 colors and no gradients; needing one means stopping to ask.
@@ -122,6 +124,7 @@ Screens import UI only from here. Primitives take no `style` prop.
 | `ChipRow` | `accessibilityLabel`, `selection?` | A wrapping set of chips, gap `sm`, named for screen readers; `single` reads as a radio group. Every chip set goes in one |
 | `DayChip` | `weekday`, `day`, `selected`, `onPress`, `accessibilityLabel` | One day in a row of days, weekday (`labelSmall`) over date (`titleSmall`), `radii.md`; chosen, filled like a chosen `Chip`. Used by `screens/shared/SlotPicker` `SlotDayPicker`: the days with times in a horizontal row, then the chosen day's time `Chip`s |
 | `SelectRow` | `label`, `selected`, `onPress` | One option in a list |
+| `PhotoCompare` | `before`, `after` (`PhotoSource`), `accessibilityLabel` | A job's before and after photos over each other in a `photoCompare.aspectRatio` (4:3) frame, `radii.sm`: before left of a `photoCompare.divider` (2) white line with a `touchTarget` white handle (`swap-horizontal`), after right of it; "Before" and "After" in `labelSmall` `text.inverse` on `surface.overlay` pills. A sideways drag moves the divider (a vertical one scrolls the page); on appearing it eases to 35% and back once (`lib/motion` `COMPARE_HINT`, skipped with reduce motion); TalkBack reads a slider ("50% before, 50% after"), a swipe moves it 10%. In `screens/shared/JobPhotoGroups` above the grids, from `JobPhotosStore.comparePair` (BA1) |
 | `Sheet` | `visible`, `onClose`, `title`, `children`, `variant?` (`default`, `success`: a `SuccessMark` over the title in `title`, centred), `closeLabel?` (a full-width button that slides it out) | A modal bottom sheet over a `surface.scrim` scrim, with a `sheetHandle` (32×4): a few actions in thumb reach (the provider's photo source). The scrim, back and a drag down (past 30%, or a flick) slide it out on `SHEET_CLOSE`, the scrim fading with the drag; a choice that closes it from the store closes it at once; its open state lives in a store. Confirmations stay Android's dialog (`lib/confirm`) |
 | `TextInput` | `value`, `onChangeText`, `label?`, `error?`, `helperText?`, `maxLength?`, … | Form fields, inside `FormScrollView`. A limited field stops at `maxLength` and shows "n/limit" in `helperText` near it (the booking's directions, from 250 of 300); the store's length error stays the backstop. A field's `error` is part of its spoken label ("Email, Enter your email."), so TalkBack reads it on focus (UP1) |
 | `FormScrollView` | `children` | Any screen with inputs (owns the keyboard) |

@@ -47,6 +47,8 @@ export type IconName =
   | 'cash-outline'
   | 'ban-outline'
   | 'list-outline'
+  // The handle of the before and after divider (PhotoCompare).
+  | 'swap-horizontal'
   // One per trade (lib/tradeIcons.ts), construct-outline for any other.
   | 'flash-outline'
   | 'water-outline'

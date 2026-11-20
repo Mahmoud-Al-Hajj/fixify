@@ -62,6 +62,7 @@ export const JobPhotosSection = observer(function JobPhotosSection() {
       {photos.photos.length > 0 ? (
         <JobPhotoGroups
           photosByKind={photos.photosByKind}
+          comparePair={photos.comparePair}
           photoSource={(url) => photos.photoSource(url)}
         />
       ) : photos.isLoading ? (

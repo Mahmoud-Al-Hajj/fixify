@@ -316,6 +316,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
           <Section title="Photos" variant="card">
             <JobPhotoGroups
               photosByKind={jobPhotosStore.photosByKind}
+              comparePair={jobPhotosStore.comparePair}
               photoSource={(url) => jobPhotosStore.photoSource(url)}
             />
           </Section>

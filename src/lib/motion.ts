@@ -74,6 +74,17 @@ export const SUCCESS_RING: WithTimingConfig = {
   easing: Easing.out(Easing.cubic),
 };
 
+// The before and after divider shows it moves once, when the card appears:
+// after COMPARE_HINT_DELAY it eases to COMPARE_HINT_TO of the width and back
+// (BA1). Skipped with reduce motion.
+export const COMPARE_HINT_DELAY = 500;
+export const COMPARE_HINT_TO = 0.35;
+export const COMPARE_HINT: WithTimingConfig = {
+  duration: 450,
+  easing: Easing.inOut(Easing.cubic),
+  reduceMotion: ReduceMotion.System,
+};
+
 // One half of a skeleton's pulse, from dim to full and back, for as long as a
 // first load takes (V5a). Still, at full, with reduce motion.
 export const SKELETON_PULSE: WithTimingConfig = {

@@ -73,6 +73,48 @@ test('open loads the photos and groups them by kind', async () => {
   expect(store.photosByKind.extra).toEqual([]);
 });
 
+test('the compare pair is the first before photo and the newest after photo', async () => {
+  listMock.mockResolvedValue({
+    photos: [
+      photo('b1', 'before'),
+      photo('a1', 'after'),
+      photo('x1', 'extra'),
+      photo('b2', 'before'),
+      photo('a2', 'after'),
+    ],
+  });
+  const store = new JobPhotosStore();
+
+  await store.open('r-1');
+
+  expect(store.comparePair?.before.id).toBe('b1');
+  expect(store.comparePair?.after.id).toBe('a2');
+});
+
+test('there is no compare pair without both a before and an after photo', async () => {
+  const store = new JobPhotosStore();
+  expect(store.comparePair).toBeNull();
+
+  listMock.mockResolvedValue({ photos: [photo('b1', 'before'), photo('x1', 'extra')] });
+  await store.open('r-1');
+  expect(store.comparePair).toBeNull();
+
+  listMock.mockResolvedValue({ photos: [photo('a1', 'after')] });
+  await store.load();
+  expect(store.comparePair).toBeNull();
+});
+
+test('an after photo sent later becomes the pair', async () => {
+  const store = new JobPhotosStore();
+  await store.open('r-1');
+  addMock.mockResolvedValue({ photos: [photo('c', 'after')] });
+
+  await store.addFromLibrary('after');
+
+  expect(store.comparePair?.before.id).toBe('a');
+  expect(store.comparePair?.after.id).toBe('c');
+});
+
 test('an unknown kind becomes an error, not a photo', async () => {
   listMock.mockResolvedValue({
     photos: [{ ...photo('a', 'before'), kind: 'sideways' as RequestPhoto['kind'] }],

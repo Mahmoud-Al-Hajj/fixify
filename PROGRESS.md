@@ -321,6 +321,17 @@ nothing to fix; R4 is in AI2 and AI5; R1 keeps the Jobs band as it is.
 | H2 provider home: today's visit, under way or next, as the customer's up-next card above the tabs (`UpNextCard` moves to `screens/shared/` with a `role`: the second screen that needs it); `JobsStore.nextVisitOn(day)` (the job under way, else the soonest visit that day, with tests; shares `visitsOn`'s filter); none on a day without visits; a new time waiting on the provider turns it "Needs you", as on the customer's | built; phone check pending (browse only; needs a visit booked for today) | `afc0839` |
 | HX haptics (approved 2026-11-17): `expo-haptics` ~57.0.3, `lib/haptics` `confirmHaptic` (Android's `CONFIRM`, loaded on first call so an older build still starts; the catch in `docs/decisions.md`), fired by the stores only after the server confirmed: quote accepted (`JobStore.acceptQuote`), job completed and marked paid (`ProviderJobStore`), the diagnosis arriving while pending (`IntakeStore.load`) | built — jest (the existing tests pass; the calls themselves untested); needs a new EAS dev build, then the phone check (the writes need a yes on live) | `e13a91c` |
 
+## Showcase and quality (approved 2026-11-20; each step planned and approved on its own)
+
+From the 2026-11-20 review and quality research (lint rules enforcing CLAUDE.md, a contrast
+test, a Claude Code hook, auth and onboarding tests). Order: BA1 → lint rules → contrast test
+→ completed-job record → hook → auth tests; the phone-check backlog runs alongside (E2b in the
+Maestro session).
+
+| Step | Status | Commit |
+|---|---|---|
+| BA1 before and after: `ui/PhotoCompare` (new; the first before and the newest after photo over each other in a 4:3 frame, a white divider with a round handle, dragged sideways, "Before" and "After" on `surface.overlay` pills; TalkBack reads a slider, a swipe moves it 10%); approved move: the divider eases to 35% and back once as the card appears (`lib/motion` `COMPARE_HINT`, skipped with reduce motion); `JobPhotosStore.comparePair` (with tests); `JobPhotoGroups` shows it above the grids on both job screens; tokens `surface.overlay` (55% black, 4.7:1 for white text over white) and `photoCompare` (`aspectRatio` 4:3, `divider` 2); the app's one `GestureHandlerRootView` in the root layout | built — tsc, lint, jest; phone check pending (browse only: a job with before and after photos) | — |
+
 ## Where the last session stopped (2026-11-17)
 
 Last commit: see `git log`. The UI pass is built (UP1–UP8, UP5b, UP10, UP11, `d889dfd` …
