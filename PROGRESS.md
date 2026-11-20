@@ -384,6 +384,9 @@ warnings from `format:check`. The 2026-11-07 handoff and its open items are in
   its 15 s scroll off a customer screen. Phone run: pending, with E2b's.
   E3b flow 09 customer forms (2026-11-20): the district picker, "Your details", the booking
   map pin, looking only; in `config.yaml` after 07. Guards pass; phone run: pending.
+  E3c flow 10 provider forms (2026-11-20): the district list, a working-hours time picker or a
+  day's hours, "Your details", looking only; in `config.yaml` after 08. Guards pass; phone run:
+  pending.
 - The UI pass, each as its row says: UP1–UP8, UP5b, UP11 (browse only); UP10 (needs an intake
   diagnosis, a write on live).
 - LT1–LT6 are the Later items done 2026-11-17 (their commits say L1–L6; renamed because the

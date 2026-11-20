@@ -1,0 +1,72 @@
+# Provider, the forms no other flow opens: the district list, a time picker for the
+# working hours, a day's hours and "Your details". Browse-only: no district is tapped
+# (a tap saves it at once), no time is picked, nothing is saved; the Accepting switch
+# and "Same hours every day" are left alone. Activity is 08's Notifications.
+appId: com.mahjooj.fixify
+name: 10 provider forms
+---
+- runFlow: ../subflows/ensure-provider.yaml
+- startRecording: 10-provider-forms
+
+- tapOn: 'Account'
+- extendedWaitUntil:
+    visible: 'Accepting new jobs'
+    timeout: 20000
+
+- scrollUntilVisible:
+    element: 'District: .*'
+    direction: DOWN
+- tapOn: 'District: .*'
+- extendedWaitUntil:
+    visible: 'Your district'
+    timeout: 10000
+- extendedWaitUntil:
+    notVisible: 'Loading districts'
+    timeout: 20000
+- assertNotVisible: 'No districts are available right now\.'
+- takeScreenshot: 10-1-district
+- back
+
+- tapOn: 'Working hours: .*'
+- extendedWaitUntil:
+    visible: 'Same hours every day'
+    timeout: 20000
+# The same hours every day show Start and End; a week by day shows a row per day,
+# each opening that day's hours. Whichever this account has is opened.
+- runFlow:
+    when:
+      visible: 'Start, .*\. Change'
+    commands:
+      - tapOn: 'Start, .*\. Change'
+      - extendedWaitUntil:
+          visible: 'Pick a time'
+          timeout: 10000
+      - takeScreenshot: 10-2-hours-time
+      - back
+- runFlow:
+    when:
+      visible: '(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day, .*\. Change'
+    commands:
+      - tapOn:
+          text: '(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day, .*\. Change'
+          index: 0
+      - extendedWaitUntil:
+          visible: 'Saved with the rest of your week\.'
+          timeout: 10000
+      - takeScreenshot: 10-3-hours-day
+      - back
+- back
+
+- scrollUntilVisible:
+    element: 'Edit name and phone'
+    direction: DOWN
+- tapOn: 'Edit name and phone'
+- extendedWaitUntil:
+    visible: 'Your details'
+    timeout: 10000
+- assertVisible: 'Full name'
+- assertVisible: 'Save'
+- takeScreenshot: 10-4-your-details
+- back
+
+- stopRecording

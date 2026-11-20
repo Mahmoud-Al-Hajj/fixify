@@ -213,5 +213,9 @@ The "no empty catch, no swallowed promise" rule has these exceptions only:
   E3b (2026-11-20): flow 09 opens the customer's district picker, "Your details" and the
   booking form's map pin, looking only: no district picked (kept on the phone), nothing saved,
   "Use my location" never tapped (it asks for the location permission), the form left unsent.
+  E3c (2026-11-20): flow 10 opens the provider's district list, a working-hours time picker or
+  a day's hours (whichever the account's week shows: the same hours every day, or a row per
+  day) and "Your details", looking only: a district tap saves at once, so none is tapped; no
+  time picked, nothing saved. `/activity` is the Notifications 08 already opens.
 - **Out of scope by decision**: the list in CLAUDE.md. The map-pin booking address asked for
   on 2026-11-07 would reverse it and sits under Later in PROGRESS.md.

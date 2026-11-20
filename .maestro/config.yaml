@@ -10,6 +10,7 @@ flows:
   - flows/09-customer-forms.yaml
   - flows/04-provider-home.yaml
   - flows/08-provider-more.yaml
+  - flows/10-provider-forms.yaml
   - flows/06-trades-chips.yaml
 # The write path (write/, tagged writes) never runs from here: run-all.sh --write.
 excludeTags:
@@ -25,4 +26,5 @@ executionOrder:
     - 09 customer forms
     - 04 provider home
     - 08 provider more
+    - 10 provider forms
     - 06 trades chips
