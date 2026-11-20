@@ -343,6 +343,11 @@ warnings from `format:check`. The 2026-11-07 handoff and its open items are in
   Hand cases (Ctrl+C then rerun, a second run, a locked phone): passed (Mahmoud, 2026-11-18). Flow 05 is left out of the run (Mahmoud,
   2026-11-17): it needs a paused Elie and a job under way, both writes on live. TalkBack checks (L1, L5,
   UP1) still need a human.
+- E2 Maestro flows for the whole app (2026-11-18): the browse half (E2a) is done, flows 07
+  customer more and 08 provider more plus the tidy-up (the Completed-card pick, sections checked
+  before scrolling past them, `subflows/open-provider-profile`, three-slash links, required values
+  from the flows that run); `-- 01 02 03 07 08` passed 5/5 in 6 m 31 s with one login per
+  account. E2b, the write half, is planned and approved but not built (Later).
 - The UI pass, each as its row says: UP1–UP8, UP5b, UP11 (browse only); UP10 (needs an intake
   diagnosis, a write on live).
 - LT1–LT6 are the Later items done 2026-11-17 (their commits say L1–L6; renamed because the
@@ -397,7 +402,7 @@ Audited against the code 2026-11-15: done, out-of-scope, duplicate and stale lin
 
 - U3's Figma comparison (node 26:9583): the booking summary and "Request sent" cards are built; only the diff is owed (the foundation pass's list).
 - `TextInput`'s field label is `text.primary`; the reference calls field labels muted. It touches every form, so it was left out of UP3.
-- E2 Maestro flows for the whole app (2026-11-18, after E1): browse flows for the screens no flow covers (customer Jobs, a job, Notifications, Account; provider job, Reviews, Working hours, Trades & rates, Account) and the write path (intake, booking, quote, start, complete, paid, review), which Mahmoud approved on live. Plan the accounts and the records it leaves.
+- E2b the Maestro write path on live (planned and approved 2026-11-18; E2a, the browse half, is built): `.maestro/write/`, run only by `npm run automation -- --write` with its own guard; W1 customer intake → diagnosis → Elie → booking (address tagged "Maestro run <tag>"), W2 Elie quotes $25, W3 the customer accepts, W4 Elie starts, completes and marks paid, W5 the customer reviews 5 stars, "Good job."; as the demo customer and Elie. Each part checks the run tag before it writes; a failed run leaves its job for cleaning by hand.
 - `ui/ChipRow`'s set name (`accessibilityLabel` on a plain `View`) never reaches Maestro's hierarchy (E1, 2026-11-18); check with TalkBack (the L1 check) whether it is read out, and if not, a ChipRow fix as its own step.
 
 Items rejected for good are in CLAUDE.md "Explicitly out of scope" and are not repeated here.

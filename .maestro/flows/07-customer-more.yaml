@@ -1,0 +1,57 @@
+# Customer, the screens 01–03 don't open: Notifications, the Jobs tab and its three
+# tabs, a job's sections, Account. Browse-only: nothing is tapped that writes
+# ("Mark all as read" and "Log out" are only looked at).
+appId: com.mahjooj.fixify
+name: 07 customer more
+---
+- runFlow: ../subflows/ensure-customer.yaml
+- startRecording: 07-customer-more
+
+# The bell is an icon; its content-desc is "Notifications" or "Notifications, new".
+# A row's content-desc ends "Open the job" ("Mark all as read" shows only while some
+# are unread).
+- tapOn: 'Notifications.*'
+- extendedWaitUntil:
+    visible: '.*Open the job|Nothing yet\..*'
+    timeout: 20000
+- takeScreenshot: 07-1-notifications
+- back
+
+- tapOn: 'Jobs'
+- extendedWaitUntil:
+    visible: 'My jobs'
+    timeout: 20000
+- tapOn: 'Requests.*'
+- takeScreenshot: 07-2-jobs-requests
+- tapOn: 'Booked.*'
+- takeScreenshot: 07-3-jobs-booked
+- tapOn: 'Past.*'
+- takeScreenshot: 07-4-jobs-past
+
+- openLink: 'fixify:///jobs/${MAESTRO_REVIEW_JOB_ID}'
+- extendedWaitUntil:
+    visible: 'Leave a review'
+    timeout: 20000
+    label: "MAESTRO_REVIEW_JOB_ID is the customer's completed job with no review yet"
+- assertVisible: 'Where'
+- assertVisible: 'Job details'
+- takeScreenshot: 07-5-job-top
+# Visits sits above Timeline: checked before the scroll that can push it off screen.
+- scrollUntilVisible:
+    element: 'Visits'
+    direction: DOWN
+- assertVisible: 'Visits'
+- scrollUntilVisible:
+    element: 'Timeline'
+    direction: DOWN
+- takeScreenshot: 07-6-job-timeline
+
+- openLink: 'fixify:///account'
+- extendedWaitUntil:
+    visible: 'Search district'
+    timeout: 20000
+- assertVisible: 'Edit name and phone'
+- assertVisible: 'Log out'
+- takeScreenshot: 07-7-account
+
+- stopRecording

@@ -18,8 +18,11 @@
 #   MAESTRO_TRADE             a trade name on the customer's Home
 #   MAESTRO_BOOK_PROVIDER     a provider in that trade with free times
 #   MAESTRO_REVIEW_JOB_ID     the customer's completed job with no review
-#   MAESTRO_PROVIDER_EMAIL, MAESTRO_PROVIDER_PASSWORD   a paused provider
-#   MAESTRO_PROVIDER_JOB_ID   their job under way, a scheduled next visit, no open proposal
+#   MAESTRO_PROVIDER_EMAIL, MAESTRO_PROVIDER_PASSWORD   the provider account (only
+#                             flow 05, switched off, needs them paused)
+#   MAESTRO_PROVIDER_JOB_ID   flow 05 only: their job under way, a scheduled next
+#                             visit, no open proposal
+# Only the values the chosen flows and the subflows use are required.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -57,10 +60,14 @@ if [ -f "$FLOWS/.env.local" ]; then
   set +a
 fi
 
-REQUIRED=(
-  MAESTRO_CUSTOMER_EMAIL MAESTRO_CUSTOMER_PASSWORD MAESTRO_TRADE MAESTRO_BOOK_PROVIDER
-  MAESTRO_REVIEW_JOB_ID MAESTRO_PROVIDER_EMAIL MAESTRO_PROVIDER_PASSWORD MAESTRO_PROVIDER_JOB_ID
-)
+# The ${MAESTRO_*} names the flows that will run and every subflow use.
+if [ "${#SELECTED[@]}" -eq 0 ]; then
+  RUN_FILES=("${LISTED[@]/#/$FLOWS/}")
+else
+  RUN_FILES=("${SELECTED[@]}")
+fi
+mapfile -t REQUIRED < <(grep -ohE '\$\{MAESTRO_[A-Z_]+\}' "${RUN_FILES[@]}" "$FLOWS"/subflows/*.yaml \
+  | tr -d '${}' | sort -u)
 missing=0
 for name in "${REQUIRED[@]}"; do
   if [ -z "${!name:-}" ]; then

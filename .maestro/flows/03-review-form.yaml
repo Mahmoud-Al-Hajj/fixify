@@ -8,7 +8,7 @@ name: 03 review form
 - runFlow: ../subflows/ensure-customer.yaml
 - startRecording: 03-review-form
 
-- openLink: 'fixify://jobs/${MAESTRO_REVIEW_JOB_ID}'
+- openLink: 'fixify:///jobs/${MAESTRO_REVIEW_JOB_ID}'
 - extendedWaitUntil:
     visible: 'Leave a review'
     timeout: 20000

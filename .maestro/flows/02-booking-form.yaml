@@ -7,20 +7,7 @@ name: 02 booking form
 - runFlow: ../subflows/ensure-customer.yaml
 - startRecording: 02-booking-form
 
-# Home's trade tiles can sit below the fold (under Up next and the AI banner).
-- scrollUntilVisible:
-    element: '${MAESTRO_TRADE} providers'
-    direction: DOWN
-    label: 'MAESTRO_TRADE is a trade on the customer Home'
-- tapOn: '${MAESTRO_TRADE} providers'
-- extendedWaitUntil:
-    visible: '${MAESTRO_BOOK_PROVIDER}.*'
-    timeout: 20000
-    label: 'MAESTRO_BOOK_PROVIDER is listed under MAESTRO_TRADE'
-- tapOn: '${MAESTRO_BOOK_PROVIDER}.*'
-- extendedWaitUntil:
-    visible: 'Available times'
-    timeout: 20000
+- runFlow: ../subflows/open-provider-profile.yaml
 # A time chip (lib/dateTime formatTimeRange: "8:00 AM – 9:00 AM" with a narrow
 # no-break space before AM, or "14:00 – 15:00", by the phone's clock); the set's
 # name ("Times on …") isn't in Maestro's hierarchy.

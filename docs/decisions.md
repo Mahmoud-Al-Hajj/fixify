@@ -131,5 +131,13 @@ The "no empty catch, no swallowed promise" rule has these exceptions only:
   `subflows/dismiss-save-prompt.yaml` (Cancel by id; taps by id or point are refused unless
   allow-listed). Flows target visible text: `ui/ChipRow`'s set names aren't in Maestro's
   hierarchy. One run at a time, and Maestro's phone helpers are stopped before and after.
+  E2a (2026-11-18): flows 07 (customer Notifications, Jobs tabs, a job, Account) and 08
+  (provider: a completed past job, Notifications, Reviews, Account, Working hours, Trades and
+  rates) only look; `subflows/open-provider-profile` is the Home → profile path 02 uses (01
+  keeps its own steps for its provider-list checks). A section is checked before the scroll
+  that can push it off screen. `run-all.sh` requires only the `${MAESTRO_*}` values the chosen
+  flows and the subflows use. A Metro left running for hours can slow down until the dev client
+  never loads (2026-11-18: idle at a full core, manifest 10–18 s, a blank app); a fresh
+  `npm run phone` answers in under a second.
 - **Out of scope by decision**: the list in CLAUDE.md. The map-pin booking address asked for
   on 2026-11-07 would reverse it and sits under Later in PROGRESS.md.

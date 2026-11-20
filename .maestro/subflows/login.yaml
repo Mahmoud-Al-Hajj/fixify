@@ -20,7 +20,7 @@ appId: com.mahjooj.fixify
 - extendedWaitUntil:
     visible: 'I need help with|To do.*|Invalid email or password|Save sign-in info to Samsung Pass\?'
     timeout: 30000
-    label: 'Log in reaches a home screen within 30 s'
+    label: 'Log in reaches a home screen or the Samsung Pass prompt within 30 s'
 - runFlow: dismiss-save-prompt.yaml
 # Either home (customer or provider) or the server's refusal, so a wrong password
 # fails here at once instead of after a long wait for home.

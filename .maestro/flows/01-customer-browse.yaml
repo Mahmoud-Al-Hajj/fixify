@@ -27,11 +27,6 @@ name: 01 customer browse
 - assertVisible:
     text: '${MAESTRO_BOOK_PROVIDER}.*'
     label: 'MAESTRO_BOOK_PROVIDER is listed under MAESTRO_TRADE'
-- runFlow:
-    when:
-      visible: 'Available today'
-    commands:
-      - assertVisible: 'Available today'
 - takeScreenshot: 01-2-provider-list
 
 - tapOn: '${MAESTRO_BOOK_PROVIDER}.*'

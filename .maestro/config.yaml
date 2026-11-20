@@ -6,13 +6,18 @@ flows:
   - flows/01-customer-browse.yaml
   - flows/02-booking-form.yaml
   - flows/03-review-form.yaml
+  - flows/07-customer-more.yaml
   - flows/04-provider-home.yaml
+  - flows/08-provider-more.yaml
   - flows/06-trades-chips.yaml
+# Grouped by account, so a full run logs in once per account.
 executionOrder:
   continueOnFailure: true
   flowsOrder:
     - 01 customer browse
     - 02 booking form
     - 03 review form
+    - 07 customer more
     - 04 provider home
+    - 08 provider more
     - 06 trades chips
