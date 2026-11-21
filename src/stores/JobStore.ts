@@ -21,6 +21,7 @@ import { ApiError, toUserMessage } from '@/lib/apiClient';
 import { addVisitToCalendar, CALENDAR_ERROR_MESSAGE } from '@/lib/calendar';
 import { formatDay, formatTime, minutesBetween } from '@/lib/dateTime';
 import { detailState, type DetailState } from '@/lib/detailState';
+import { observationViews, type ObservationView } from '@/lib/diagnosis';
 import { confirmHaptic } from '@/lib/haptics';
 import {
   CONFLICT_CODE,
@@ -163,6 +164,12 @@ export class JobStore {
 
   get diagnosis(): IntakeDiagnosis | null {
     return this.brief?.diagnosis ?? null;
+  }
+
+  // What the AI noticed, each with where in the customer's photos it was
+  // seen, when it was.
+  get observations(): ObservationView[] {
+    return this.diagnosis === null ? [] : observationViews(this.diagnosis, this.photos);
   }
 
   // The diagnosis finished after the customer booked, so they never saw it

@@ -12,7 +12,7 @@ import {
 } from '@/api/intake';
 import { ApiError, toUserMessage } from '@/lib/apiClient';
 import { confidenceGuidance } from '@/lib/confidence';
-import { isWellFormedDiagnosis } from '@/lib/diagnosis';
+import { isWellFormedDiagnosis, observationViews, type ObservationView } from '@/lib/diagnosis';
 import { confirmHaptic } from '@/lib/haptics';
 import { readingLine } from '@/lib/intakeText';
 import { AI_STATUS, MESSAGE_SENDER, type AiStatus } from '@/lib/enums';
@@ -151,6 +151,16 @@ export class IntakeStore {
 
   get isBooked(): boolean {
     return this.requestId !== null || this.bookedRefused;
+  }
+
+  // What the AI noticed, each with where in the customer's photos it was
+  // seen, when it was.
+  get observations(): ObservationView[] {
+    if (this.diagnosis === null) return [];
+    return observationViews(
+      this.diagnosis,
+      this.messages.flatMap(({ photos }) => photos),
+    );
   }
 
   get hasCustomerText(): boolean {

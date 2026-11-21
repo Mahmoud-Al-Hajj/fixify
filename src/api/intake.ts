@@ -58,6 +58,17 @@ export interface AddIntakeMessageResponse {
   message: IntakeMessage;
 }
 
+// [ymin, xmin, ymax, xmax], integers 0–1000 of the photo's height and width,
+// origin top-left (fixify-server src/libraries/ai/diagnosis-schema.ts:76-88).
+export type PhotoBox = [number, number, number, number];
+
+// Where an observation was seen: an intake photo id from the session's
+// messages and the box around it (diagnosis-schema.ts:90-110).
+export interface ObservationPhoto {
+  photoId: number;
+  box: PhotoBox;
+}
+
 // The AI's read of the problem: fixify-server
 // src/libraries/ai/diagnosis-schema.ts:31-43, as read back (:57-60), plus
 // categoryId resolved from the category name (src/libraries/intake.ts:175-187).
@@ -65,9 +76,12 @@ export interface AddIntakeMessageResponse {
 // visit. observations: 1–4 facts from the messages or photos, [] on a
 // diagnosis stored before prompt v5. missingInfo: what would settle it, null
 // when nothing would or before v5; its ask already ends the AI's message
-// (aiMessageBody, :49-53), so no screen shows it again.
+// (aiMessageBody, :49-53), so no screen shows it again. observationPhotos
+// (prompt v8, src/docs/intake.ts): same length and order as observations,
+// where each was seen; missing from a server before v8.
 export interface IntakeDiagnosis {
   observations: string[];
+  observationPhotos?: (ObservationPhoto | null)[];
   title: string;
   confidence: Confidence;
   missingInfo: { kind: MissingInfoKind; ask: string } | null;

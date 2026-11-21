@@ -407,6 +407,20 @@ test('Get diagnosis starts the analysis, then polls every 2 s until there is a r
   expect(getMock).toHaveBeenCalledTimes(2);
 });
 
+test('what the AI noticed points into the photos the customer sent', async () => {
+  const box: [number, number, number, number] = [100, 200, 600, 700];
+  const store = await focusedStore(
+    session([message(1, 'Water under the sink', 2), aiMessage(2)], {
+      aiStatus: 'done',
+      diagnosis: { ...diagnosis, observationPhotos: [{ photoId: 101, box }] },
+    }),
+  );
+
+  expect(store.observations).toEqual([
+    { text: diagnosis.observations[0], spot: { photo: store.messages[0]?.photos[1], box } },
+  ]);
+});
+
 test('still pending 60 s after the 202, the analysis shows as failed and polling stops', async () => {
   jest.useFakeTimers();
   const store = await startedStore();

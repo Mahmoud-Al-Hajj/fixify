@@ -22,6 +22,7 @@ import { ApiError, toUserMessage } from '@/lib/apiClient';
 import { addVisitToCalendar, CALENDAR_ERROR_MESSAGE } from '@/lib/calendar';
 import { formatDate, formatDay, formatTime, isOnDate, minutesBetween } from '@/lib/dateTime';
 import { detailState, type DetailState } from '@/lib/detailState';
+import { observationViews, type ObservationView } from '@/lib/diagnosis';
 import { directionsUrl, type GeoPoint } from '@/lib/geo';
 import { confirmHaptic } from '@/lib/haptics';
 import { openUrl } from '@/lib/links';
@@ -468,6 +469,16 @@ export class ProviderJobStore {
 
   get diagnosis(): IntakeDiagnosis | null {
     return this.brief?.diagnosis ?? null;
+  }
+
+  // What the AI noticed, each with where in the customer's photos it was
+  // seen, when it was.
+  get observations(): ObservationView[] {
+    if (this.diagnosis === null) return [];
+    return observationViews(
+      this.diagnosis,
+      this.customerMessages.flatMap(({ photos }) => photos),
+    );
   }
 
   // The diagnosis finished after the customer booked, so the booking didn't
