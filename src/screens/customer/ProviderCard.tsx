@@ -55,7 +55,7 @@ export const ProviderCard = memo(function ProviderCard({ provider, onPress }: Pr
         <View style={styles.top}>
           <Avatar name={fullName} size="md" />
           <View style={styles.identity}>
-            <Typography variant="label" color="text.heading">
+            <Typography variant="titleSmall" color="text.heading">
               {fullName}
             </Typography>
             {subtitle ? (
