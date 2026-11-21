@@ -54,6 +54,13 @@ Choices already made, with their reasons. Reopen one only with a new reason.
   installed in M1a so one EAS build carries both. Foreground only: its plugin turns background
   location and the foreground service off, so Android asks for `ACCESS_COARSE_LOCATION` and
   `ACCESS_FINE_LOCATION` only, and only when the button is tapped.
+- **`react-native-view-shot` 5.1.0 and `expo-sharing` ~57.0.26: adopted** (SH1, 2026-11-20,
+  Mahmoud) to share the intake's diagnosis as an image, both through `src/lib/share.ts` only:
+  `captureRef` turns the share sheet's preview into a PNG and `Sharing.shareAsync` opens
+  Android's share sheet with it. React Native's own `Share` sends text only, so it stays as the
+  fallback. Installed with `npx expo install`; `expo-sharing`'s config plugin is in `app.json`.
+  Native code, so they ship in a new EAS dev build; loaded with `import()` on the first call,
+  as `expo-haptics`, so an older build shares the text instead of failing on start.
 - **Reanimated: in use** (`react-native-reanimated` 4.5.1). `src/lib/motion.ts` (press
   springs, card fade-ins, L3) and the image-zoom viewer depend on it. A design skill
   recommending a different animation library does not override this.
@@ -96,6 +103,11 @@ The "no empty catch, no swallowed promise" rule has these exceptions only:
 - **`lib/haptics`' catch** (`haptics.ts`, `confirmHaptic`). The vibration follows an action
   the server already confirmed and the screen already shows; a phone that can't vibrate, or
   a call that fails, loses nothing, so the promise is caught and dropped.
+- **`lib/share`'s capture catch** (`share.ts`, `captureImage`; SH1, 2026-11-20). A view that
+  can't be captured, a phone that can't share a file, or a build without the libraries is an
+  outcome, not a failure: the diagnosis is shared as text instead, so the customer still
+  sends it. A failure of the text share itself is not caught here; `DiagnosisShareStore`
+  shows it.
 - **The splash screen's catches** (`app/_layout.tsx`, `preventAutoHideAsync` and `hideAsync`;
   LR1, 2026-11-20). Either can reject (no splash registered, already hidden); the app starts
   either way, so the rejection is logged with `console.warn` in development only and
