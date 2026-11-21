@@ -47,6 +47,7 @@ example
 assets/screens
 # Local Claude settings and skills stay out, except the project's own UI skill.
 .claude/*
+!.claude/hooks/
 !.claude/skills/
 .claude/skills/*
 !.claude/skills/fixify-ui/

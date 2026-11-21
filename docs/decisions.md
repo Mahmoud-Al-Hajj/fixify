@@ -139,6 +139,23 @@ The "no empty catch, no swallowed promise" rule has these exceptions only:
   `KeyboardAvoidingView` and `Keyboard` (type imports allowed), and Expo template files.
 - **Cost:** typed lint takes `eslint src` from about 15 s to about 26 s.
 
+## Hooks (HK1, 2026-11-21)
+
+`.claude/settings.json` runs two Claude Code hooks in every session started in this repo, so
+the rules memory alone kept are refused or checked as they happen:
+
+- **Guard** (`.claude/hooks/guard.mjs`, before a shell command, Edit or Write): refuses, with
+  the reason, `git checkout`, `switch`, `merge`, `rebase`, `push` and naming, deleting or
+  renaming a branch; any write into `fixify-server` (Edit, Write, redirects, `sed -i`, file
+  cmdlets, git writes, `npm install`); edits to `.env*`; and `sed -i`, heredocs, redirects
+  and `Set-Content` into `src/`. Quoted text (commit messages) is not read as a command.
+  Patterns, not a parser: a phrasing it doesn't know gets through, so it is a net, not a
+  guarantee.
+- **Check** (`.claude/hooks/check-file.mjs`, after an Edit or Write of `src/**/*.ts(x)`):
+  prettier (line endings left to git) and eslint on that file, failures fed back at once.
+- **Cost:** about 10 s after each source edit, most of it typed eslint. If that proves too
+  slow, the check keeps prettier only and eslint stays at Verify.
+
 ## Primitives
 
 - **`ui/RefreshControl` forwards `children` and `style`** (2026-11-17). On Android, a
