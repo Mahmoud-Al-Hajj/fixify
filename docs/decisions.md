@@ -37,8 +37,8 @@ Choices already made, with their reasons. Reopen one only with a new reason.
 - **`expo-haptics` ~57.0.3: adopted** (UI pass 3 HX, 2026-11-17, Mahmoud) for one effect,
   Android's `CONFIRM` through `performAndroidHapticsAsync`, wrapped in `src/lib/haptics.ts`
   and called by stores only after the server confirmed: a quote accepted, a job completed, a
-  job marked paid, a diagnosis arrived. Android's haptics principles: less is more, the
-  platform's constants, the same effect for like moments. Native code, so it ships in a new
+  job marked paid, a diagnosis arrived, a booking sent (RV1, 2026-11-21). Android's haptics
+  principles: less is more, the platform's constants, the same effect for like moments. Native code, so it ships in a new
   EAS dev build. Loaded with `import()` on the first call, not at the top: it looks up its
   native module on load, so a build made before it would fail on start; there the call fails
   and is dropped.

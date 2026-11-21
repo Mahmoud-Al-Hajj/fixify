@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import type { IntakeDiagnosis } from '@/api/intake';
 import { IconBadge } from '@/components/ui/IconBadge';
@@ -9,6 +10,7 @@ import { Section } from '@/components/ui/Section';
 import { Typography } from '@/components/ui/Typography';
 import { confidenceLabel } from '@/lib/confidence';
 import { formatDuration } from '@/lib/dateTime';
+import { revealEntering } from '@/lib/motion';
 import { serviceTypeLabel } from '@/lib/serviceType';
 import { tradeIcon } from '@/lib/tradeIcons';
 import { DetailRow } from '@/screens/shared/DetailRow';
@@ -22,6 +24,8 @@ export interface DiagnosisSectionProps {
   guidance?: string;
   // False where the AI's own message already says it (the intake's bubble).
   showsExplanation?: boolean;
+  // A result that just arrived: what it noticed enters one item at a time.
+  reveal?: boolean;
   // After the facts, inside the card: the intake's parts and actions.
   children?: ReactNode;
 }
@@ -35,6 +39,7 @@ export function DiagnosisSection({
   note,
   guidance,
   showsExplanation = true,
+  reveal = false,
   children,
 }: DiagnosisSectionProps) {
   return (
@@ -68,7 +73,11 @@ export function DiagnosisSection({
             What it noticed
           </Typography>
           {diagnosis.observations.map((observation, index) => (
-            <MetaRow key={`${index}-${observation}`} icon="eye-outline" text={observation} />
+            <Animated.View
+              key={`${index}-${observation}`}
+              entering={reveal ? revealEntering(index) : undefined}>
+              <MetaRow icon="eye-outline" text={observation} />
+            </Animated.View>
           ))}
         </View>
       ) : null}

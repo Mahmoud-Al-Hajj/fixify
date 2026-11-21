@@ -124,6 +124,7 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
                 guidance={store.diagnosisGuidance}
                 readingLine={store.analysisReadingLine}
                 isSlow={store.analysisIsSlow}
+                reveal={store.justDiagnosed}
                 onAddCloseUp={() => store.addFromCamera()}
                 onAddDetail={focusComposer}
                 canAddPhotos={store.canAddPhotos}

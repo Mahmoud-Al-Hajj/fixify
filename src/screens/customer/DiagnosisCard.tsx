@@ -27,6 +27,8 @@ export interface DiagnosisCardProps {
   // While it runs: what the AI is reading, and whether it's past the usual wait.
   readingLine: string;
   isSlow: boolean;
+  // The result just arrived while the screen waited: it is revealed.
+  reveal: boolean;
   // After a result, the moves that can sharpen it: the camera, the composer.
   onAddCloseUp: () => void;
   onAddDetail: () => void;
@@ -62,6 +64,7 @@ export function DiagnosisCard({
   guidance,
   readingLine,
   isSlow,
+  reveal,
   onAddCloseUp,
   onAddDetail,
   canAddPhotos,
@@ -193,7 +196,8 @@ export function DiagnosisCard({
         diagnosis={diagnosis}
         note="AI suggestion, the provider confirms on site"
         guidance={guidance ?? undefined}
-        showsExplanation={false}>
+        showsExplanation={false}
+        reveal={reveal}>
         {diagnosis.suggestedParts.length > 0 ? (
           <View style={styles.parts}>
             <Typography variant="labelSmall" color="textMuted.default">

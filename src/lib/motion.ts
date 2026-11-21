@@ -45,6 +45,16 @@ export const TAB_ANIMATION = 'fade' as const;
 // A card's first appearance: a short fade while it rises a few points.
 export const CARD_ENTERING = FadeInDown.duration(260).reduceMotion(ReduceMotion.System);
 
+// A fresh diagnosis's observations entering one after another (RV1): a card's
+// fade, each a third of it after the last, so they read as one sequence.
+// All at once with reduce motion.
+export const REVEAL_STAGGER = 80;
+export function revealEntering(index: number) {
+  return FadeInDown.duration(260)
+    .delay(index * REVEAL_STAGGER)
+    .reduceMotion(ReduceMotion.System);
+}
+
 // A sheet rising from the bottom edge on M3's emphasized decelerate curve,
 // and leaving faster on its emphasized accelerate one (3a, 3b). In place with
 // reduce motion.
