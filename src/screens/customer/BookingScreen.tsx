@@ -17,6 +17,8 @@ import { TextInput } from '@/components/ui/TextInput';
 import { Typography } from '@/components/ui/Typography';
 import { formatDay, formatDuration, formatTime, formatTimeRange } from '@/lib/dateTime';
 import { BookingPinPreview } from '@/screens/customer/BookingPinPreview';
+import { BookingSummaryCard } from '@/screens/customer/BookingSummaryCard';
+import { DetailRow } from '@/screens/shared/DetailRow';
 import { bookingFormStore, MAX_DIRECTIONS_LENGTH } from '@/stores/BookingFormStore';
 import { theme } from '@/theme/theme';
 
@@ -62,20 +64,19 @@ export const BookingScreen = observer(function BookingScreen() {
             {draft.providerName} will reply with a quote.
           </Typography>
           <Card variant="flat">
-            <View style={styles.summary}>
+            <BookingSummaryCard providerName={draft.providerName} categoryName={draft.categoryName}>
               {created.requestedStart !== null ? (
-                <Typography variant="label" color="text.heading">
-                  {formatDay(created.requestedStart)}, {formatTime(created.requestedStart)}
-                </Typography>
+                <>
+                  <DetailRow label="Day" value={formatDay(created.requestedStart)} />
+                  <DetailRow label="Time" value={formatTime(created.requestedStart)} />
+                </>
               ) : null}
-              <Typography variant="body" color="textMuted.default">
-                {created.addressText}
-              </Typography>
+              <DetailRow label="Address" value={created.addressText} />
               {/* From the server's 201: the pin it stored, not the form's (move 2). */}
               {created.latitude !== null ? (
                 <MetaRow icon="location-outline" text="Pinned on the map" />
               ) : null}
-            </View>
+            </BookingSummaryCard>
           </Card>
           <Button
             label="See your job"
@@ -100,20 +101,11 @@ export const BookingScreen = observer(function BookingScreen() {
     <Screen edges={['right', 'bottom', 'left']}>
       <FormScrollView align="top">
         <Card>
-          <View style={styles.summary}>
-            <Typography variant="titleSmall" color="text.heading">
-              {draft.providerName}
-            </Typography>
-            <Typography variant="bodySmall" color="textMuted.default">
-              {draft.categoryName}
-            </Typography>
-            <Typography variant="body">
-              {formatDay(draft.start)}, {formatTimeRange(draft.start, draft.end)}
-            </Typography>
-            <Typography variant="bodySmall" color="textMuted.default">
-              {formatDuration(draft.durationMinutes)}
-            </Typography>
-          </View>
+          <BookingSummaryCard providerName={draft.providerName} categoryName={draft.categoryName}>
+            <DetailRow label="Day" value={formatDay(draft.start)} />
+            <DetailRow label="Time" value={formatTimeRange(draft.start, draft.end)} />
+            <DetailRow label="Length" value={formatDuration(draft.durationMinutes)} />
+          </BookingSummaryCard>
         </Card>
 
         {/* From a session, the customer's own messages are the description. */}
@@ -172,9 +164,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: theme.spacing.md,
     padding: theme.spacing.lg,
-  },
-  summary: {
-    gap: theme.spacing.xs,
   },
   centered: {
     alignItems: 'center',
