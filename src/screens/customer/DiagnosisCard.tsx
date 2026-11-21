@@ -44,6 +44,8 @@ export interface DiagnosisCardProps {
   // The trade picker and the provider list; a button shows only when given.
   onChooseTrade?: () => void;
   onFindProviders?: () => void;
+  // The share sheet, as a link under a result; shown only when given.
+  onShare?: () => void;
   // Once Choose the trade is pressed, the trades replace the button. Empty
   // while the trades load; tradesError when they couldn't.
   isChoosingTrade: boolean;
@@ -72,6 +74,7 @@ export function DiagnosisCard({
   aiUnavailable,
   onChooseTrade,
   onFindProviders,
+  onShare,
   isChoosingTrade,
   trades,
   tradesError,
@@ -107,10 +110,11 @@ export function DiagnosisCard({
       <Button label={label} variant={variant} fullWidth onPress={onChooseTrade} />
     );
   // The lesser actions as links under the one primary button: Change trade
-  // (until the trades replace it) and Diagnose again or Try again.
-  const links = (retryLabel: string, withChangeTrade: boolean) => {
+  // (until the trades replace it), Diagnose again or Try again, and Share
+  // diagnosis under a result.
+  const links = (retryLabel: string, withChangeTrade: boolean, share?: () => void) => {
     const changeTrade = withChangeTrade && !isChoosingTrade ? onChooseTrade : undefined;
-    if (!changeTrade && !canRetry) return null;
+    if (!changeTrade && !canRetry && !share) return null;
     return (
       <>
         <View style={styles.links}>
@@ -118,6 +122,7 @@ export function DiagnosisCard({
           {canRetry ? (
             <Link label={retryLabel} disabled={!canStartAnalysis} onPress={onStartAnalysis} />
           ) : null}
+          {share ? <Link label="Share diagnosis" onPress={share} /> : null}
         </View>
         {canRetry ? hintText : null}
       </>
@@ -210,7 +215,7 @@ export function DiagnosisCard({
           ) : null}
           {isChoosingTrade && onChooseTrade ? tradeList : null}
           {isLow ? null : nextMoves}
-          {links('Diagnose again', true)}
+          {links('Diagnose again', true, onShare)}
           {errorText}
         </View>
       </DiagnosisSection>

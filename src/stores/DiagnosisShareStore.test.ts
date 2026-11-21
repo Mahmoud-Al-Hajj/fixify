@@ -9,6 +9,7 @@ import { authStore } from '@/stores/AuthStore';
 import {
   DiagnosisShareStore,
   diagnosisShareStore,
+  PHOTO_FAILED_MESSAGE,
   SHARE_FAILED_MESSAGE,
   type DiagnosisSource,
 } from './DiagnosisShareStore';
@@ -135,6 +136,48 @@ test('waits for the photo to load before it can share', async () => {
   store.photoLoaded();
 
   expect(store.canSubmit).toBe(true);
+});
+
+test('a photo that fails to load is turned off, so the share can go without it', () => {
+  setIntake({ messages: [message(1, MESSAGE_SENDER.CUSTOMER, [7])] });
+  store.open();
+  store.togglePhoto();
+
+  store.photoFailed();
+
+  expect(store.includePhoto).toBe(false);
+  expect(store.isPhotoLoaded).toBe(false);
+  expect(store.photoError).toBe(PHOTO_FAILED_MESSAGE);
+  expect(store.canSubmit).toBe(true);
+});
+
+test('a failure from a photo already turned off changes nothing', () => {
+  store.open();
+  store.photoFailed();
+
+  expect(store.photoError).toBeNull();
+});
+
+test('the photo error is cleared by the toggle and by opening again', () => {
+  setIntake({ messages: [message(1, MESSAGE_SENDER.CUSTOMER, [7])] });
+  store.open();
+  store.togglePhoto();
+  store.photoFailed();
+  store.togglePhoto();
+  expect(store.photoError).toBeNull();
+
+  store.photoFailed();
+  store.close();
+  store.open();
+  expect(store.photoError).toBeNull();
+});
+
+test('the preview is read as the shared text', () => {
+  expect(store.previewLabel).toBe(
+    'Share preview: Leaking sink trap\nTrade: Plumber\n• Water drips from the trap.\nAI suggestion, not an inspection',
+  );
+  setIntake({ diagnosis: null });
+  expect(store.previewLabel).toBeNull();
 });
 
 test('shares the preview with the text as its fallback', async () => {

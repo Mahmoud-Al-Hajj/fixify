@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, {
   Extrapolation,
@@ -35,6 +35,11 @@ export interface SheetProps {
   variant?: 'default' | 'success';
   // A full-width button that closes the sheet with its slide-out.
   closeLabel?: string;
+  // Content that can outgrow the screen (a large font): it scrolls under the
+  // title, and the sheet drags down by its handle and title only (SH2).
+  scrollable?: boolean;
+  // Kept in reach under the content, outside the scroll: the sheet's action.
+  footer?: ReactNode;
 }
 
 // A modal bottom sheet, as M3's: it rises over a scrim and holds the screen
@@ -51,9 +56,11 @@ export function Sheet({
   children,
   variant = 'default',
   closeLabel,
+  scrollable = false,
+  footer,
 }: SheetProps) {
   const success = variant === 'success';
-  const { bottom } = useSafeAreaInsets();
+  const { top, bottom } = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
   // How far the panel sits below its place: the window's height while closed.
   const offset = useSharedValue(windowHeight);
@@ -104,6 +111,44 @@ export function Sheet({
     ),
   }));
 
+  const header = (
+    <View style={styles.header}>
+      {/* M3's drag handle; decorative, as the scrim closes for screen readers. */}
+      <View style={styles.handle} accessible={false} importantForAccessibility="no" />
+      {success ? <SuccessMark announcement={title} /> : null}
+      <Typography
+        variant={success ? 'title' : 'titleSmall'}
+        color="text.heading"
+        align={success ? 'center' : 'left'}>
+        {title}
+      </Typography>
+    </View>
+  );
+  // A scrolling sheet drags by its header, so a scroll inside never closes it.
+  const panel = (
+    <Animated.View
+      accessibilityViewIsModal
+      onLayout={({ nativeEvent }) => panelHeight.set(nativeEvent.layout.height)}
+      // The insets are per device: the dynamic values here.
+      style={[
+        styles.panel,
+        { paddingBottom: theme.spacing.lg + bottom },
+        scrollable && { maxHeight: windowHeight - top },
+        panelStyle,
+      ]}>
+      {scrollable ? <GestureDetector gesture={drag}>{header}</GestureDetector> : header}
+      {scrollable ? (
+        <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+          {children}
+        </ScrollView>
+      ) : (
+        children
+      )}
+      {footer}
+      {closeLabel !== undefined ? <Button label={closeLabel} fullWidth onPress={slideOut} /> : null}
+    </Animated.View>
+  );
+
   return (
     <Modal
       visible={visible}
@@ -122,27 +167,7 @@ export function Sheet({
             style={styles.fill}
           />
         </Animated.View>
-        <GestureDetector gesture={drag}>
-          <Animated.View
-            accessibilityViewIsModal
-            onLayout={({ nativeEvent }) => panelHeight.set(nativeEvent.layout.height)}
-            // The inset is per device: the one dynamic value here.
-            style={[styles.panel, { paddingBottom: theme.spacing.lg + bottom }, panelStyle]}>
-            {/* M3's drag handle; decorative, as the scrim closes for screen readers. */}
-            <View style={styles.handle} accessible={false} importantForAccessibility="no" />
-            {success ? <SuccessMark announcement={title} /> : null}
-            <Typography
-              variant={success ? 'title' : 'titleSmall'}
-              color="text.heading"
-              align={success ? 'center' : 'left'}>
-              {title}
-            </Typography>
-            {children}
-            {closeLabel !== undefined ? (
-              <Button label={closeLabel} fullWidth onPress={slideOut} />
-            ) : null}
-          </Animated.View>
-        </GestureDetector>
+        {scrollable ? panel : <GestureDetector gesture={drag}>{panel}</GestureDetector>}
       </GestureHandlerRootView>
     </Modal>
   );
@@ -166,6 +191,16 @@ const styles = StyleSheet.create({
     borderTopRightRadius: theme.radii.xl,
     paddingTop: theme.spacing.md,
     paddingHorizontal: theme.spacing.lg,
+    gap: theme.spacing.md,
+  },
+  header: {
+    gap: theme.spacing.md,
+  },
+  // Shrinks to what the capped panel leaves after the header and footer.
+  scroll: {
+    flexShrink: 1,
+  },
+  content: {
     gap: theme.spacing.md,
   },
   handle: {

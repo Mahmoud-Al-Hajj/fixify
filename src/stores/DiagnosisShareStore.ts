@@ -8,6 +8,8 @@ import { authStore } from '@/stores/AuthStore';
 import { intakeStore } from '@/stores/IntakeStore';
 
 export const SHARE_FAILED_MESSAGE = "We couldn't share the diagnosis. Try again.";
+export const PHOTO_FAILED_MESSAGE =
+  "Your photo couldn't load. The diagnosis can still be shared without it.";
 
 // What the share sheet reads from the intake conversation.
 export interface DiagnosisSource {
@@ -27,6 +29,9 @@ export class DiagnosisShareStore {
   isPhotoLoaded = false;
   isSharing = false;
   error: string | null = null;
+  // The photo couldn't load (offline, an expired token, the server down), so
+  // it was turned off rather than leaving Share off for good.
+  photoError: string | null = null;
   private openedFor: string | null = null;
   // Bumped by open, close and reset, so a share in flight lands nowhere.
   private shareSeq = 0;
@@ -58,6 +63,12 @@ export class DiagnosisShareStore {
     return this.isOpen && !this.isSharing && (!this.includePhoto || this.isPhotoLoaded);
   }
 
+  // TalkBack reads the preview as one item, in the words that are sent.
+  get previewLabel(): string | null {
+    const { diagnosis } = this.intake;
+    return diagnosis === null ? null : `Share preview: ${shareText(diagnosis)}`;
+  }
+
   open(): void {
     if (this.intake.sessionId === null || !this.canShare) return;
     this.shareSeq++;
@@ -66,6 +77,7 @@ export class DiagnosisShareStore {
     this.isPhotoLoaded = false;
     this.isSharing = false;
     this.error = null;
+    this.photoError = null;
   }
 
   close(): void {
@@ -79,10 +91,19 @@ export class DiagnosisShareStore {
     if (this.isSharing || this.photo === null) return;
     this.includePhoto = !this.includePhoto;
     this.isPhotoLoaded = false;
+    this.photoError = null;
   }
 
   photoLoaded(): void {
     this.isPhotoLoaded = true;
+  }
+
+  // An error from a photo already turned off (a late load) changes nothing.
+  photoFailed(): void {
+    if (!this.includePhoto) return;
+    this.includePhoto = false;
+    this.isPhotoLoaded = false;
+    this.photoError = PHOTO_FAILED_MESSAGE;
   }
 
   // Shares the preview as an image, or as text when it can't be captured.
@@ -114,6 +135,7 @@ export class DiagnosisShareStore {
     this.close();
     this.includePhoto = false;
     this.isPhotoLoaded = false;
+    this.photoError = null;
   }
 }
 

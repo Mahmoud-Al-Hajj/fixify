@@ -15,11 +15,13 @@ import { formatTime } from '@/lib/dateTime';
 import { MESSAGE_SENDER } from '@/lib/enums';
 import { toSessionBookingParams } from '@/lib/sessionBooking';
 import { categoriesStore } from '@/stores/CategoriesStore';
+import { diagnosisShareStore } from '@/stores/DiagnosisShareStore';
 import { intakeStore } from '@/stores/IntakeStore';
 import { theme } from '@/theme/theme';
 
 import { AI_AUTHOR, DiagnosisCard } from './DiagnosisCard';
 import { IntakeGuide } from './IntakeGuide';
+import { ShareDiagnosisSheet } from './ShareDiagnosisSheet';
 
 const SKELETON_BUBBLES = [
   { key: 'first', side: 'end', width: 'long' },
@@ -145,6 +147,9 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
                     ? () => findProviders(diagnosedTrade)
                     : undefined
                 }
+                onShare={
+                  diagnosisShareStore.canShare ? () => diagnosisShareStore.open() : undefined
+                }
                 isChoosingTrade={store.isChoosingTrade}
                 trades={categoriesStore.categories}
                 tradesError={categoriesStore.error}
@@ -180,6 +185,7 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
           error={store.textError ?? store.sendError ?? undefined}
         />
       )}
+      <ShareDiagnosisSheet />
     </Screen>
   );
 });
