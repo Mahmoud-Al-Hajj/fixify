@@ -32,6 +32,7 @@ import { DetailSkeleton } from '@/screens/shared/DetailSkeleton';
 import { DiagnosisSection } from '@/screens/shared/DiagnosisSection';
 import { VisitRows } from '@/screens/shared/VisitRows';
 import { JobPhotoGroups } from '@/screens/shared/JobPhotoGroups';
+import { JobRecordCard } from '@/screens/shared/JobRecordCard';
 import { JobTimeline } from '@/screens/shared/JobTimeline';
 import { NextStepCard } from '@/screens/shared/NextStepCard';
 import { VisitProposal } from '@/screens/shared/VisitProposal';
@@ -188,6 +189,23 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
     ) : null;
   // The slot-taken message is in the quote card, next to its way out.
   const actionNotice = store.otherActionError ? <Notice message={store.otherActionError} /> : null;
+  const { record } = store;
+  const pair = jobPhotosStore.comparePair;
+  // Done and paid, the before and after moves up into the record.
+  const compare =
+    record !== null && pair !== null
+      ? {
+          before: jobPhotosStore.photoSource(pair.before.url),
+          after: jobPhotosStore.photoSource(pair.after.url),
+        }
+      : null;
+  const reviewButton = (
+    <Button
+      label="Leave a review"
+      fullWidth
+      onPress={() => router.push({ pathname: '/review/[id]', params: { id: job.id } })}
+    />
+  );
 
   return (
     <Screen edges={['right', 'bottom', 'left']} background="surface.background" entering="none">
@@ -205,15 +223,22 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
         <View style={styles.top}>
           <StatusBand label={status.label} color={status.color} background={status.background} />
           {step !== null ? <StatusSteps steps={JOB_STEPS} current={step} /> : null}
-          {store.headline !== null ? (
+          {record !== null ? (
+            <JobRecordCard record={record} compare={compare}>
+              {job.hasReview ? (
+                <MetaRow icon="checkmark-circle-outline" text="You reviewed this job" />
+              ) : (
+                <>
+                  <Typography variant="body" color="text.heading">
+                    How did {job.otherPartyName} do?
+                  </Typography>
+                  {reviewButton}
+                </>
+              )}
+            </JobRecordCard>
+          ) : store.headline !== null ? (
             <NextStepCard text={store.headline} tone={store.nextStepTone}>
-              {store.canReview ? (
-                <Button
-                  label="Leave a review"
-                  fullWidth
-                  onPress={() => router.push({ pathname: '/review/[id]', params: { id: job.id } })}
-                />
-              ) : null}
+              {store.canReview ? reviewButton : null}
             </NextStepCard>
           ) : null}
         </View>
@@ -316,7 +341,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
           <Section title="Photos" variant="card">
             <JobPhotoGroups
               photosByKind={jobPhotosStore.photosByKind}
-              comparePair={jobPhotosStore.comparePair}
+              comparePair={record !== null ? null : jobPhotosStore.comparePair}
               photoSource={(url) => jobPhotosStore.photoSource(url)}
             />
           </Section>

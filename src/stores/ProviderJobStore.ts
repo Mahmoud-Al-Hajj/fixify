@@ -38,8 +38,10 @@ import { timelineItems, type TimelineRow } from '@/lib/jobEvents';
 import {
   isOpenVisit,
   isYourTurn,
+  jobRecord,
   proposalLine,
   visitProposal,
+  type JobRecord,
   type VisitProposal,
 } from '@/lib/jobStatus';
 import { formatPrice } from '@/lib/price';
@@ -357,6 +359,12 @@ export class ProviderJobStore {
 
   get quoteButtonLabel(): string {
     return this.job?.priceStatus === PRICE_STATUS.DECLINED ? 'Send a new quote' : 'Send a quote';
+  }
+
+  // The job done and paid, summed up in place of the next step.
+  get record(): JobRecord | null {
+    const { job } = this;
+    return job === null ? null : jobRecord(job, this.priceSummary?.price ?? null);
   }
 
   // The price the customer has: a quote waiting on them, or the agreed one.

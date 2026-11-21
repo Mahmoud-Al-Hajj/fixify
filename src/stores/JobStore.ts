@@ -32,7 +32,14 @@ import {
   type RequestStatus,
 } from '@/lib/enums';
 import { timelineItems, type TimelineRow } from '@/lib/jobEvents';
-import { isOpenVisit, proposalLine, visitProposal, type VisitProposal } from '@/lib/jobStatus';
+import {
+  isOpenVisit,
+  jobRecord,
+  proposalLine,
+  visitProposal,
+  type JobRecord,
+  type VisitProposal,
+} from '@/lib/jobStatus';
 import { openDialer } from '@/lib/phone';
 import { DEFAULT_JOB_MINUTES } from '@/lib/sessionBooking';
 import { authStore } from '@/stores/AuthStore';
@@ -281,6 +288,11 @@ export class JobStore {
 
   get isPaid(): boolean {
     return this.job?.paidAt != null;
+  }
+
+  // The job done and paid, summed up in place of the next step.
+  get record(): JobRecord | null {
+    return this.job === null ? null : jobRecord(this.job, this.quotedPrice);
   }
 
   // This job's history, worded for the customer.

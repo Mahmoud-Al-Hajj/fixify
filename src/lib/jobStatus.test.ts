@@ -7,6 +7,7 @@ import {
   isOpenVisit,
   isYourTurn,
   JOB_STEPS,
+  jobRecord,
   jobStep,
   jobStatusView,
   jobTitle,
@@ -260,4 +261,27 @@ test.each<[RequestStatus, number | null]>([
   ['cancelled', null],
 ])('a %s job is at step %p', (status, step) => {
   expect(jobStep(status)).toBe(step);
+});
+
+const DONE = '2026-11-18T16:30:00.000';
+const PAID = '2026-11-18T17:00:00.000';
+
+test('a completed, paid job has a record with its dates, price and visit count', () => {
+  const job = { status: 'completed' as const, completedAt: DONE, paidAt: PAID, visits: [1, 2] };
+  expect(jobRecord(job, '45.00')).toEqual({
+    completedAt: DONE,
+    paidAt: PAID,
+    price: '45.00',
+    visitCount: 2,
+  });
+});
+
+test.each<[string, RequestStatus, string | null, string | null, string | null]>([
+  ['in progress', 'in_progress', null, null, '45.00'],
+  ['completed, not yet paid', 'completed', DONE, null, '45.00'],
+  ['completed without a completion date', 'completed', null, PAID, '45.00'],
+  ['completed without a price', 'completed', DONE, PAID, null],
+  ['cancelled, though paid', 'cancelled', null, PAID, '45.00'],
+])('a job %s has no record', (_, status, completedAt, paidAt, price) => {
+  expect(jobRecord({ status, completedAt, paidAt, visits: [] }, price)).toBeNull();
 });
