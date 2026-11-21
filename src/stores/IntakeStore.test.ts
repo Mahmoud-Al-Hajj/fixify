@@ -676,6 +676,25 @@ test('starting over while polling stops the polling', async () => {
   expect(store.analysisView).toBe('none');
 });
 
+test('a new problem can be started only from an unbooked conversation', async () => {
+  expect(new IntakeStore().canStartOver).toBe(false);
+
+  const store = await storeWith([message(1, 'Water under the sink')]);
+  expect(store.canStartOver).toBe(true);
+
+  store.startNew();
+  expect(store.canStartOver).toBe(false);
+});
+
+test('a booked conversation offers no new problem from the header', async () => {
+  jest.useFakeTimers();
+  const store = await focusedStore(
+    session([message(1, 'Water under the sink')], { requestId: 'r-1' }),
+  );
+
+  expect(store.canStartOver).toBe(false);
+});
+
 // --- Trade choice and booking from the session (C1-6b) ---
 
 test('keeping the diagnosed trade books its length; another trade books 60 minutes', async () => {

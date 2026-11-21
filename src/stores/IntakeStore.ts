@@ -153,6 +153,12 @@ export class IntakeStore {
     return this.requestId !== null || this.bookedRefused;
   }
 
+  // A conversation the customer can leave for a new problem; a booked one
+  // has its own way to start the next.
+  get canStartOver(): boolean {
+    return this.sessionId !== null && !this.isBooked;
+  }
+
   // What the AI noticed, each with where in the customer's photos it was
   // seen, when it was.
   get observations(): ObservationView[] {
