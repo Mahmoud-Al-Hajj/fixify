@@ -11,6 +11,7 @@ import {
 } from '@/api/intake';
 import { ApiError } from '@/lib/apiClient';
 import { compressPhoto, pickFromLibrary, takeWithCamera } from '@/lib/photos';
+import { getItem, removeItem, setItem } from '@/lib/storage';
 import { authStore } from '@/stores/AuthStore';
 
 import { IntakeStore, intakeStore } from './IntakeStore';
@@ -27,6 +28,11 @@ jest.mock('@/lib/photos', () => ({
   takeWithCamera: jest.fn(),
   compressPhoto: jest.fn(),
 }));
+jest.mock('@/lib/storage', () => ({
+  getItem: jest.fn(),
+  setItem: jest.fn(),
+  removeItem: jest.fn(),
+}));
 // Only the sign-out hook is used; the real store would restore a session.
 jest.mock('@/stores/AuthStore', () => ({ authStore: { onSignOut: jest.fn() } }));
 
@@ -37,6 +43,9 @@ const startMock = jest.mocked(startIntakeAnalysis);
 const pickMock = jest.mocked(pickFromLibrary);
 const cameraMock = jest.mocked(takeWithCamera);
 const compressMock = jest.mocked(compressPhoto);
+const getItemMock = jest.mocked(getItem);
+const setItemMock = jest.mocked(setItem);
+const removeItemMock = jest.mocked(removeItem);
 
 // Captured before beforeEach resets the mocks: the module registers its
 // reset once, when it is first imported.
@@ -101,6 +110,9 @@ function pickPhotos(...uris: string[]): void {
 beforeEach(() => {
   jest.resetAllMocks();
   compressMock.mockImplementation((uri) => Promise.resolve(`${uri}.small.jpg`));
+  getItemMock.mockResolvedValue(null);
+  setItemMock.mockResolvedValue();
+  removeItemMock.mockResolvedValue();
 });
 
 afterEach(() => {
@@ -684,6 +696,80 @@ test('a new problem can be started only from an unbooked conversation', async ()
 
   store.startNew();
   expect(store.canStartOver).toBe(false);
+});
+
+// --- The conversation kept across launches (IN2) ---
+
+test('the first send keeps the session id; starting over drops it', async () => {
+  const store = await storeWith([message(1, 'Water under the sink')]);
+  expect(setItemMock).toHaveBeenCalledWith('intake.sessionId', 's-1');
+
+  store.startNew();
+
+  expect(removeItemMock).toHaveBeenCalledWith('intake.sessionId');
+});
+
+test('opening the chat with no session reads the kept one back', async () => {
+  getItemMock.mockResolvedValue('s-1');
+  getMock.mockResolvedValue(session([message(1, 'Water under the sink')]));
+  const store = new IntakeStore();
+
+  await store.focus();
+
+  expect(getMock).toHaveBeenCalledWith('s-1');
+  expect(store.sessionId).toBe('s-1');
+  expect(store.messages).toEqual([message(1, 'Water under the sink')]);
+});
+
+test('the kept id is read only once', async () => {
+  const store = new IntakeStore();
+  await store.focus();
+  store.blur();
+  await store.focus();
+
+  expect(getItemMock).toHaveBeenCalledTimes(1);
+});
+
+test('a kept session the server does not have starts a fresh conversation', async () => {
+  getItemMock.mockResolvedValue('gone');
+  getMock.mockRejectedValue(new ApiError(404, 'NOT_FOUND', 'Intake session not found'));
+  const store = new IntakeStore();
+
+  await store.focus();
+
+  expect(store.sessionId).toBeNull();
+  expect(store.loadError).toBeNull();
+  expect(removeItemMock).toHaveBeenCalledWith('intake.sessionId');
+});
+
+test('unreadable storage starts a fresh conversation without an error', async () => {
+  getItemMock.mockRejectedValue(new Error('storage'));
+  const store = new IntakeStore();
+
+  await store.focus();
+
+  expect(store.sessionId).toBeNull();
+  expect(store.loadError).toBeNull();
+  expect(getMock).not.toHaveBeenCalled();
+});
+
+test('a send made while the kept id is read wins over it', async () => {
+  const kept = deferred<string | null>();
+  getItemMock.mockReturnValue(kept.promise);
+  const store = new IntakeStore();
+  const focusing = store.focus();
+  store.setDraftText('A new problem');
+  createMock.mockResolvedValue({
+    session: { id: 's-2', aiStatus: 'none', createdAt: '2026-10-18T15:02:11.000' },
+  });
+  getMock.mockResolvedValue(session([message(2, 'A new problem')], { id: 's-2' }));
+  await store.send();
+
+  kept.resolve('s-1');
+  await focusing;
+
+  expect(store.sessionId).toBe('s-2');
+  expect(getMock).not.toHaveBeenCalledWith('s-1');
 });
 
 test('a booked conversation offers no new problem from the header', async () => {

@@ -93,6 +93,11 @@ The "no empty catch, no swallowed promise" rule has these exceptions only:
 - **`DistrictStore`'s storage catches** (`DistrictStore.ts:47-53,84-87,93-96`). A failed read
   or write means the customer picks a district again; a failed removal on sign-out can leave
   that district pre-selected on the next launch.
+- **`IntakeStore`'s storage catches** (`send`, `restore`, `reset`; IN2, 2026-11-21). The kept
+  session id only brings an unbooked conversation back after the app closes. A failed write
+  means it won't come back; a failed read opens a fresh conversation, as on a first launch; a
+  failed removal leaves an id the server refuses as `NOT_FOUND` for anyone else, and the store
+  drops it then. The conversation itself lives on the server either way.
 - **`FontStore.load`'s catch** (`FontStore.ts:21`). The fonts are bundled assets, so a failed
   load leaves the app in the system font, which the user can't act on; the store records
   `didFail` and the app opens anyway.
