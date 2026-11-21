@@ -81,6 +81,19 @@ malformed (`lib/diagnosis` `isWellFormedDiagnosis`), so the client needs the ser
 first. The observations show on every diagnosis card ("What it noticed"). `missingInfo.ask`
 already ends the AI's message (`aiMessageBody`), so no screen repeats it.
 
+**Photo boxes from prompt v8** (fixify-server `diagnosis-schema.ts` `observationPhotos`,
+additive): `observations` stays `string[]`, unchanged. A new field `observationPhotos` has the
+same length and order: each entry is `{ photoId, box }` or `null`. `photoId` is an intake photo
+id from the session's messages (the photos the customer sent, served by the existing intake
+photo route to the customer and the assigned provider). `box` is `[ymin, xmin, ymax, xmax]`, each
+an integer 0–1000 relative to that photo's width and height, origin top-left, with
+ymin < ymax and xmin < xmax (the server already dropped any box that breaks this). `null` means
+a fact from the text or a box that can't be drawn; on a diagnosis made before v8 every entry is
+`null`. It is present on the session and on the issue card. A server deployed before v8 doesn't
+send it, so treat a missing field as all `null` and keep `isWellFormedDiagnosis` passing without
+it. Drawing: scale the box to the rendered image (`top = ymin / 1000 × height`, and so on);
+it is a hint on an AI suggestion, never shown as a settled fact.
+
 ## Photos
 
 - Use the Expo image picker. Cap the count and compress on the phone before upload: long edge
