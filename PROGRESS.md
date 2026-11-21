@@ -242,6 +242,37 @@ Collaborator seat on the Starter plan has limited API access). Owed, to fetch an
 - 1d, node 23:641: which of the 16 old text styles the welcome, onboarding, login and signup
   frames use; the recorded diff maps all 16 to the new scale as intended departures.
 
+FD, the five diffs from the PNGs (2026-11-20, Mahmoud: option A). Every design value is an
+estimate read from a crop of the PNG in `../fixify-design/` (about 1 px per pt), not
+re-fetched; a row too close to call is re-checked against the API once it answers.
+
+| Element (node) | Design, PNG estimate | Code | Token match |
+|---|---|---|---|
+| Booking summary card (26:9583) | white card, ~8 radius, ~16 padding; title row, divider, label/value rows (labels ~12 muted, values ~12 semibold, right) | `Card` flat (`radii.lg`, `spacing.md`); provider `titleSmall`, trade `bodySmall` muted, day and time `body`, duration `bodySmall` muted, stacked | radius kept (flat cards app-wide); label/value rows: UP9 (`DetailRow`) |
+| Booking total (26:9583) | "Total $20/H", ~14 semibold | none | none by design: the price comes with the quote |
+| Confirm button (26:9583) | full width, ~52 high, ~6 radius, ~15 bold | `Button` primary full width, `radii.md`, `label` 15/600 | size ✓; radius kept |
+| Confirmation (26:9583) | dialog: blue check ~58, "Order received" ~17 semibold, body ~13 centred, "Home" | full screen: `SuccessMark` (`avatarSizes.lg`, `secondary.tint`), "Request sent" `title` 19/600, body 15 muted, summary card, See your job and Done | intended departure (a screen, green success); title ≈ |
+| Provider name (24:3300) | ~17 semibold | `label` 15/600 | **drift**: `titleSmall` 17/600 matches |
+| Trade line (24:3300) | ~11 regular | `bodySmall` 13 muted | scale (no 11 step) |
+| Price (24:3300) | ~17 semibold, then "/hr" ~14 muted | "from" `bodySmall` muted above, price `titleSmall` 17/600 | size ✓; "from" is copy (a base rate, not hourly) |
+| Avatar (24:3300) | photo ~40 | initials, `avatarSizes.md` 40 | ✓ (no photos) |
+| Card and list (24:3300) | ~12 radius, ~16 padding, ~10 between cards | flat `radii.lg` 16, `spacing.md`, `spacing.sm` 8 | close, kept |
+| Results line (24:3300) | "Results (135)" ~11 muted | `bodySmall` 13 `textMuted.strong` | scale ✓ |
+| Header title (24:6002) | "Tasker Profile" ~18, regular to medium | "Profile", `titleSmall` 17/600 (`pushedScreenOptions`) | ≈ ✓ |
+| Section titles (24:6002) | ~16–17 semibold | `Section` `titleSmall` 17/600 | ✓ |
+| Body text (24:6002) | ~14 regular, "Read More" green | `body` 15 `text.heading`, full text | scale ✓; no Read More (departure) |
+| Review card (24:6002) | avatar and name ~16, date ~11 muted under it, green stars right, text ~14 | stars `sm` left, "Completed job · date" `bodySmall` muted right, text `body` 15 | no name (the server sends none); order differs; sizes by scale |
+| Onboarding title (23:641) | ~19–20 semibold | `OnboardingSlideScreen` `headline` 24/600 | **drift**: `title` 19/600 matches |
+| Onboarding body (23:641) | ~15 regular muted, centred | `body` 15 muted | ✓ |
+| Welcome and login titles (23:641) | ~22 semibold | `headline` 24/600 `text.secondary` | ≈ ✓ |
+| Login subtitle (23:641) | ~13–14 muted | `body` 15 muted | ≈ |
+| Welcome tagline (23:641) | "Your Home, Fixed Fast" ~13 regular muted | `WelcomeScreen` `title` 19 muted | **drift**: `bodySmall` 13 matches |
+
+Proposed from it, each its own UI-only item, not built: the provider card's name in
+`titleSmall`; the onboarding slide's title in `title`; the welcome tagline in `bodySmall`
+(both kept their old step in 1c's mapping, `heading3` to `headline` and `heading5` to
+`title` in `7fa7ae1`, not a design choice); UP9 can now be planned from the 26:9583 rows.
+
 ## Next pass (approved 2026-11-14; each step planned and approved on its own)
 
 Plan: notifications by day first (no native code, no server change), then a native build on
@@ -296,7 +327,7 @@ action, so its fallback reads "We couldn't restore your session. Try again." (UP
 | UP6 job screens aligned: `shared/WhereSection` on both job screens (the address after its icon, the directions muted, the customer's "Pinned on the map", the provider's map and Directions); Urgent as the job card's red `MetaRow` there and in the AI diagnosis; the customer's status band and next step grouped at `sm`, as the provider's; `Notice` `tone` `warning` (tokens `status.warning` #ED6C02 and `status.warningInk` #663C00, decision C) on the safety note in the diagnosis and the intake | built; phone check pending (browse only) | `d23b929` |
 | UP7 provider rhythm: `FormScrollView` `align` (`'top'`: the page's padding and `lg` between groups, from the top; `'center'` kept for sign-in) on Quote, Parts (the part cards listed at `sm`), Trades and rates, and Your details; Working hours' "Save hours" and its error in a `Footer`; the follow-up's "How long is the visit?" as a field label (`labelSmall`, as `TextInput`'s); Reviews titled by a `HeaderBand`, as the Jobs tab; the provider's Account groups titled "Work" and "Details" (overline, as the customer's); Your details drops the name placeholder and gives the phone format as helper text | built; phone check pending (browse only; the forms' saves are writes) | `d5b1f0c` |
 | UP8 copy (E): one vocabulary for not accepting, the switch "Accepting new jobs", Home's card (no "Closed" stamp), the follow-up and the provider's new time "Not accepting new jobs. Customers can't book you right now." with "Open Account", the customer's "isn't accepting" and "Not accepting new jobs right now."; the empty jobs line "Customers can't book you right now."; Welcome "Your home, fixed fast." with "I need a provider" / "I'm a provider"; "log in"; "Experience & specialities"; "Send review"; "{name} will reply with a quote."; "Mark all as read" in the Notifications header's right (M3's top app bar action). "Closed" kept for a closed day in Working hours; no label on Your details' card (the header names it) | built; phone check pending (browse only; the review form and booking success need a write) | `0501195` |
-| UP9 Booking summary as `DetailRow`s with `Avatar` | waits for node 26:9583 | — |
+| UP9 Booking summary as `DetailRow`s with `Avatar` | can be planned: 26:9583 diffed from the PNG (FD, estimates) | — |
 | UP10 the intake diagnosis as `DiagnosisSection`: the intake's result is the job screens' "AI diagnosis" card (confidence as a `DetailRow`, not a coloured band, so a suggestion doesn't read as settled; Urgent as the red `MetaRow`), with its parts and actions inside (`children`); one primary button and the rest as links: Find providers, then Change trade and Diagnose again; "Choose the trade" is the primary button when there's no trade or no result, with Diagnose again or Try again as a link; the note and title are a polite live region on every side; `confidenceTone` removed | built; phone check pending (needs an intake diagnosis, a write on live) | `9b99827` |
 | UP11 auth forms: `TextInput` `revealable` (with `secureTextEntry`, a Show/Hide password button at the end of the field; the border moves to a box around the input, the same size, decision D) on Login's and both Signup passwords; Signup's full name and phone autofill (`name`, `tel`) and capitalised words; provider signup's two steps as `ProgressSteps` (Signup step 1, Trades step 2, the page-dot style as onboarding's); ProviderTrades on `Page`, from the top; Signup's header otherwise as it was | built; phone check pending (signed out, browse only; creating an account is a write) | `6bd196c` |
 
