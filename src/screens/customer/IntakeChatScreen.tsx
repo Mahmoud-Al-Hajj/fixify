@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { ChatBubble } from '@/components/ui/ChatBubble';
 import { ChatComposer } from '@/components/ui/ChatComposer';
 import { ErrorState } from '@/components/ui/ErrorState';
+import { IconButton } from '@/components/ui/IconButton';
 import { LoadState } from '@/components/ui/LoadState';
 import { Screen } from '@/components/ui/Screen';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -63,7 +64,14 @@ function confirmStartOver(): void {
 // conversation that isn't booked (a booked one has its own button).
 const NewProblemButton = observer(function NewProblemButton() {
   if (!intakeStore.canStartOver) return null;
-  return <Button label="New problem" onPress={confirmStartOver} variant="ghost" size="sm" />;
+  return (
+    <IconButton
+      variant="plain"
+      icon="create-outline"
+      accessibilityLabel="New problem"
+      onPress={confirmStartOver}
+    />
+  );
 });
 
 // Module-level, so the header's options keep one function across renders.
