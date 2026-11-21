@@ -5,6 +5,7 @@ import { Card } from '@/components/ui/Card';
 import { IconBadge } from '@/components/ui/IconBadge';
 import { Logo } from '@/components/ui/Logo';
 import { MetaRow } from '@/components/ui/MetaRow';
+import { Notice } from '@/components/ui/Notice';
 import type { PhotoSource } from '@/components/ui/PhotoViewer';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Typography } from '@/components/ui/Typography';
@@ -70,6 +71,10 @@ export function DiagnosisShareCard({
               </Typography>
             </View>
           </View>
+          {/* Where the job screens put it: before what the AI noticed. */}
+          {diagnosis.safetyNote !== null ? (
+            <Notice message={diagnosis.safetyNote} tone="warning" />
+          ) : null}
           {diagnosis.observations.length > 0 ? (
             <View style={styles.observations}>
               {diagnosis.observations.slice(0, MAX_OBSERVATIONS).map((observation, index) => (

@@ -31,6 +31,12 @@ test('lists the title, the trade, what it noticed and the disclaimer', () => {
   );
 });
 
+test('puts the safety note after the trade, labelled', () => {
+  const text = shareText({ ...diagnosis, safetyNote: 'Turn off the water first.' });
+
+  expect(text).toContain('Trade: Plumber\nSafety: Turn off the water first.\n• Water drips');
+});
+
 test('says the trade is not decided when no trade fits', () => {
   expect(shareText({ ...diagnosis, category: null, categoryId: null })).toContain(
     'Leaking sink trap\nTrade not decided\n',
