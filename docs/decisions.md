@@ -161,6 +161,16 @@ the rules memory alone kept are refused or checked as they happen:
 - **Cost:** about 10 s after each source edit, most of it typed eslint. If that proves too
   slow, the check keeps prettier only and eslint stays at Verify.
 
+## Hidden dev warnings (LB1, 2026-11-21)
+
+- **expo-router's "Can't perform a React state update on a component that hasn't mounted
+  yet"**, hidden in `src/app/_layout.tsx` with `LogBox.ignoreLogs`. On Android, a start from a
+  link (Maestro's `openLink`) can have `useLinking`'s `getInitialURL().then` record the link
+  in the navigation container's state before it mounts ([expo/expo#50282](https://github.com/expo/expo/issues/50282)).
+  Unchanged through 57.0.31; 58.x rewrites it. The red toast covered the tab bar and failed a
+  Maestro write run. It still prints in Metro's log, and the same text from our own code is
+  hidden from the toast too. Remove on SDK 58.
+
 ## Primitives
 
 - **`ui/RefreshControl` forwards `children` and `style`** (2026-11-17). On Android, a

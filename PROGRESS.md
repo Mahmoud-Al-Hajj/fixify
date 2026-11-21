@@ -429,11 +429,11 @@ warnings from `format:check`. The 2026-11-07 handoff and its open items are in
   (intake → diagnosis → `MAESTRO_BOOK_PROVIDER` → booking, tagged); `-- --clean` the cleanup
   alone. Guards checked offline (write labels outside `write/` and unlisted ones inside it
   refused, accounts not in `MAESTRO_WRITE_ACCOUNTS` refused, `--write 01` refused). Phone runs:
-  pending (`--write` once, then `--clean`, then a browse run).
+  `--write` passed (2026-11-21, after E3g and LB1); `--clean` and a browse run pending.
   E2b-2 the write path's second half (2026-11-20, on live): W2 quote, W3 accept, W4 start,
   complete and paid, W5 review; each part checks the job's state first and skips a write
   already done. Guards checked offline (`Mark paid`, `Send quote` refused in browse flows,
-  `Decline` refused in `write/`). Phone runs: pending (`--write` once, full; then a browse run).
+  `Decline` refused in `write/`). Phone runs: `--write` passed in full (2026-11-21, 14 m 52 s); a browse run pending.
   E3 the rest of the Maestro coverage (planned and approved 2026-11-20): E3a the run tag
   tappable in `write/` only (done; a `flows/` tap on it refused); E3b flow 09 customer forms
   (district, edit details, the booking pin); E3c flow 10 provider forms (district, a day's and
@@ -442,11 +442,17 @@ warnings from `format:check`. The 2026-11-07 handoff and its open items are in
   resumed, with a resume at the start of every write and clean run; flow 05 goes.
   E3f write-path hardening (2026-11-20, approved): the cleanup skips a job already cancelled,
   W3's accept checked by "Accept" gone, W2–W5 scroll to the run's card, `ensure-customer` skips
-  its 15 s scroll off a customer screen. Phone run: pending, with E2b's.
+  its 15 s scroll off a customer screen. Phone run: passed with E2b's (2026-11-21).
   E3g the accepting switch read from its line (2026-11-21, approved): the first two `--write`
   runs turned Elie off and failed, because `checked: false` also matched the title's own node,
   which always reads unchecked; `resume-accepting` and W3b now tap only on the saved line
   ("Turn on to show in search" or "Turn off to hide from search") and wait for the other one.
+  LB1 expo-router's dev warning hidden (2026-11-21, approved, option 1): the third run stopped
+  at W3, the red toast "Can't perform a React state update on a component that hasn't mounted
+  yet" (expo-router 57's `useLinking` on a start from a link, expo/expo#50282) over the tab
+  bar; `LogBox.ignoreLogs` for that text in the root layout until SDK 58 (`docs/decisions.md`).
+  The fourth run passed in full, but the warning didn't fire in it, so the hiding itself is
+  unseen on the phone.
   E3b flow 09 customer forms (2026-11-20): the district picker, "Your details", the booking
   map pin, looking only; in `config.yaml` after 07. Guards pass; phone run: pending.
   E3c flow 10 provider forms (2026-11-20): the district list, a working-hours time picker or a
@@ -455,7 +461,7 @@ warnings from `format:check`. The 2026-11-07 handoff and its open items are in
   E3d W3b paused provider (2026-11-20, option A): flow 05 deleted; W3b pauses Elie on the run's
   booked job for LT2 (home notice, New time form) and LT5's label, opens the parts form, then
   resumes; `write/resume-accepting` runs first in every write run and in `write/clean.yaml`;
-  W3 opens the customer's New time form. Guards pass; phone run: pending. Still by hand: LT2's
+  W3 opens the customer's New time form. Guards pass; phone run: passed (2026-11-21). Still by hand: LT2's
   follow-up form (needs a job under way), LT5 as TalkBack speaks it.
 - The UI pass, each as its row says: UP1–UP8, UP5b, UP11 (browse only); UP10 (needs an intake
   diagnosis, a write on live).
