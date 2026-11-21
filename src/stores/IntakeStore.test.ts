@@ -344,8 +344,10 @@ test('the shared store resets on sign-out', async () => {
 // --- Analysis (C1-6a) ---
 
 const diagnosis: IntakeDiagnosis = {
+  observations: ['Water pools under the sink.'],
   title: 'Leaking trap under the sink',
   confidence: 'medium',
+  missingInfo: null,
   category: 'Plumber',
   categoryId: 2,
   serviceType: 'repair',
@@ -459,6 +461,48 @@ test('leaving the chat stops polling; coming back reads once, then polls again',
   expect(getMock).toHaveBeenCalledTimes(3);
 });
 
+test('a diagnosis that arrives while waiting is revealed, until the chat is left', async () => {
+  jest.useFakeTimers();
+  const store = await startedStore();
+  expect(store.justDiagnosed).toBe(false);
+
+  getMock.mockResolvedValue(
+    session([message(1, 'Water under the sink'), aiMessage(2)], { aiStatus: 'done', diagnosis }),
+  );
+  await jest.advanceTimersByTimeAsync(2_000);
+  expect(store.justDiagnosed).toBe(true);
+
+  await store.load();
+  expect(store.justDiagnosed).toBe(true);
+
+  store.blur();
+  expect(store.justDiagnosed).toBe(false);
+  await store.focus();
+  expect(store.justDiagnosed).toBe(false);
+});
+
+test('a session already diagnosed when it loads shows its result at once', async () => {
+  const store = await focusedStore(
+    session([message(1, 'Water under the sink'), aiMessage(2)], { aiStatus: 'done', diagnosis }),
+  );
+
+  expect(store.analysisView).toBe('done');
+  expect(store.justDiagnosed).toBe(false);
+});
+
+test('starting over clears the reveal', async () => {
+  jest.useFakeTimers();
+  const store = await startedStore();
+  getMock.mockResolvedValue(
+    session([message(1, 'Water under the sink'), aiMessage(2)], { aiStatus: 'done', diagnosis }),
+  );
+  await jest.advanceTimersByTimeAsync(2_000);
+
+  store.reset();
+
+  expect(store.justDiagnosed).toBe(false);
+});
+
 test('the deadline counts from the 202, not from coming back to the chat', async () => {
   jest.useFakeTimers();
   const store = await startedStore();
@@ -559,6 +603,18 @@ test('a diagnosis with no trade, or one the server could not read, has its own v
     session([message(1, 'Odd noise')], { aiStatus: 'done', diagnosis: null }),
   );
   expect(unreadable.analysisView).toBe('failed');
+});
+
+test('a malformed diagnosis is a load error, never shown', async () => {
+  const store = await focusedStore(
+    session([message(1, 'Leak'), aiMessage(2)], {
+      aiStatus: 'done',
+      diagnosis: { ...diagnosis, observations: undefined as unknown as string[] },
+    }),
+  );
+
+  expect(store.loadError).toBe('Something went wrong. Please try again.');
+  expect(store.diagnosis).toBeNull();
 });
 
 test('Diagnose again waits for something new from the customer', async () => {

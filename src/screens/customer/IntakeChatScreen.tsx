@@ -15,11 +15,13 @@ import { formatTime } from '@/lib/dateTime';
 import { MESSAGE_SENDER } from '@/lib/enums';
 import { toSessionBookingParams } from '@/lib/sessionBooking';
 import { categoriesStore } from '@/stores/CategoriesStore';
+import { diagnosisShareStore } from '@/stores/DiagnosisShareStore';
 import { intakeStore } from '@/stores/IntakeStore';
 import { theme } from '@/theme/theme';
 
 import { AI_AUTHOR, DiagnosisCard } from './DiagnosisCard';
 import { IntakeGuide } from './IntakeGuide';
+import { ShareDiagnosisSheet } from './ShareDiagnosisSheet';
 
 const SKELETON_BUBBLES = [
   { key: 'first', side: 'end', width: 'long' },
@@ -53,7 +55,7 @@ function ConversationSkeleton() {
 export const IntakeChatScreen = observer(function IntakeChatScreen() {
   useFocusEffect(
     useCallback(() => {
-      intakeStore.focus();
+      void intakeStore.focus();
       return () => intakeStore.blur();
     }, []),
   );
@@ -122,6 +124,7 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
                 guidance={store.diagnosisGuidance}
                 readingLine={store.analysisReadingLine}
                 isSlow={store.analysisIsSlow}
+                reveal={store.justDiagnosed}
                 onAddCloseUp={() => store.addFromCamera()}
                 onAddDetail={focusComposer}
                 canAddPhotos={store.canAddPhotos}
@@ -135,7 +138,7 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
                 onChooseTrade={
                   store.canChooseTrade
                     ? () => {
-                        if (!categoriesStore.hasLoaded) categoriesStore.load();
+                        if (!categoriesStore.hasLoaded) void categoriesStore.load();
                         store.openTradePicker();
                       }
                     : undefined
@@ -144,6 +147,9 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
                   store.canChooseTrade && diagnosedTrade !== null
                     ? () => findProviders(diagnosedTrade)
                     : undefined
+                }
+                onShare={
+                  diagnosisShareStore.canShare ? () => diagnosisShareStore.open() : undefined
                 }
                 isChoosingTrade={store.isChoosingTrade}
                 trades={categoriesStore.categories}
@@ -180,6 +186,7 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
           error={store.textError ?? store.sendError ?? undefined}
         />
       )}
+      <ShareDiagnosisSheet />
     </Screen>
   );
 });

@@ -4,26 +4,23 @@
 appId: com.mahjooj.fixify
 name: 02 booking form
 ---
-- runFlow: ../subflows/login-as-customer.yaml
+- runFlow: ../subflows/ensure-customer.yaml
 - startRecording: 02-booking-form
 
-- tapOn: '${MAESTRO_TRADE} providers'
-- extendedWaitUntil:
-    visible: '${MAESTRO_BOOK_PROVIDER}.*'
-    timeout: 20000
-- tapOn: '${MAESTRO_BOOK_PROVIDER}.*'
-- extendedWaitUntil:
-    visible: 'Available times'
-    timeout: 20000
+- runFlow: ../subflows/open-provider-profile.yaml
+# A time chip (lib/dateTime formatTimeRange: "8:00 AM – 9:00 AM" with a narrow
+# no-break space before AM, or "14:00 – 15:00", by the phone's clock); the set's
+# name ("Times on …") isn't in Maestro's hierarchy.
 - scrollUntilVisible:
-    element: 'Times on .*'
+    element: '\d{1,2}:\d\d(.[AP]M)? – \d{1,2}:\d\d(.[AP]M)?'
     direction: DOWN
+    label: 'MAESTRO_BOOK_PROVIDER has free times this week'
 - assertVisible: 'Pick a time above.'
 - takeScreenshot: 02-1-profile-times
 
-# The first time offered on the shown day ("14:00–15:00").
+# The first time offered on the shown day.
 - tapOn:
-    text: '.*\d:\d\d.\d{1,2}:\d\d.*'
+    text: '\d{1,2}:\d\d(.[AP]M)? – \d{1,2}:\d\d(.[AP]M)?'
     index: 0
 - assertNotVisible: 'Pick a time above.'
 - assertVisible: 'Request this time'

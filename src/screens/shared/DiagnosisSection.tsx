@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import type { IntakeDiagnosis } from '@/api/intake';
 import { IconBadge } from '@/components/ui/IconBadge';
@@ -9,6 +10,7 @@ import { Section } from '@/components/ui/Section';
 import { Typography } from '@/components/ui/Typography';
 import { confidenceLabel } from '@/lib/confidence';
 import { formatDuration } from '@/lib/dateTime';
+import { revealEntering } from '@/lib/motion';
 import { serviceTypeLabel } from '@/lib/serviceType';
 import { tradeIcon } from '@/lib/tradeIcons';
 import { DetailRow } from '@/screens/shared/DetailRow';
@@ -22,18 +24,22 @@ export interface DiagnosisSectionProps {
   guidance?: string;
   // False where the AI's own message already says it (the intake's bubble).
   showsExplanation?: boolean;
+  // A result that just arrived: what it noticed enters one item at a time.
+  reveal?: boolean;
   // After the facts, inside the card: the intake's parts and actions.
   children?: ReactNode;
 }
 
 // The AI's diagnosis, on both job screens and in the intake: labelled a
-// suggestion, the safety note first when there is one, then its confidence,
-// the trade it suggests, the kind of job, the time on site and why.
+// suggestion, the safety note first when there is one, then what it noticed,
+// its confidence, the trade it suggests, the kind of job, the time on site
+// and why.
 export function DiagnosisSection({
   diagnosis,
   note,
   guidance,
   showsExplanation = true,
+  reveal = false,
   children,
 }: DiagnosisSectionProps) {
   return (
@@ -60,6 +66,21 @@ export function DiagnosisSection({
       {diagnosis.safetyNote !== null ? (
         <Notice message={diagnosis.safetyNote} tone="warning" />
       ) : null}
+      {/* What the AI saw in the messages and photos; none before prompt v5. */}
+      {diagnosis.observations.length > 0 ? (
+        <View style={styles.observations}>
+          <Typography variant="labelSmall" color="textMuted.default">
+            What it noticed
+          </Typography>
+          {diagnosis.observations.map((observation, index) => (
+            <Animated.View
+              key={`${index}-${observation}`}
+              entering={reveal ? revealEntering(index) : undefined}>
+              <MetaRow icon="eye-outline" text={observation} />
+            </Animated.View>
+          ))}
+        </View>
+      ) : null}
       <DetailRow label="Confidence" value={confidenceLabel(diagnosis.confidence)} />
       <DetailRow label="Suggested trade" value={diagnosis.category ?? 'None fits'} />
       <DetailRow label="Kind of job" value={serviceTypeLabel(diagnosis.serviceType)} />
@@ -85,6 +106,9 @@ const styles = StyleSheet.create({
   },
   heading: {
     flex: 1,
+    gap: theme.spacing.xs,
+  },
+  observations: {
     gap: theme.spacing.xs,
   },
 });

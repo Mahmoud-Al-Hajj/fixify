@@ -39,10 +39,14 @@ const styles = StyleSheet.create({
     minWidth: theme.touchTarget,
     minHeight: theme.touchTarget,
   },
+  // Ringed in white, as IconBadge's: the green alone is 2.8:1 on the band,
+  // the white ring 7.7:1 (WCAG 1.4.11).
   dot: {
     position: 'absolute',
     top: 0,
     right: 0,
+    borderRadius: theme.radii.full,
+    backgroundColor: theme.colors.surface.default,
   },
   pressed: {
     opacity: theme.opacity.pressed,

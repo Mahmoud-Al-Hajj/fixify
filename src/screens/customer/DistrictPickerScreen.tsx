@@ -11,7 +11,7 @@ import { districtStore } from '@/stores/DistrictStore';
 export const DistrictPickerScreen = observer(function DistrictPickerScreen() {
   useFocusEffect(
     useCallback(() => {
-      districtStore.load();
+      void districtStore.load();
     }, []),
   );
 

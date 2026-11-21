@@ -1,0 +1,15 @@
+# Starts a flow on the provider's home. Reuses the session an earlier flow left:
+# back to the home by link, no login. Anything else (signed out, the customer, the
+# app not running, the dev launcher, a screen a failed flow left) gets a fresh
+# launch and login, so each flow also runs alone.
+appId: com.mahjooj.fixify
+---
+- openLink: 'fixify:///dashboard'
+- extendedWaitUntil:
+    visible: 'To do.*'
+    timeout: 10000
+    optional: true
+- runFlow:
+    when:
+      notVisible: 'To do.*'
+    file: login-as-provider.yaml

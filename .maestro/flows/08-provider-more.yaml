@@ -1,0 +1,73 @@
+# Provider, the screens 04 doesn't open: a past job, Reviews, Account, Working hours,
+# Trades and rates, Notifications. Browse-only: the Accepting switch and the Save
+# buttons are only looked at, never tapped.
+appId: com.mahjooj.fixify
+name: 08 provider more
+---
+- runFlow: ../subflows/ensure-provider.yaml
+- startRecording: 08-provider-more
+
+# A card's content-desc is "<Trade> with <Name>, <status>…". A completed job, since
+# a cancelled one (also under Past) has no Visits or Price.
+- tapOn: 'Past.*'
+- scrollUntilVisible:
+    element: '.* with .*, Completed.*'
+    direction: DOWN
+    label: 'MAESTRO_PROVIDER_EMAIL has a completed job'
+- tapOn:
+    text: '.* with .*, Completed.*'
+    index: 0
+- extendedWaitUntil:
+    visible: 'The problem'
+    timeout: 20000
+- takeScreenshot: 08-1-job-top
+# Price sits above Timeline: checked before the scroll that can push it off screen.
+- scrollUntilVisible:
+    element: 'Price'
+    direction: DOWN
+- assertVisible: 'Price'
+- scrollUntilVisible:
+    element: 'Timeline'
+    direction: DOWN
+- takeScreenshot: 08-2-job-timeline
+- back
+
+- tapOn: 'Notifications.*'
+- extendedWaitUntil:
+    visible: '.*Open the job|Nothing yet\..*'
+    timeout: 20000
+- takeScreenshot: 08-3-notifications
+- back
+
+- tapOn: 'Reviews'
+- extendedWaitUntil:
+    visible: 'Your reviews'
+    timeout: 20000
+- takeScreenshot: 08-4-reviews
+
+- tapOn: 'Account'
+- extendedWaitUntil:
+    visible: 'Accepting new jobs'
+    timeout: 20000
+- takeScreenshot: 08-5-account
+- tapOn: 'Working hours.*'
+- extendedWaitUntil:
+    visible: 'Same hours every day'
+    timeout: 20000
+- scrollUntilVisible:
+    element: 'Save hours'
+    direction: DOWN
+- takeScreenshot: 08-6-working-hours
+- back
+
+- scrollUntilVisible:
+    element: 'Edit trades and rates.*'
+    direction: DOWN
+- tapOn: 'Edit trades and rates.*'
+- extendedWaitUntil:
+    visible: 'Callout rates'
+    timeout: 20000
+- takeScreenshot: 08-7-trades-and-rates
+- back
+
+- stopRecording

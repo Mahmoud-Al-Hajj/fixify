@@ -21,7 +21,8 @@ const ICON: Record<StarFill, IconName> = {
 const COLOR: Record<StarFill, ColorPath> = {
   full: 'secondary.dark',
   half: 'secondary.dark',
-  empty: 'textMuted.disabled',
+  // 3.4:1 on white, as StarInput's: the empty stars are half of reading "3 of 5".
+  empty: 'textMuted.faint',
 };
 
 // A row of five stars (node 24:6002, "Stars"), read out as one value.

@@ -12,6 +12,7 @@ import {
 } from '@/api/intake';
 import { ApiError, toUserMessage } from '@/lib/apiClient';
 import { confidenceGuidance } from '@/lib/confidence';
+import { isWellFormedDiagnosis } from '@/lib/diagnosis';
 import { confirmHaptic } from '@/lib/haptics';
 import { readingLine } from '@/lib/intakeText';
 import { AI_STATUS, MESSAGE_SENDER, type AiStatus } from '@/lib/enums';
@@ -76,6 +77,10 @@ export class IntakeStore {
   // The analysis, as the last GET (or the 202) reported it.
   aiStatus: AiStatus = AI_STATUS.NONE;
   diagnosis: IntakeDiagnosis | null = null;
+  // The diagnosis arrived while the screen waited on it, so its observations
+  // are revealed one at a time; a session reopened already diagnosed shows
+  // them at once. Cleared on leaving the screen (RV1).
+  justDiagnosed = false;
   // The request booked from this session; the server then refuses new turns
   // and analyses.
   requestId: string | null = null;
@@ -175,7 +180,7 @@ export class IntakeStore {
       case AI_STATUS.DONE:
         if (this.diagnosis === null) return 'failed';
         return this.diagnosis.categoryId === null ? 'noTrade' : 'done';
-      default:
+      case AI_STATUS.FAILED:
         return 'failed';
     }
   }
@@ -445,15 +450,17 @@ export class IntakeStore {
     try {
       const { session } = await getIntakeSession(sessionId);
       if (seq !== this.loadSeq) return;
+      if (session.diagnosis !== null && !isWellFormedDiagnosis(session.diagnosis)) {
+        throw new Error('GET /intake-sessions/:id returned a malformed diagnosis');
+      }
       // The diagnosis arriving while the customer waited on it.
-      if (
+      const arrived =
         this.aiStatus === AI_STATUS.PENDING &&
         session.aiStatus === AI_STATUS.DONE &&
-        session.diagnosis !== null
-      ) {
-        confirmHaptic();
-      }
+        session.diagnosis !== null;
+      if (arrived) confirmHaptic();
       runInAction(() => {
+        if (arrived) this.justDiagnosed = true;
         this.messages = session.messages;
         this.aiStatus = session.aiStatus;
         this.diagnosis = session.diagnosis;
@@ -527,6 +534,7 @@ export class IntakeStore {
   // Polling stops whenever the chat loses focus.
   blur(): void {
     this.isFocused = false;
+    this.justDiagnosed = false;
     this.stopPolling();
   }
 
@@ -551,6 +559,7 @@ export class IntakeStore {
     this.isSending = false;
     this.aiStatus = AI_STATUS.NONE;
     this.diagnosis = null;
+    this.justDiagnosed = false;
     this.requestId = null;
     this.bookedRefused = false;
     this.isStarting = false;
@@ -599,7 +608,7 @@ export class IntakeStore {
     if (!this.isFocused) return;
     this.pollTimer = setTimeout(() => {
       this.pollTimer = null;
-      this.refreshAnalysis();
+      void this.refreshAnalysis();
     }, POLL_INTERVAL_MS);
   }
 

@@ -12,6 +12,28 @@ appId: com.mahjooj.fixify
 - tapOn: 'Your password'
 - inputText: ${PASSWORD}
 - hideKeyboard
+# The button, not the "Log in" heading above the fields.
 - tapOn:
     text: 'Log in'
-    index: 0
+    below: 'Password'
+# The save prompt can come before home is seen (see dismiss-save-prompt.yaml).
+- extendedWaitUntil:
+    visible: 'I need help with|To do.*|Invalid email or password|Save sign-in info to Samsung Pass\?'
+    timeout: 30000
+    label: 'Log in reaches a home screen or the Samsung Pass prompt within 30 s'
+- runFlow: dismiss-save-prompt.yaml
+# Either home (customer or provider) or the server's refusal, so a wrong password
+# fails here at once instead of after a long wait for home.
+- extendedWaitUntil:
+    visible: 'I need help with|To do.*|Invalid email or password'
+    timeout: 30000
+    label: 'Log in reaches a home screen within 30 s'
+- assertNotVisible:
+    text: 'Invalid email or password'
+    label: 'Login refused: check the email and password in .maestro/.env.local'
+# A prompt that comes after home. Optional: when it doesn't come, this costs 3 s.
+- extendedWaitUntil:
+    visible: 'Save sign-in info to Samsung Pass\?'
+    timeout: 3000
+    optional: true
+- runFlow: dismiss-save-prompt.yaml

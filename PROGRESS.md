@@ -230,7 +230,9 @@ and the fixify-ui reference as of `66c43ee`, `docs/progress-archive.md`), each r
 "recorded, not re-fetched". On 2026-11-14 it answered 429 again ("retry after 32881 seconds",
 about 23:00 that day). On 2026-11-15 one fetch passed (node 32:5579, diffed: the heading and
 tile labels match but for the approved type scale; `UpNextCard` has no node), then 429 again
-("retry after 350741 seconds", about 2026-11-19). Owed, to fetch and diff once the limit lifts:
+("retry after 350741 seconds", about 2026-11-19). On 2026-11-20 the first fetch (26:9583) got
+429 again ("retry after 303759 seconds", about 2026-11-24; Figma names the cause: a Viewer or
+Collaborator seat on the Starter plan has limited API access). Owed, to fetch and diff once the limit lifts:
 - 1b, node 24:3300: `ProviderCard`'s name, trade line, "from" and price, the results line.
 - 1b, node 24:6002: the profile's body text (Experience & Specialities, trades and rates,
   available times).
@@ -239,6 +241,37 @@ tile labels match but for the approved type scale; `UpNextCard` has no node), th
   card's name, date and text (`ReviewCard`).
 - 1d, node 23:641: which of the 16 old text styles the welcome, onboarding, login and signup
   frames use; the recorded diff maps all 16 to the new scale as intended departures.
+
+FD, the five diffs from the PNGs (2026-11-20, Mahmoud: option A). Every design value is an
+estimate read from a crop of the PNG in `../fixify-design/` (about 1 px per pt), not
+re-fetched; a row too close to call is re-checked against the API once it answers.
+
+| Element (node) | Design, PNG estimate | Code | Token match |
+|---|---|---|---|
+| Booking summary card (26:9583) | white card, ~8 radius, ~16 padding; title row, divider, label/value rows (labels ~12 muted, values ~12 semibold, right) | `Card` flat (`radii.lg`, `spacing.md`); provider `titleSmall`, trade `bodySmall` muted, day and time `body`, duration `bodySmall` muted, stacked | radius kept (flat cards app-wide); label/value rows: UP9 (`DetailRow`) |
+| Booking total (26:9583) | "Total $20/H", ~14 semibold | none | none by design: the price comes with the quote |
+| Confirm button (26:9583) | full width, ~52 high, ~6 radius, ~15 bold | `Button` primary full width, `radii.md`, `label` 15/600 | size ✓; radius kept |
+| Confirmation (26:9583) | dialog: blue check ~58, "Order received" ~17 semibold, body ~13 centred, "Home" | full screen: `SuccessMark` (`avatarSizes.lg`, `secondary.tint`), "Request sent" `title` 19/600, body 15 muted, summary card, See your job and Done | intended departure (a screen, green success); title ≈ |
+| Provider name (24:3300) | ~17 semibold | `label` 15/600 | **drift**: `titleSmall` 17/600 matches |
+| Trade line (24:3300) | ~11 regular | `bodySmall` 13 muted | scale (no 11 step) |
+| Price (24:3300) | ~17 semibold, then "/hr" ~14 muted | "from" `bodySmall` muted above, price `titleSmall` 17/600 | size ✓; "from" is copy (a base rate, not hourly) |
+| Avatar (24:3300) | photo ~40 | initials, `avatarSizes.md` 40 | ✓ (no photos) |
+| Card and list (24:3300) | ~12 radius, ~16 padding, ~10 between cards | flat `radii.lg` 16, `spacing.md`, `spacing.sm` 8 | close, kept |
+| Results line (24:3300) | "Results (135)" ~11 muted | `bodySmall` 13 `textMuted.strong` | scale ✓ |
+| Header title (24:6002) | "Tasker Profile" ~18, regular to medium | "Profile", `titleSmall` 17/600 (`pushedScreenOptions`) | ≈ ✓ |
+| Section titles (24:6002) | ~16–17 semibold | `Section` `titleSmall` 17/600 | ✓ |
+| Body text (24:6002) | ~14 regular, "Read More" green | `body` 15 `text.heading`, full text | scale ✓; no Read More (departure) |
+| Review card (24:6002) | avatar and name ~16, date ~11 muted under it, green stars right, text ~14 | stars `sm` left, "Completed job · date" `bodySmall` muted right, text `body` 15 | no name (the server sends none); order differs; sizes by scale |
+| Onboarding title (23:641) | ~19–20 semibold | `OnboardingSlideScreen` `headline` 24/600 | **drift**: `title` 19/600 matches |
+| Onboarding body (23:641) | ~15 regular muted, centred | `body` 15 muted | ✓ |
+| Welcome and login titles (23:641) | ~22 semibold | `headline` 24/600 `text.secondary` | ≈ ✓ |
+| Login subtitle (23:641) | ~13–14 muted | `body` 15 muted | ≈ |
+| Welcome tagline (23:641) | "Your Home, Fixed Fast" ~13 regular muted | `WelcomeScreen` `title` 19 muted | **drift**: `bodySmall` 13 matches |
+
+Proposed from it, each its own UI-only item, not built: the provider card's name in
+`titleSmall`; the onboarding slide's title in `title`; the welcome tagline in `bodySmall`
+(both kept their old step in 1c's mapping, `heading3` to `headline` and `heading5` to
+`title` in `7fa7ae1`, not a design choice); UP9 can now be planned from the 26:9583 rows.
 
 ## Next pass (approved 2026-11-14; each step planned and approved on its own)
 
@@ -288,13 +321,14 @@ action, so its fallback reads "We couldn't restore your session. Try again." (UP
 | UP1 accessibility in the primitives: `Section`'s and `HeaderBand`'s titles announced as headings (as `ListSectionHeader`); `TextInput` reads its error with its label on focus ("Email, Enter your email."); Login's signed-out message is a `Notice` (an alert) instead of centred red text | built; phone check pending (TalkBack, browse only; the signed-out notice needs an expired session) | `d889dfd` |
 | UP2 large-font layouts: `DetailRow`'s label and value both shrink; `ReviewCard`'s date wraps under the stars (`rowGap` `xs`); Working hours shows a day's hours as `supporting` (a second line, as the Account's rows; visible at every size); "Request sent" and "Thanks for your review" scroll when taller than the screen; `Typography` `maxFontSizeMultiplier?`, used only by `Avatar`'s initials (1.3, decision B) | built; phone check pending (font at maximum, browse only; the success screens need a write) | `39e3f2a` |
 | UP3 text colours by role: primary text in `text.heading` (`SelectRow`'s options, both job descriptions, the AI explanation on both sides and in the intake, the next visit's and the current time's range, a time shown as text, the profile's trade names); supporting text in `textMuted.default` (the provider's directions, the intake's "This problem has been booked."). Left: the auth headlines (`text.secondary`, screen titles), `DiagnosisCard`'s facts (UP10), the booking summary (UP9) | built; phone check pending (browse only) | `71b59e4` |
-| UP4 pull-to-refresh: `ui/RefreshControl` (the spinner in `primary.default`, decision A) on `Page`, ProviderList, JobList, JobsEmpty, Notifications; Home pulls its three loads (trades, notifications, jobs) on `jobsStore.pull` | built; phone check pending (browse only) | `cf4142c` |
+| UP4 pull-to-refresh: `ui/RefreshControl` (the spinner in `primary.default`, decision A) on `Page`, ProviderList, JobList, JobsEmpty, Notifications; Home pulls its three loads (trades, notifications, jobs) on `jobsStore.pull`. Fix 2026-11-17: the wrapper dropped the `children` and `style` that Android's `ScrollView` clones into it, so every pulled screen was blank above the tab bar; it now forwards both (`docs/decisions.md`, "Primitives") | built; fix seen on the phone (2026-11-17: the screens show again); the pull's blue spinner still to check. A regression test (`RefreshControl.test.tsx`) checks the two props reach the native control; an audit of the other primitives found no other dropped injection | `cf4142c`, fix `f10b17b` |
 | UP5 states: ProviderTrades' empty list is an `ErrorState` with "Try again" (signup can't go on without a trade); Reschedule's two full-screen states get the calendar icon and "Back to the job" (the can't-move copy drops "Go back to see the job."); the provider's failed photo load is a `Notice`, not the empty line's muted text; SessionError falls back to "We couldn't restore your session. Try again."; `SlotFormFooter`'s "Pick a time above." in `bodySmall`; the review form opens with the provider's `ProfileHeader` (name, trade) when the job is held, and asks "How was the job?" | built; phone check pending (browse only; the paused-provider state needs a write on live) | `0caad60` |
 | UP5b the customer's failed photo load: the job screen's Photos card shows when the load failed with no photos held, with the error as a `Notice` (as the provider's since UP5); held photos stay without the error on a failed reload; empty stays hidden | built; phone check pending (browse only) | `35fbbf3` |
 | UP6 job screens aligned: `shared/WhereSection` on both job screens (the address after its icon, the directions muted, the customer's "Pinned on the map", the provider's map and Directions); Urgent as the job card's red `MetaRow` there and in the AI diagnosis; the customer's status band and next step grouped at `sm`, as the provider's; `Notice` `tone` `warning` (tokens `status.warning` #ED6C02 and `status.warningInk` #663C00, decision C) on the safety note in the diagnosis and the intake | built; phone check pending (browse only) | `d23b929` |
 | UP7 provider rhythm: `FormScrollView` `align` (`'top'`: the page's padding and `lg` between groups, from the top; `'center'` kept for sign-in) on Quote, Parts (the part cards listed at `sm`), Trades and rates, and Your details; Working hours' "Save hours" and its error in a `Footer`; the follow-up's "How long is the visit?" as a field label (`labelSmall`, as `TextInput`'s); Reviews titled by a `HeaderBand`, as the Jobs tab; the provider's Account groups titled "Work" and "Details" (overline, as the customer's); Your details drops the name placeholder and gives the phone format as helper text | built; phone check pending (browse only; the forms' saves are writes) | `d5b1f0c` |
 | UP8 copy (E): one vocabulary for not accepting, the switch "Accepting new jobs", Home's card (no "Closed" stamp), the follow-up and the provider's new time "Not accepting new jobs. Customers can't book you right now." with "Open Account", the customer's "isn't accepting" and "Not accepting new jobs right now."; the empty jobs line "Customers can't book you right now."; Welcome "Your home, fixed fast." with "I need a provider" / "I'm a provider"; "log in"; "Experience & specialities"; "Send review"; "{name} will reply with a quote."; "Mark all as read" in the Notifications header's right (M3's top app bar action). "Closed" kept for a closed day in Working hours; no label on Your details' card (the header names it) | built; phone check pending (browse only; the review form and booking success need a write) | `0501195` |
-| UP9 Booking summary as `DetailRow`s with `Avatar` | waits for node 26:9583 | — |
+| UP9 Booking summary as `DetailRow`s with `Avatar` (26:9583 from the PNG, FD): `screens/customer/BookingSummaryCard` (the provider's `Avatar` `sm` and name in `label`, the trade in `titleSmall`, then the rows, at `sm`), on the booking form (Day, Time, Length) and on "Request sent" (Day, Time, Address from the server's 201, "Pinned on the map"); no divider (`ui/` has none), no total (the price comes with the quote), `DetailRow` at the job screens' sizes | built; phone check pending (the form browse only; "Request sent" needs a booking, a write on live) | `76a1a7a` |
+| FX1 FD's three drift rows (PNG estimates): the provider card's name `label` 15 → `titleSmall` 17 (24:3300); the onboarding slide's title `headline` 24 → `title` 19 (23:641); the welcome tagline `title` 19/600 → `body` 15/400 muted (23:641 reads ~13; 15 chosen by Mahmoud, a departure) | built; phone check pending (browse only, signed out for onboarding) | — |
 | UP10 the intake diagnosis as `DiagnosisSection`: the intake's result is the job screens' "AI diagnosis" card (confidence as a `DetailRow`, not a coloured band, so a suggestion doesn't read as settled; Urgent as the red `MetaRow`), with its parts and actions inside (`children`); one primary button and the rest as links: Find providers, then Change trade and Diagnose again; "Choose the trade" is the primary button when there's no trade or no result, with Diagnose again or Try again as a link; the note and title are a polite live region on every side; `confidenceTone` removed | built; phone check pending (needs an intake diagnosis, a write on live) | `9b99827` |
 | UP11 auth forms: `TextInput` `revealable` (with `secureTextEntry`, a Show/Hide password button at the end of the field; the border moves to a box around the input, the same size, decision D) on Login's and both Signup passwords; Signup's full name and phone autofill (`name`, `tel`) and capitalised words; provider signup's two steps as `ProgressSteps` (Signup step 1, Trades step 2, the page-dot style as onboarding's); ProviderTrades on `Page`, from the top; Signup's header otherwise as it was | built; phone check pending (signed out, browse only; creating an account is a write) | `6bd196c` |
 
@@ -316,9 +350,29 @@ nothing to fix; R4 is in AI2 and AI5; R1 keeps the Jobs band as it is.
 | AI5 next moves under the intake's result, while diagnosing again is possible: "Add a close-up" (the camera; off at the photo limit) and "Add more detail" (the cursor in the composer, `ChatComposer` `inputRef`), as `Chip` `selection="action"` in a `ChipRow` "Improve the diagnosis"; on a low read they come before Find providers, otherwise after it | built; phone check pending (needs an intake diagnosis, a write on live) | `a8fef9d` (with P1) |
 | P1 `ui/StatusSteps` (new): four labelled segments under the status band on both job screens, Requested, Booked, In progress, Done (`lib/jobStatus` `JOB_STEPS`, `jobStep`, with tests); behind it filled with a check, the current one filled with its label in brand blue, ahead grey; "Step 2 of 4, Booked" to a screen reader; a completed job has all four checked; none on a rejected or cancelled job | built; phone check pending (browse only; watch the labels at the largest font) | `a8fef9d` (with AI5) |
 | H1 customer Home (the doc misread Home, whose hero field already opens the intake). Built in `7b2fb08` as an `AiEntryCard` replacing the banner; then Mahmoud kept the banner (2026-11-17): the design's banner, same photo and card, now speaks for the AI and opens the intake as the hero's field does (`openIntake`), always shown, under the up-next card when one shows: "Fixify AI" with `sparkles`, "Not sure who to call?", "Describe it or send a photo, and we'll suggest the trade.", a chevron, the ripple. `ui/Banner` gains `label?`, `supporting?`, `onPress?` with `accessibilityLabel`; `AiEntryCard` removed. Settles the Later line on the Jobs band: it stays as it is | built; phone check pending (browse only) | `7b2fb08`, then `b1b47c9` |
+| H3 the AI banner's room and the job stepper (review approved 2026-11-17, UI only; Mahmoud: the banner's text "compact", the steps "ugly"): `ui/Banner`'s photo keeps a fixed `banner.height` at the card's foot (stretched to the card it widened as the copy wrapped, squeezing the copy further), `spacing.sm` between copy and photo, the text in `titleSmall`, and a new `action?` before the chevron, "Ask Fixify AI" on Home; `ui/StatusSteps` becomes a horizontal stepper: `iconSizes.lg` dots on `progressHeight` lines, labels centred under them, done a blue dot with a check and a muted label, current a blue dot marked with an inner dot and a blue label, ahead an empty ring (departure: there is no stepper in the design); the status group on both job screens spaced `md` | built; Mahmoud's OK to commit (2026-11-18) | — |
 | T1 the provider profile's rating stat with its count ("4.8" over "12 reviews", was "Rating"); with no rating, "New" over "On Fixify" instead of no stat | built; phone check pending (browse only) | `7b2fb08` (with H1) |
 | H2 provider home: today's visit, under way or next, as the customer's up-next card above the tabs (`UpNextCard` moves to `screens/shared/` with a `role`: the second screen that needs it); `JobsStore.nextVisitOn(day)` (the job under way, else the soonest visit that day, with tests; shares `visitsOn`'s filter); none on a day without visits; a new time waiting on the provider turns it "Needs you", as on the customer's | built; phone check pending (browse only; needs a visit booked for today) | `afc0839` |
-| HX haptics (approved 2026-11-17): `expo-haptics` ~57.0.3, `lib/haptics` `confirmHaptic` (Android's `CONFIRM`, loaded on first call so an older build still starts; the catch in `docs/decisions.md`), fired by the stores only after the server confirmed: quote accepted (`JobStore.acceptQuote`), job completed and marked paid (`ProviderJobStore`), the diagnosis arriving while pending (`IntakeStore.load`) | built — jest (the existing tests pass; the calls themselves untested); needs a new EAS dev build, then the phone check (the writes need a yes on live) | — |
+| HX haptics (approved 2026-11-17): `expo-haptics` ~57.0.3, `lib/haptics` `confirmHaptic` (Android's `CONFIRM`, loaded on first call so an older build still starts; the catch in `docs/decisions.md`), fired by the stores only after the server confirmed: quote accepted (`JobStore.acceptQuote`), job completed and marked paid (`ProviderJobStore`), the diagnosis arriving while pending (`IntakeStore.load`) | built — jest (the existing tests pass; the calls themselves untested); needs a new EAS dev build, then the phone check (the writes need a yes on live) | `e13a91c` |
+
+## Showcase and quality (approved 2026-11-20; each step planned and approved on its own)
+
+From the 2026-11-20 review and quality research (lint rules enforcing CLAUDE.md, a contrast
+test, a Claude Code hook, auth and onboarding tests). Order: BA1 → lint rules → contrast test
+→ completed-job record → hook → auth tests; the phone-check backlog runs alongside (E2b in the
+Maestro session).
+
+| Step | Status | Commit |
+|---|---|---|
+| LR1 lint rules for CLAUDE.md (approved 2026-11-20): typed linting; `no-floating-promises` (30 calls in source and 3 in tests marked `void` after auditing every action they reach), `no-misused-promises` with `attributes: false` (the 9 confirm handlers marked `void`), `switch-exhaustiveness-check` with no `default` counted (the 3 switches list every status), `no-explicit-any`, `ban-ts-comment`, `fetch`, time parsing, hex colours, style literals, `Pressable` labels and raw RN UI in screens; the splash calls' deliberate catches; the never-reject rule in CLAUDE.md and `docs/decisions.md` "Lint" | built — tsc, lint, jest; each rule proved to fire by a one-time probe run (2026-11-20, nothing kept); nothing visible changes | `8983554` |
+| OB0 the AI's observations (server `18bcbbd`, prompt v5): `IntakeDiagnosis` `observations` and `missingInfo` (typed, not shown: its ask ends the AI's message); `MISSING_INFO_KIND`; `lib/diagnosis` `isWellFormedDiagnosis` (with tests), now also checked by `IntakeStore.load`, which stored the diagnosis unchecked; "What it noticed" on every diagnosis card, after the safety note; `docs/server-contract.md`. `18bcbbd` is live (Mahmoud, 2026-11-20) | built — tsc, lint, jest; phone check pending (a diagnosis from v5 on `fixify_verify`, a write) | `c25092c` |
+| SH1 share data layer (plan approved 2026-11-20): `react-native-view-shot` 5.1.0 and `expo-sharing` ~57.0.26 (its config plugin in `app.json`; a new EAS dev build); `lib/share` `shareImageOrText` (the view as a PNG through the share sheet, the text through RN `Share` when it can't be captured or the phone can't share a file; both libraries loaded on the first call, as `lib/haptics`); `lib/diagnosisText` `shareText`; `DiagnosisShareStore` (open only for the session it was opened on, the photo off on every open, Share off until the photo has loaded, never rejects); tests for the store and the text; `docs/decisions.md` | built — tsc, lint, jest; nothing visible until SH2 | `c2b4182` |
+| SH2 the share sheet and card (plan approved 2026-11-21): "Share diagnosis" as a link under the intake's result (`DiagnosisCard` `onShare`, only when `canShare`); `screens/customer/ShareDiagnosisSheet` ("Share the diagnosis": the preview, which is the captured view, read by TalkBack as one item "Share preview: …" from the store's `previewLabel`; "Include your photo", "It shows the inside of your home", only with a photo; Share and its error in the footer); `screens/customer/DiagnosisShareCard` (a flat card on a white capture margin, so the image has no transparent corners: the `md` logo, no `sm` token (Mahmoud), the title in `title`, the trade's `IconBadge` with the kind of job or "Trade not decided", up to 4 observations, the photo at 4:3 under a `Skeleton` until it loads, the disclaimer; borrows "Tasker's Profile.png"); a photo that fails to load turns itself off with a notice (`DiagnosisShareStore.photoFailed`, `photoError`, cleared by open and the toggle; with tests); `ui/Sheet` `scrollable` (the content scrolls under the title, the sheet drags by its header) and `footer`; `ui/Skeleton` `photo` | built — tsc, lint, jest; phone check pending (the new EAS dev build and a fresh diagnosis, a write) | — |
+| RV1 the result revealed, plus the Book haptic (plan approved 2026-11-21): `IntakeStore.justDiagnosed` (set where the diagnosis haptic fires, on pending → done only; cleared on leaving the chat and on starting over; with tests); `DiagnosisSection` `reveal` (off on the job screens): a fresh result's observations enter one at a time (`lib/motion` `revealEntering`, `REVEAL_STAGGER` 80 ms after a 260 ms fade, at once with reduce motion); only the observations, the rest appear as before (Mahmoud); `BookingFormStore.submit` `confirmHaptic()` after the 201 only (with tests); `lib/haptics` and `docs/decisions.md`: five moments. Kept: the waiting line's real counts; no share haptic (Android never says a share was sent) | built — tsc, lint, jest; phone check pending (the new EAS dev build; a fresh diagnosis and a booking are writes) | — |
+| BA1 before and after: `ui/PhotoCompare` (new; the first before and the newest after photo over each other in a 4:3 frame, a white divider with a round handle, dragged sideways, "Before" and "After" on `surface.overlay` pills; TalkBack reads a slider, a swipe moves it 10%); approved move: the divider eases to 35% and back once as the card appears (`lib/motion` `COMPARE_HINT`, skipped with reduce motion); `JobPhotosStore.comparePair` (with tests); `JobPhotoGroups` shows it above the grids on both job screens; tokens `surface.overlay` (55% black, 4.7:1 for white text over white) and `photoCompare` (`aspectRatio` 4:3, `divider` 2); the app's one `GestureHandlerRootView` in the root layout | built — tsc, lint, jest; phone check pending (browse only: a job with before and after photos) | `103849c` |
+| CT1 contrast test (approved 2026-11-21): `src/theme/contrast.test.ts`, WCAG 2.2 AA for the colour pairs the primitives draw, listed by hand with where each is drawn: 20 text pairs at 4.5:1, 5 indicators at 3:1, white on `surface.overlay` over a white photo; three known failures checked to still fail (so a fix must move them up): the bell's unread dot (`status.success` on `primary.deep`, 2.8:1), the empty star (`textMuted.disabled`, 1.6:1), the onboarding's current step (`secondary.default` on white, 2.9:1); WCAG's exemptions in a comment (disabled, decoration, a dot whose label or bold text says the same). Next (approved): the bell's dot ringed in white, as `IconBadge`'s, and the empty star in `textMuted.faint` (3.4:1); the current step not yet decided | built — tsc, lint, jest (56 suites, 1132 tests); nothing visible changes | `ec948a2` |
+| CT2 the three contrast failures fixed (UI only, approved 2026-11-21): `NotificationBell`'s unread dot ringed in white, as `IconBadge`'s (the ring 7.7:1 on `primary.deep`); `Stars`' empty star `textMuted.faint` (3.4:1, as `StarInput`'s); `ProgressSteps`' current step `secondary.dark` (4.2:1; departs from the design's `secondary.default`); the test's known failures removed, the three in its passing rows | built; phone check pending (browse only) | `2f312fc` |
+| CR1 the completed-job record (approved 2026-11-21, option A: the server sends `hasReview` only, not the review's stars or comment): `lib/jobStatus` `jobRecord` (completed and paid, with both dates and the agreed price; with tests); `JobStore.record`, `ProviderJobStore.record`; `screens/shared/JobRecordCard` ("Job record": Done, Visits, Agreed price, Paid in cash, the before and after slider) in place of the next-step card on both job screens; the customer's "You reviewed this job" or "How did {name} do?" with Leave a review, the provider's "The customer left a review"; the Photos card drops its slider while the record shows it (`JobPhotosSection` `showsCompare`); the quote and Price cards stay as the breakdown. Completed but unpaid stays as it was | built — tsc, lint, jest; phone check pending (a completed, paid job: a write on live) | — |
 
 ## Where the last session stopped (2026-11-17)
 
@@ -336,10 +390,49 @@ warnings from `format:check`. The 2026-11-07 handoff and its open items are in
 ### Phone checks owed
 
 - E1 Maestro automation (initial, 2026-11-17): `.maestro/` flows 01–06 for the checks below,
-  `npm run automation` (`run-all.sh`, values from the gitignored `.maestro/.env.local`, the live guard, output in `e2e-output/`). Not passing yet: the
-  first run lost the phone over adb during flow 01. Flow 05 is left out of the run (Mahmoud,
+  `npm run automation` (`run-all.sh`, values from the gitignored `.maestro/.env.local`, the live guard, output in `e2e-output/`).
+  E1 session reuse and fixes (2026-11-18): a full run passes, 01–04 and 06 in 8 m 16 s with one
+  login per account; `-- 01 02 03` in 3 m 39 s with one login; `-- 05` and `-- 99` refused.
+  Hand cases (Ctrl+C then rerun, a second run, a locked phone): passed (Mahmoud, 2026-11-18). Flow 05 is left out of the run (Mahmoud,
   2026-11-17): it needs a paused Elie and a job under way, both writes on live. TalkBack checks (L1, L5,
   UP1) still need a human.
+- E2 Maestro flows for the whole app (2026-11-18): the browse half (E2a) is done, flows 07
+  customer more and 08 provider more plus the tidy-up (the Completed-card pick, sections checked
+  before scrolling past them, `subflows/open-provider-profile`, three-slash links, required values
+  from the flows that run); `-- 01 02 03 07 08` passed 5/5 in 6 m 31 s with one login per
+  account. E2b, the write half, is planned and approved but not built (Later).
+  E2c guard and flow fixes (2026-11-20): the guard covers every tap command, variable labels
+  and `pressKey` (five bad flows refused); 04 and 07 wait for the job list before the first
+  screenshot; 05's link has three slashes; 07 drops a repeated check. Full run: pending (no
+  phone attached).
+  E2b-1 the write path's first half (2026-11-20, on live): `-- --write` runs the cleanup and W1
+  (intake → diagnosis → `MAESTRO_BOOK_PROVIDER` → booking, tagged); `-- --clean` the cleanup
+  alone. Guards checked offline (write labels outside `write/` and unlisted ones inside it
+  refused, accounts not in `MAESTRO_WRITE_ACCOUNTS` refused, `--write 01` refused). Phone runs:
+  pending (`--write` once, then `--clean`, then a browse run).
+  E2b-2 the write path's second half (2026-11-20, on live): W2 quote, W3 accept, W4 start,
+  complete and paid, W5 review; each part checks the job's state first and skips a write
+  already done. Guards checked offline (`Mark paid`, `Send quote` refused in browse flows,
+  `Decline` refused in `write/`). Phone runs: pending (`--write` once, full; then a browse run).
+  E3 the rest of the Maestro coverage (planned and approved 2026-11-20): E3a the run tag
+  tappable in `write/` only (done; a `flows/` tap on it refused); E3b flow 09 customer forms
+  (district, edit details, the booking pin); E3c flow 10 provider forms (district, a day's and
+  a time's hours, the profile edit, activity); E3d W3b in the write run: Elie paused for about
+  2 minutes (approved) for flow 05's checks (LT2, LT5's label) and the booked job's forms, then
+  resumed, with a resume at the start of every write and clean run; flow 05 goes.
+  E3f write-path hardening (2026-11-20, approved): the cleanup skips a job already cancelled,
+  W3's accept checked by "Accept" gone, W2–W5 scroll to the run's card, `ensure-customer` skips
+  its 15 s scroll off a customer screen. Phone run: pending, with E2b's.
+  E3b flow 09 customer forms (2026-11-20): the district picker, "Your details", the booking
+  map pin, looking only; in `config.yaml` after 07. Guards pass; phone run: pending.
+  E3c flow 10 provider forms (2026-11-20): the district list, a working-hours time picker or a
+  day's hours, "Your details", looking only; in `config.yaml` after 08. Guards pass; phone run:
+  pending.
+  E3d W3b paused provider (2026-11-20, option A): flow 05 deleted; W3b pauses Elie on the run's
+  booked job for LT2 (home notice, New time form) and LT5's label, opens the parts form, then
+  resumes; `write/resume-accepting` runs first in every write run and in `write/clean.yaml`;
+  W3 opens the customer's New time form. Guards pass; phone run: pending. Still by hand: LT2's
+  follow-up form (needs a job under way), LT5 as TalkBack speaks it.
 - The UI pass, each as its row says: UP1–UP8, UP5b, UP11 (browse only); UP10 (needs an intake
   diagnosis, a write on live).
 - LT1–LT6 are the Later items done 2026-11-17 (their commits say L1–L6; renamed because the
@@ -394,5 +487,8 @@ Audited against the code 2026-11-15: done, out-of-scope, duplicate and stale lin
 
 - U3's Figma comparison (node 26:9583): the booking summary and "Request sent" cards are built; only the diff is owed (the foundation pass's list).
 - `TextInput`'s field label is `text.primary`; the reference calls field labels muted. It touches every form, so it was left out of UP3.
+- E2b the Maestro write path on live (planned and approved 2026-11-18; E2a, the browse half, is built): `.maestro/write/`, run only by `npm run automation -- --write` with its own guard; W1 customer intake → diagnosis → Elie → booking (address tagged "Maestro run <tag>"), W2 Elie quotes $25, W3 the customer accepts, W4 Elie starts, completes and marks paid, W5 the customer reviews 5 stars, "Good job."; as the demo customer and Elie. Revised 2026-11-20 (Mahmoud): the tag is unique per run (`Maestro run <YYYYMMDD-HHMMSS>`); write flows carry a `writes` tag that `config.yaml` excludes; one parent flow runs W1–W5 and each part finds the job by its tag, checks its state first (already done: skip; expected: write; else fail), never retries a write, and treats a 409 as look again; a cleanup subflow cancels, as the customer, every tagged job not completed or cancelled, at the start of each write run and alone with `-- --clean`; a run that fails after "complete" leaves a completed, unreviewed tagged job, accepted. Two steps: E2b-1 (W1 and cleanup) and E2b-2 (W2–W5), both built 2026-11-20; the phone runs are owed.
+- The diagnosis's safety note in what is shared (raised in SH2's plan, 2026-11-21): neither the share card nor `shareText` carries it, so "Sparking outlet" goes without "Turn off the breaker"; a warning line on the card and in the text, as its own step.
+- `ui/ChipRow`'s set name (`accessibilityLabel` on a plain `View`) never reaches Maestro's hierarchy (E1, 2026-11-18); check with TalkBack (the L1 check) whether it is read out, and if not, a ChipRow fix as its own step.
 
 Items rejected for good are in CLAUDE.md "Explicitly out of scope" and are not repeated here.

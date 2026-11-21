@@ -37,8 +37,8 @@ Choices already made, with their reasons. Reopen one only with a new reason.
 - **`expo-haptics` ~57.0.3: adopted** (UI pass 3 HX, 2026-11-17, Mahmoud) for one effect,
   Android's `CONFIRM` through `performAndroidHapticsAsync`, wrapped in `src/lib/haptics.ts`
   and called by stores only after the server confirmed: a quote accepted, a job completed, a
-  job marked paid, a diagnosis arrived. Android's haptics principles: less is more, the
-  platform's constants, the same effect for like moments. Native code, so it ships in a new
+  job marked paid, a diagnosis arrived, a booking sent (RV1, 2026-11-21). Android's haptics
+  principles: less is more, the platform's constants, the same effect for like moments. Native code, so it ships in a new
   EAS dev build. Loaded with `import()` on the first call, not at the top: it looks up its
   native module on load, so a build made before it would fail on start; there the call fails
   and is dropped.
@@ -54,6 +54,13 @@ Choices already made, with their reasons. Reopen one only with a new reason.
   installed in M1a so one EAS build carries both. Foreground only: its plugin turns background
   location and the foreground service off, so Android asks for `ACCESS_COARSE_LOCATION` and
   `ACCESS_FINE_LOCATION` only, and only when the button is tapped.
+- **`react-native-view-shot` 5.1.0 and `expo-sharing` ~57.0.26: adopted** (SH1, 2026-11-20,
+  Mahmoud) to share the intake's diagnosis as an image, both through `src/lib/share.ts` only:
+  `captureRef` turns the share sheet's preview into a PNG and `Sharing.shareAsync` opens
+  Android's share sheet with it. React Native's own `Share` sends text only, so it stays as the
+  fallback. Installed with `npx expo install`; `expo-sharing`'s config plugin is in `app.json`.
+  Native code, so they ship in a new EAS dev build; loaded with `import()` on the first call,
+  as `expo-haptics`, so an older build shares the text instead of failing on start.
 - **Reanimated: in use** (`react-native-reanimated` 4.5.1). `src/lib/motion.ts` (press
   springs, card fade-ins, L3) and the image-zoom viewer depend on it. A design skill
   recommending a different animation library does not override this.
@@ -96,6 +103,51 @@ The "no empty catch, no swallowed promise" rule has these exceptions only:
 - **`lib/haptics`' catch** (`haptics.ts`, `confirmHaptic`). The vibration follows an action
   the server already confirmed and the screen already shows; a phone that can't vibrate, or
   a call that fails, loses nothing, so the promise is caught and dropped.
+- **`lib/share`'s capture catch** (`share.ts`, `captureImage`; SH1, 2026-11-20). A view that
+  can't be captured, a phone that can't share a file, or a build without the libraries is an
+  outcome, not a failure: the diagnosis is shared as text instead, so the customer still
+  sends it. A failure of the text share itself is not caught here; `DiagnosisShareStore`
+  shows it.
+- **The splash screen's catches** (`app/_layout.tsx`, `preventAutoHideAsync` and `hideAsync`;
+  LR1, 2026-11-20). Either can reject (no splash registered, already hidden); the app starts
+  either way, so the rejection is logged with `console.warn` in development only and
+  otherwise dropped.
+
+## Lint (LR1, 2026-11-20)
+
+`eslint.config.js` turns CLAUDE.md's mechanical rules into errors, with typed linting
+(`projectService`) on `src/`:
+
+- **Promises.** `no-floating-promises`: an action's promise is awaited, or marked `void`
+  where it is fired and forgotten. `no-misused-promises` runs with
+  `checksVoidReturn.attributes: false`, for this reason: store actions called from the UI
+  never reject: every await is inside a try/catch that sets the store's error and never
+  rethrows, or awaits another action that obeys this rule. Code before the try is
+  synchronous and does no I/O (guards, field writes, pure helpers). A throw there is a bug
+  and is meant to surface, not be caught as a user-facing error. This is why
+  no-misused-promises runs with attributes: false. Every action reached from the UI was
+  audited against this on 2026-11-20 (all held). `helpers/PullState.run` has no catch of
+  its own: it passes a rejection through, so callers must pass loads that obey the rule.
+- **Switches.** `switch-exhaustiveness-check` with `considerDefaultExhaustiveForUnions:
+  false`: a switch over a server vocabulary lists every value and has no `default`, so a new
+  status fails lint and `tsc`.
+- **Banned:** `any` and `@ts-` comments; `fetch` outside `lib/apiClient.ts`; `new Date(x)`,
+  `Date.parse` and `toISOString` outside `lib/dateTime.ts` and tests; hex colours outside
+  `src/theme/`; a number above 0 on a spacing, type or radius key; a `Pressable` without
+  `accessibilityRole` or `accessibilityLabel`; in screens and routes, React Native's `Text`,
+  `TextInput`, `Button`, touchables, `ActivityIndicator`, `RefreshControl`,
+  `KeyboardAvoidingView` and `Keyboard` (type imports allowed), and Expo template files.
+- **Cost:** typed lint takes `eslint src` from about 15 s to about 26 s.
+
+## Primitives
+
+- **`ui/RefreshControl` forwards `children` and `style`** (2026-11-17). On Android, a
+  `ScrollView` with a `refreshControl` clones that element with the native scroll view, the
+  screen's whole content, as its children and its own layout style. UP4's wrapper (`cf4142c`)
+  took only `refreshing` and `onRefresh`, so every screen with pull-to-refresh (`Page`, the job
+  lists, Home, the provider list, Notifications) rendered blank above the tab bar, with no
+  error. The two props are set by `ScrollView` only, never by a screen, so the "no `style` on
+  a primitive" rule still holds for screens.
 
 ## Process
 
@@ -110,5 +162,83 @@ The "no empty catch, no swallowed promise" rule has these exceptions only:
   only browse: forms stop before Send, and `run-all.sh` refuses any flow that taps a label
   that writes. Each flow records a video and screenshots every screen into `e2e-output/`
   (gitignored). TalkBack's announcements still need a human.
+  E1 (2026-11-18): each flow starts with `subflows/ensure-*`, which reuses the session an
+  earlier flow left and logs in only when the right home isn't there, so a full run logs in
+  once per account; `npm run automation -- 01 04` runs only those flows from `config.yaml`.
+  A fresh start is `clearState` plus one dev-client link with `disableOnboarding`,
+  `disableAutoLaunch` and `disableFab` (Expo's flags for automation: no first-run sheet, no
+  dev menu, no gear); `launchApp` is refused because it grants the app every permission, and
+  the phone guard refuses any other command that changes the phone's settings. Samsung Pass's
+  save prompt, which covers the app after a password form, is dismissed by
+  `subflows/dismiss-save-prompt.yaml` (Cancel by id; taps by id or point are refused unless
+  allow-listed). Flows target visible text: `ui/ChipRow`'s set names aren't in Maestro's
+  hierarchy. One run at a time, and Maestro's phone helpers are stopped before and after.
+  E2a (2026-11-18): flows 07 (customer Notifications, Jobs tabs, a job, Account) and 08
+  (provider: a completed past job, Notifications, Reviews, Account, Working hours, Trades and
+  rates) only look; `subflows/open-provider-profile` is the Home → profile path 02 uses (01
+  keeps its own steps for its provider-list checks). A section is checked before the scroll
+  that can push it off screen. `run-all.sh` requires only the `${MAESTRO_*}` values the chosen
+  flows and the subflows use. A Metro left running for hours can slow down until the dev client
+  never loads (2026-11-18: idle at a full core, manifest 10–18 s, a blank app); a fresh
+  `npm run phone` answers in under a second.
+  E2c (2026-11-20, from a review against Maestro's docs): the live guard checks every tap
+  command (`tapOn`, `doubleTapOn`, `longPressOn`), case-blind since the docs don't say whether
+  text matching is, plus `ROLE_BUTTON`'s values; it refuses a tap on a `${…}` label other than
+  `ROLE_BUTTON`, `MAESTRO_TRADE` and `MAESTRO_BOOK_PROVIDER`, and any `pressKey` (no label to
+  check; Enter can submit a form). A job list waits for a card or its empty message before its
+  first screenshot (the tabs only filter jobs loaded once). Not taken: `testID` selectors (a
+  `ui/` change, and the guard reads labels), `containsDescendants` for 08's card pick (whether
+  Maestro sees text under a labelled card isn't documented), `onFlowComplete: stopRecording`
+  (what a failed flow does to an open recording isn't documented). `hideKeyboard` presses back
+  on Android, which would leave a screen with no keyboard up; kept while runs pass.
+  E2b-1 (2026-11-20, writes on live, approved by Mahmoud): `.maestro/write/`, run only by
+  `npm run automation -- --write` (cleanup, then W1) or `-- --clean` (cleanup alone), never
+  from `config.yaml` (`excludeTags: writes`, and its `flows:` list names only `flows/`). Each
+  write run gets a new tag, `Maestro run <YYYYMMDD-HHMMSS>`, put in the intake message (a
+  customer's card reads out the description) and the address (a provider's card reads out the
+  address), so a later part and the cleanup find the job by text, with no id passed between
+  flows. The cleanup cancels, as the customer, every open card under Requests and Booked with
+  "Maestro run" in it (cards on screen only, at most 10 a tab); a run that fails after
+  "complete" leaves a completed, unreviewed tagged job, accepted. Every guard reads `write/`
+  too, and only `write/` may tap the labels in `WRITE_TAPS`, exactly as written; writes run
+  only when both accounts are in `MAESTRO_WRITE_ACCOUNTS`. W1 changes the AI's trade to
+  `MAESTRO_TRADE` by hand when it suggests another (or none), so the booking reaches
+  `MAESTRO_BOOK_PROVIDER`; it waits up to 90 s for the diagnosis.
+  E2b-2 (2026-11-20): W2 Elie quotes $25, W3 the customer accepts, W4 Elie starts, completes
+  and marks paid, W5 the customer reviews 5 stars, "Good job."; `write.yaml` runs the cleanup
+  and W1–W5, a fresh login at each switch of account. Each part finds the job by its tag in the
+  tab it should be in, or the next one, and writes only while the button that starts its write
+  shows; otherwise it checks the result is there, so a rerun after a failure picks up where it
+  stopped. A refused accept (409) fails W3, never retried. The guard's write labels gain the
+  confirm buttons (`Send quote`, `Start now`, `Mark complete`, `Mark paid`). Every write run
+  leaves a completed, paid, reviewed job and a 5-star review on Elie's public profile (no
+  delete exists); accepted (Mahmoud, 2026-11-20). E3a: a tap on `${MAESTRO_RUN_TAG}` is
+  allowed in `write/` only, since run-all.sh makes the tag for a write run alone.
+  E3f (2026-11-20, from an edge-case review before the first phone run): the cleanup cancels
+  only a job not already "Cancelled" (cancelling updates the job screen, not the list, which
+  refetches on focus and can briefly offer the cancelled card again); W3 checks the accept by
+  "Accept" gone, since the stepper always shows "Booked"; W2–W5 scroll to the run's card before
+  deciding it is in the other tab (other jobs can push it below the fold); `ensure-customer`
+  scrolls Home back up only on a customer screen with the tab bar, so a switch from the
+  provider or a signed-out start skips its 15 s. Not built until timed on the phone: switching
+  accounts by Log out instead of a fresh start.
+  E3b (2026-11-20): flow 09 opens the customer's district picker, "Your details" and the
+  booking form's map pin, looking only: no district picked (kept on the phone), nothing saved,
+  "Use my location" never tapped (it asks for the location permission), the form left unsent.
+  E3c (2026-11-20): flow 10 opens the provider's district list, a working-hours time picker or
+  a day's hours (whichever the account's week shows: the same hours every day, or a row per
+  day) and "Your details", looking only: a district tap saves at once, so none is tapped; no
+  time picked, nothing saved. `/activity` is the Notifications 08 already opens.
+  E3d (2026-11-20, Mahmoud: option A): flow 05 goes; its checks are W3b in the write run, on
+  the run's booked job: the provider pauses (about 2 minutes, approved), the home's notice and
+  the provider's New time form show the not-accepting sentence (LT2), the notice's label has no
+  doubled period (LT5), the parts form opens, and they accept again. The follow-up form, LT2's
+  third place, shows only on a job under way (`ProviderJobStore.canAddFollowUp`), so it stays a
+  hand check rather than stretching the pause through W4's start (option B, not taken); it
+  shows the same `NOT_ACCEPTING_MESSAGE`. The switch is read by its checked state, the saved
+  value. `write/resume-accepting` switches the provider back on when a run left them paused; it
+  runs first in `write.yaml` (a paused provider would stop W1's booking) and in the new
+  `write/clean.yaml` (`--clean`), at the cost of one more login a run, and it also undoes a
+  pause set by hand on the demo provider. W3 also opens the customer's New time form, unsent.
 - **Out of scope by decision**: the list in CLAUDE.md. The map-pin booking address asked for
   on 2026-11-07 would reverse it and sits under Later in PROGRESS.md.

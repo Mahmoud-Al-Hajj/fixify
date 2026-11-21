@@ -1,0 +1,51 @@
+import { expect, test } from '@jest/globals';
+
+import type { IntakeDiagnosis } from '@/api/intake';
+
+import { shareText } from './diagnosisText';
+
+const diagnosis: IntakeDiagnosis = {
+  observations: ['Water drips from the trap.', 'The cabinet floor is wet.'],
+  title: 'Leaking sink trap',
+  confidence: 'medium',
+  missingInfo: null,
+  category: 'Plumber',
+  categoryId: 1,
+  serviceType: 'repair',
+  durationMinutes: 60,
+  explanation: 'The trap joint is loose.',
+  isUrgent: false,
+  safetyNote: null,
+  suggestedParts: [],
+};
+
+test('lists the title, the trade, what it noticed and the disclaimer', () => {
+  expect(shareText(diagnosis)).toBe(
+    [
+      'Leaking sink trap',
+      'Trade: Plumber',
+      '• Water drips from the trap.',
+      '• The cabinet floor is wet.',
+      'AI suggestion, not an inspection',
+    ].join('\n'),
+  );
+});
+
+test('says the trade is not decided when no trade fits', () => {
+  expect(shareText({ ...diagnosis, category: null, categoryId: null })).toContain(
+    'Leaking sink trap\nTrade not decided\n',
+  );
+});
+
+test('goes straight to the disclaimer with no observations', () => {
+  expect(shareText({ ...diagnosis, observations: [] })).toBe(
+    'Leaking sink trap\nTrade: Plumber\nAI suggestion, not an inspection',
+  );
+});
+
+test('keeps at most four observations', () => {
+  const text = shareText({ ...diagnosis, observations: ['a', 'b', 'c', 'd', 'e'] });
+
+  expect(text).toContain('• d');
+  expect(text).not.toContain('• e');
+});

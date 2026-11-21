@@ -1,0 +1,18 @@
+# From the customer's Home to MAESTRO_BOOK_PROVIDER's profile under MAESTRO_TRADE,
+# waiting for its free times. Browse-only.
+appId: com.mahjooj.fixify
+---
+# Home's trade tiles can sit below the fold (under Up next and the AI banner).
+- scrollUntilVisible:
+    element: '${MAESTRO_TRADE} providers'
+    direction: DOWN
+    label: 'MAESTRO_TRADE is a trade on the customer Home'
+- tapOn: '${MAESTRO_TRADE} providers'
+- extendedWaitUntil:
+    visible: '${MAESTRO_BOOK_PROVIDER}.*'
+    timeout: 20000
+    label: 'MAESTRO_BOOK_PROVIDER is listed under MAESTRO_TRADE'
+- tapOn: '${MAESTRO_BOOK_PROVIDER}.*'
+- extendedWaitUntil:
+    visible: 'Available times'
+    timeout: 20000

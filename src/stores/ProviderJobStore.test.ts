@@ -122,8 +122,10 @@ function visit(status: VisitStatus): RequestVisit {
 }
 
 const diagnosis: IntakeDiagnosis = {
+  observations: ['Water drips from the trap.'],
   title: 'Leaking sink trap',
   confidence: 'medium',
+  missingInfo: null,
   category: 'Plumber',
   categoryId: 1,
   serviceType: 'repair',
@@ -330,6 +332,10 @@ test.each<[string, Partial<IssueCard>]>([
   [
     'an unknown confidence',
     { diagnosis: { ...diagnosis, confidence: 'sure' as IntakeDiagnosis['confidence'] } },
+  ],
+  [
+    'a diagnosis without observations (a server before prompt v5)',
+    { diagnosis: { ...diagnosis, observations: undefined as unknown as string[] } },
   ],
   [
     'an unknown message sender',

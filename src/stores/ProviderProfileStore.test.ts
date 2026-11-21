@@ -181,7 +181,7 @@ test('another provider starts from nothing at the default length', async () => {
   getProviderMock.mockReturnValueOnce(deferred<ProviderDetailsResponse>().promise);
   listProviderSlotsMock.mockReturnValueOnce(deferred<ProviderSlotsResponse>().promise);
 
-  store.open(ELIE);
+  void store.open(ELIE);
 
   expect(store.providerId).toBe(ELIE);
   expect(store.profile).toBeNull();
@@ -433,7 +433,7 @@ test('another provider clears the chosen slot', async () => {
   store.selectSlot(sun14.start);
   getProviderMock.mockReturnValueOnce(deferred<ProviderDetailsResponse>().promise);
 
-  store.open(ELIE);
+  void store.open(ELIE);
 
   expect(store.selectedSlotStart).toBeNull();
 });

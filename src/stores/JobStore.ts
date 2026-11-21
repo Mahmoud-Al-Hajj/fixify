@@ -32,7 +32,14 @@ import {
   type RequestStatus,
 } from '@/lib/enums';
 import { timelineItems, type TimelineRow } from '@/lib/jobEvents';
-import { isOpenVisit, proposalLine, visitProposal, type VisitProposal } from '@/lib/jobStatus';
+import {
+  isOpenVisit,
+  jobRecord,
+  proposalLine,
+  visitProposal,
+  type JobRecord,
+  type VisitProposal,
+} from '@/lib/jobStatus';
 import { openDialer } from '@/lib/phone';
 import { DEFAULT_JOB_MINUTES } from '@/lib/sessionBooking';
 import { authStore } from '@/stores/AuthStore';
@@ -283,6 +290,11 @@ export class JobStore {
     return this.job?.paidAt != null;
   }
 
+  // The job done and paid, summed up in place of the next step.
+  get record(): JobRecord | null {
+    return this.job === null ? null : jobRecord(this.job, this.quotedPrice);
+  }
+
   // This job's history, worded for the customer.
   get timeline(): TimelineRow[] {
     const { job } = this;
@@ -327,7 +339,9 @@ export class JobStore {
         return job.hasReview
           ? `Thanks. Your review is on ${name}'s profile, tied to this job.`
           : `Job done. How did ${name} do?`;
-      default:
+      // The status band says it all.
+      case REQUEST_STATUS.REJECTED:
+      case REQUEST_STATUS.CANCELLED:
         return null;
     }
   }

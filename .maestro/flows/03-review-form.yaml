@@ -5,13 +5,14 @@
 appId: com.mahjooj.fixify
 name: 03 review form
 ---
-- runFlow: ../subflows/login-as-customer.yaml
+- runFlow: ../subflows/ensure-customer.yaml
 - startRecording: 03-review-form
 
-- openLink: 'fixify://jobs/${MAESTRO_REVIEW_JOB_ID}'
+- openLink: 'fixify:///jobs/${MAESTRO_REVIEW_JOB_ID}'
 - extendedWaitUntil:
     visible: 'Leave a review'
     timeout: 20000
+    label: "MAESTRO_REVIEW_JOB_ID is the customer's completed job with no review yet"
 - takeScreenshot: 03-1-completed-job
 
 # Navigation only: opens the form, sends nothing.

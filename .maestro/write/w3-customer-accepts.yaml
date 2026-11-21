@@ -1,0 +1,70 @@
+# WRITES ON LIVE. W3: the customer opens the run's job (their card reads out the
+# description, which holds MAESTRO_RUN_TAG) and accepts the quote. A refusal (409: the
+# time went, or the quote changed) fails here, never retried; a rerun after the accept
+# finds the job under Booked and only checks it.
+appId: com.mahjooj.fixify
+name: w3 customer accepts
+tags:
+  - writes
+---
+- runFlow: ../subflows/ensure-customer.yaml
+- startRecording: w3-customer-accepts
+
+- tapOn: 'Jobs'
+- extendedWaitUntil:
+    visible: 'My jobs'
+    timeout: 20000
+- tapOn: 'Requests.*'
+- extendedWaitUntil:
+    visible: '.* with .*, .*|No open requests\.'
+    timeout: 20000
+# Other jobs can push the run's card below the fold.
+- scrollUntilVisible:
+    element: '.*${MAESTRO_RUN_TAG}.*'
+    direction: DOWN
+    timeout: 10000
+    optional: true
+- runFlow:
+    when:
+      notVisible: '.*${MAESTRO_RUN_TAG}.*'
+    commands:
+      - tapOn: 'Booked.*'
+- scrollUntilVisible:
+    element: '.*${MAESTRO_RUN_TAG}.*'
+    direction: DOWN
+    label: "The run's job is in the customer's Requests or Booked"
+- tapOn: '.*${MAESTRO_RUN_TAG}.*'
+- extendedWaitUntil:
+    visible: 'Accept|Booked'
+    timeout: 20000
+    label: 'The job has a quote to accept, or is booked'
+
+- runFlow:
+    when:
+      visible: 'Accept'
+    commands:
+      - takeScreenshot: w3-1-quote
+      - tapOn: 'Accept'
+      - extendedWaitUntil:
+          visible: "You're booked"
+          timeout: 30000
+          label: 'The server took the accept'
+      - tapOn: 'Done'
+# The stepper always shows "Booked", so no quote left to accept is the check.
+- extendedWaitUntil:
+    notVisible: 'Accept'
+    timeout: 20000
+    label: 'The job is booked'
+- takeScreenshot: w3-2-booked
+# Navigation only: the customer's form for a new time, left unsent.
+- scrollUntilVisible:
+    element: 'Propose a new time'
+    direction: DOWN
+- tapOn: 'Propose a new time'
+- extendedWaitUntil:
+    visible: 'New time'
+    timeout: 20000
+- takeScreenshot: w3-3-new-time
+- back
+
+- stopRecording

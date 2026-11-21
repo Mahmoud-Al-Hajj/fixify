@@ -38,8 +38,10 @@ import { timelineItems, type TimelineRow } from '@/lib/jobEvents';
 import {
   isOpenVisit,
   isYourTurn,
+  jobRecord,
   proposalLine,
   visitProposal,
+  type JobRecord,
   type VisitProposal,
 } from '@/lib/jobStatus';
 import { formatPrice } from '@/lib/price';
@@ -359,6 +361,12 @@ export class ProviderJobStore {
     return this.job?.priceStatus === PRICE_STATUS.DECLINED ? 'Send a new quote' : 'Send a quote';
   }
 
+  // The job done and paid, summed up in place of the next step.
+  get record(): JobRecord | null {
+    const { job } = this;
+    return job === null ? null : jobRecord(job, this.priceSummary?.price ?? null);
+  }
+
   // The price the customer has: a quote waiting on them, or the agreed one.
   // Null with none, or after they declined. A revision waiting mid-job leaves
   // the agreed price in place, so that is what shows.
@@ -417,7 +425,9 @@ export class ProviderJobStore {
         return job.paidAt === null
           ? `Job done. Mark it paid once ${name} pays you${amount} in cash.`
           : `Paid in cash on ${formatDate(job.paidAt)}. Nothing left to do.`;
-      default:
+      // The status band says it all.
+      case REQUEST_STATUS.REJECTED:
+      case REQUEST_STATUS.CANCELLED:
         return null;
     }
   }

@@ -84,7 +84,7 @@ function TradesSkeleton() {
 export const CustomerHomeScreen = observer(function CustomerHomeScreen() {
   useFocusEffect(
     useCallback(() => {
-      categoriesStore.load();
+      void categoriesStore.load();
       void notificationsStore.load();
       void jobsStore.load(REQUEST_ACTOR_ROLE.CUSTOMER);
       // Light icons on the blue header, only while Home is showing.
@@ -131,6 +131,7 @@ export const CustomerHomeScreen = observer(function CustomerHomeScreen() {
             supporting="Describe it or send a photo, and we'll suggest the trade."
             image={require('@/assets/images/home-banner.png')}
             onPress={openIntake}
+            action="Ask Fixify AI"
             accessibilityLabel="Not sure who to call? Describe it or send a photo, and Fixify AI suggests the trade"
           />
 

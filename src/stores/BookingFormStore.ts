@@ -3,6 +3,7 @@ import { makeAutoObservable, runInAction } from 'mobx';
 import { createRequest, type BookingWhere, type ServiceRequest } from '@/api/requests';
 import { ApiError, toUserMessage, VALIDATION_FAILED_CODE } from '@/lib/apiClient';
 import { isInLebanonBounds, roundPoint, type GeoPoint } from '@/lib/geo';
+import { confirmHaptic } from '@/lib/haptics';
 import { SESSION_ALREADY_BOOKED_CODE } from '@/api/intake';
 import { CONFLICT_CODE } from '@/lib/enums';
 import { authStore } from '@/stores/AuthStore';
@@ -188,6 +189,8 @@ export class BookingFormStore {
             },
       );
       if (seq !== this.submitSeq) return;
+      // Only once the server has the booking; never on a refusal.
+      confirmHaptic();
       runInAction(() => {
         this.created = request;
       });

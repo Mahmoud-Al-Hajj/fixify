@@ -45,6 +45,16 @@ export const TAB_ANIMATION = 'fade' as const;
 // A card's first appearance: a short fade while it rises a few points.
 export const CARD_ENTERING = FadeInDown.duration(260).reduceMotion(ReduceMotion.System);
 
+// A fresh diagnosis's observations entering one after another (RV1): a card's
+// fade, each a third of it after the last, so they read as one sequence.
+// All at once with reduce motion.
+export const REVEAL_STAGGER = 80;
+export function revealEntering(index: number) {
+  return FadeInDown.duration(260)
+    .delay(index * REVEAL_STAGGER)
+    .reduceMotion(ReduceMotion.System);
+}
+
 // A sheet rising from the bottom edge on M3's emphasized decelerate curve,
 // and leaving faster on its emphasized accelerate one (3a, 3b). In place with
 // reduce motion.
@@ -72,6 +82,17 @@ export const SUCCESS_CHECK_DELAY = 120;
 export const SUCCESS_RING: WithTimingConfig = {
   duration: 600,
   easing: Easing.out(Easing.cubic),
+};
+
+// The before and after divider shows it moves once, when the card appears:
+// after COMPARE_HINT_DELAY it eases to COMPARE_HINT_TO of the width and back
+// (BA1). Skipped with reduce motion.
+export const COMPARE_HINT_DELAY = 500;
+export const COMPARE_HINT_TO = 0.35;
+export const COMPARE_HINT: WithTimingConfig = {
+  duration: 450,
+  easing: Easing.inOut(Easing.cubic),
+  reduceMotion: ReduceMotion.System,
 };
 
 // One half of a skeleton's pulse, from dim to full and back, for as long as a

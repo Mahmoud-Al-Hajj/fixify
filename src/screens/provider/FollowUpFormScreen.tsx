@@ -47,7 +47,7 @@ export const FollowUpFormScreen = observer(function FollowUpFormScreen({
   useFocusEffect(
     useCallback(() => {
       if (jobId !== null && providerId !== null) {
-        followUpFormStore.open(jobId, providerId);
+        void followUpFormStore.open(jobId, providerId);
       }
     }, [jobId, providerId]),
   );

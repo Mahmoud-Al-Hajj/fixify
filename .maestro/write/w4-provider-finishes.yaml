@@ -1,0 +1,80 @@
+# WRITES ON LIVE. W4: the provider starts the run's job, completes it and marks it paid.
+# Each write runs only while its button shows, so a rerun picks up where one stopped.
+appId: com.mahjooj.fixify
+name: w4 provider finishes
+tags:
+  - writes
+---
+- runFlow: ../subflows/ensure-provider.yaml
+- startRecording: w4-provider-finishes
+
+# Booked holds a scheduled and an under-way job; a completed one is under Past.
+- tapOn: 'Booked.*'
+- extendedWaitUntil:
+    visible: '.* with .*, .*|Nothing booked yet\.'
+    timeout: 20000
+# Other jobs can push the run's card below the fold.
+- scrollUntilVisible:
+    element: '.*${MAESTRO_RUN_TAG}.*'
+    direction: DOWN
+    timeout: 10000
+    optional: true
+- runFlow:
+    when:
+      notVisible: '.*${MAESTRO_RUN_TAG}.*'
+    commands:
+      - tapOn: 'Past.*'
+- scrollUntilVisible:
+    element: '.*${MAESTRO_RUN_TAG}.*'
+    direction: DOWN
+    label: "The run's job is in the provider's Booked or Past"
+- tapOn: '.*${MAESTRO_RUN_TAG}.*'
+- extendedWaitUntil:
+    visible: 'Start job|Mark as complete|Mark as paid.*|Completed'
+    timeout: 20000
+    label: 'The job is booked, under way or completed'
+
+# Starting on another day than the booking asks first; on the day it starts at once.
+- runFlow:
+    when:
+      visible: 'Start job'
+    commands:
+      - tapOn: 'Start job'
+      - extendedWaitUntil:
+          visible: 'Start this job now\?|Mark as complete'
+          timeout: 20000
+      - runFlow:
+          when:
+            visible: 'Start this job now\?'
+          commands:
+            - tapOn: 'Start now'
+      - extendedWaitUntil:
+          visible: 'Mark as complete'
+          timeout: 30000
+          label: 'The server started the job'
+      - takeScreenshot: w4-1-started
+- runFlow:
+    when:
+      visible: 'Mark as complete'
+    commands:
+      - tapOn: 'Mark as complete'
+      - tapOn: 'Mark complete'
+      - extendedWaitUntil:
+          visible: 'Job complete'
+          timeout: 30000
+          label: 'The server completed the job'
+      - takeScreenshot: w4-2-completed
+      - tapOn: 'Done'
+- runFlow:
+    when:
+      visible: 'Mark as paid.*'
+    commands:
+      - tapOn: 'Mark as paid.*'
+      - tapOn: 'Mark paid'
+- scrollUntilVisible:
+    element: 'Paid in cash.*'
+    direction: DOWN
+    label: 'The server marked the job paid'
+- takeScreenshot: w4-3-paid
+
+- stopRecording

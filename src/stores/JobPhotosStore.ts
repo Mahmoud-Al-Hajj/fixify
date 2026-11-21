@@ -66,6 +66,14 @@ export class JobPhotosStore {
     return groups;
   }
 
+  // The pair shown side by side: the first before photo, the job as found,
+  // and the newest after photo, the job as left. Null until both exist.
+  get comparePair(): { before: RequestPhoto; after: RequestPhoto } | null {
+    const { before, after } = this.photosByKind;
+    if (before.length === 0 || after.length === 0) return null;
+    return { before: before[0], after: after[after.length - 1] };
+  }
+
   // How many photos the next batch may hold.
   get batchLimit(): number {
     return Math.max(0, Math.min(MAX_PHOTOS_PER_UPLOAD, MAX_JOB_PHOTOS - this.photos.length));

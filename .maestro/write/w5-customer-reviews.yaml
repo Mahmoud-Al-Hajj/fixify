@@ -1,0 +1,60 @@
+# WRITES ON LIVE. W5: the customer reviews the run's completed job, 5 stars and
+# "Good job.". A rerun after the review finds no "Leave a review" and only checks that.
+appId: com.mahjooj.fixify
+name: w5 customer reviews
+tags:
+  - writes
+---
+- runFlow: ../subflows/ensure-customer.yaml
+- startRecording: w5-customer-reviews
+
+- tapOn: 'Jobs'
+- extendedWaitUntil:
+    visible: 'My jobs'
+    timeout: 20000
+- tapOn: 'Past.*'
+- extendedWaitUntil:
+    visible: '.* with .*, .*|No past jobs yet\.'
+    timeout: 20000
+# Other jobs can push the run's card below the fold.
+- scrollUntilVisible:
+    element: '.* with .*, Completed, .*${MAESTRO_RUN_TAG}.*'
+    direction: DOWN
+    label: "The run's job is completed in the customer's Past"
+- tapOn: '.* with .*, Completed, .*${MAESTRO_RUN_TAG}.*'
+- extendedWaitUntil:
+    visible: 'Completed'
+    timeout: 20000
+
+- runFlow:
+    when:
+      visible: 'Leave a review'
+    commands:
+      - tapOn: 'Leave a review'
+      - extendedWaitUntil:
+          visible: 'How was the job\?'
+          timeout: 20000
+      - tapOn: '5 out of 5 stars'
+      # The field, not its label above it (both read the same).
+      - tapOn:
+          text: 'Please share your experience \(optional\)'
+          below: 'Please share your experience \(optional\)'
+      - inputText: 'Good job.'
+      - hideKeyboard
+      - scrollUntilVisible:
+          element: 'Send review'
+          direction: DOWN
+      - takeScreenshot: w5-1-review-form
+      - tapOn: 'Send review'
+      - extendedWaitUntil:
+          visible: 'Back to the job'
+          timeout: 30000
+          label: 'The server took the review'
+      - takeScreenshot: w5-2-review-sent
+      - tapOn: 'Back to the job'
+- extendedWaitUntil:
+    notVisible: 'Leave a review'
+    timeout: 20000
+    label: 'The job is reviewed'
+
+- stopRecording

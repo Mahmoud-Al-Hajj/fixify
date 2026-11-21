@@ -25,7 +25,9 @@ export type SkeletonProps =
   // 'day' a DayChip's square (4a).
   | { shape: 'chip'; width: 'short' | 'long' | 'day' }
   // A chat bubble's footprint, two body lines tall, on its sender's side (4b).
-  | { shape: 'bubble'; width: 'short' | 'long'; side: 'start' | 'end' };
+  | { shape: 'bubble'; width: 'short' | 'long'; side: 'start' | 'end' }
+  // A photo's 4:3 frame, the full width (SH2).
+  | { shape: 'photo' };
 
 // A ChatBubble holding two lines of body text.
 const BUBBLE_HEIGHT = 2 * theme.lineHeights.body + 2 * theme.spacing.sm;
@@ -43,6 +45,9 @@ export function Skeleton(props: SkeletonProps) {
     );
   }, [opacity]);
 
+  if (props.shape === 'photo') {
+    return <Animated.View style={[styles.fill, styles.photo, pulse]} />;
+  }
   if (props.shape === 'circle') {
     const size = theme.avatarSizes[props.size];
     return (
@@ -94,6 +99,11 @@ const styles = StyleSheet.create({
   },
   circle: {
     borderRadius: theme.radii.full,
+  },
+  photo: {
+    width: '100%',
+    aspectRatio: theme.photoCompare.aspectRatio,
+    borderRadius: theme.radii.md,
   },
   line: {
     justifyContent: 'center',

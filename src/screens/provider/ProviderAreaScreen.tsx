@@ -17,7 +17,7 @@ import { theme } from '@/theme/theme';
 export const ProviderAreaScreen = observer(function ProviderAreaScreen() {
   useFocusEffect(
     useCallback(() => {
-      districtStore.load();
+      void districtStore.load();
       availabilityStore.clearAreaError();
     }, []),
   );

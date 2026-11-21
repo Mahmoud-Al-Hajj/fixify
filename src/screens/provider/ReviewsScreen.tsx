@@ -19,7 +19,7 @@ import { myReviewsStore, REVIEW_LIST_LIMIT } from '@/stores/MyReviewsStore';
 import { theme } from '@/theme/theme';
 
 function reload(): void {
-  myReviewsStore.load();
+  void myReviewsStore.load();
 }
 
 // Its spinner shows only on a pull, not on the refetch every visit sends.

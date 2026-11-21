@@ -1,18 +1,30 @@
 # Maestro workspace: the flows in flows/, in order; subflows/ only run from them.
-# Run with `npm run e2e` (run-all.sh), never bare: the script holds the live guard.
-# 05 paused provider is left out for now: on live, Elie is accepting jobs and has no
-# job under way, and changing either is a write.
+# Run with `npm run automation` (run-all.sh), never bare: the script holds the guards.
+# Flow 05's paused-provider checks are W3b in the write run (write/), which can pause
+# the provider on live.
 flows:
   - flows/01-customer-browse.yaml
   - flows/02-booking-form.yaml
   - flows/03-review-form.yaml
+  - flows/07-customer-more.yaml
+  - flows/09-customer-forms.yaml
   - flows/04-provider-home.yaml
+  - flows/08-provider-more.yaml
+  - flows/10-provider-forms.yaml
   - flows/06-trades-chips.yaml
+# The write path (write/, tagged writes) never runs from here: run-all.sh --write.
+excludeTags:
+  - writes
+# Grouped by account, so a full run logs in once per account.
 executionOrder:
   continueOnFailure: true
   flowsOrder:
     - 01 customer browse
     - 02 booking form
     - 03 review form
+    - 07 customer more
+    - 09 customer forms
     - 04 provider home
+    - 08 provider more
+    - 10 provider forms
     - 06 trades chips

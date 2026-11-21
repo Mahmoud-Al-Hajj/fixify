@@ -10,6 +10,7 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { Icon } from '@/components/ui/Icon';
 import { Link } from '@/components/ui/Link';
 import { LoadState } from '@/components/ui/LoadState';
+import { MetaRow } from '@/components/ui/MetaRow';
 import { Notice } from '@/components/ui/Notice';
 import { Page } from '@/components/ui/Page';
 import { ProfileHeader, type ProfileStat } from '@/components/ui/ProfileHeader';
@@ -31,6 +32,7 @@ import { DetailRow } from '@/screens/shared/DetailRow';
 import { DetailSkeleton } from '@/screens/shared/DetailSkeleton';
 import { DiagnosisSection } from '@/screens/shared/DiagnosisSection';
 import { VisitRows } from '@/screens/shared/VisitRows';
+import { JobRecordCard } from '@/screens/shared/JobRecordCard';
 import { JobTimeline } from '@/screens/shared/JobTimeline';
 import { NextStepCard } from '@/screens/shared/NextStepCard';
 import { PartRows } from '@/screens/shared/PartRows';
@@ -53,7 +55,7 @@ function confirmDecline(): void {
     message: "The customer will see that you can't take this job.",
     confirmLabel: 'Decline',
     keepLabel: 'Keep request',
-    onConfirm: () => providerJobStore.reject(),
+    onConfirm: () => void providerJobStore.reject(),
   });
 }
 
@@ -63,7 +65,7 @@ function confirmCancel(): void {
     message: 'The customer will see that you cancelled.',
     confirmLabel: 'Cancel job',
     keepLabel: 'Keep job',
-    onConfirm: () => providerJobStore.cancel(),
+    onConfirm: () => void providerJobStore.cancel(),
   });
 }
 
@@ -79,9 +81,9 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
   useFocusEffect(
     useCallback(() => {
       if (jobId !== null) {
-        providerJobStore.open(jobId);
-        jobPhotosStore.open(jobId);
-        jobTimelineStore.open(jobId);
+        void providerJobStore.open(jobId);
+        void jobPhotosStore.open(jobId);
+        void jobTimelineStore.open(jobId);
       }
     }, [jobId]),
   );
@@ -114,7 +116,16 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
 
   const status = jobStatusView(job.status, job.priceStatus, REQUEST_ACTOR_ROLE.PROVIDER);
   const step = jobStep(job.status);
-  const { diagnosis, customerMessages, priceSummary, askedFor, pin } = store;
+  const { diagnosis, customerMessages, priceSummary, askedFor, pin, record } = store;
+  const pair = jobPhotosStore.comparePair;
+  // Done and paid, the before and after moves up into the record.
+  const compare =
+    record !== null && pair !== null
+      ? {
+          before: jobPhotosStore.photoSource(pair.before.url),
+          after: jobPhotosStore.photoSource(pair.after.url),
+        }
+      : null;
   const when: ProfileStat[] =
     askedFor === null
       ? []
@@ -143,7 +154,13 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
         <View style={styles.top}>
           <StatusBand label={status.label} color={status.color} background={status.background} />
           {step !== null ? <StatusSteps steps={JOB_STEPS} current={step} /> : null}
-          {store.nextStep !== null ? (
+          {record !== null ? (
+            <JobRecordCard record={record} compare={compare}>
+              {job.hasReview ? (
+                <MetaRow icon="checkmark-circle-outline" text="The customer left a review" />
+              ) : null}
+            </JobRecordCard>
+          ) : store.nextStep !== null ? (
             <NextStepCard text={store.nextStep} tone={store.nextStepTone} />
           ) : null}
           <ProfileHeader name={job.otherPartyName} subtitle={job.categoryName} stats={when} />
@@ -159,7 +176,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
               <PinMap
                 pin={pin}
                 press={{
-                  onPress: () => store.openDirections(),
+                  onPress: () => void store.openDirections(),
                   accessibilityLabel: "Map of the job's location. Opens directions",
                 }}
               />
@@ -268,7 +285,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
           </Section>
         ) : null}
 
-        {store.canAddPhotos ? <JobPhotosSection /> : null}
+        {store.canAddPhotos ? <JobPhotosSection showsCompare={record === null} /> : null}
 
         {priceSummary !== null ? (
           <Section title="Price" variant="card">
@@ -335,7 +352,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
 
 const styles = StyleSheet.create({
   top: {
-    gap: theme.spacing.sm,
+    gap: theme.spacing.md,
   },
   figure: {
     gap: theme.spacing.xs,

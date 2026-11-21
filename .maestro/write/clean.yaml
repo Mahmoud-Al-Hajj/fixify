@@ -1,0 +1,9 @@
+# WRITES ON LIVE. What a failed write run can leave: the provider paused (W3b), then
+# the jobs left open. Run only by `npm run automation -- --clean`.
+appId: com.mahjooj.fixify
+name: clean
+tags:
+  - writes
+---
+- runFlow: resume-accepting.yaml
+- runFlow: cleanup.yaml

@@ -2,6 +2,7 @@ import { beforeEach, expect, jest, test } from '@jest/globals';
 
 import { createRequest, type CreateRequestResponse, type ServiceRequest } from '@/api/requests';
 import { ApiError } from '@/lib/apiClient';
+import { confirmHaptic } from '@/lib/haptics';
 import { authStore } from '@/stores/AuthStore';
 import type { BookingDraft } from '@/stores/ProviderProfileStore';
 
@@ -14,8 +15,10 @@ jest.mock('@/stores/ProviderProfileStore', () => ({
 }));
 // Only the sign-out hook is used; the real store would restore a session.
 jest.mock('@/stores/AuthStore', () => ({ authStore: { onSignOut: jest.fn() } }));
+jest.mock('@/lib/haptics', () => ({ confirmHaptic: jest.fn() }));
 
 const createRequestMock = jest.mocked(createRequest);
+const hapticMock = jest.mocked(confirmHaptic);
 
 // Captured before beforeEach resets the mocks: the module registers its
 // reset once, when it is first imported.
@@ -137,6 +140,7 @@ test('submit sends the draft and the trimmed fields, and keeps the 201', async (
   expect(store.created).toEqual(created);
   expect(store.isSubmitting).toBe(false);
   expect(store.error).toBeNull();
+  expect(hapticMock).toHaveBeenCalledTimes(1);
 });
 
 test('from a session, no description is asked for and only the session shape is sent', async () => {
@@ -241,11 +245,13 @@ test.each([
   expect(store.description).toBe('  Kitchen socket sparks  ');
   expect(store.address).toBe(' Hamra, Bliss St ');
   expect(store.isUrgent).toBe(true);
+  expect(hapticMock).not.toHaveBeenCalled();
 
   createRequestMock.mockResolvedValue({ request: created });
   await store.submit();
   expect(store.created).toEqual(created);
   expect(store.error).toBeNull();
+  expect(hapticMock).toHaveBeenCalledTimes(1);
 });
 
 test('choosing another time keeps what was typed', () => {

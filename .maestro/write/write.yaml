@@ -1,0 +1,18 @@
+# WRITES ON LIVE. The write path, in order, under one MAESTRO_RUN_TAG
+# ("Maestro run <YYYYMMDD-HHMMSS>", made by run-all.sh): first what earlier runs left
+# (the provider paused, jobs open), then W1–W5 with W3b, switching accounts between
+# parts (a fresh login each). Run only by `npm run automation -- --write`.
+appId: com.mahjooj.fixify
+name: write path
+tags:
+  - writes
+---
+# The provider first: a run that failed while W3b had them paused would stop W1's booking.
+- runFlow: resume-accepting.yaml
+- runFlow: cleanup.yaml
+- runFlow: w1-customer-books.yaml
+- runFlow: w2-provider-quotes.yaml
+- runFlow: w3-customer-accepts.yaml
+- runFlow: w3b-provider-paused.yaml
+- runFlow: w4-provider-finishes.yaml
+- runFlow: w5-customer-reviews.yaml

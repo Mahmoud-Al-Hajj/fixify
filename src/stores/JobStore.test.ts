@@ -937,8 +937,10 @@ test('only the proposer withdraws, and only the other side answers', async () =>
 });
 
 const diagnosis = {
+  observations: ['Scorch marks round the left pin.'],
   title: 'Worn socket contacts',
   confidence: 'medium',
+  missingInfo: null,
   category: 'Electrician',
   categoryId: 1,
   serviceType: 'repair',

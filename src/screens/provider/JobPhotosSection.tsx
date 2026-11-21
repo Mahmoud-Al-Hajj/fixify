@@ -52,9 +52,16 @@ const PhotoSourceSheet = observer(function PhotoSourceSheet() {
   );
 });
 
+export interface JobPhotosSectionProps {
+  // False once the job record above shows the before and after.
+  showsCompare: boolean;
+}
+
 // The provider's before and after photos of the job, and adding more: one
 // batch at a time, with one sending state.
-export const JobPhotosSection = observer(function JobPhotosSection() {
+export const JobPhotosSection = observer(function JobPhotosSection({
+  showsCompare,
+}: JobPhotosSectionProps) {
   const photos = jobPhotosStore;
   return (
     <Section title="Photos" variant="card">
@@ -62,6 +69,7 @@ export const JobPhotosSection = observer(function JobPhotosSection() {
       {photos.photos.length > 0 ? (
         <JobPhotoGroups
           photosByKind={photos.photosByKind}
+          comparePair={showsCompare ? photos.comparePair : null}
           photoSource={(url) => photos.photoSource(url)}
         />
       ) : photos.isLoading ? (

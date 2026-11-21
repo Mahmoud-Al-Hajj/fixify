@@ -215,6 +215,30 @@ export function visitStatusLabel(status: VisitStatus): string {
   return VISIT_LABELS[status];
 }
 
+// The end of a job, done and paid, summed up at the top of its screen.
+export interface JobRecord {
+  completedAt: string;
+  paidAt: string;
+  price: string;
+  visitCount: number;
+}
+
+interface RecordFields {
+  status: RequestStatus;
+  completedAt: string | null;
+  paidAt: string | null;
+  visits: readonly unknown[];
+}
+
+// Null until the job is completed and paid, and while a date or the price is
+// missing. price is the agreed price the screen already shows.
+export function jobRecord(job: RecordFields, price: string | null): JobRecord | null {
+  const { status, completedAt, paidAt, visits } = job;
+  if (status !== REQUEST_STATUS.COMPLETED) return null;
+  if (completedAt === null || paidAt === null || price === null) return null;
+  return { completedAt, paidAt, price, visitCount: visits.length };
+}
+
 // A visit still to happen or under way: neither done nor cancelled.
 export function isOpenVisit(status: VisitStatus): boolean {
   return status !== VISIT_STATUS.DONE && status !== VISIT_STATUS.CANCELLED;

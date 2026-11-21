@@ -26,8 +26,17 @@ name: 06 trades chips
 - inputText: 'maestro.check@example.com'
 - tapOn: '\+961 70 123 456'
 - inputText: '+96170123456'
+# The keyboard covers the fields below the one typed in, and tapOn doesn't scroll.
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'At least 8 characters'
+    direction: DOWN
 - tapOn: 'At least 8 characters'
 - inputText: 'checkonly123'
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'Re-enter your password'
+    direction: DOWN
 - tapOn: 'Re-enter your password'
 - inputText: 'checkonly123'
 - hideKeyboard
@@ -38,8 +47,13 @@ name: 06 trades chips
 # Moves to step 2 without a request.
 - tapOn: 'Continue'
 
+# Leaving the password fields can bring the Samsung Pass prompt over step 2.
 - extendedWaitUntil:
-    visible: 'Your trades'
+    visible: 'Choose your trades|Save sign-in info to Samsung Pass\?'
+    timeout: 20000
+- runFlow: ../subflows/dismiss-save-prompt.yaml
+- extendedWaitUntil:
+    visible: 'Choose your trades'
     timeout: 20000
 - assertVisible: 'Create account'
 - takeScreenshot: 06-3-trades-chips

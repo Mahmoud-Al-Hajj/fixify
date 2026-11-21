@@ -9,6 +9,6 @@ export function confirmLogout(): void {
     message: "You'll need to sign in again to see your jobs.",
     confirmLabel: 'Log out',
     keepLabel: 'Stay',
-    onConfirm: () => authStore.logout(),
+    onConfirm: () => void authStore.logout(),
   });
 }

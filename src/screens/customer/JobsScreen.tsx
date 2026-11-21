@@ -45,7 +45,7 @@ function openJob(jobId: string): void {
 export const JobsScreen = observer(function JobsScreen() {
   useFocusEffect(
     useCallback(() => {
-      reload();
+      void reload();
       // Light icons on the blue band, only while this screen is showing.
       setStatusBarStyle('light');
       return () => setStatusBarStyle('dark');

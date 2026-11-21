@@ -17,7 +17,7 @@ function confirmComplete(): void {
     message: 'The customer can then review it.',
     confirmLabel: 'Mark complete',
     keepLabel: 'Not yet',
-    onConfirm: () => providerJobStore.complete(),
+    onConfirm: () => void providerJobStore.complete(),
   });
 }
 
@@ -34,7 +34,7 @@ function confirmStart(): void {
     message: `It's booked for ${formatDay(start)}, ${formatTime(start)}. The customer will see it as in progress.`,
     confirmLabel: 'Start now',
     keepLabel: 'Not yet',
-    onConfirm: () => providerJobStore.start(),
+    onConfirm: () => void providerJobStore.start(),
   });
 }
 
@@ -49,7 +49,7 @@ function confirmMarkPaid(): void {
     message: `Only once ${name} has paid you${amount} in cash. This can't be undone.`,
     confirmLabel: 'Mark paid',
     keepLabel: 'Not yet',
-    onConfirm: () => store.markPaid(),
+    onConfirm: () => void store.markPaid(),
   });
 }
 

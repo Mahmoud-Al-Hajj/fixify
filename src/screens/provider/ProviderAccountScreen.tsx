@@ -29,7 +29,7 @@ import { theme } from '@/theme/theme';
 const NO_DISTRICT = "Not set. Customers searching a district won't find you";
 
 function reload(): void {
-  availabilityStore.load();
+  void availabilityStore.load();
 }
 
 // Its spinner shows only on a pull, not on the refetch every visit sends.

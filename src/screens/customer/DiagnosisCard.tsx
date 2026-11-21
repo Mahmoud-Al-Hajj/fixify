@@ -27,6 +27,8 @@ export interface DiagnosisCardProps {
   // While it runs: what the AI is reading, and whether it's past the usual wait.
   readingLine: string;
   isSlow: boolean;
+  // The result just arrived while the screen waited: it is revealed.
+  reveal: boolean;
   // After a result, the moves that can sharpen it: the camera, the composer.
   onAddCloseUp: () => void;
   onAddDetail: () => void;
@@ -44,6 +46,8 @@ export interface DiagnosisCardProps {
   // The trade picker and the provider list; a button shows only when given.
   onChooseTrade?: () => void;
   onFindProviders?: () => void;
+  // The share sheet, as a link under a result; shown only when given.
+  onShare?: () => void;
   // Once Choose the trade is pressed, the trades replace the button. Empty
   // while the trades load; tradesError when they couldn't.
   isChoosingTrade: boolean;
@@ -60,6 +64,7 @@ export function DiagnosisCard({
   guidance,
   readingLine,
   isSlow,
+  reveal,
   onAddCloseUp,
   onAddDetail,
   canAddPhotos,
@@ -72,6 +77,7 @@ export function DiagnosisCard({
   aiUnavailable,
   onChooseTrade,
   onFindProviders,
+  onShare,
   isChoosingTrade,
   trades,
   tradesError,
@@ -107,10 +113,11 @@ export function DiagnosisCard({
       <Button label={label} variant={variant} fullWidth onPress={onChooseTrade} />
     );
   // The lesser actions as links under the one primary button: Change trade
-  // (until the trades replace it) and Diagnose again or Try again.
-  const links = (retryLabel: string, withChangeTrade: boolean) => {
+  // (until the trades replace it), Diagnose again or Try again, and Share
+  // diagnosis under a result.
+  const links = (retryLabel: string, withChangeTrade: boolean, share?: () => void) => {
     const changeTrade = withChangeTrade && !isChoosingTrade ? onChooseTrade : undefined;
-    if (!changeTrade && !canRetry) return null;
+    if (!changeTrade && !canRetry && !share) return null;
     return (
       <>
         <View style={styles.links}>
@@ -118,6 +125,7 @@ export function DiagnosisCard({
           {canRetry ? (
             <Link label={retryLabel} disabled={!canStartAnalysis} onPress={onStartAnalysis} />
           ) : null}
+          {share ? <Link label="Share diagnosis" onPress={share} /> : null}
         </View>
         {canRetry ? hintText : null}
       </>
@@ -188,7 +196,8 @@ export function DiagnosisCard({
         diagnosis={diagnosis}
         note="AI suggestion, the provider confirms on site"
         guidance={guidance ?? undefined}
-        showsExplanation={false}>
+        showsExplanation={false}
+        reveal={reveal}>
         {diagnosis.suggestedParts.length > 0 ? (
           <View style={styles.parts}>
             <Typography variant="labelSmall" color="textMuted.default">
@@ -210,7 +219,7 @@ export function DiagnosisCard({
           ) : null}
           {isChoosingTrade && onChooseTrade ? tradeList : null}
           {isLow ? null : nextMoves}
-          {links('Diagnose again', true)}
+          {links('Diagnose again', true, onShare)}
           {errorText}
         </View>
       </DiagnosisSection>

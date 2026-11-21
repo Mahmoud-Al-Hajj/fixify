@@ -8,6 +8,6 @@ appId: com.mahjooj.fixify
       ROLE_BUTTON: 'I need a provider'
       EMAIL: ${MAESTRO_CUSTOMER_EMAIL}
       PASSWORD: ${MAESTRO_CUSTOMER_PASSWORD}
-- extendedWaitUntil:
-    visible: 'I need help with'
-    timeout: 30000
+- assertVisible:
+    text: 'I need help with'
+    label: 'MAESTRO_CUSTOMER_EMAIL is a customer account (landed on the customer Home)'

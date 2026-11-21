@@ -1,0 +1,3 @@
+# Git Bash can't run a script with CRLF endings, and core.autocrlf=true would give
+# it them on checkout.
+*.sh text eol=lf

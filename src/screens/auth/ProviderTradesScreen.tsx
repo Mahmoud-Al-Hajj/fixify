@@ -28,7 +28,7 @@ export const ProviderTradesScreen = observer(function ProviderTradesScreen() {
     }, []),
   );
   useEffect(() => {
-    categoriesStore.load();
+    void categoriesStore.load();
   }, []);
 
   return (

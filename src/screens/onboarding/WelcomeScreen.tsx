@@ -29,7 +29,7 @@ export const WelcomeScreen = observer(function WelcomeScreen() {
       <View style={styles.container}>
         <View style={styles.header}>
           <Logo size="lg" />
-          <Typography variant="title" color="textMuted.default" align="center">
+          <Typography variant="body" color="textMuted.default" align="center">
             Your home, fixed fast.
           </Typography>
         </View>

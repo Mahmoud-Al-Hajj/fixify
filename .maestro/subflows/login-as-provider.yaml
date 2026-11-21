@@ -8,6 +8,6 @@ appId: com.mahjooj.fixify
       ROLE_BUTTON: "I'm a provider"
       EMAIL: ${MAESTRO_PROVIDER_EMAIL}
       PASSWORD: ${MAESTRO_PROVIDER_PASSWORD}
-- extendedWaitUntil:
-    visible: 'To do'
-    timeout: 30000
+- assertVisible:
+    text: 'To do.*'
+    label: 'MAESTRO_PROVIDER_EMAIL is a provider account (landed on the provider home)'

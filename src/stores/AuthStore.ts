@@ -38,7 +38,7 @@ export class AuthStore {
       refreshSeq: false,
     });
     setUnauthorizedHandler(() => this.handleUnauthorized());
-    this.restore();
+    void this.restore();
   }
 
   get isAuthenticated(): boolean {
@@ -83,7 +83,7 @@ export class AuthStore {
   // screen doesn't hand over to the auth screens mid-retry.
   retryRestore(): void {
     this.isRestoring = true;
-    this.restore();
+    void this.restore();
   }
 
   // The user the server stored after a save. A refresh already in flight was
@@ -134,7 +134,7 @@ export class AuthStore {
     // still goes through: user is null while it runs, and a rejected stored
     // token must be cleared with the notice.
     if (this.user === null && !this.isRestoring) return;
-    this.clearSession(SESSION_EXPIRED_MESSAGE);
+    void this.clearSession(SESSION_EXPIRED_MESSAGE);
   }
 
   private async authenticate(call: () => Promise<AuthResponse>): Promise<void> {

@@ -74,6 +74,7 @@ Stopping is correct, not a failure. Stop and ask (focused questions, options lai
 - Prices are decimal strings: never parsed to float, never computed on; format for display only, in one place.
 - Server vocabularies are `as const` objects in `src/lib/enums.ts` (no TS `enum`); compare against the constant, never a literal.
 - Every 401 goes to `AuthStore.handleUnauthorized`. Errors are `{ error: { code, message } }`.
+- Store actions called from the UI never reject: every await is inside a try/catch that sets the store's error and never rethrows, or awaits another action that obeys this rule. Code before the try is synchronous and does no I/O (guards, field writes, pure helpers). A throw there is a bug and is meant to surface, not be caught as a user-facing error. This is why no-misused-promises runs with attributes: false.
 - Screens update by refetch on focus and pull-to-refresh only. No polling (AI intake analysis is the one exception), no retry layer.
 - Details: `docs/server-contract.md`.
 
