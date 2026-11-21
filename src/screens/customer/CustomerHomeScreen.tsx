@@ -17,12 +17,13 @@ import { Typography } from '@/components/ui/Typography';
 import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
 import { LOAD_STATE } from '@/lib/loadState';
 import { tradeIcon } from '@/lib/tradeIcons';
+import { openIntake } from '@/screens/customer/openIntake';
 import { UpNextCard } from '@/screens/shared/UpNextCard';
 import { categoriesStore } from '@/stores/CategoriesStore';
 import { districtStore } from '@/stores/DistrictStore';
-import { intakeStore } from '@/stores/IntakeStore';
 import { jobsStore } from '@/stores/JobsStore';
 import { notificationsStore } from '@/stores/NotificationsStore';
+import { tradeSearchStore } from '@/stores/TradeSearchStore';
 import { theme } from '@/theme/theme';
 
 const COLUMNS = 3;
@@ -31,11 +32,10 @@ function openJob(jobId: string): void {
   router.push({ pathname: '/jobs/[id]', params: { id: jobId } });
 }
 
-// The hero's field and the AI card. A booked session is frozen; the next
-// problem starts a new one.
-function openIntake(): void {
-  if (intakeStore.isBooked) intakeStore.startNew();
-  router.push('/intake');
+// The hero's field: a fresh search each time it opens.
+function openSearch(): void {
+  tradeSearchStore.clear();
+  router.push('/search');
 }
 
 // The same three loads as a visit. The spinner is the jobs list's, so the Jobs
@@ -77,9 +77,9 @@ function TradesSkeleton() {
 }
 
 // Figma node 32:5579 ("Home"): the blue header with the district and a field
-// that opens intake, then the job that is up next (none while the jobs load or
-// fail: the Jobs tab shows that error), then the design's banner speaking for
-// the AI and opening the intake (H1), then the trades grid. A tile opens that trade's provider list. The bell
+// that opens the trade search (H2), then the job that is up next (none while
+// the jobs load or fail: the Jobs tab shows that error), then the design's
+// banner, Home's one way into the AI (H1), then the trades grid. A tile opens that trade's provider list. The bell
 // opens notifications, with a dot while any is unread.
 export const CustomerHomeScreen = observer(function CustomerHomeScreen() {
   useFocusEffect(
@@ -108,9 +108,10 @@ export const CustomerHomeScreen = observer(function CustomerHomeScreen() {
           }
           onLocationPress={() => router.push('/district')}
           title="I need help with"
-          fieldPlaceholder="Describe the problem or add a photo"
-          fieldAccessibilityLabel="Describe a problem"
-          onFieldPress={openIntake}
+          fieldIcon="search-outline"
+          fieldPlaceholder="Search trades, e.g. plumber"
+          fieldAccessibilityLabel="Search trades"
+          onFieldPress={openSearch}
           bell={{
             hasUnread: notificationsStore.hasUnread,
             onPress: () => router.push('/notifications'),
