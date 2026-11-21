@@ -1,9 +1,10 @@
 import { beforeEach, expect, jest, test } from '@jest/globals';
 import { when } from 'mobx';
 
+import { login, register, type AuthResponse } from '@/api/auth';
 import { getCurrentUser, type User } from '@/api/users';
 import { ApiError, SESSION_EXPIRED_MESSAGE, setUnauthorizedHandler } from '@/lib/apiClient';
-import { clearToken, getToken } from '@/lib/secureStorage';
+import { clearToken, getToken, setToken } from '@/lib/secureStorage';
 
 import { AuthStore } from './AuthStore';
 
@@ -24,6 +25,9 @@ jest.mock('@/lib/apiClient', () => ({
 const getCurrentUserMock = jest.mocked(getCurrentUser);
 const getTokenMock = jest.mocked(getToken);
 const clearTokenMock = jest.mocked(clearToken);
+const setTokenMock = jest.mocked(setToken);
+const loginMock = jest.mocked(login);
+const registerMock = jest.mocked(register);
 
 const customer: User = {
   id: 'u1',
@@ -35,6 +39,9 @@ const customer: User = {
 };
 
 const networkError = new ApiError(0, 'NETWORK_ERROR', 'Could not reach the server.');
+const badCredentials = new ApiError(401, 'INVALID_CREDENTIALS', 'Invalid email or password.');
+const credentials = { email: 'dana@example.com', password: 'secret123' };
+const signedIn: AuthResponse = { token: 'token-456', user: customer };
 
 // What apiRequest does on a 401 from an authenticated call: run the handler
 // the store registered, then reject.
@@ -206,4 +213,111 @@ test('a 401 after a deliberate logout leaves the clean sign-out alone', async ()
 
   expect(clearTokenMock).toHaveBeenCalledTimes(1);
   expect(store.signedOutNotice).toBeNull();
+});
+
+test('a 401 with nobody signed in does nothing', async () => {
+  const store = await restoredStore();
+
+  fireUnauthorized();
+
+  expect(clearTokenMock).not.toHaveBeenCalled();
+  expect(store.signedOutNotice).toBeNull();
+});
+
+test('login saves the token, signs in and clears an earlier notice', async () => {
+  const store = await signedInStore();
+  fireUnauthorized();
+  setTokenMock.mockResolvedValue();
+  loginMock.mockResolvedValue(signedIn);
+
+  const loggingIn = store.login(credentials);
+
+  expect(store.isLoading).toBe(true);
+  expect(store.signedOutNotice).toBeNull();
+  await loggingIn;
+  expect(loginMock).toHaveBeenCalledWith(credentials);
+  expect(setTokenMock).toHaveBeenCalledWith('token-456');
+  expect(store.user).toEqual(customer);
+  expect(store.isLoading).toBe(false);
+  expect(store.error).toBeNull();
+});
+
+test('a failed login shows its message and signs nobody in', async () => {
+  const store = await restoredStore();
+  loginMock.mockRejectedValue(badCredentials);
+
+  await store.login(credentials);
+
+  expect(store.error).toBe(badCredentials.message);
+  expect(setTokenMock).not.toHaveBeenCalled();
+  expect(store.user).toBeNull();
+  expect(store.isLoading).toBe(false);
+});
+
+test('a token that cannot be saved leaves the user signed out', async () => {
+  const store = await restoredStore();
+  loginMock.mockResolvedValue(signedIn);
+  setTokenMock.mockRejectedValue(new Error('keystore unavailable'));
+
+  await store.login(credentials);
+
+  expect(store.user).toBeNull();
+  expect(store.error).not.toBeNull();
+});
+
+test('register sends the body as given and signs in a provider', async () => {
+  const store = await restoredStore();
+  const provider = { ...customer, isProvider: true };
+  const body = {
+    fullName: 'Dana Customer',
+    ...credentials,
+    phone: '70123456',
+    becomeProvider: { categoryIds: [1, 3] },
+  };
+  setTokenMock.mockResolvedValue();
+  registerMock.mockResolvedValue({ token: 'token-789', user: provider });
+
+  await store.register(body);
+
+  expect(registerMock).toHaveBeenCalledWith(body);
+  expect(store.isProvider).toBe(true);
+});
+
+test('logout still signs out when the token cannot be cleared, with a notice', async () => {
+  const store = await signedInStore();
+  const listener = jest.fn();
+  store.onSignOut(listener);
+  clearTokenMock.mockRejectedValue(new Error('keystore unavailable'));
+
+  await store.logout();
+
+  expect(store.user).toBeNull();
+  expect(listener).toHaveBeenCalledTimes(1);
+  expect(store.signedOutNotice).toMatch(/Could not fully sign out/);
+});
+
+test('a failed refresh keeps the user and shows the error until cleared', async () => {
+  const store = await signedInStore();
+  getCurrentUserMock.mockRejectedValue(networkError);
+
+  await store.refreshUser();
+
+  expect(store.user).toEqual(customer);
+  expect(store.error).toBe(networkError.message);
+  store.clearError();
+  expect(store.error).toBeNull();
+});
+
+test('a 401 on refresh signs out with the notice and no error', async () => {
+  const store = await signedInStore();
+  getCurrentUserMock.mockImplementation(() => {
+    fireUnauthorized();
+    return Promise.reject(new ApiError(401, 'UNAUTHORIZED', SESSION_EXPIRED_MESSAGE));
+  });
+
+  await store.refreshUser();
+
+  expect(store.user).toBeNull();
+  expect(store.error).toBeNull();
+  expect(store.signedOutNotice).toBe(SESSION_EXPIRED_MESSAGE);
 });
