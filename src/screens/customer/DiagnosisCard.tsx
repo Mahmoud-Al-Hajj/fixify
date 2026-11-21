@@ -198,7 +198,8 @@ export function DiagnosisCard({
         guidance={guidance ?? undefined}
         showsExplanation={false}
         reveal={reveal}>
-        {diagnosis.suggestedParts.length > 0 ? (
+        {/* None on a low read: parts for a problem it can't see would mislead. */}
+        {!isLow && diagnosis.suggestedParts.length > 0 ? (
           <View style={styles.parts}>
             <Typography variant="labelSmall" color="textMuted.default">
               Parts it may need
