@@ -11,7 +11,7 @@ import {
   type IntakeMessage,
 } from '@/api/intake';
 import { ApiError, toUserMessage } from '@/lib/apiClient';
-import { confidenceGuidance } from '@/lib/confidence';
+import { confidenceAsk, confidenceLine } from '@/lib/confidence';
 import { isWellFormedDiagnosis, observationViews, type ObservationView } from '@/lib/diagnosis';
 import { confirmHaptic } from '@/lib/haptics';
 import { readingLine } from '@/lib/intakeText';
@@ -250,11 +250,17 @@ export class IntakeStore {
     return this.draftText.trim() === '' && this.draftPhotos.length === 0;
   }
 
-  // What the customer can do about the diagnosis's confidence; diagnosing
-  // again is offered only before the server's cap.
+  // How sure the diagnosis is, in words; diagnosing again is offered only
+  // before the server's cap.
   get diagnosisGuidance(): string | null {
     if (this.diagnosis === null) return null;
-    return confidenceGuidance(this.diagnosis.confidence, !this.capReached);
+    return confidenceLine(this.diagnosis.confidence, !this.capReached);
+  }
+
+  // The AI's ask for a close-up or more detail under a medium or low read.
+  get diagnosisAsk(): string | null {
+    if (this.diagnosis === null) return null;
+    return confidenceAsk(this.diagnosis.confidence, !this.capReached);
   }
 
   // The server books a session only once it has the customer's words.

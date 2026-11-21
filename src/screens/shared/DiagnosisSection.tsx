@@ -17,6 +17,7 @@ import { revealEntering } from '@/lib/motion';
 import { serviceTypeLabel } from '@/lib/serviceType';
 import { tradeIcon } from '@/lib/tradeIcons';
 import { DetailRow } from '@/screens/shared/DetailRow';
+import { DiagnosisFacts } from '@/screens/shared/DiagnosisFacts';
 import { theme } from '@/theme/theme';
 
 // Over the photo an observation opens: the box is the AI's guess.
@@ -33,7 +34,8 @@ export interface DiagnosisSectionProps {
   spotHint: string;
   // Above the title: that it is the AI's read, worded for the side looking.
   note: string;
-  // Under the title: what the customer can do about the confidence (intake).
+  // Under the title: how sure it is, in words (intake), in place of the
+  // Confidence row.
   guidance?: string;
   // False where the AI's own message already says it (the intake's bubble).
   showsExplanation?: boolean;
@@ -116,12 +118,30 @@ export function DiagnosisSection({
             ))}
           </View>
         ) : null}
-        <View style={styles.facts}>
+        <DiagnosisFacts
+          items={[
+            {
+              icon:
+                diagnosis.category !== null ? tradeIcon(diagnosis.category) : 'construct-outline',
+              text: diagnosis.category ?? 'No trade fits',
+              accessibilityLabel: `Suggested trade: ${diagnosis.category ?? 'none fits'}`,
+            },
+            {
+              icon: 'construct-outline',
+              text: serviceTypeLabel(diagnosis.serviceType),
+              accessibilityLabel: `Kind of job: ${serviceTypeLabel(diagnosis.serviceType)}`,
+            },
+            {
+              icon: 'time-outline',
+              text: `${formatDuration(diagnosis.durationMinutes)} on site`,
+              accessibilityLabel: `Time on site: ${formatDuration(diagnosis.durationMinutes)}`,
+            },
+          ]}
+        />
+        {/* The intake says it under the title instead. */}
+        {guidance === undefined ? (
           <DetailRow label="Confidence" value={confidenceLabel(diagnosis.confidence)} />
-          <DetailRow label="Suggested trade" value={diagnosis.category ?? 'None fits'} />
-          <DetailRow label="Kind of job" value={serviceTypeLabel(diagnosis.serviceType)} />
-          <DetailRow label="Time on site" value={formatDuration(diagnosis.durationMinutes)} />
-        </View>
+        ) : null}
         {showsExplanation ? (
           <Typography variant="body" color="text.heading">
             {diagnosis.explanation}
@@ -136,9 +156,6 @@ export function DiagnosisSection({
 const styles = StyleSheet.create({
   groups: {
     gap: theme.spacing.lg,
-  },
-  facts: {
-    gap: theme.spacing.sm,
   },
   lead: {
     flexDirection: 'row',

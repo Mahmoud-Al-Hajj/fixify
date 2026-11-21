@@ -124,6 +124,7 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
                 observations={store.observations}
                 photoSource={(url) => store.photoSource(url)}
                 guidance={store.diagnosisGuidance}
+                ask={store.diagnosisAsk}
                 readingLine={store.analysisReadingLine}
                 isSlow={store.analysisIsSlow}
                 reveal={store.justDiagnosed}

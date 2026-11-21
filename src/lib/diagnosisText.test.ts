@@ -2,7 +2,7 @@ import { expect, test } from '@jest/globals';
 
 import type { IntakeDiagnosis } from '@/api/intake';
 
-import { shareText } from './diagnosisText';
+import { partLine, shareText } from './diagnosisText';
 
 const diagnosis: IntakeDiagnosis = {
   observations: ['Water drips from the trap.', 'The cabinet floor is wet.'],
@@ -54,4 +54,9 @@ test('keeps at most four observations', () => {
 
   expect(text).toContain('• d');
   expect(text).not.toContain('• e');
+});
+
+test('a part reads quantity first, with its unit when it has one', () => {
+  expect(partLine({ name: 'Rubber washers', quantity: 2, unit: null })).toBe('2 × Rubber washers');
+  expect(partLine({ name: 'Copper pipe', quantity: 3, unit: 'm' })).toBe('3 m Copper pipe');
 });

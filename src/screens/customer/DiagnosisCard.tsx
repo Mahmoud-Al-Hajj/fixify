@@ -6,14 +6,15 @@ import { ChatBubble, type ChatBubbleAuthor } from '@/components/ui/ChatBubble';
 import { Chip } from '@/components/ui/Chip';
 import { ChipRow } from '@/components/ui/ChipRow';
 import { Link } from '@/components/ui/Link';
+import { MetaRow } from '@/components/ui/MetaRow';
 import { Notice } from '@/components/ui/Notice';
 import type { PhotoSource } from '@/components/ui/PhotoViewer';
 import { Typography } from '@/components/ui/Typography';
 import type { IntakeDiagnosis } from '@/api/intake';
 import type { ObservationView } from '@/lib/diagnosis';
+import { partLine } from '@/lib/diagnosisText';
 import { CONFIDENCE } from '@/lib/enums';
 import { ChipsSkeleton } from '@/screens/shared/ChipsSkeleton';
-import { DetailRow } from '@/screens/shared/DetailRow';
 import { DiagnosisSection } from '@/screens/shared/DiagnosisSection';
 import type { AnalysisView } from '@/stores/IntakeStore';
 import { theme } from '@/theme/theme';
@@ -27,8 +28,11 @@ export interface DiagnosisCardProps {
   // What it noticed, with where in the photos, and those photos' sources.
   observations: readonly ObservationView[];
   photoSource: (url: string) => PhotoSource;
-  // What to do about the result's confidence, under its title.
+  // How sure the result is, in words, under its title.
   guidance: string | null;
+  // The AI's ask for a close-up or more detail, under the card; null when
+  // it is sure or can't diagnose again.
+  ask: string | null;
   // While it runs: what the AI is reading, and whether it's past the usual wait.
   readingLine: string;
   isSlow: boolean;
@@ -69,6 +73,7 @@ export function DiagnosisCard({
   observations,
   photoSource,
   guidance,
+  ask,
   readingLine,
   isSlow,
   reveal,
@@ -179,61 +184,63 @@ export function DiagnosisCard({
   }
 
   if (view === 'done' && diagnosis !== null) {
-    // The moves that can sharpen the result, while diagnosing again is
-    // possible; on a low read they come before Find providers, so the details
-    // are gathered first (research doc 3, AI5).
-    const nextMoves = canRetry ? (
-      <ChipRow accessibilityLabel="Improve the diagnosis">
-        <Chip
-          label="Add a close-up"
-          selected={false}
-          selection="action"
-          disabled={!canAddPhotos}
-          onPress={onAddCloseUp}
-        />
-        <Chip label="Add more detail" selected={false} selection="action" onPress={onAddDetail} />
-      </ChipRow>
-    ) : null;
     const isLow = diagnosis.confidence === CONFIDENCE.LOW;
     // A suggestion, never a settled fact (CLAUDE.md "AI intake in the UI").
     // The AI's message above says why, so the card holds the facts.
     return (
-      <DiagnosisSection
-        key="done"
-        diagnosis={diagnosis}
-        observations={observations}
-        photoSource={photoSource}
-        spotHint="Show where in your photo"
-        note="AI suggestion, the provider confirms on site"
-        guidance={guidance ?? undefined}
-        showsExplanation={false}
-        reveal={reveal}>
-        {/* None on a low read: parts for a problem it can't see would mislead. */}
-        {!isLow && diagnosis.suggestedParts.length > 0 ? (
-          <View style={styles.parts}>
-            <Typography variant="labelSmall" color="textMuted.default">
-              Parts it may need
-            </Typography>
-            {diagnosis.suggestedParts.map(({ name, quantity, unit }, index) => (
-              <DetailRow
-                key={`${name}-${index}`}
-                label={name}
-                value={unit !== null ? `${quantity} ${unit}` : String(quantity)}
+      <View key="done" style={styles.section}>
+        <DiagnosisSection
+          diagnosis={diagnosis}
+          observations={observations}
+          photoSource={photoSource}
+          spotHint="Show where in your photo"
+          note="AI suggestion · confirmed on site"
+          guidance={guidance ?? undefined}
+          showsExplanation={false}
+          reveal={reveal}>
+          {/* None on a low read: parts for a problem it can't see would mislead. */}
+          {!isLow && diagnosis.suggestedParts.length > 0 ? (
+            <View style={styles.parts}>
+              <Typography variant="labelSmall" color="textMuted.default">
+                Parts it may need
+              </Typography>
+              {diagnosis.suggestedParts.map((part, index) => (
+                <MetaRow key={`${part.name}-${index}`} icon="cube-outline" text={partLine(part)} />
+              ))}
+            </View>
+          ) : null}
+          <View style={styles.section}>
+            {onFindProviders ? (
+              <Button label="Find providers" fullWidth onPress={onFindProviders} />
+            ) : null}
+            {isChoosingTrade && onChooseTrade ? tradeList : null}
+            {links('Diagnose again', true, onShare)}
+            {errorText}
+          </View>
+        </DiagnosisSection>
+        {/* On a medium or low read, the AI asks for what would sharpen it,
+            as its own message with the two moves as quick replies. */}
+        {ask !== null ? (
+          <View style={styles.ask}>
+            <ChatBubble side="start" author={AI_AUTHOR} text={ask} photos={[]} />
+            <ChipRow accessibilityLabel="Improve the diagnosis">
+              <Chip
+                label="Add a close-up"
+                selected={false}
+                selection="action"
+                disabled={!canAddPhotos}
+                onPress={onAddCloseUp}
               />
-            ))}
+              <Chip
+                label="Add more detail"
+                selected={false}
+                selection="action"
+                onPress={onAddDetail}
+              />
+            </ChipRow>
           </View>
         ) : null}
-        <View style={styles.section}>
-          {isLow ? nextMoves : null}
-          {onFindProviders ? (
-            <Button label="Find providers" fullWidth onPress={onFindProviders} />
-          ) : null}
-          {isChoosingTrade && onChooseTrade ? tradeList : null}
-          {isLow ? null : nextMoves}
-          {links('Diagnose again', true, onShare)}
-          {errorText}
-        </View>
-      </DiagnosisSection>
+      </View>
     );
   }
 
@@ -271,6 +278,9 @@ const styles = StyleSheet.create({
     gap: theme.spacing.md,
   },
   parts: {
+    gap: theme.spacing.sm,
+  },
+  ask: {
     gap: theme.spacing.sm,
   },
   links: {
