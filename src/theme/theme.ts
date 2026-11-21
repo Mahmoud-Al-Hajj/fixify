@@ -251,6 +251,13 @@ export const theme = {
     divider: 2,
   },
 
+  // Where the AI saw something in a photo (PB2, approved 2026-11-21): each of
+  // the box's two rings, white inside surface.overlay, as wide as the divider
+  // above so it reads over any photo.
+  photoBox: {
+    stroke: 2,
+  },
+
   // Fixify.png (the wordmark asset) is 2161x437 intrinsic — widths below match
   // the two sizes actually used in the design (LoginScreen entry vs. WelcomeScreen).
   logo: {

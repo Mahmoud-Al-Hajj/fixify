@@ -47,8 +47,10 @@ export type IconName =
   | 'cash-outline'
   | 'ban-outline'
   | 'list-outline'
-  // What the AI noticed, on a diagnosis (DiagnosisSection).
+  // What the AI noticed, on a diagnosis (DiagnosisSection), and that it was
+  // seen in a photo (ObservationRow).
   | 'eye-outline'
+  | 'image-outline'
   // The handle of the before and after divider (PhotoCompare).
   | 'swap-horizontal'
   // One per trade (lib/tradeIcons.ts), construct-outline for any other.

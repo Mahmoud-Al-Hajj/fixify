@@ -6,9 +6,12 @@ import type { IntakeDiagnosis } from '@/api/intake';
 import { IconBadge } from '@/components/ui/IconBadge';
 import { MetaRow } from '@/components/ui/MetaRow';
 import { Notice } from '@/components/ui/Notice';
+import { ObservationRow } from '@/components/ui/ObservationRow';
+import type { PhotoSource } from '@/components/ui/PhotoViewer';
 import { Section } from '@/components/ui/Section';
 import { Typography } from '@/components/ui/Typography';
 import { confidenceLabel } from '@/lib/confidence';
+import type { ObservationView } from '@/lib/diagnosis';
 import { formatDuration } from '@/lib/dateTime';
 import { revealEntering } from '@/lib/motion';
 import { serviceTypeLabel } from '@/lib/serviceType';
@@ -16,8 +19,18 @@ import { tradeIcon } from '@/lib/tradeIcons';
 import { DetailRow } from '@/screens/shared/DetailRow';
 import { theme } from '@/theme/theme';
 
+// Over the photo an observation opens: the box is the AI's guess.
+const SPOT_CAPTION = 'Where the AI looked. A suggestion, not a finding.';
+
 export interface DiagnosisSectionProps {
   diagnosis: IntakeDiagnosis;
+  // What it noticed, each with where in a photo when it was seen in one.
+  observations: readonly ObservationView[];
+  // A photo's image source, from the store that holds the photos.
+  photoSource: (url: string) => PhotoSource;
+  // Read by TalkBack after an observation seen in a photo, worded for the
+  // side looking.
+  spotHint: string;
   // Above the title: that it is the AI's read, worded for the side looking.
   note: string;
   // Under the title: what the customer can do about the confidence (intake).
@@ -36,6 +49,9 @@ export interface DiagnosisSectionProps {
 // of job, the time on site and why.
 export function DiagnosisSection({
   diagnosis,
+  observations,
+  photoSource,
+  spotHint,
   note,
   guidance,
   showsExplanation = true,
@@ -73,16 +89,29 @@ export function DiagnosisSection({
           <Notice message={diagnosis.safetyNote} tone="warning" />
         ) : null}
         {/* What the AI saw in the messages and photos; none before prompt v5. */}
-        {diagnosis.observations.length > 0 ? (
+        {observations.length > 0 ? (
           <View style={styles.observations}>
             <Typography variant="labelSmall" color="textMuted.default">
               What it noticed
             </Typography>
-            {diagnosis.observations.map((observation, index) => (
+            {observations.map(({ text, spot }, index) => (
               <Animated.View
-                key={`${index}-${observation}`}
+                key={`${index}-${text}`}
                 entering={reveal ? revealEntering(index) : undefined}>
-                <MetaRow icon="eye-outline" text={observation} />
+                <ObservationRow
+                  icon="eye-outline"
+                  text={text}
+                  spot={
+                    spot !== null
+                      ? {
+                          source: photoSource(spot.photo.url),
+                          box: spot.box,
+                          captionLabel: SPOT_CAPTION,
+                          hint: spotHint,
+                        }
+                      : undefined
+                  }
+                />
               </Animated.View>
             ))}
           </View>
@@ -106,7 +135,7 @@ export function DiagnosisSection({
 
 const styles = StyleSheet.create({
   groups: {
-    gap: theme.spacing.md,
+    gap: theme.spacing.lg,
   },
   facts: {
     gap: theme.spacing.sm,
@@ -121,6 +150,6 @@ const styles = StyleSheet.create({
     gap: theme.spacing.xs,
   },
   observations: {
-    gap: theme.spacing.xs,
+    gap: theme.spacing.sm,
   },
 });

@@ -202,6 +202,9 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
         {diagnosis !== null ? (
           <DiagnosisSection
             diagnosis={diagnosis}
+            observations={store.observations}
+            photoSource={(url) => store.photoSource(url)}
+            spotHint="Show where in the customer's photo"
             note={
               store.isLateDiagnosis
                 ? 'AI suggestion, arrived after booking'

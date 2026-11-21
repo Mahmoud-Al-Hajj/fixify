@@ -7,8 +7,10 @@ import { Chip } from '@/components/ui/Chip';
 import { ChipRow } from '@/components/ui/ChipRow';
 import { Link } from '@/components/ui/Link';
 import { Notice } from '@/components/ui/Notice';
+import type { PhotoSource } from '@/components/ui/PhotoViewer';
 import { Typography } from '@/components/ui/Typography';
 import type { IntakeDiagnosis } from '@/api/intake';
+import type { ObservationView } from '@/lib/diagnosis';
 import { CONFIDENCE } from '@/lib/enums';
 import { ChipsSkeleton } from '@/screens/shared/ChipsSkeleton';
 import { DetailRow } from '@/screens/shared/DetailRow';
@@ -22,6 +24,9 @@ export const AI_AUTHOR: ChatBubbleAuthor = { name: 'Fixify AI', icon: 'sparkles'
 export interface DiagnosisCardProps {
   view: AnalysisView;
   diagnosis: IntakeDiagnosis | null;
+  // What it noticed, with where in the photos, and those photos' sources.
+  observations: readonly ObservationView[];
+  photoSource: (url: string) => PhotoSource;
   // What to do about the result's confidence, under its title.
   guidance: string | null;
   // While it runs: what the AI is reading, and whether it's past the usual wait.
@@ -61,6 +66,8 @@ export interface DiagnosisCardProps {
 export function DiagnosisCard({
   view,
   diagnosis,
+  observations,
+  photoSource,
   guidance,
   readingLine,
   isSlow,
@@ -194,6 +201,9 @@ export function DiagnosisCard({
       <DiagnosisSection
         key="done"
         diagnosis={diagnosis}
+        observations={observations}
+        photoSource={photoSource}
+        spotHint="Show where in your photo"
         note="AI suggestion, the provider confirms on site"
         guidance={guidance ?? undefined}
         showsExplanation={false}
@@ -261,7 +271,7 @@ const styles = StyleSheet.create({
     gap: theme.spacing.md,
   },
   parts: {
-    gap: theme.spacing.xs,
+    gap: theme.spacing.sm,
   },
   links: {
     flexDirection: 'row',

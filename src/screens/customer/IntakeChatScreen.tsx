@@ -121,6 +121,8 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
               <DiagnosisCard
                 view={store.analysisView}
                 diagnosis={store.diagnosis}
+                observations={store.observations}
+                photoSource={(url) => store.photoSource(url)}
                 guidance={store.diagnosisGuidance}
                 readingLine={store.analysisReadingLine}
                 isSlow={store.analysisIsSlow}

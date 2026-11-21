@@ -298,6 +298,9 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
         {store.diagnosis !== null ? (
           <DiagnosisSection
             diagnosis={store.diagnosis}
+            observations={store.observations}
+            photoSource={(url) => store.photoSource(url)}
+            spotHint="Show where in your photo"
             note={
               store.isLateDiagnosis
                 ? 'Arrived after you booked. Your provider confirms on site.'
