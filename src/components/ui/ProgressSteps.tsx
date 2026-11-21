@@ -34,8 +34,10 @@ const styles = StyleSheet.create({
     height: theme.progressHeight,
     borderRadius: theme.radii.full,
   },
+  // secondary.dark, not the design's secondary.default (2.9:1): the bar shows
+  // the step, so it needs 3:1 on white (4.2:1).
   active: {
-    backgroundColor: theme.colors.secondary.default,
+    backgroundColor: theme.colors.secondary.dark,
   },
   inactive: {
     backgroundColor: theme.colors.border.default,

@@ -72,19 +72,12 @@ const TEXT_PAIRS: [ColorPath, ColorPath, string][] = [
 ];
 
 const NON_TEXT_PAIRS: [ColorPath, ColorPath, string][] = [
-  ['secondary.dark', 'surface.default', 'filled stars (Stars, Rating, StarInput)'],
+  ['secondary.dark', 'surface.default', "filled stars, ProgressSteps' step"],
   ['secondary.dark', 'secondary.tint', "SuccessMark's check"],
-  ['textMuted.faint', 'surface.default', "SwitchRow's off track, StarInput's empty star"],
+  ['textMuted.faint', 'surface.default', "SwitchRow's off track, empty stars"],
+  ['surface.default', 'primary.deep', "NotificationBell's unread dot, ringed in white"],
   ['textMuted.subtle', 'surface.default', "ListRow's icon, StatusSteps' step ahead"],
   ['status.warning', 'surface.default', "Notice warning's border"],
-];
-
-// Known failures, each to fix and then move up. The test fails once one
-// passes, so the list can't go stale.
-const KNOWN_FAILURES: [ColorPath, ColorPath, string][] = [
-  ['status.success', 'primary.deep', "NotificationBell's unread dot (2.8:1)"],
-  ['textMuted.disabled', 'surface.default', "Stars' empty star (1.6:1)"],
-  ['secondary.default', 'surface.default', "ProgressSteps' current step (2.9:1)"],
 ];
 
 // Not checked, as WCAG allows: the disabled state; decoration such as
@@ -103,9 +96,5 @@ describe('colour contrast (WCAG 2.2 AA)', () => {
   it('white text on the photo overlay is at least 4.5:1 over a white photo (PhotoCompare)', () => {
     const behind = over(resolveColor('surface.overlay'), resolveColor('surface.default'));
     expect(ratio(rgbOf('text.inverse'), behind)).toBeGreaterThanOrEqual(TEXT);
-  });
-
-  it.each(KNOWN_FAILURES)('known failure %s on %s (%s) is still under 3:1', (fg, bg) => {
-    expect(ratio(rgbOf(fg), rgbOf(bg))).toBeLessThan(NON_TEXT);
   });
 });
