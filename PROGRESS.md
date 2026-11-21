@@ -443,6 +443,10 @@ warnings from `format:check`. The 2026-11-07 handoff and its open items are in
   E3f write-path hardening (2026-11-20, approved): the cleanup skips a job already cancelled,
   W3's accept checked by "Accept" gone, W2–W5 scroll to the run's card, `ensure-customer` skips
   its 15 s scroll off a customer screen. Phone run: pending, with E2b's.
+  E3g the accepting switch read from its line (2026-11-21, approved): the first two `--write`
+  runs turned Elie off and failed, because `checked: false` also matched the title's own node,
+  which always reads unchecked; `resume-accepting` and W3b now tap only on the saved line
+  ("Turn on to show in search" or "Turn off to hide from search") and wait for the other one.
   E3b flow 09 customer forms (2026-11-20): the district picker, "Your details", the booking
   map pin, looking only; in `config.yaml` after 07. Guards pass; phone run: pending.
   E3c flow 10 provider forms (2026-11-20): the district list, a working-hours time picker or a
