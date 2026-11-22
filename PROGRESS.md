@@ -453,6 +453,19 @@ warnings from `format:check`. The 2026-11-07 handoff and its open items are in
   bar; `LogBox.ignoreLogs` for that text in the root layout until SDK 58 (`docs/decisions.md`).
   The fourth run passed in full, but the warning didn't fire in it, so the hiding itself is
   unseen on the phone.
+  DM1 demo prep (2026-11-22, approved): `docs/demo/seed-stage.sql` (idempotent: it clears, then
+  inserts) and `cleanup-stage.sql`, run by Mahmoud in Workbench on live. Stage accounts with ids
+  `00000000-0000-4000-9000-…` and emails `@stage.fixify`, password Demo1234!: customer Nour
+  Khalil, plumber Georges Abi Nader (Mon–Sat 08–18), four more Beirut plumbers, five past
+  customers. That gives 20 past jobs with reviews, Georges 4.83 over 6. One in-progress water
+  heater job for Nour and Georges: two visits (the first moved and done, a follow-up booked
+  2 days out), a revised price with its reason, and a full timeline. Dates are relative to
+  CURDATE(). `docs/demo/demo-script.md` is the 6-minute script, built on the app's real labels;
+  every device switch starts with a pull down, because screens refetch on focus and pull only.
+  Checked on `fixify_verify`: the seed ran twice with the same counts; over the API, the Plumber
+  list "Top rated" has Georges first, the job shows 2 visits and the revised price with its
+  reason, the timeline has 9 events, and Nour has 2 unread; the cleanup brings the counts back
+  to where they started. Not checked: the seed on live, and the script on the devices.
   E3b flow 09 customer forms (2026-11-20): the district picker, "Your details", the booking
   map pin, looking only; in `config.yaml` after 07. Guards pass; phone run: pending.
   E3c flow 10 provider forms (2026-11-20): the district list, a working-hours time picker or a
