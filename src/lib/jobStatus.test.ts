@@ -5,6 +5,7 @@ import type { PriceStatus, RequestActorRole, RequestStatus, VisitStatus } from '
 
 import {
   isOpenVisit,
+  isRunningLate,
   isYourTurn,
   JOB_STEPS,
   jobRecord,
@@ -250,6 +251,22 @@ test('the proposal line names the time unshifted, worded for whose move it is', 
     `Rana Khoury proposed a new time: ${when}.`,
   );
   expect(formatTime(start)).toMatch(/10[:.]00/);
+});
+
+test.each<[string, VisitStatus, number, boolean]>([
+  ['booked, 14 minutes past its start', 'scheduled', 14, false],
+  ['booked, 15 minutes past its start', 'scheduled', 15, true],
+  ['under way', 'in_progress', 60, false],
+  ['done', 'done', 60, false],
+  ['cancelled', 'cancelled', 60, false],
+])('a visit %s is running late: %p', (_name, status, minutes, expected) => {
+  // 20 Nov 10:00 in Beirut is 08:00 UTC.
+  const now = new Date(Date.UTC(2026, 10, 20, 8, minutes));
+  expect(isRunningLate({ status, scheduledStart: '2026-11-20T10:00:00.000' }, now)).toBe(expected);
+});
+
+test('no visit is never late', () => {
+  expect(isRunningLate(null, new Date(Date.UTC(2026, 10, 20, 9, 0)))).toBe(false);
 });
 
 test('a passed proposal says so, worded for whose it is', () => {

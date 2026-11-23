@@ -202,7 +202,14 @@ export const ProviderHomeScreen = observer(function ProviderHomeScreen() {
         emptyMessages={{ ...EMPTY_MESSAGES, toDo: `No new requests. ${whoBooks()}` }}
         onOpenJob={openJob}
         onRefresh={reload}>
-        {nextVisit !== null ? <UpNextCard job={nextVisit} role={ROLE} onPress={openJob} /> : null}
+        {nextVisit !== null ? (
+          <UpNextCard
+            job={nextVisit}
+            role={ROLE}
+            late={store.isRunningLate(nextVisit)}
+            onPress={openJob}
+          />
+        ) : null}
         <PausedNotice />
         <SetupPrompts />
       </JobList>

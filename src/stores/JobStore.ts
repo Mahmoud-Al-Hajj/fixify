@@ -36,6 +36,7 @@ import { timelineItems, type TimelineRow } from '@/lib/jobEvents';
 import {
   isOpenVisit,
   jobRecord,
+  isRunningLate,
   proposalLine,
   visitProposal,
   type JobRecord,
@@ -284,6 +285,12 @@ export class JobStore {
     return proposal !== null && hasPassed(proposal.start, now);
   }
 
+  // The next visit is booked, not started, and past its start by the phone's
+  // clock. A method, as proposalExpired.
+  isRunningLate(now: Date = new Date()): boolean {
+    return isRunningLate(this.nextVisit, now);
+  }
+
   // The next visit's length, which a new time keeps.
   get visitLength(): number | null {
     const visit = this.nextVisit;
@@ -354,6 +361,10 @@ export class JobStore {
     const name = job.otherPartyName;
     if (this.proposal !== null) {
       return proposalLine(this.proposal, name, this.proposalExpired(now));
+    }
+    // Not started may not mean not there, so the line doesn't say late.
+    if (this.isRunningLate(now)) {
+      return `${name} hasn't started yet. Call them, propose a new time, or cancel.`;
     }
     switch (job.status) {
       case REQUEST_STATUS.PENDING:

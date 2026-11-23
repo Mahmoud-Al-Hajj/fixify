@@ -8,7 +8,7 @@ import {
   type RequestStatus,
   type VisitStatus,
 } from '@/lib/enums';
-import { formatDay, formatTime } from '@/lib/dateTime';
+import { formatDay, formatTime, hasPassed } from '@/lib/dateTime';
 import { formatPrice } from '@/lib/price';
 import type { ColorPath } from '@/theme/types';
 
@@ -151,6 +151,25 @@ export function jobStatusView(
     case REQUEST_STATUS.CANCELLED:
       return view('Cancelled', ENDED);
   }
+}
+
+// Minutes past a booked start before a visit not yet started reads as late
+// (TaskRabbit's grace period).
+export const LATE_AFTER_MINUTES = 15;
+
+// The label beside its hourglass, the same on every screen.
+export const RUNNING_LATE = 'Running late';
+
+// A booked visit still not started that long after its start, by the phone's
+// clock. One under way, done or cancelled is never late.
+export function isRunningLate(
+  visit: { status: VisitStatus; scheduledStart: string } | null,
+  now: Date,
+): boolean {
+  return (
+    visit?.status === VISIT_STATUS.SCHEDULED &&
+    hasPassed(visit.scheduledStart, now, LATE_AFTER_MINUTES)
+  );
 }
 
 // The fields of a visit that hold an open reschedule proposal.

@@ -11,7 +11,7 @@ import { StatusBand } from '@/components/ui/StatusBand';
 import { Typography } from '@/components/ui/Typography';
 import { formatDay, formatDayAtTime, formatTime } from '@/lib/dateTime';
 import { REQUEST_ACTOR_ROLE, type RequestActorRole } from '@/lib/enums';
-import { jobStatusView, jobTitle, shownStart, yourTurnAction } from '@/lib/jobStatus';
+import { jobStatusView, jobTitle, RUNNING_LATE, shownStart, yourTurnAction } from '@/lib/jobStatus';
 import { tradeIcon } from '@/lib/tradeIcons';
 import { theme } from '@/theme/theme';
 
@@ -20,15 +20,23 @@ export interface JobCardProps {
   // Whose list it is: the status is worded for them, and the name shown is
   // the other party's.
   role: RequestActorRole;
+  // Its next visit is booked, not started, and past its start (JobsStore.isRunningLate).
+  late: boolean;
   // Opens the job; without it the card can't be pressed.
   onPress?: (jobId: string) => void;
 }
 
 // The parts of the screen-reader label after the status, in reading order.
-function spokenDetails(job: ListedRequest, role: RequestActorRole, start: string | null): string {
+function spokenDetails(
+  job: ListedRequest,
+  role: RequestActorRole,
+  start: string | null,
+  late: boolean,
+): string {
   const parts: string[] = [];
   if (role === REQUEST_ACTOR_ROLE.CUSTOMER) parts.push(job.description);
   if (start !== null) parts.push(formatDayAtTime(start));
+  if (late) parts.push(RUNNING_LATE);
   if (role === REQUEST_ACTOR_ROLE.PROVIDER) {
     parts.push(job.addressText);
     if (job.isUrgent) parts.push('Urgent');
@@ -43,7 +51,7 @@ function spokenDetails(job: ListedRequest, role: RequestActorRole, start: string
 // own description (two Electrician jobs read alike otherwise); the provider
 // sees where the job is and whether it is urgent. A job that waits on this
 // side ends with its one next move in brand blue; the whole card opens it.
-export const JobCard = memo(function JobCard({ job, role, onPress }: JobCardProps) {
+export const JobCard = memo(function JobCard({ job, role, late, onPress }: JobCardProps) {
   const status = jobStatusView(job.status, job.priceStatus, role);
   const action = yourTurnAction(job, role);
   const start = shownStart(job);
@@ -69,6 +77,7 @@ export const JobCard = memo(function JobCard({ job, role, onPress }: JobCardProp
               <MetaRow icon="time-outline" text={formatTime(start)} />
             </>
           ) : null}
+          {late ? <MetaRow icon="hourglass-outline" text={RUNNING_LATE} color="warning" /> : null}
           {isProvider ? <MetaRow icon="location-outline" text={job.addressText} /> : null}
           {isProvider && job.isUrgent ? (
             <MetaRow icon="alert-circle-outline" text="Urgent" color="urgent" />
@@ -106,7 +115,7 @@ export const JobCard = memo(function JobCard({ job, role, onPress }: JobCardProp
       variant="flat"
       entering="none"
       onPress={() => onPress(job.id)}
-      accessibilityLabel={`${jobTitle(job)}, ${status.label}${spokenDetails(job, role, start)}. ${action ?? 'Open job'}`}>
+      accessibilityLabel={`${jobTitle(job)}, ${status.label}${spokenDetails(job, role, start, late)}. ${action ?? 'Open job'}`}>
       {content}
     </Card>
   );

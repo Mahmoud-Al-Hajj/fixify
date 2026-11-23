@@ -47,6 +47,7 @@ import {
   isOpenVisit,
   isYourTurn,
   jobRecord,
+  isRunningLate,
   proposalLine,
   visitProposal,
   type JobRecord,
@@ -202,6 +203,12 @@ export class ProviderJobStore {
   proposalExpired(now: Date = new Date()): boolean {
     const { proposal } = this;
     return proposal !== null && hasPassed(proposal.start, now);
+  }
+
+  // The next visit is booked, not started, and past its start by the phone's
+  // clock. A method, as proposalExpired.
+  isRunningLate(now: Date = new Date()): boolean {
+    return isRunningLate(this.nextVisit, now);
   }
 
   // The next visit's length, which a new time keeps.
@@ -432,6 +439,10 @@ export class ProviderJobStore {
     const name = job.otherPartyName;
     if (this.proposal !== null) {
       return proposalLine(this.proposal, name, this.proposalExpired(now));
+    }
+    const visit = this.nextVisit;
+    if (visit !== null && this.isRunningLate(now)) {
+      return `This visit was booked for ${formatTime(visit.scheduledStart)} and hasn't started. Start it when you arrive, or call ${name} to propose a new time.`;
     }
     const amount = job.price === null ? '' : ` ${formatPrice(job.price)}`;
     const quote = `your quote${job.price === null ? '' : ` of${amount}`}`;

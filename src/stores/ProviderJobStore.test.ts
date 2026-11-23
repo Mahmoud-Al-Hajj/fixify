@@ -680,7 +680,21 @@ test.each<[string, Partial<RequestDetails>, string | null]>([
 
   await store.open('r-1');
 
-  expect(store.nextStep()).toBe(expected);
+  expect(store.nextStep(EARLY)).toBe(expected);
+});
+
+test('a booked visit not started 15 minutes past its start points to start or call', async () => {
+  getRequestMock.mockResolvedValue({
+    request: { ...job, status: 'scheduled', priceStatus: 'accepted', visits: [visit('scheduled')] },
+  });
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+
+  expect(store.isRunningLate(EARLY)).toBe(false);
+  expect(store.isRunningLate(PASSED)).toBe(true);
+  expect(store.nextStep(PASSED)).toBe(
+    `This visit was booked for ${formatTime('2026-11-09T10:00:00.000')} and hasn't started. Start it when you arrive, or call Rana Khoury to propose a new time.`,
+  );
 });
 
 test.each<[string, Partial<RequestDetails>, boolean]>([

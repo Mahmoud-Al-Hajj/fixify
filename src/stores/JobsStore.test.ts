@@ -487,6 +487,17 @@ test("a day's next visit is the job under way, else the soonest; none on a day w
   expect(store.nextVisitOn(new Date(2026, 10, 9))?.id).toBe('r-42');
 });
 
+test("a listed job is running late from its next visit's start", () => {
+  // 9 Nov 10:00 in Beirut is 08:00 UTC.
+  const late = new Date(Date.UTC(2026, 10, 9, 8, 15));
+  expect(jobsStore.isRunningLate(scheduled, new Date(Date.UTC(2026, 10, 9, 8, 14)))).toBe(false);
+  expect(jobsStore.isRunningLate(scheduled, late)).toBe(true);
+  expect(
+    jobsStore.isRunningLate(listed({ nextVisit: visit({ status: 'in_progress' }) }), late),
+  ).toBe(false);
+  expect(jobsStore.isRunningLate(pending, late)).toBe(false);
+});
+
 test("switching side goes back to To do, since Waiting is the provider's alone", async () => {
   const store = new JobsStore();
   await store.load('provider');

@@ -401,7 +401,27 @@ test.each<[string, Partial<RequestDetails>, string | null]>([
 ])('headline, %s', async (_name, overrides, expected) => {
   const store = await opened(details(overrides));
 
-  expect(store.headline()).toBe(expected);
+  expect(store.headline(BEFORE)).toBe(expected);
+});
+
+test('a booked visit not started 15 minutes past its start says so, without blaming the provider', async () => {
+  const store = await opened(scheduled);
+  // 10:14 and 10:15 in Beirut.
+  const notYet = new Date(Date.UTC(2026, 10, 9, 8, 14));
+  const late = new Date(Date.UTC(2026, 10, 9, 8, 15));
+
+  expect(store.isRunningLate(notYet)).toBe(false);
+  expect(store.isRunningLate(late)).toBe(true);
+  expect(store.headline(late)).toBe(
+    "Nour Khalil hasn't started yet. Call them, propose a new time, or cancel.",
+  );
+});
+
+test('a visit under way is never late', async () => {
+  const store = await opened(
+    details({ ...scheduled, status: 'in_progress', visits: [{ ...visit, status: 'in_progress' }] }),
+  );
+  expect(store.isRunningLate(AFTER)).toBe(false);
 });
 
 const doneVisit: RequestVisit = { ...visit, id: 'v-0', status: 'done' };

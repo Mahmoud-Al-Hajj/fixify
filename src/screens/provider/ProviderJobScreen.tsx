@@ -118,6 +118,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
   const step = jobStep(job.status);
   const pastTimeNotice = store.pastTimeNotice();
   const nextStep = store.nextStep();
+  const late = store.isRunningLate();
   const { diagnosis, customerMessages, priceSummary, askedFor, pin, record } = store;
   const pair = jobPhotosStore.comparePair;
   // Done and paid, the before and after moves up into the record.
@@ -238,6 +239,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
             <VisitRows
               visits={job.visits}
               next={store.nextVisit}
+              late={late}
               onAddToCalendar={store.canAddToCalendar ? () => store.addToCalendar() : undefined}
               calendarError={store.calendarError}
             />
