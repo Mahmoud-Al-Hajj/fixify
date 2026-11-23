@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Icon } from './Icon';
+import { Icon, type IconName } from './Icon';
 import { NotificationBell, type NotificationBellProps } from './NotificationBell';
 import { Typography } from './Typography';
 import { theme } from '@/theme/theme';
@@ -12,6 +12,8 @@ export interface HeroHeaderProps {
   locationAccessibilityLabel: string;
   onLocationPress: () => void;
   title: string;
+  // The glyph at the start of the field, saying what it opens.
+  fieldIcon: IconName;
   fieldPlaceholder: string;
   fieldAccessibilityLabel: string;
   onFieldPress: () => void;
@@ -28,6 +30,7 @@ export function HeroHeader({
   locationAccessibilityLabel,
   onLocationPress,
   title,
+  fieldIcon,
   fieldPlaceholder,
   fieldAccessibilityLabel,
   onFieldPress,
@@ -70,7 +73,7 @@ export function HeroHeader({
           accessibilityLabel={fieldAccessibilityLabel}
           style={({ pressed }) => [styles.field, pressed && styles.pressed]}>
           {/* Darker than the design's placeholder gray, which fails AA on white. */}
-          <Icon name="sparkles-outline" size="lg" color="textMuted.default" />
+          <Icon name={fieldIcon} size="lg" color="textMuted.default" />
           <Typography variant="labelSmall" color="textMuted.default">
             {fieldPlaceholder}
           </Typography>

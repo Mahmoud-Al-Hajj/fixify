@@ -55,7 +55,7 @@ get a diagnosis, book, track and review, and a provider can do their side of the
 ## Capabilities and Constraints
 
 Authoritative detail lives in `CLAUDE.md` (domain model, lifecycle, server contract,
-out-of-scope list) and `Fixify-project.md`. The essentials:
+out-of-scope list) and `docs/archive/Fixify-project.md`. The essentials:
 
 - Two roles in one app: customer and provider, chosen by the server's `user.isProvider`.
 - Request lifecycle: `pending → scheduled → in_progress → completed`, with `rejected` and
@@ -83,8 +83,8 @@ out-of-scope list) and `Fixify-project.md`. The essentials:
 
 - Onboarding illustrations `assets/images/Onboarding_image_1..3.png`, home banner
   `assets/images/home-banner.png`.
-- The capstone proposal (`Capstone_Proposal_mahmoudalhajj.md`) and the project specification
-  (`Fixify-project.md`).
+- The capstone proposal (`docs/archive/Capstone_Proposal_mahmoudalhajj.md`) and the project
+  specification (`docs/archive/Fixify-project.md`), both from before implementation.
 - No real customers, providers, reviews, testimonials, ratings, usage numbers or prices exist.
   None may be invented. Copy comes from the design or from server data.
 

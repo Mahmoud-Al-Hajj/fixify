@@ -12,7 +12,8 @@ import { isEnumValue, PHOTO_KIND, type PhotoKind } from '@/lib/enums';
 import { compressPhoto, pickFromLibrary, takeWithCamera, type PickResult } from '@/lib/photos';
 import { authStore } from '@/stores/AuthStore';
 
-// fixify-server src/libraries/request-photos.ts:34 and src/middlewares/upload.ts:6.
+// fixify-server src/libraries/request-photos.ts MAX_PHOTOS_PER_REQUEST and
+// src/middlewares/upload.ts MAX_PHOTOS.
 export const MAX_JOB_PHOTOS = 30;
 export const MAX_PHOTOS_PER_UPLOAD = 5;
 

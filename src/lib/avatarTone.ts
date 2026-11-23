@@ -1,5 +1,5 @@
 // The three looks an initials avatar can take, all from existing tint and
-// ink pairs (decided 2026-11-10, docs/ui-research-2-2026-11-10.md §2.4).
+// ink pairs (docs/ui-research-2-2026-11-10.md §2.4).
 export const AVATAR_TONE = {
   blue: 'blue',
   green: 'green',

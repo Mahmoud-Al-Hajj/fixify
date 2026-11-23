@@ -2,7 +2,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { when } from 'mobx';
 import { observer } from 'mobx-react-lite';
-import { StyleSheet } from 'react-native';
+import { LogBox, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { STACK_ANIMATION } from '@/lib/motion';
@@ -17,6 +17,10 @@ SplashScreen.preventAutoHideAsync().catch((e) => {
   if (__DEV__) console.warn('splash', e);
 });
 void fontStore.load();
+
+// expo-router 57's own pre-mount update on a start from a link (expo/expo#50282);
+// remove on SDK 58 (docs/decisions.md, "Hidden dev warnings").
+LogBox.ignoreLogs(["Can't perform a React state update on a component that hasn't mounted yet"]);
 
 // Hold the native splash until the fonts have settled, onboarding state has
 // loaded from storage and the stored session has been checked with the
@@ -49,7 +53,7 @@ export default observer(function RootLayout() {
   };
 
   // One gesture root for the app (react-native-gesture-handler requires it
-  // around any GestureDetector outside a Modal: PhotoCompare, BA1).
+  // around any GestureDetector outside a Modal: PhotoCompare).
   return (
     <GestureHandlerRootView style={styles.root}>
       <Stack screenOptions={{ headerShown: false }}>

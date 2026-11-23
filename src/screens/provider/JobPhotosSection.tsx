@@ -23,7 +23,7 @@ const PHOTO_KIND_NAMES: Record<PhotoKind, string> = {
 };
 
 // Where a new batch comes from, in a sheet in thumb reach, as M3 lists a few
-// actions (approved 2026-11-14, step 3a).
+// actions.
 const PhotoSourceSheet = observer(function PhotoSourceSheet() {
   const photos = jobPhotosStore;
   const kind = photos.sourceKind;

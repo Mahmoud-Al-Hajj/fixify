@@ -36,7 +36,7 @@ export interface SheetProps {
   // A full-width button that closes the sheet with its slide-out.
   closeLabel?: string;
   // Content that can outgrow the screen (a large font): it scrolls under the
-  // title, and the sheet drags down by its handle and title only (SH2).
+  // title, and the sheet drags down by its handle and title only.
   scrollable?: boolean;
   // Kept in reach under the content, outside the scroll: the sheet's action.
   footer?: ReactNode;

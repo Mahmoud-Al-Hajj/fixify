@@ -14,7 +14,7 @@ import { formatPrice, isPrice } from '@/lib/price';
 
 // The one place a job event becomes words: the timeline on both job screens,
 // and the notification feed. `details` holds only the fields the server
-// whitelists per type (fixify-server src/libraries/event-entries.ts:35-58); a
+// whitelists per type (fixify-server src/libraries/event-entries.ts PUBLIC_DETAILS); a
 // field that is missing or malformed leaves the text without it. An unknown
 // type reads "Job updated", never a blank row. Prices are shown as sent,
 // never derived (fixify-server CLAUDE.md: the agreed price is the request's).
@@ -137,8 +137,8 @@ export function eventLine(
 }
 
 // The mark beside a notification: a glyph for what happened, green for a step
-// forward (agreed, done, paid, reviewed), blue for the rest (approved in N2's
-// plan, 2026-11-14). An unknown type gets the bell.
+// forward (agreed, done, paid, reviewed), blue for the rest. An unknown
+// type gets the bell.
 export interface EventMark {
   icon: IconName;
   tone: IconBadgeTone;

@@ -1,5 +1,5 @@
 // Points on the map. A pin is kept to 6 decimals (about 11 cm), the
-// precision the server will store (M0's DECIMAL(9,6)), so what the customer
+// precision the server will store (DECIMAL(9,6)), so what the customer
 // confirmed is what is sent.
 
 export interface GeoPoint {
@@ -26,7 +26,7 @@ export const BEIRUT: GeoPoint = { latitude: 33.8938, longitude: 35.5018 };
 // also takes in edges of Syria (Damascus among them) and northern Israel.
 export const LEBANON_BOUNDS: readonly [number, number, number, number] = [35.05, 33.0, 36.7, 34.75];
 
-// OpenFreeMap: free tiles, no key (PROGRESS.md "Next pass", 2026-11-14).
+// OpenFreeMap: free tiles, no key.
 export const MAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
 
 // The full credit the tiles ask for, on a ui/MapLabel over every map, and the

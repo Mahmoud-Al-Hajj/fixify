@@ -1,4 +1,4 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router, Stack, useFocusEffect } from 'expo-router';
 import { observer } from 'mobx-react-lite';
 import { useCallback, useRef } from 'react';
 import { FlatList, StyleSheet, View, type TextInput } from 'react-native';
@@ -7,10 +7,12 @@ import { Button } from '@/components/ui/Button';
 import { ChatBubble } from '@/components/ui/ChatBubble';
 import { ChatComposer } from '@/components/ui/ChatComposer';
 import { ErrorState } from '@/components/ui/ErrorState';
+import { IconButton } from '@/components/ui/IconButton';
 import { LoadState } from '@/components/ui/LoadState';
 import { Screen } from '@/components/ui/Screen';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Typography } from '@/components/ui/Typography';
+import { confirmDestructive } from '@/lib/confirm';
 import { formatTime } from '@/lib/dateTime';
 import { MESSAGE_SENDER } from '@/lib/enums';
 import { toSessionBookingParams } from '@/lib/sessionBooking';
@@ -31,7 +33,7 @@ const SKELETON_BUBBLES = [
 ] as const;
 
 // The conversation's first load: bubbles on alternating sides, gathered at
-// the bottom where the newest messages land (approved 2026-11-14, step 4b).
+// the bottom where the newest messages land.
 // One stop for a screen reader.
 function ConversationSkeleton() {
   return (
@@ -47,11 +49,40 @@ function ConversationSkeleton() {
   );
 }
 
+// Leaving an unbooked conversation for a new problem loses it, so it asks first.
+function confirmStartOver(): void {
+  confirmDestructive({
+    title: 'Start a new problem?',
+    message: "This conversation and its diagnosis won't be kept.",
+    confirmLabel: 'Start new',
+    keepLabel: 'Keep this one',
+    onConfirm: () => intakeStore.startNew(),
+  });
+}
+
+// At the end of the top app bar, as in M3; shown while there is a
+// conversation that isn't booked (a booked one has its own button).
+const NewProblemButton = observer(function NewProblemButton() {
+  if (!intakeStore.canStartOver) return null;
+  return (
+    <IconButton
+      variant="plain"
+      icon="create-outline"
+      accessibilityLabel="New problem"
+      onPress={confirmStartOver}
+    />
+  );
+});
+
+// Module-level, so the header's options keep one function across renders.
+function headerRight() {
+  return <NewProblemButton />;
+}
+
 // The customer describes the problem in text and photos (IntakeStore), then
 // asks for a diagnosis, shown under the conversation. The first message
 // creates the intake session; the session is refetched on focus, and polled
-// only while focused and an analysis runs. No design exists for the chat;
-// layout and copy were agreed in C1-5 and C1-6.
+// only while focused and an analysis runs. No design exists for the chat.
 export const IntakeChatScreen = observer(function IntakeChatScreen() {
   useFocusEffect(
     useCallback(() => {
@@ -66,7 +97,7 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
   const composerRef = useRef<TextInput>(null);
   const focusComposer = () => composerRef.current?.focus();
 
-  // The C1-2 provider list for this trade, carrying the session to the booking.
+  // The provider list for this trade, carrying the session to the booking.
   const findProviders = (categoryId: number) => {
     const booking = store.bookingFor(categoryId);
     if (booking === null) return;
@@ -78,6 +109,7 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
 
   return (
     <Screen edges={['right', 'bottom', 'left']}>
+      <Stack.Screen options={{ headerRight }} />
       {store.sessionId === null ? (
         <LoadState>
           <IntakeGuide
@@ -121,7 +153,10 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
               <DiagnosisCard
                 view={store.analysisView}
                 diagnosis={store.diagnosis}
+                observations={store.observations}
+                photoSource={(url) => store.photoSource(url)}
                 guidance={store.diagnosisGuidance}
+                ask={store.diagnosisAsk}
                 readingLine={store.analysisReadingLine}
                 isSlow={store.analysisIsSlow}
                 reveal={store.justDiagnosed}

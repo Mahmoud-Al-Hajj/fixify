@@ -13,17 +13,17 @@ import type {
 const UPLOAD_TIMEOUT_MS = 60_000;
 
 // One customer turn, sent as multipart. body: fixify-server
-// src/routes/intake.schema.ts:4-6 (optional, trimmed, 1–2000). Photos:
-// src/middlewares/upload.ts:6-7,15-16 (field "photos", JPEG or PNG by their
+// src/routes/intake.schema.ts customerTurnSchema (optional, trimmed, 1–2000).
+// Photos: src/middlewares/upload.ts uploadPhotos (field "photos", JPEG or PNG by their
 // bytes, 5 MB each, 5 per message). A turn needs text, a photo or both
-// (src/libraries/intake.ts:82-84).
+// (src/libraries/intake.ts createIntakeSession).
 export interface CustomerTurn {
   body: string | null;
   photoUris: readonly string[];
 }
 
 // url is the authenticated route that serves the photo, not a file path:
-// fixify-server src/controllers/intake.ts:30-38.
+// fixify-server src/controllers/intake.ts toMessageView.
 export interface IntakePhoto {
   id: number;
   url: string;
@@ -31,14 +31,15 @@ export interface IntakePhoto {
 
 // GET /intake-sessions/:id/photos/:photoId — authenticated, readable by the
 // session's customer and by the provider it was booked with
-// (src/controllers/intake.ts:86-99, src/libraries/intake.ts:238-252). An image
+// (src/controllers/intake.ts getIntakePhotoHandler, src/libraries/intake.ts
+// getIntakePhotoPath). An image
 // source for a photo's url, carrying the token.
 export function intakePhotoSource(url: string): { uri: string; headers: Record<string, string> } {
   return authorizedImageSource(url);
 }
 
-// fixify-server src/models-db/intake.ts:43-49, through toMessageView
-// (src/controllers/intake.ts:30-38). Ordered by id; createdAt is wall-clock.
+// fixify-server src/models-db/intake.ts IntakeMessage, through toMessageView
+// (src/controllers/intake.ts). Ordered by id; createdAt is wall-clock.
 export interface IntakeMessage {
   id: number;
   sender: MessageSender;
@@ -47,27 +48,42 @@ export interface IntakeMessage {
   photos: IntakePhoto[];
 }
 
-// fixify-server src/controllers/intake.ts:25. The first message is not
+// fixify-server src/controllers/intake.ts createIntakeSessionHandler. The first message is not
 // returned; GET the session for it.
 export interface CreateIntakeSessionResponse {
   session: { id: string; aiStatus: AiStatus; createdAt: string };
 }
 
-// fixify-server src/controllers/intake.ts:52.
+// fixify-server src/controllers/intake.ts addCustomerMessageHandler.
 export interface AddIntakeMessageResponse {
   message: IntakeMessage;
 }
 
+// [ymin, xmin, ymax, xmax], integers 0–1000 of the photo's height and width,
+// origin top-left (fixify-server src/libraries/ai/diagnosis-schema.ts Box, isDrawableBox).
+export type PhotoBox = [number, number, number, number];
+
+// Where an observation was seen: an intake photo id from the session's
+// messages and the box around it (diagnosis-schema.ts observationPhotos).
+export interface ObservationPhoto {
+  photoId: number;
+  box: PhotoBox;
+}
+
 // The AI's read of the problem: fixify-server
-// src/libraries/ai/diagnosis-schema.ts:31-43, as read back (:57-60), plus
-// categoryId resolved from the category name (src/libraries/intake.ts:175-187).
+// src/libraries/ai/diagnosis-schema.ts diagnosisSchema, as read back
+// (storedDiagnosisSchema), plus categoryId resolved from the category name
+// (src/libraries/intake.ts toDiagnosisView).
 // category is null when no trade fits; durationMinutes is on-site time for one
 // visit. observations: 1–4 facts from the messages or photos, [] on a
 // diagnosis stored before prompt v5. missingInfo: what would settle it, null
 // when nothing would or before v5; its ask already ends the AI's message
-// (aiMessageBody, :49-53), so no screen shows it again.
+// (diagnosis-schema.ts aiMessageBody), so no screen shows it again. observationPhotos
+// (prompt v8, src/docs/intake.ts): same length and order as observations,
+// where each was seen; missing from a server before v8.
 export interface IntakeDiagnosis {
   observations: string[];
+  observationPhotos?: (ObservationPhoto | null)[];
   title: string;
   confidence: Confidence;
   missingInfo: { kind: MissingInfoKind; ask: string } | null;
@@ -81,12 +97,12 @@ export interface IntakeDiagnosis {
   suggestedParts: { name: string; quantity: number; unit: string | null }[];
 }
 
-// fixify-server src/controllers/intake.ts:64-73. requestId is the request
+// fixify-server src/controllers/intake.ts getIntakeSessionHandler. requestId is the request
 // booked from the session, if any.
 export interface IntakeSession {
   id: string;
   aiStatus: AiStatus;
-  // Null unless aiStatus is done (src/libraries/intake.ts:221-224).
+  // Null unless aiStatus is done (src/libraries/intake.ts currentDiagnosis).
   diagnosis: IntakeDiagnosis | null;
   requestId: string | null;
   createdAt: string;
@@ -117,7 +133,7 @@ export function createIntakeSession(turn: CustomerTurn): Promise<CreateIntakeSes
 }
 
 // POST /intake-sessions/:id/messages — authenticated. Refusals
-// (src/libraries/intake.ts:142-163): 404 not the customer's; 409
+// (src/libraries/intake.ts addCustomerMessage): 404 not the customer's; 409
 // ANALYSIS_PENDING or SESSION_ALREADY_BOOKED; 400 SESSION_PHOTO_CAP_REACHED
 // over 20 photos in the session.
 export function addIntakeMessage(
@@ -131,17 +147,18 @@ export function addIntakeMessage(
 }
 
 // A turn, analysis or booking refused because the session was already booked:
-// fixify-server src/constants/errors.ts:55-64.
+// fixify-server src/constants/errors.ts ERROR_CODE.
 export const SESSION_ALREADY_BOOKED_CODE = 'SESSION_ALREADY_BOOKED';
 
-// fixify-server src/controllers/intake.ts:83.
+// fixify-server src/controllers/intake.ts startAnalysisHandler.
 export interface StartAnalysisResponse {
   aiStatus: AiStatus;
 }
 
 // POST /intake-sessions/:id/analysis — authenticated. 202: the diagnosis runs
 // in the background; GET the session for the result. Refusals
-// (src/libraries/intake-analysis.ts:54-112, src/middlewares/rate-limit.ts:27-38):
+// (src/libraries/intake-analysis.ts startAnalysis and startRefusal,
+// src/middlewares/rate-limit.ts analysisRateLimiter):
 // 503 AI_NOT_CONFIGURED; 400 SESSION_HAS_NO_TEXT; 409 ANALYSIS_PENDING or
 // SESSION_ALREADY_BOOKED; 429 ANALYSIS_CAP_REACHED (3 per session) or
 // ANALYSIS_RATE_LIMITED (10 started per hour).

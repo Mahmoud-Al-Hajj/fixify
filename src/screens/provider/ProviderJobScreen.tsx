@@ -202,6 +202,9 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
         {diagnosis !== null ? (
           <DiagnosisSection
             diagnosis={diagnosis}
+            observations={store.observations}
+            photoSource={(url) => store.photoSource(url)}
+            spotHint="Show where in the customer's photo"
             note={
               store.isLateDiagnosis
                 ? 'AI suggestion, arrived after booking'
@@ -289,7 +292,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
 
         {priceSummary !== null ? (
           <Section title="Price" variant="card">
-            {/* The price leads, as on the customer's quote card (approved 2026-11-11). */}
+            {/* The price leads, as on the customer's quote card. */}
             <View style={styles.figure}>
               <Typography variant="overline" color="textMuted.default">
                 {priceSummary.label}

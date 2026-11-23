@@ -16,7 +16,7 @@ export interface IntakeGuideProps {
 }
 
 // The empty conversation: what to write, the two photos that help most (wide,
-// then close), and opening lines to start from (research doc 3, AI2).
+// then close), and opening lines to start from (docs/ui-research-3-2026-11-17.md).
 export function IntakeGuide({ showsStarters, onPickStarter }: IntakeGuideProps) {
   return (
     <View style={styles.guide}>

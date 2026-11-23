@@ -391,6 +391,20 @@ test("the customer's messages leave out the AI's", async () => {
   expect(store.diagnosis).toEqual(diagnosis);
 });
 
+test("what the AI noticed points into the customer's photos", async () => {
+  const box: [number, number, number, number] = [100, 200, 600, 700];
+  getIssueCardMock.mockResolvedValue({
+    issueCard: brief({ diagnosis: { ...diagnosis, observationPhotos: [{ photoId: 7, box }] } }),
+  });
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect(store.observations).toEqual([
+    { text: diagnosis.observations[0], spot: { photo: customerMessage.photos[0], box } },
+  ]);
+});
+
 test('a diagnosis that came after booking is marked late', async () => {
   getIssueCardMock.mockResolvedValue({ issueCard: brief({ isLate: true }) });
   const store = new ProviderJobStore();

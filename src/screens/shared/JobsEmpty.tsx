@@ -19,7 +19,7 @@ export interface JobsEmptyProps {
 }
 
 // Both roles' jobs screen once it loaded with no jobs at all: one centred
-// message instead of empty tabs, still pulled to refresh (P5).
+// message instead of empty tabs, still pulled to refresh.
 export const JobsEmpty = observer(function JobsEmpty({
   message,
   action,

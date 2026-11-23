@@ -42,7 +42,7 @@ function splitText(split: number): string {
 // Two photos of the same spot, one over the other: before on the left of a
 // divider, after on its right. Dragging sideways moves the divider; dragging
 // up or down still scrolls the page. TalkBack reads it as a slider. Which
-// share TalkBack reads is view state only, so it stays here (BA1).
+// share TalkBack reads is view state only, so it stays here.
 export function PhotoCompare({ before, after, accessibilityLabel }: PhotoCompareProps) {
   const width = useSharedValue(0);
   const split = useSharedValue(START);

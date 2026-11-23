@@ -12,7 +12,7 @@ export interface BookingPinPreviewProps {
   onPress: () => void;
 }
 
-// The booking's map pin, opening the picker (M2, approved 2026-11-15). Without
+// The booking's map pin, opening the picker. Without
 // a pin, a row asking for one; with one, a still map of the place under the
 // same pin (move 1). One card, one label.
 export function BookingPinPreview({ pin, onPress }: BookingPinPreviewProps) {

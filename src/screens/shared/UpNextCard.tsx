@@ -19,9 +19,9 @@ export interface UpNextCardProps {
 }
 
 // The one job a Home leads with: the customer's, above the banner; the
-// provider's next visit today, above their tabs (UI pass 3, H2). A job that
+// provider's next visit today, above their tabs. A job that
 // waits on the user is solid brand blue and names the move, as the next-step
-// card does (V2b). Any other is the white "Upcoming Task" card of "Home
+// card does. Any other is the white "Upcoming Task" card of "Home
 // (1).png" (node 32:5579): a blue label, the job, and its next visit's day
 // and time, or the time asked for while no visit exists.
 export function UpNextCard({ job, role, onPress }: UpNextCardProps) {

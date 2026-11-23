@@ -992,6 +992,21 @@ test("the job loads with its brief: the customer's photos in order, and the diag
   expect(store.isLateDiagnosis).toBe(false);
 });
 
+test("what the AI noticed points into the customer's photos", async () => {
+  const box: [number, number, number, number] = [100, 200, 600, 700];
+  getIssueCardMock.mockResolvedValueOnce({
+    issueCard: {
+      ...fromSession,
+      diagnosis: { ...diagnosis, observationPhotos: [{ photoId: 9, box }] },
+    },
+  });
+  const store = await opened();
+
+  expect(store.observations).toEqual([
+    { text: diagnosis.observations[0], spot: { photo: store.photos[2], box } },
+  ]);
+});
+
 test('a job booked from a search has no photos and no diagnosis', async () => {
   const store = await opened();
 

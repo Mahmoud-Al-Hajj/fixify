@@ -2,7 +2,7 @@ import { expect, test } from '@jest/globals';
 
 import type { IntakeDiagnosis } from '@/api/intake';
 
-import { shareText } from './diagnosisText';
+import { partLine, shareText } from './diagnosisText';
 
 const diagnosis: IntakeDiagnosis = {
   observations: ['Water drips from the trap.', 'The cabinet floor is wet.'],
@@ -31,6 +31,12 @@ test('lists the title, the trade, what it noticed and the disclaimer', () => {
   );
 });
 
+test('puts the safety note after the trade, labelled', () => {
+  const text = shareText({ ...diagnosis, safetyNote: 'Turn off the water first.' });
+
+  expect(text).toContain('Trade: Plumber\nSafety: Turn off the water first.\n• Water drips');
+});
+
 test('says the trade is not decided when no trade fits', () => {
   expect(shareText({ ...diagnosis, category: null, categoryId: null })).toContain(
     'Leaking sink trap\nTrade not decided\n',
@@ -48,4 +54,9 @@ test('keeps at most four observations', () => {
 
   expect(text).toContain('• d');
   expect(text).not.toContain('• e');
+});
+
+test('a part reads quantity first, with its unit when it has one', () => {
+  expect(partLine({ name: 'Rubber washers', quantity: 2, unit: null })).toBe('2 × Rubber washers');
+  expect(partLine({ name: 'Copper pipe', quantity: 3, unit: 'm' })).toBe('3 m Copper pipe');
 });

@@ -22,8 +22,8 @@ export interface SuccessMarkProps {
 const RING_SPREAD = 0.6;
 
 // A confirmed success, shown only once the server has answered: a tinted
-// circle lands, its check follows, and a ring spreads from it once
-// (approved 2026-11-14, step 5a). The screen changes in place, so the
+// circle lands, its check follows, and a ring spreads from it once. The
+// screen changes in place, so the
 // success is also announced to screen readers (WCAG 4.1.3). With reduce
 // motion it is simply there, without the ring.
 export function SuccessMark({ announcement }: SuccessMarkProps) {

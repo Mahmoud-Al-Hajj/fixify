@@ -21,6 +21,7 @@ import { ApiError, toUserMessage } from '@/lib/apiClient';
 import { addVisitToCalendar, CALENDAR_ERROR_MESSAGE } from '@/lib/calendar';
 import { formatDay, formatTime, minutesBetween } from '@/lib/dateTime';
 import { detailState, type DetailState } from '@/lib/detailState';
+import { observationViews, type ObservationView } from '@/lib/diagnosis';
 import { confirmHaptic } from '@/lib/haptics';
 import {
   CONFLICT_CODE,
@@ -43,7 +44,7 @@ import {
 import { openDialer } from '@/lib/phone';
 import { DEFAULT_JOB_MINUTES } from '@/lib/sessionBooking';
 import { authStore } from '@/stores/AuthStore';
-import { isWellFormedBrief, isWellFormedRequest, isWellFormedVisit } from '@/stores/JobsStore';
+import { isWellFormedBrief, isWellFormedRequest, isWellFormedVisit } from '@/lib/requestShape';
 import { jobTimelineStore } from '@/stores/JobTimelineStore';
 
 export const SLOT_TAKEN_MESSAGE = 'This time was just taken. Pick another time, then accept again.';
@@ -68,7 +69,8 @@ export function isTimeAnswer(action: string | null): action is TimeAnswer {
 // A refused answer to a new time, for both job stores; null leaves it to the
 // store's own mapping. A 409 CONFLICT on accept is the time overlapping another
 // booking, a time already passed, or no proposal left (fixify-server
-// src/libraries/visit-rules.ts:76-100, visits.ts:150-205); any other 409, or a
+// src/libraries/visit-rules.ts assertRescheduleAction, visits.ts
+// acceptReschedule); any other 409, or a
 // 403 (the proposal changed hands), means the screen was stale.
 export function timeAnswerErrorMessage(answer: TimeAnswer, err: unknown): string | null {
   if (!(err instanceof ApiError)) return null;
@@ -79,7 +81,7 @@ export function timeAnswerErrorMessage(answer: TimeAnswer, err: unknown): string
 }
 
 // The customer may cancel from these (fixify-server
-// src/libraries/request-state-machine.ts:13-39).
+// src/libraries/request-state-machine.ts TRANSITION_ACTORS).
 const CANCELLABLE: ReadonlySet<RequestStatus> = new Set<RequestStatus>([
   REQUEST_STATUS.PENDING,
   REQUEST_STATUS.SCHEDULED,
@@ -90,21 +92,31 @@ function loadErrorMessage(err: unknown): string {
   return err instanceof ApiError && err.status === 404 ? JOB_NOT_FOUND_MESSAGE : toUserMessage(err);
 }
 
-// A 409 on accept is the slot taken, the requested time passed, or another
-// write first; none of them can be fixed from this screen. Any other 409
+// A 409 CONFLICT on accept: the slot taken, the requested time passed, or
+// another write first. The quote card then offers a new time.
+function isSlotTakenError(action: JobAction, err: unknown): boolean {
+  return (
+    action === 'accept' &&
+    err instanceof ApiError &&
+    err.status === 409 &&
+    err.code === CONFLICT_CODE.CONFLICT
+  );
+}
+
+// None of the accept 409s can be fixed from this screen. Any other 409
 // means the screen was stale.
 function actionErrorMessage(action: JobAction, err: unknown): string {
   if (isTimeAnswer(action)) return timeAnswerErrorMessage(action, err) ?? loadErrorMessage(err);
   // A slot is in the future and inside working hours when listed, so a 400 on
-  // a new time means it went stale (src/libraries/requests.ts:802-813).
+  // a new time means it went stale (src/libraries/requests.ts changeRequestedStart).
   if (action === 'retime' && err instanceof ApiError) {
     // The server's text says whose booking the time overlaps.
     if (err.code === CONFLICT_CODE.TIME_OVERLAP) return toUserMessage(err);
     if (err.status === 409) return TIME_NOT_CHANGED_MESSAGE;
     if (err.status === 400) return TIME_REFUSED_MESSAGE;
   }
+  if (isSlotTakenError(action, err)) return SLOT_TAKEN_MESSAGE;
   if (err instanceof ApiError && err.status === 409) {
-    if (err.code === CONFLICT_CODE.CONFLICT && action === 'accept') return SLOT_TAKEN_MESSAGE;
     if (err.code === CONFLICT_CODE.CONFLICT || err.code === CONFLICT_CODE.INVALID_TRANSITION) {
       return JOB_CHANGED_MESSAGE;
     }
@@ -165,6 +177,12 @@ export class JobStore {
     return this.brief?.diagnosis ?? null;
   }
 
+  // What the AI noticed, each with where in the customer's photos it was
+  // seen, when it was.
+  get observations(): ObservationView[] {
+    return this.diagnosis === null ? [] : observationViews(this.diagnosis, this.photos);
+  }
+
   // The diagnosis finished after the customer booked, so they never saw it
   // (fixify-server docs/ai-plan.md §7).
   get isLateDiagnosis(): boolean {
@@ -183,7 +201,7 @@ export class JobStore {
   }
 
   // A quote the customer can accept or decline (fixify-server
-  // src/libraries/quote-rules.ts:11-41).
+  // src/libraries/quote-rules.ts QUOTE_RULES).
   get canRespondToQuote(): boolean {
     const { job } = this;
     if (job === null || job.priceStatus !== PRICE_STATUS.PROPOSED) return false;
@@ -229,7 +247,8 @@ export class JobStore {
   }
 
   // An open new time for the next visit, if it is still to start: only a
-  // scheduled visit can move (fixify-server src/libraries/visit-rules.ts:52-61).
+  // scheduled visit can move (fixify-server src/libraries/visit-rules.ts
+  // assertRescheduleAction).
   get proposal(): VisitProposal | null {
     const visit = this.nextVisit;
     return visit?.status === VISIT_STATUS.SCHEDULED
@@ -302,7 +321,7 @@ export class JobStore {
     return timelineItems(jobTimelineStore.entries, REQUEST_ACTOR_ROLE.CUSTOMER, job.otherPartyName);
   }
 
-  // One review per completed job (fixify-server src/models-db/reviews.ts:55-75).
+  // One review per completed job (fixify-server src/models-db/reviews.ts insertReview).
   get canReview(): boolean {
     return this.job?.status === REQUEST_STATUS.COMPLETED && !this.job.hasReview;
   }
@@ -347,7 +366,7 @@ export class JobStore {
   }
 
   // How long the visit at a new time would be: the server checks this length
-  // against the provider's hours (src/libraries/requests.ts:805-806).
+  // against the provider's hours (src/libraries/requests.ts changeRequestedStart).
   get visitMinutes(): number | null {
     return this.job === null ? null : (this.job.estimatedDurationMinutes ?? DEFAULT_JOB_MINUTES);
   }
@@ -560,7 +579,7 @@ export class JobStore {
       runInAction(() => {
         this.actionError = actionErrorMessage(action, err);
         this.failedAction = action;
-        this.slotTaken = this.actionError === SLOT_TAKEN_MESSAGE;
+        this.slotTaken = isSlotTakenError(action, err);
       });
     }
     // Signed out or moved to another job while waiting.

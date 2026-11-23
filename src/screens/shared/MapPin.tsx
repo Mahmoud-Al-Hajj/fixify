@@ -13,7 +13,7 @@ export interface MapPinProps {
 
 // The map picker's centre pin over a dot on the exact point. Both sit centred
 // in the space they're given; the pin is padded by its own height, so its tip
-// meets the dot when it settles (M1b, approved 2026-11-15).
+// meets the dot when it settles.
 export function MapPin({ lifted }: MapPinProps) {
   const lift = useSharedValue(0);
 

@@ -7,7 +7,7 @@ import { isWallClock } from '@/lib/dateTime';
 import { STAR_COUNT } from '@/lib/stars';
 import { authStore } from '@/stores/AuthStore';
 
-// fixify-server src/libraries/providers.ts:37 (PROFILE_REVIEW_LIMIT).
+// fixify-server src/libraries/providers.ts PROFILE_REVIEW_LIMIT.
 export const REVIEW_LIST_LIMIT = 20;
 
 // A rating the stars can draw and a date the formatters accept, checked when
@@ -25,7 +25,7 @@ function isWellFormedReview(review: PublicReview): boolean {
 // The signed-in provider's own rating and most recent reviews, read from their
 // public profile (GET /providers/:id; a provider's id is their user id). The
 // rating covers every review; the list holds only the most recent
-// (fixify-server src/libraries/providers.ts:145-165). Fetched on every visit
+// (fixify-server src/libraries/providers.ts getProviderProfile). Fetched on every visit
 // to the reviews screen. User-scoped, so it is cleared on sign-out.
 export class MyReviewsStore {
   rating: RatingSummary | null = null;

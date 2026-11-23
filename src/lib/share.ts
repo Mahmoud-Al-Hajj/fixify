@@ -1,7 +1,7 @@
 import type { RefObject } from 'react';
 import { Share, type View } from 'react-native';
 
-// The one share wrapper (SH1). The view to capture: the share sheet's preview,
+// The one share wrapper. The view to capture: the share sheet's preview,
 // so what the customer sees is what is sent.
 export type ShareTarget = RefObject<View | null>;
 

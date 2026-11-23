@@ -13,7 +13,7 @@ export interface MapLabelProps {
 }
 
 // A small white pill over a map, set off it by a hairline as a flat Card is
-// off the page (M3, approved 2026-11-15): the map picker's hint and the map
+// off the page: the map picker's hint and the map
 // data credit on every map.
 export function MapLabel({ text, onPress, accessibilityLabel }: MapLabelProps) {
   const content = (

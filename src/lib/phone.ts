@@ -5,7 +5,7 @@ import { openUrl } from '@/lib/links';
 // dial, so the caller reports that.
 export async function openDialer(phone: string): Promise<void> {
   // The server allows spaces, dashes and brackets (fixify-server
-  // src/routes/auth.schema.ts:3); a tel: URL takes only digits and "+".
+  // src/routes/auth.schema.ts phoneRegex); a tel: URL takes only digits and "+".
   const number = phone.replace(/[^\d+]/g, '');
   if (!/\d/.test(number)) {
     throw new Error(`Not a phone number: "${phone}"`);

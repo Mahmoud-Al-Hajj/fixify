@@ -109,7 +109,8 @@ Screens import UI only from here. Primitives take no `style` prop.
 | `ListGroup` | `children` (ListRows) | Related rows in one white group: hairline edge, `radii.lg`, no shadow, dividers inset to the text. Use instead of a card per row |
 | `ListRow` | `title`, `supporting?`, `leadingIcon`, `actionLabel?`, `tone?` (`default`, `destructive`), `onPress?` + `accessibilityLabel` | One row of a `ListGroup`, ≥56 tall; a pressable row ripples (`surface.subtle`) |
 | `ProfileHeader` | `name`, `subtitle`, `stats: {value,label,icon?}[]` | A person's summary card with figures |
-| `HeroHeader` | `location`, `title`, `fieldPlaceholder`, `onFieldPress`, … | Customer Home's blue band only (its props are Home-specific) |
+| `HeroHeader` | `location`, `title`, `fieldIcon`, `fieldPlaceholder`, `onFieldPress`, … | Customer Home's blue band only (its props are Home-specific); its field opens the trade search (H2) |
+| `SearchField` | `value`, `onChangeText`, `placeholder`, `accessibilityLabel`, `onClear` | The field at the top of a search screen: the hero field's pill taking text, a search glyph, focused on open, a "Clear search" button once there is text; brand-blue edge while focused (H2) |
 | `HeaderBand` | `title`, `subtitle?`, `bell?` | The blue band on any other main screen (My jobs, provider home): a title (announced as a heading, UP1), an optional subtitle and the notifications bell. Figures go elsewhere (the Jobs counts are on `SegmentTabs`); the provider's subtitle is one line of today's work ("Today: 2 visits · 1 request to answer", `lib/providerText` `todaySummary`). Runs under the status bar: leave out the `top` edge and set light status bar icons on focus |
 | `MetaRow` | `icon`, `text`, `color?` (`muted` default, `urgent` = `status.error`) | A small icon before a caption: date, time, next slot; `urgent` for a job that can't wait |
 | `Rating` / `Stars` | `average`, `count` / `value`, `size` | Ratings |

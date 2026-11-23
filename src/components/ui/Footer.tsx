@@ -10,7 +10,7 @@ export interface FooterProps {
 
 // A screen's main action, fixed below its Page in thumb reach. White with a
 // hairline over it, so it reads as a dock the page scrolls under, as M3's
-// bottom app bar (approved 2026-11-14, step 2b). It pads the system bar's
+// bottom app bar. It pads the system bar's
 // inset itself, so the white runs to the edge: its Screen leaves out the
 // 'bottom' edge while it shows.
 export function Footer({ children }: FooterProps) {

@@ -6,7 +6,7 @@ import { CONFLICT_CODE } from '@/lib/enums';
 import { partPriceProblem } from '@/lib/price';
 import { authStore } from '@/stores/AuthStore';
 
-// fixify-server src/routes/requests.schema.ts:127-148.
+// fixify-server src/routes/requests.schema.ts saveRequestItemsSchema.
 export const PARTS_MAX = 50;
 export const PART_NAME_MAX = 120;
 export const PART_QUANTITY_MAX = 65535;

@@ -16,20 +16,14 @@ tags:
 - extendedWaitUntil:
     visible: 'Accepting new jobs'
     timeout: 20000
+# The row's line is the saved value, as in resume-accepting.yaml (not `checked`).
 - runFlow:
     when:
-      visible:
-        text: 'Accepting new jobs'
-        checked: true
+      visible: 'Turn off to hide from search'
     commands:
-      - tapOn:
-          text: 'Accepting new jobs'
-          checked: true
+      - tapOn: 'Accepting new jobs'
       - extendedWaitUntil:
-          visible:
-            text: 'Accepting new jobs'
-            checked: false
-            enabled: true
+          visible: 'Turn on to show in search'
           timeout: 20000
           label: 'The server saved not accepting new jobs'
 

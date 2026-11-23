@@ -19,7 +19,7 @@ export interface ScreenProps {
   background?: ColorPath;
   // 'none' on a screen that follows its own skeleton: what arrives with the
   // screen appears in place, without its entering animation; what mounts
-  // later still animates (V5b).
+  // later still animates.
   entering?: 'default' | 'none';
 }
 

@@ -5,7 +5,7 @@ import { ApiError, toUserMessage } from '@/lib/apiClient';
 import { CONFLICT_CODE } from '@/lib/enums';
 import { authStore } from '@/stores/AuthStore';
 
-// fixify-server src/routes/requests.schema.ts:161.
+// fixify-server src/routes/requests.schema.ts createReviewSchema.
 export const REVIEW_COMMENT_MAX = 1000;
 
 export const REVIEW_NOT_SENT_MESSAGE =
@@ -14,7 +14,7 @@ export const RATING_MISSING_MESSAGE = 'Pick a rating from 1 to 5 stars';
 export const COMMENT_TOO_LONG_MESSAGE = `Keep it to ${REVIEW_COMMENT_MAX.toLocaleString('en-US')} characters or fewer`;
 
 // A 409 means the job can't take a review: it was already reviewed, or it
-// isn't completed (fixify-server src/models-db/reviews.ts:66-73).
+// isn't completed (fixify-server src/models-db/reviews.ts insertReview).
 function submitErrorMessage(err: unknown): string {
   if (err instanceof ApiError && err.status === 409 && err.code === CONFLICT_CODE.CONFLICT) {
     return REVIEW_NOT_SENT_MESSAGE;

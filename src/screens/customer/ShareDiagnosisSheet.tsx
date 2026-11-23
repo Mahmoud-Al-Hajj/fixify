@@ -14,7 +14,7 @@ import { theme } from '@/theme/theme';
 import { DiagnosisShareCard } from './DiagnosisShareCard';
 
 // Shares the intake's diagnosis as an image of the card it previews, the
-// customer's photo only when they turn it on (SH2). The preview scrolls at a
+// customer's photo only when they turn it on. The preview scrolls at a
 // large font; Share stays in reach under it.
 export const ShareDiagnosisSheet = observer(function ShareDiagnosisSheet() {
   const share = diagnosisShareStore;

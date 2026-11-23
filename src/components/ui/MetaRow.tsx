@@ -25,10 +25,16 @@ export function MetaRow({ icon, text, color = 'muted' }: MetaRowProps) {
   const colors = COLORS[color];
   return (
     <View style={styles.row}>
-      <Icon name={icon} size="sm" color={colors.icon} />
-      <Typography variant="bodySmall" color={colors.text}>
-        {text}
-      </Typography>
+      {/* As tall as the first line, so a wrapped text keeps the icon beside
+          its start. */}
+      <View style={styles.icon}>
+        <Icon name={icon} size="sm" color={colors.icon} />
+      </View>
+      <View style={styles.text}>
+        <Typography variant="bodySmall" color={colors.text}>
+          {text}
+        </Typography>
+      </View>
     </View>
   );
 }
@@ -36,7 +42,14 @@ export function MetaRow({ icon, text, color = 'muted' }: MetaRowProps) {
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: theme.spacing.xs,
+  },
+  icon: {
+    height: theme.lineHeights.bodySmall,
+    justifyContent: 'center',
+  },
+  text: {
+    flexShrink: 1,
   },
 });

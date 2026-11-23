@@ -39,7 +39,7 @@ name: 10 provider forms
     commands:
       - tapOn: 'Start, .*\. Change'
       - extendedWaitUntil:
-          visible: 'Pick a time'
+          visible: 'Start time'
           timeout: 10000
       - takeScreenshot: 10-2-hours-time
       - back

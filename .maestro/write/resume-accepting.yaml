@@ -5,24 +5,20 @@ appId: com.mahjooj.fixify
 ---
 - runFlow: ../subflows/ensure-provider.yaml
 - tapOn: 'Account'
-# The row is the switch: its checked state is the saved value (never optimistic).
+# The row's line under the title is the saved value (never optimistic): "Turn on to
+# show in search" while paused, "Turn off to hide from search" while accepting,
+# "Saving…" in between. Not `checked`: the title's own node always reads unchecked,
+# so a `checked: false` match tapped an accepting provider off (E3g).
 - extendedWaitUntil:
     visible: 'Accepting new jobs'
     timeout: 20000
 - runFlow:
     when:
-      visible:
-        text: 'Accepting new jobs'
-        checked: false
+      visible: 'Turn on to show in search'
     commands:
-      - tapOn:
-          text: 'Accepting new jobs'
-          checked: false
+      - tapOn: 'Accepting new jobs'
       - extendedWaitUntil:
-          visible:
-            text: 'Accepting new jobs'
-            checked: true
-            enabled: true
+          visible: 'Turn off to hide from search'
           timeout: 20000
           label: 'The server saved accepting new jobs'
 - tapOn: 'Jobs'

@@ -19,8 +19,7 @@ export interface RefreshControlProps {
 }
 
 // Pull-to-refresh for every scrolling screen. The spinner is brand blue
-// because Android's default was the only uncoloured control left (approved
-// 2026-11-14, step 2a; decision A).
+// because Android's default was the only uncoloured control left.
 export function RefreshControl({ refreshing, onRefresh, children, style }: RefreshControlProps) {
   return (
     <NativeRefreshControl

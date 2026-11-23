@@ -12,7 +12,7 @@ export interface HoursTimeRowProps {
 }
 
 // One working-hours time, opening the list it is picked from; a row as on the
-// Account (P4). Used by the week's form and a single day's.
+// Account. Used by the week's form and a single day's.
 export function HoursTimeRow({ field, label, time, weekday }: HoursTimeRowProps) {
   const params = weekday === undefined ? { field } : { field, weekday: String(weekday) };
   return (

@@ -11,16 +11,23 @@ import {
   type IntakeMessage,
 } from '@/api/intake';
 import { ApiError, toUserMessage } from '@/lib/apiClient';
-import { confidenceGuidance } from '@/lib/confidence';
-import { isWellFormedDiagnosis } from '@/lib/diagnosis';
+import { confidenceAsk, confidenceLine } from '@/lib/confidence';
+import { isWellFormedDiagnosis, observationViews, type ObservationView } from '@/lib/diagnosis';
 import { confirmHaptic } from '@/lib/haptics';
 import { readingLine } from '@/lib/intakeText';
 import { AI_STATUS, MESSAGE_SENDER, type AiStatus } from '@/lib/enums';
 import { compressPhoto, pickFromLibrary, takeWithCamera, type PickResult } from '@/lib/photos';
 import { DEFAULT_JOB_MINUTES, type SessionBooking } from '@/lib/sessionBooking';
+import { getItem, removeItem, setItem } from '@/lib/storage';
 import { authStore } from '@/stores/AuthStore';
 
-// Refusal codes the store acts on: fixify-server src/constants/errors.ts:55-64.
+// The unbooked conversation's id, kept so it survives the app closing.
+const SESSION_KEY = 'intake.sessionId';
+
+// Refusal codes the store acts on: fixify-server src/constants/errors.ts ERROR_CODE.
+// NOT_FOUND: a session that is gone or another customer's
+// (src/libraries/intake.ts loadOwnSession).
+const NOT_FOUND_CODE = 'NOT_FOUND';
 const ANALYSIS_PENDING_CODE = 'ANALYSIS_PENDING';
 const ANALYSIS_CAP_REACHED_CODE = 'ANALYSIS_CAP_REACHED';
 const AI_NOT_CONFIGURED_CODE = 'AI_NOT_CONFIGURED';
@@ -42,8 +49,9 @@ function hasCode(err: unknown, code: string): boolean {
 }
 
 // Limits mirror fixify-server: the text is trimmed and at most 2000
-// characters (src/routes/intake.schema.ts:5), at most 5 photos per message
-// (src/middlewares/upload.ts:6) and 20 per session (src/libraries/intake.ts:34).
+// characters (src/routes/intake.schema.ts customerTurnSchema), at most 5
+// photos per message (src/middlewares/upload.ts MAX_PHOTOS) and 20 per session
+// (src/libraries/intake.ts MAX_PHOTOS_PER_SESSION).
 const MAX_TEXT_LENGTH = 2000;
 const MAX_PHOTOS_PER_MESSAGE = 5;
 const MAX_PHOTOS_PER_SESSION = 20;
@@ -58,9 +66,10 @@ export interface DraftPhoto {
 }
 
 // The customer's intake conversation: the session, its messages as the server
-// returned them, and the turn being composed. The session lives in memory
-// until sign-out (the server has no way to list a customer's sessions).
-// User-scoped, so it is cleared on sign-out.
+// returned them, and the turn being composed. The session's id is also kept on
+// the device, so the conversation comes back after the app closes (the server
+// has no way to list a customer's sessions). User-scoped, so it is cleared,
+// with the kept id, on sign-out.
 export class IntakeStore {
   sessionId: string | null = null;
   messages: IntakeMessage[] = [];
@@ -79,7 +88,7 @@ export class IntakeStore {
   diagnosis: IntakeDiagnosis | null = null;
   // The diagnosis arrived while the screen waited on it, so its observations
   // are revealed one at a time; a session reopened already diagnosed shows
-  // them at once. Cleared on leaving the screen (RV1).
+  // them at once. Cleared on leaving the screen.
   justDiagnosed = false;
   // The request booked from this session; the server then refuses new turns
   // and analyses.
@@ -106,6 +115,8 @@ export class IntakeStore {
   private analysisStartedAt: number | null = null;
   private pollTimer: ReturnType<typeof setTimeout> | null = null;
   private isFocused = false;
+  // The kept id is read once, on the first focus with no session.
+  private hasRestored = false;
 
   constructor() {
     makeAutoObservable<
@@ -118,6 +129,7 @@ export class IntakeStore {
       | 'analysisStartedAt'
       | 'pollTimer'
       | 'isFocused'
+      | 'hasRestored'
     >(this, {
       loadSeq: false,
       sendSeq: false,
@@ -127,6 +139,7 @@ export class IntakeStore {
       analysisStartedAt: false,
       pollTimer: false,
       isFocused: false,
+      hasRestored: false,
       photoSource: false,
     });
   }
@@ -151,6 +164,22 @@ export class IntakeStore {
 
   get isBooked(): boolean {
     return this.requestId !== null || this.bookedRefused;
+  }
+
+  // A conversation the customer can leave for a new problem; a booked one
+  // has its own way to start the next.
+  get canStartOver(): boolean {
+    return this.sessionId !== null && !this.isBooked;
+  }
+
+  // What the AI noticed, each with where in the customer's photos it was
+  // seen, when it was.
+  get observations(): ObservationView[] {
+    if (this.diagnosis === null) return [];
+    return observationViews(
+      this.diagnosis,
+      this.messages.flatMap(({ photos }) => photos),
+    );
   }
 
   get hasCustomerText(): boolean {
@@ -240,11 +269,17 @@ export class IntakeStore {
     return this.draftText.trim() === '' && this.draftPhotos.length === 0;
   }
 
-  // What the customer can do about the diagnosis's confidence; diagnosing
-  // again is offered only before the server's cap.
+  // How sure the diagnosis is, in words; diagnosing again is offered only
+  // before the server's cap.
   get diagnosisGuidance(): string | null {
     if (this.diagnosis === null) return null;
-    return confidenceGuidance(this.diagnosis.confidence, !this.capReached);
+    return confidenceLine(this.diagnosis.confidence, !this.capReached);
+  }
+
+  // The AI's ask for a close-up or more detail under a medium or low read.
+  get diagnosisAsk(): string | null {
+    if (this.diagnosis === null) return null;
+    return confidenceAsk(this.diagnosis.confidence, !this.capReached);
   }
 
   // The server books a session only once it has the customer's words.
@@ -259,7 +294,7 @@ export class IntakeStore {
 
   // Booking this session in a trade: the diagnosed length when the customer
   // kept the diagnosed trade, otherwise the default, as the server records it
-  // (fixify-server src/libraries/booking-from-session.ts:23-37).
+  // (fixify-server src/libraries/booking-from-session.ts deriveBookingFields).
   bookingFor(categoryId: number): SessionBooking | null {
     if (this.sessionId === null || !this.canChooseTrade) return null;
     const { diagnosis } = this;
@@ -412,6 +447,10 @@ export class IntakeStore {
           this.sessionId = session.id;
           this.clearDraft();
         });
+        setItem(SESSION_KEY, session.id).catch(() => {
+          // The conversation goes on in memory; it just won't come back after
+          // the app closes (docs/decisions.md "Deliberate catches").
+        });
         await this.load();
       } else {
         const { message } = await addIntakeMessage(sessionId, turn);
@@ -469,6 +508,12 @@ export class IntakeStore {
       });
     } catch (err) {
       if (seq !== this.loadSeq) return;
+      // Gone, or not this customer's (a kept id from someone signed out):
+      // nothing to continue, so a fresh conversation starts.
+      if (hasCode(err, NOT_FOUND_CODE)) {
+        runInAction(() => this.reset());
+        return;
+      }
       runInAction(() => {
         this.loadError = toUserMessage(err);
       });
@@ -528,7 +573,28 @@ export class IntakeStore {
   // analysis is still running.
   focus(): Promise<void> {
     this.isFocused = true;
+    if (this.sessionId === null && !this.hasRestored) return this.restore();
     return this.refreshAnalysis();
+  }
+
+  // The conversation kept from an earlier launch, read once. A send or a
+  // reset while it is read wins, and the kept id is dropped.
+  private async restore(): Promise<void> {
+    this.hasRestored = true;
+    const seq = this.sendSeq;
+    let kept: string | null = null;
+    try {
+      kept = await getItem(SESSION_KEY);
+    } catch {
+      // Unreadable storage: a fresh conversation, as on a first launch
+      // (docs/decisions.md "Deliberate catches").
+      return;
+    }
+    if (kept === null || seq !== this.sendSeq || this.sessionId !== null) return;
+    runInAction(() => {
+      this.sessionId = kept;
+    });
+    await this.refreshAnalysis();
   }
 
   // Polling stops whenever the chat loses focus.
@@ -543,8 +609,12 @@ export class IntakeStore {
     this.reset();
   }
 
-  // On sign-out, and through startNew.
+  // On sign-out, through startNew, and for a session the server doesn't have.
   reset(): void {
+    removeItem(SESSION_KEY).catch(() => {
+      // A kept id left behind is refused as NOT_FOUND for anyone else and
+      // dropped then (docs/decisions.md "Deliberate catches").
+    });
     this.stopPolling();
     this.loadSeq++;
     this.sendSeq++;

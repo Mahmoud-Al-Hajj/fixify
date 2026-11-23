@@ -15,6 +15,7 @@ export default function CustomerLayout() {
         options={{ headerShown: true, title: 'Choose your district' }}
       />
       <Stack.Screen name="edit-details" options={{ headerShown: true, title: 'Your details' }} />
+      <Stack.Screen name="search" options={{ headerShown: true, title: 'Find a trade' }} />
       <Stack.Screen name="providers/index" options={{ headerShown: true }} />
       <Stack.Screen name="providers/[id]" options={{ headerShown: true, title: 'Profile' }} />
       <Stack.Screen name="book" options={{ headerShown: true, title: 'Send a request' }} />
