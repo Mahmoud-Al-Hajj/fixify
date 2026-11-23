@@ -567,6 +567,9 @@ call, then propose a new time or cancel. Late uses `status.warning` (icon) and
 | T1 a pending request's requested time has passed: both sides told; the customer's Accept becomes "Pick a new time"; the 409 tells "passed" from "taken" | ~60 + tests | done (jest only, no phone check: live accepts only future times) |
 | T2 a proposed new time has passed: Accept hidden, "This time has passed", Decline or Withdraw only; the next-step line says the proposed time has passed | ~30 + tests | done (jest only, no phone check: live accepts only future times) |
 | T3 running late: a booked visit 15+ minutes past its start, not started: "Running late" on both job screens and lists, next-step lines point to call, a new time or cancel | ~70 + tests | done (jest only; phone check owed) |
+| SC1 the server's answers (S1–S3 on `dev` and `fixify_verify`, not live): `REQUESTED_START_PASSED` on accept leads to Pick another time (the clock fallback for a plain `CONFLICT` stays until live has it); on a first quote, "The customer's time has passed…"; `request_expired` reads "Expired: the requested time passed with no booking", no actor; a start refused as too early shows the server's text when the phone's clock puts the visit over 24 h away, else "This job changed" (S4 asks for a distinct code) | ~30 + docs + tests | done (jest only) |
+| SC2 the expired band: "Expired" on both job screens when the last event is `request_expired`; the customer's cancelled or expired request booked from an intake offers "Describe the problem again to book" (a new session) | ~40 + tests | planned |
+| SC3 drop the clock fallback for a plain `CONFLICT` on accept, once live has S1 | ~3 | waits on live |
 | T4 a job in progress over 24 h: the provider is reminded to complete it or add a follow-up | ~30 + tests | planned |
 
 ## Later

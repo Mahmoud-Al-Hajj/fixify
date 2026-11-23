@@ -67,6 +67,11 @@ test.each<[string, EventEntry, string]>([
     entry('request_items_updated', { added: 1, updated: 0, removed: 0 }),
     'Parts list updated',
   ],
+  [
+    'a request the server expired',
+    { ...entry('request_expired'), actor: null },
+    'Expired: the requested time passed with no booking',
+  ],
   ['an unknown type', entry('something_new', { anything: true }), 'Job updated'],
   // A missing or malformed value is left out.
   ['a quote with no price', entry('quote_proposed'), 'Quote sent'],
@@ -85,6 +90,13 @@ test('who: you, the other party, or nobody once the account is gone', () => {
   expect(eventLine(mine, 'customer', 'Nour Khalil').who).toBe('You');
   expect(eventLine(theirs, 'customer', 'Nour Khalil').who).toBe('Nour Khalil');
   expect(eventLine(gone, 'customer', 'Nour Khalil').who).toBeNull();
+});
+
+test('an expiry by the server names nobody, and has its own mark', () => {
+  const expired = { ...entry('request_expired'), actor: null };
+  expect(eventLine(expired, 'provider', 'Rana Khoury').who).toBeNull();
+  expect(timelineItems([expired], 'customer', 'Nour Khalil')[0].meta).not.toContain('·');
+  expect(eventMark('request_expired')).toEqual({ icon: 'time-outline', tone: 'primary' });
 });
 
 test('a mark per event: green for a step forward, the bell for an unknown type', () => {

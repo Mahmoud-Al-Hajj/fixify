@@ -1,5 +1,16 @@
 # Server asks: booked times (2026-11-23)
 
+**Status:** S1–S3 done on the server's `dev` and verified on `fixify_verify` (2026-11-23), not
+yet on live. S1b (the same code on a first quote) is in progress there. The client side is SC1
+(codes and event) and SC2 (the expired band), PROGRESS.md "Times and reviews".
+
+**S4 (added after S3 landed).** S3's early-start refusal is a plain `CONFLICT`, the same code
+`startRequest` and `startNextVisit` send for a stale screen ("Request was changed by another
+action…", "no scheduled visit to start", "already in progress"). The client shows the
+server's text only when its clock puts the visit more than 24 h away, and "This job changed"
+otherwise. A distinct code (e.g. `START_TOO_EARLY`, still 409) would let it drop that clock
+check.
+
 Three changes in `fixify-server` for times that pass while a job waits. The server checks "now"
 only when a request is booked, when a pending request's time changes, when a quote is
 accepted, when a new visit time is proposed or accepted, and when a follow-up is added. It

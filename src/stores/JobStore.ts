@@ -97,18 +97,21 @@ function loadErrorMessage(err: unknown): string {
 
 // A 409 CONFLICT on accept: the slot taken, the requested time passed, or
 // another write first. The quote card then offers a new time.
-function isSlotTakenError(action: JobAction, err: unknown): boolean {
+// An accept refused on its time, taken by another booking or passed: either
+// way the way out is a new time.
+function needsNewTime(action: JobAction, err: unknown): boolean {
   return (
     action === 'accept' &&
     err instanceof ApiError &&
     err.status === 409 &&
-    err.code === CONFLICT_CODE.CONFLICT
+    (err.code === CONFLICT_CODE.CONFLICT || err.code === CONFLICT_CODE.REQUESTED_START_PASSED)
   );
 }
 
 // None of the accept 409s can be fixed from this screen. Any other 409
-// means the screen was stale. The server sends one code for a slot taken and
-// a requested time passed, so the phone's clock tells them apart.
+// means the screen was stale. A passed time has its own code; a server
+// without it (live until it is deployed) sends CONFLICT for both, so there
+// the phone's clock tells them apart.
 function actionErrorMessage(
   action: JobAction,
   err: unknown,
@@ -124,10 +127,11 @@ function actionErrorMessage(
     if (err.status === 409) return TIME_NOT_CHANGED_MESSAGE;
     if (err.status === 400) return TIME_REFUSED_MESSAGE;
   }
-  if (isSlotTakenError(action, err)) {
-    return requestedStart !== null && hasPassed(requestedStart, now)
-      ? REQUESTED_TIME_PASSED_MESSAGE
-      : SLOT_TAKEN_MESSAGE;
+  if (needsNewTime(action, err)) {
+    const passed =
+      (err instanceof ApiError && err.code === CONFLICT_CODE.REQUESTED_START_PASSED) ||
+      (requestedStart !== null && hasPassed(requestedStart, now));
+    return passed ? REQUESTED_TIME_PASSED_MESSAGE : SLOT_TAKEN_MESSAGE;
   }
   if (err instanceof ApiError && err.status === 409) {
     if (err.code === CONFLICT_CODE.CONFLICT || err.code === CONFLICT_CODE.INVALID_TRANSITION) {
@@ -641,7 +645,7 @@ export class JobStore {
       runInAction(() => {
         this.actionError = actionErrorMessage(action, err, requestedStart, now);
         this.failedAction = action;
-        this.slotTaken = isSlotTakenError(action, err);
+        this.slotTaken = needsNewTime(action, err);
       });
     }
     // Signed out or moved to another job while waiting.

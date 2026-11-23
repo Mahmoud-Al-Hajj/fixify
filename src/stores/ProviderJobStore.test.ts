@@ -274,6 +274,30 @@ test('the busy flags clear once the action is answered', async () => {
   expect(busyFlags(store)).toEqual([false, false, false, false, false, false]);
 });
 
+test.each<[string, Date, string | null]>([
+  // The visit is 9 Nov 10:00 in Beirut (08:00 UTC).
+  ['more than a day early: the server says why', new Date(Date.UTC(2026, 10, 8, 7, 59)), null],
+  [
+    'within a day: the screen was stale',
+    new Date(Date.UTC(2026, 10, 8, 8, 0)),
+    JOB_CHANGED_MESSAGE,
+  ],
+])('a start refused with CONFLICT, %s', async (_name, now, expected) => {
+  getRequestMock.mockResolvedValue({
+    request: { ...job, status: 'scheduled', priceStatus: 'accepted', visits: [visit('scheduled')] },
+  });
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+  const message =
+    'This visit is booked for Monday 9 November; propose a new time to start earlier.';
+  startRequestMock.mockRejectedValue(new ApiError(409, 'CONFLICT', message));
+
+  await store.start(now);
+
+  expect(store.actionError).toBe(expected ?? message);
+  expect(startRequestMock).toHaveBeenCalledTimes(1);
+});
+
 test('askedFor is the requested start until a visit is booked', async () => {
   const store = new ProviderJobStore();
   expect(store.askedFor).toBeNull();

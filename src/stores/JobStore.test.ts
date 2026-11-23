@@ -544,6 +544,20 @@ test('a refused accept after the requested time says the time passed, not taken'
   expect(acceptQuoteMock).toHaveBeenCalledTimes(1);
 });
 
+test("the server's passed-time code says so whatever the phone's clock reads", async () => {
+  const store = await opened();
+  acceptQuoteMock.mockRejectedValue(
+    new ApiError(409, 'REQUESTED_START_PASSED', 'The requested start time has passed'),
+  );
+
+  await store.acceptQuote(BEFORE);
+
+  expect(store.actionError).toBe(REQUESTED_TIME_PASSED_MESSAGE);
+  expect(store.slotTaken).toBe(true);
+  expect(store.otherActionError).toBeNull();
+  expect(acceptQuoteMock).toHaveBeenCalledTimes(1);
+});
+
 test.each<[string, RequestDetails, Date, string | null]>([
   ['a first quote whose time passed', quoted, AFTER, REQUESTED_TIME_PASSED_MESSAGE],
   ['a first quote whose time is ahead', quoted, BEFORE, null],

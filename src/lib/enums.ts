@@ -127,6 +127,8 @@ export const JOB_EVENT_TYPE = {
   VISIT_RESCHEDULE_WITHDRAWN: 'visit_reschedule_withdrawn',
   VISIT_ADDED: 'visit_added',
   PHOTOS_ADDED: 'photos_added',
+  // The server cancelled a pending request 24 h past its requested start; no actor.
+  REQUEST_EXPIRED: 'request_expired',
 } as const;
 
 export type JobEventType = (typeof JOB_EVENT_TYPE)[keyof typeof JOB_EVENT_TYPE];
@@ -148,6 +150,8 @@ export const CONFLICT_CODE = {
   CONFLICT: 'CONFLICT',
   INVALID_TRANSITION: 'INVALID_TRANSITION',
   TIME_OVERLAP: 'TIME_OVERLAP',
+  // Accepting a quote, or sending a first one, after the requested start.
+  REQUESTED_START_PASSED: 'REQUESTED_START_PASSED',
 } as const;
 
 // fixify-server src/constants/photo-kind.ts. What a provider's job photo shows.

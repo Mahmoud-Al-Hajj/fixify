@@ -20,6 +20,21 @@ them here. Before typing any endpoint, read that file and the server's `src/rout
   customer's own pending request to them. Its message is customer-readable and shown as is;
   every other 409 there keeps the client's own copy. Quote accept and follow-up visits stay
   `CONFLICT`. Server `e0b81d6`, deployed to live 2026-11-10.
+- **Booked times that pass** (`docs/server-asks-2026-11-23.md`; on the server's `dev` and
+  `fixify_verify`, not yet on live as of 2026-11-23). Each refusal is still a 409:
+  - Accepting a quote after the requested start: `409 REQUESTED_START_PASSED`; a slot taken
+    stays `CONFLICT`. Both lead to "Pick another time". Until live has the code, a `CONFLICT`
+    is told apart by the phone's clock (`JobStore` `actionErrorMessage`).
+  - A first quote on a pending request past its requested start: `409 REQUESTED_START_PASSED`;
+    the customer picks a new time first. Revised quotes and reject are unaffected.
+  - A pending request 24 h past its requested start is cancelled by the server (checked every
+    15 min), with the event `request_expired`, actor null, in the timeline and both parties'
+    notifications. No new status; `priceStatus` is left as it was. Cancelling it after is
+    `409 INVALID_TRANSITION`.
+  - Starting a visit more than 24 h before its `scheduledStart`: `409 CONFLICT` with a message
+    naming the day. A stale start is the same `CONFLICT`, so the server's text is shown only
+    when the phone's clock puts the visit more than 24 h away (`ProviderJobStore`
+    `actionErrorMessage`; a distinct code is ask S4). Late starts are always allowed.
 - **Prices are exact decimals, delivered as strings.** Never parse a price into a float, never
   do arithmetic on it in the client. Format for display only.
 
@@ -137,9 +152,10 @@ it is a hint on an AI suggestion, never shown as a settled fact.
   Starting the visit clears it.
 - A customer's new time must fit the provider's working hours. Both sides pick from
   `GET /providers/:id/slots` at the visit's length (`lib/dateTime` `minutesBetween`).
-- The client offers this only for the next visit. Accept is shown even after the proposed time
-  has passed: the server refuses it (409 `CONFLICT`), and the client says "That time is no
-  longer free, or has passed." A 403, or any other 409, means the screen was stale: "This job
+- The client offers this only for the next visit. Once the proposed time has passed by the
+  phone's clock, Accept is hidden and only Keep current time or Withdraw remain. If it passes
+  between render and tap, the server refuses it (409 `CONFLICT`), and the client says "That
+  time is no longer free, or has passed." A 403, or any other 409, means the screen was stale: "This job
   changed. Here's the latest." Every answer refetches the job.
 
 ## Quote card and timeline

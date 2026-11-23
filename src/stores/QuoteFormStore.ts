@@ -8,6 +8,8 @@ import { authStore } from '@/stores/AuthStore';
 
 export const QUOTE_NOT_SENT_MESSAGE =
   "This job changed, so the quote wasn't sent. Go back to see it.";
+export const QUOTE_TIME_PASSED_MESSAGE =
+  "The customer's time has passed. They need to pick a new time before you can quote.";
 
 // fixify-server src/routes/requests.schema.ts proposeQuoteSchema.
 export const REVISION_REASON_MAX = 500;
@@ -15,8 +17,12 @@ export const REASON_MISSING_MESSAGE = 'Say why the price changed';
 export const REASON_TOO_LONG_MESSAGE = `Keep it to ${REVISION_REASON_MAX} characters or fewer`;
 
 // A 409 means the job moved on since the provider opened it: the customer
-// cancelled, or a quote is already waiting.
+// cancelled, or a quote is already waiting. A first quote is also refused
+// once the requested start has passed.
 function submitErrorMessage(err: unknown): string {
+  if (err instanceof ApiError && err.code === CONFLICT_CODE.REQUESTED_START_PASSED) {
+    return QUOTE_TIME_PASSED_MESSAGE;
+  }
   if (
     err instanceof ApiError &&
     err.status === 409 &&

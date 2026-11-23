@@ -100,10 +100,30 @@ function loadErrorMessage(err: unknown): string {
     : toUserMessage(err);
 }
 
+// The server refuses a start this long before the visit (src/libraries/requests.ts
+// startRequest).
+const EARLY_START_LIMIT_MINUTES = 24 * 60;
+
 // A 409 means the screen was stale: the customer cancelled, or the request
-// moved on, since it loaded.
-function actionErrorMessage(action: ProviderJobAction, err: unknown): string {
+// moved on, since it loaded. A start more than a day early is refused with
+// the same CONFLICT as a stale one, so the phone's clock tells them apart;
+// then the server's text, which names the visit's day, is shown.
+function actionErrorMessage(
+  action: ProviderJobAction,
+  err: unknown,
+  visitStart: string | null,
+  now: Date,
+): string {
   if (isTimeAnswer(action)) return timeAnswerErrorMessage(action, err) ?? loadErrorMessage(err);
+  if (
+    action === 'start' &&
+    err instanceof ApiError &&
+    err.code === CONFLICT_CODE.CONFLICT &&
+    visitStart !== null &&
+    !hasPassed(visitStart, now, -EARLY_START_LIMIT_MINUTES)
+  ) {
+    return toUserMessage(err);
+  }
   if (
     err instanceof ApiError &&
     err.status === 409 &&
@@ -592,8 +612,8 @@ export class ProviderJobStore {
     await this.act('cancel', cancelRequest);
   }
 
-  async start(): Promise<void> {
-    await this.act('start', startRequest);
+  async start(now: Date = new Date()): Promise<void> {
+    await this.act('start', startRequest, now);
   }
 
   async complete(): Promise<void> {
@@ -695,8 +715,11 @@ export class ProviderJobStore {
   private async act(
     action: ProviderJobAction,
     send: (id: string) => Promise<unknown>,
+    now: Date = new Date(),
   ): Promise<boolean> {
     const id = this.jobId;
+    const visit = this.nextVisit;
+    const visitStart = visit?.status === VISIT_STATUS.SCHEDULED ? visit.scheduledStart : null;
     if (id === null || this.actionInFlight !== null) return false;
     this.actionInFlight = action;
     this.actionError = null;
@@ -708,7 +731,7 @@ export class ProviderJobStore {
       sent = false;
       if (id !== this.jobId) return false;
       runInAction(() => {
-        this.actionError = actionErrorMessage(action, err);
+        this.actionError = actionErrorMessage(action, err, visitStart, now);
         this.failedAction = action;
       });
     }
