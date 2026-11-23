@@ -466,6 +466,9 @@ warnings from `format:check`. The 2026-11-07 handoff and its open items are in
   list "Top rated" has Georges first, the job shows 2 visits and the revised price with its
   reason, the timeline has 9 events, and Nour has 2 unread; the cleanup brings the counts back
   to where they started. Not checked: the seed on live, and the script on the devices.
+  R1 README rewritten (2026-11-23, approved; first of the readability review's six items): the
+  Expo template replaced with setup, configuration, running on `fixify_verify` and the phone,
+  the checks, the folder layout, both roles' flows and links to the other docs.
   E3b flow 09 customer forms (2026-11-20): the district picker, "Your details", the booking
   map pin, looking only; in `config.yaml` after 07. Guards pass; phone run: pending.
   E3c flow 10 provider forms (2026-11-20): the district list, a working-hours time picker or a
