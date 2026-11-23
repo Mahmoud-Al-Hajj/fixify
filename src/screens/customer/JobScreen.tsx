@@ -188,6 +188,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
       />
     ) : null;
   const pendingTimeNotice = store.pendingTimeNotice();
+  const headline = store.headline();
   // The slot-taken message is in the quote card, next to its way out.
   const actionNotice = store.otherActionError ? <Notice message={store.otherActionError} /> : null;
   const { record } = store;
@@ -237,8 +238,8 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
                 </>
               )}
             </JobRecordCard>
-          ) : store.headline !== null ? (
-            <NextStepCard text={store.headline} tone={store.nextStepTone}>
+          ) : headline !== null ? (
+            <NextStepCard text={headline} tone={store.nextStepTone}>
               {store.canReview ? reviewButton : null}
             </NextStepCard>
           ) : null}
@@ -338,6 +339,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
             {store.proposal !== null ? (
               <VisitProposal
                 proposal={store.proposal}
+                expired={store.proposalExpired()}
                 name={job.otherPartyName}
                 busy={store.timeAnswerBusy}
                 disabled={store.isBusy}

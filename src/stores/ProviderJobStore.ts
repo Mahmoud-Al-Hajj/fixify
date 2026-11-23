@@ -197,6 +197,13 @@ export class ProviderJobStore {
     return this.proposal !== null && !this.proposal.isMine;
   }
 
+  // The open new time has passed by the phone's clock, so it can only be
+  // declined or withdrawn. A method, so it reads the clock when the screen renders.
+  proposalExpired(now: Date = new Date()): boolean {
+    const { proposal } = this;
+    return proposal !== null && hasPassed(proposal.start, now);
+  }
+
   // The next visit's length, which a new time keeps.
   get visitLength(): number | null {
     const visit = this.nextVisit;
@@ -418,12 +425,14 @@ export class ProviderJobStore {
 
   // Where the job stands and what the provider does next, under the status;
   // it also says why the footer is empty while the customer has to answer.
-  // Null where the status band says it all.
-  get nextStep(): string | null {
+  // Null where the status band says it all. A method, as proposalExpired.
+  nextStep(now: Date = new Date()): string | null {
     const { job } = this;
     if (job === null) return null;
     const name = job.otherPartyName;
-    if (this.proposal !== null) return proposalLine(this.proposal, name);
+    if (this.proposal !== null) {
+      return proposalLine(this.proposal, name, this.proposalExpired(now));
+    }
     const amount = job.price === null ? '' : ` ${formatPrice(job.price)}`;
     const quote = `your quote${job.price === null ? '' : ` of${amount}`}`;
     const scheduled = job.visits.find(({ status }) => status === VISIT_STATUS.SCHEDULED);

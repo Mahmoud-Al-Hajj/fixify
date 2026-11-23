@@ -173,8 +173,15 @@ export function visitProposal(visit: ProposalFields, role: RequestActorRole): Vi
 }
 
 // The next-step line while a proposal is open, the same on both sides;
-// `name` is the other party's.
-export function proposalLine({ start, isMine }: VisitProposal, name: string): string {
+// `name` is the other party's. A passed time can only be declined or withdrawn.
+export function proposalLine(
+  { start, isMine }: VisitProposal,
+  name: string,
+  expired: boolean,
+): string {
+  if (expired) {
+    return isMine ? 'The time you proposed has passed.' : `The time ${name} proposed has passed.`;
+  }
   const when = `${formatDay(start)}, ${formatTime(start)}`;
   return isMine
     ? `You proposed ${when}. Waiting for ${name} to answer.`

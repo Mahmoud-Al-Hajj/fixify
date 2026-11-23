@@ -680,7 +680,7 @@ test.each<[string, Partial<RequestDetails>, string | null]>([
 
   await store.open('r-1');
 
-  expect(store.nextStep).toBe(expected);
+  expect(store.nextStep()).toBe(expected);
 });
 
 test.each<[string, Partial<RequestDetails>, boolean]>([
@@ -1067,6 +1067,9 @@ test('sign-out during a load drops it', async () => {
 });
 
 const NEW_START = '2026-11-10T14:00:00.000';
+// 13:00 and 14:01 in Beirut (UTC+2 in November).
+const BEFORE_NEW_START = new Date(Date.UTC(2026, 10, 10, 11, 0));
+const AFTER_NEW_START = new Date(Date.UTC(2026, 10, 10, 12, 1));
 const booked: RequestDetails = {
   ...job,
   status: 'scheduled',
@@ -1082,9 +1085,34 @@ test("the customer's new time waits on the provider, and leads the next step in 
   expect(store.proposal).toEqual({ start: NEW_START, isMine: false });
   expect(store.canProposeTime).toBe(false);
   expect(store.nextStepTone).toBe('action');
-  expect(store.nextStep).toBe(
+  expect(store.proposalExpired(BEFORE_NEW_START)).toBe(false);
+  expect(store.nextStep(BEFORE_NEW_START)).toBe(
     `Rana Khoury proposed a new time: ${formatDay(NEW_START)}, ${formatTime(NEW_START)}.`,
   );
+});
+
+test("the customer's new time, once passed, still waits on the provider to keep the current one", async () => {
+  getRequestMock.mockResolvedValue({ request: booked });
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+
+  expect(store.proposalExpired(AFTER_NEW_START)).toBe(true);
+  expect(store.nextStepTone).toBe('action');
+  expect(store.nextStep(AFTER_NEW_START)).toBe('The time Rana Khoury proposed has passed.');
+});
+
+test("the provider's own new time, once passed, is theirs to withdraw", async () => {
+  getRequestMock.mockResolvedValue({
+    request: {
+      ...booked,
+      visits: [{ ...visit('scheduled'), proposedStart: NEW_START, proposedBy: 'provider' }],
+    },
+  });
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+
+  expect(store.proposalExpired(AFTER_NEW_START)).toBe(true);
+  expect(store.nextStep(AFTER_NEW_START)).toBe('The time you proposed has passed.');
 });
 
 test('with no proposal, a booked visit can get a new time of the same length', async () => {

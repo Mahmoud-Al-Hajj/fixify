@@ -565,7 +565,7 @@ call, then propose a new time or cancel. Late uses `status.warning` (icon) and
 | RV1 review cards: a fixed header (date and "Completed job" left, stars right, as in "Tasker's Profile.png"), "No written comment" when there is none, so every card has the same structure; on the provider's reviews and the customer's provider profile | UI only, ~25 lines | done; committed on Mahmoud's go (2026-11-23) |
 | SA `docs/server-asks-2026-11-23.md`: S1 `REQUESTED_START_PASSED` on accept; S2 pending requests expire about 24 h past their requested time (cancelled, with an event); S3 whether Start is refused more than a day early | docs only | done |
 | T1 a pending request's requested time has passed: both sides told; the customer's Accept becomes "Pick a new time"; the 409 tells "passed" from "taken" | ~60 + tests | done (jest only, no phone check: live accepts only future times) |
-| T2 a proposed new time has passed: Accept hidden, "This time has passed", Decline or Withdraw only | ~30 + tests | planned |
+| T2 a proposed new time has passed: Accept hidden, "This time has passed", Decline or Withdraw only; the next-step line says the proposed time has passed | ~30 + tests | done (jest only, no phone check: live accepts only future times) |
 | T3 running late: a booked visit 15+ minutes past its start, not started: "Running late" on both job screens and lists, next-step lines point to call, a new time or cancel | ~70 + tests | planned |
 | T4 a job in progress over 24 h: the provider is reminded to complete it or add a follow-up | ~30 + tests | planned |
 

@@ -277,6 +277,13 @@ export class JobStore {
     return this.proposal !== null && !this.proposal.isMine;
   }
 
+  // The open new time has passed by the phone's clock, so it can only be
+  // declined or withdrawn. A method, so it reads the clock when the screen renders.
+  proposalExpired(now: Date = new Date()): boolean {
+    const { proposal } = this;
+    return proposal !== null && hasPassed(proposal.start, now);
+  }
+
   // The next visit's length, which a new time keeps.
   get visitLength(): number | null {
     const visit = this.nextVisit;
@@ -340,12 +347,14 @@ export class JobStore {
 
   // What happens next, in one line, from the job the server last returned, so
   // it changes only once the server confirms. Null where the quote card or
-  // the status band already says it.
-  get headline(): string | null {
+  // the status band already says it. A method, as proposalExpired.
+  headline(now: Date = new Date()): string | null {
     const { job } = this;
     if (job === null || this.canRespondToQuote) return null;
     const name = job.otherPartyName;
-    if (this.proposal !== null) return proposalLine(this.proposal, name);
+    if (this.proposal !== null) {
+      return proposalLine(this.proposal, name, this.proposalExpired(now));
+    }
     switch (job.status) {
       case REQUEST_STATUS.PENDING:
         if (job.priceStatus === PRICE_STATUS.DECLINED) {

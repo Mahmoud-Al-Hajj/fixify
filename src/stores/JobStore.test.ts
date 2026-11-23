@@ -401,7 +401,7 @@ test.each<[string, Partial<RequestDetails>, string | null]>([
 ])('headline, %s', async (_name, overrides, expected) => {
   const store = await opened(details(overrides));
 
-  expect(store.headline).toBe(expected);
+  expect(store.headline()).toBe(expected);
 });
 
 const doneVisit: RequestVisit = { ...visit, id: 'v-0', status: 'done' };
@@ -886,6 +886,9 @@ test('sign-out during an action drops its result', async () => {
 });
 
 const NEW_START = '2026-11-10T14:00:00.000';
+// 13:00 and 14:01 in Beirut (UTC+2 in November).
+const BEFORE_NEW_START = new Date(Date.UTC(2026, 10, 10, 11, 0));
+const AFTER_NEW_START = new Date(Date.UTC(2026, 10, 10, 12, 1));
 const byProvider = details({
   ...scheduled,
   visits: [{ ...visit, proposedStart: NEW_START, proposedBy: 'provider' }],
@@ -902,9 +905,32 @@ test("the provider's new time waits on the customer, and leads the next step", a
   expect(store.proposalWaitsOnYou).toBe(true);
   expect(store.canProposeTime).toBe(false);
   expect(store.nextStepTone).toBe('action');
-  expect(store.headline).toBe(
+  expect(store.proposalExpired(BEFORE_NEW_START)).toBe(false);
+  expect(store.headline(BEFORE_NEW_START)).toBe(
     `Nour Khalil proposed a new time: ${formatDay(NEW_START)}, ${formatTime(NEW_START)}.`,
   );
+});
+
+test("the provider's new time, once passed, still waits on the customer to keep the current one", async () => {
+  const store = await opened(byProvider);
+
+  expect(store.proposalExpired(AFTER_NEW_START)).toBe(true);
+  expect(store.proposalWaitsOnYou).toBe(true);
+  expect(store.nextStepTone).toBe('action');
+  expect(store.headline(AFTER_NEW_START)).toBe('The time Nour Khalil proposed has passed.');
+});
+
+test("the customer's own new time, once passed, is theirs to withdraw", async () => {
+  const store = await opened(byCustomer);
+
+  expect(store.proposalExpired(AFTER_NEW_START)).toBe(true);
+  expect(store.canProposeTime).toBe(false);
+  expect(store.headline(AFTER_NEW_START)).toBe('The time you proposed has passed.');
+});
+
+test('with no proposal, nothing has expired', async () => {
+  const store = await opened(scheduled);
+  expect(store.proposalExpired(AFTER_NEW_START)).toBe(false);
 });
 
 test("the customer's own new time waits on the provider", async () => {
@@ -913,7 +939,7 @@ test("the customer's own new time waits on the provider", async () => {
   expect(store.proposal).toEqual({ start: NEW_START, isMine: true });
   expect(store.proposalWaitsOnYou).toBe(false);
   expect(store.nextStepTone).toBe('default');
-  expect(store.headline).toBe(
+  expect(store.headline(BEFORE_NEW_START)).toBe(
     `You proposed ${formatDay(NEW_START)}, ${formatTime(NEW_START)}. Waiting for Nour Khalil to answer.`,
   );
 });

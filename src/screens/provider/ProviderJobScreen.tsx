@@ -117,6 +117,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
   const status = jobStatusView(job.status, job.priceStatus, REQUEST_ACTOR_ROLE.PROVIDER);
   const step = jobStep(job.status);
   const pastTimeNotice = store.pastTimeNotice();
+  const nextStep = store.nextStep();
   const { diagnosis, customerMessages, priceSummary, askedFor, pin, record } = store;
   const pair = jobPhotosStore.comparePair;
   // Done and paid, the before and after moves up into the record.
@@ -161,8 +162,8 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
                 <MetaRow icon="checkmark-circle-outline" text="The customer left a review" />
               ) : null}
             </JobRecordCard>
-          ) : store.nextStep !== null ? (
-            <NextStepCard text={store.nextStep} tone={store.nextStepTone} />
+          ) : nextStep !== null ? (
+            <NextStepCard text={nextStep} tone={store.nextStepTone} />
           ) : null}
           {pastTimeNotice !== null ? <Notice tone="warning" message={pastTimeNotice} /> : null}
           <ProfileHeader name={job.otherPartyName} subtitle={job.categoryName} stats={when} />
@@ -252,6 +253,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
             {store.proposal !== null ? (
               <VisitProposal
                 proposal={store.proposal}
+                expired={store.proposalExpired()}
                 name={job.otherPartyName}
                 busy={store.timeAnswerBusy}
                 disabled={store.isBusy}

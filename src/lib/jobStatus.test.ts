@@ -243,13 +243,23 @@ test('a proposal is mine to withdraw or theirs to answer, by the side looking', 
 test('the proposal line names the time unshifted, worded for whose move it is', () => {
   const start = '2026-11-20T10:00:00.000';
   const when = `${formatDay(start)}, ${formatTime(start)}`;
-  expect(proposalLine({ start, isMine: true }, 'Rana Khoury')).toBe(
+  expect(proposalLine({ start, isMine: true }, 'Rana Khoury', false)).toBe(
     `You proposed ${when}. Waiting for Rana Khoury to answer.`,
   );
-  expect(proposalLine({ start, isMine: false }, 'Rana Khoury')).toBe(
+  expect(proposalLine({ start, isMine: false }, 'Rana Khoury', false)).toBe(
     `Rana Khoury proposed a new time: ${when}.`,
   );
   expect(formatTime(start)).toMatch(/10[:.]00/);
+});
+
+test('a passed proposal says so, worded for whose it is', () => {
+  const start = '2026-11-20T10:00:00.000';
+  expect(proposalLine({ start, isMine: true }, 'Rana Khoury', true)).toBe(
+    'The time you proposed has passed.',
+  );
+  expect(proposalLine({ start, isMine: false }, 'Rana Khoury', true)).toBe(
+    'The time Rana Khoury proposed has passed.',
+  );
 });
 
 test.each<[RequestStatus, number | null]>([
