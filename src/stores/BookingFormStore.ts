@@ -20,7 +20,7 @@ const DIRECTIONS_COUNT_FROM = 250;
 
 // The fields are checked here first, and the profile hides booking yourself
 // and trades the provider doesn't offer, so a 400 left over means the time
-// has passed (src/libraries/requests.ts:113-115).
+// has passed (src/libraries/request-booking.ts assertBookable).
 const NOT_ACCEPTING_MESSAGE = "This provider isn't taking new jobs right now.";
 const STALE_MESSAGE = "We couldn't book this time. Go back and choose a time again.";
 const SESSION_BOOKED_MESSAGE = 'This problem has already been booked.';

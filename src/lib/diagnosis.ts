@@ -1,7 +1,7 @@
 import type { IntakeDiagnosis, IntakePhoto, PhotoBox } from '@/api/intake';
 import { CONFIDENCE, isEnumValue, MISSING_INFO_KIND, SERVICE_TYPE } from '@/lib/enums';
 
-// The server returns at most 4 observations (fixify-server diagnosis-schema.ts:58).
+// The server returns at most 4 observations (fixify-server diagnosis-schema.ts diagnosisSchema).
 export const MAX_OBSERVATIONS = 4;
 
 // Whether a diagnosis is the shape the server promises, in the intake and on
@@ -29,7 +29,7 @@ export interface ObservationView {
 }
 
 // The same check the server makes before sending a box
-// (diagnosis-schema.ts:80-88).
+// (diagnosis-schema.ts isDrawableBox).
 function isDrawableBox(box: unknown): box is PhotoBox {
   if (!Array.isArray(box) || box.length !== 4) return false;
   if (!box.every((n) => Number.isInteger(n) && n >= 0 && n <= 1000)) return false;

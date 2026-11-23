@@ -1,7 +1,7 @@
 // The server's enum vocabularies the client uses, mirrored in one place. Each
 // cites the fixify-server constant it copies.
 
-// fixify-server src/constants/provider-sort.ts:3-9. Query values for
+// fixify-server src/constants/provider-sort.ts PROVIDER_SORT. Query values for
 // GET /providers?sort=.
 export const PROVIDER_SORT = {
   RATING: 'rating',
@@ -11,7 +11,7 @@ export const PROVIDER_SORT = {
 
 export type ProviderSort = (typeof PROVIDER_SORT)[keyof typeof PROVIDER_SORT];
 
-// fixify-server src/constants/request-status.ts:1-11. A request's status.
+// fixify-server src/constants/request-status.ts REQUEST_STATUS. A request's status.
 export const REQUEST_STATUS = {
   PENDING: 'pending',
   SCHEDULED: 'scheduled',
@@ -23,7 +23,7 @@ export const REQUEST_STATUS = {
 
 export type RequestStatus = (typeof REQUEST_STATUS)[keyof typeof REQUEST_STATUS];
 
-// fixify-server src/constants/price-status.ts:1-8. Quote state, separate from
+// fixify-server src/constants/price-status.ts PRICE_STATUS. Quote state, separate from
 // the status.
 export const PRICE_STATUS = {
   NONE: 'none',
@@ -34,7 +34,7 @@ export const PRICE_STATUS = {
 
 export type PriceStatus = (typeof PRICE_STATUS)[keyof typeof PRICE_STATUS];
 
-// fixify-server src/constants/service-type.ts:1-9.
+// fixify-server src/constants/service-type.ts SERVICE_TYPE.
 export const SERVICE_TYPE = {
   REPAIR: 'repair',
   INSTALLATION: 'installation',
@@ -45,7 +45,7 @@ export const SERVICE_TYPE = {
 
 export type ServiceType = (typeof SERVICE_TYPE)[keyof typeof SERVICE_TYPE];
 
-// fixify-server src/constants/ai-status.ts:1-8. An intake session's analysis
+// fixify-server src/constants/ai-status.ts AI_STATUS. An intake session's analysis
 // state.
 export const AI_STATUS = {
   NONE: 'none',
@@ -56,7 +56,7 @@ export const AI_STATUS = {
 
 export type AiStatus = (typeof AI_STATUS)[keyof typeof AI_STATUS];
 
-// fixify-server src/constants/message-sender.ts:1-7. Who wrote an intake
+// fixify-server src/constants/message-sender.ts MESSAGE_SENDER. Who wrote an intake
 // message.
 export const MESSAGE_SENDER = {
   CUSTOMER: 'customer',
@@ -65,7 +65,7 @@ export const MESSAGE_SENDER = {
 
 export type MessageSender = (typeof MESSAGE_SENDER)[keyof typeof MESSAGE_SENDER];
 
-// fixify-server src/libraries/ai/diagnosis-schema.ts:5-7. How sure the
+// fixify-server src/libraries/ai/diagnosis-schema.ts CONFIDENCE_LEVELS. How sure the
 // diagnosis is.
 export const CONFIDENCE = {
   LOW: 'low',
@@ -75,7 +75,7 @@ export const CONFIDENCE = {
 
 export type Confidence = (typeof CONFIDENCE)[keyof typeof CONFIDENCE];
 
-// fixify-server src/libraries/ai/diagnosis-schema.ts:9-11. What a diagnosis
+// fixify-server src/libraries/ai/diagnosis-schema.ts MISSING_INFO_KINDS. What a diagnosis
 // says would settle it: a photo or a detail.
 export const MISSING_INFO_KIND = {
   PHOTO: 'photo',
@@ -84,7 +84,7 @@ export const MISSING_INFO_KIND = {
 
 export type MissingInfoKind = (typeof MISSING_INFO_KIND)[keyof typeof MISSING_INFO_KIND];
 
-// fixify-server src/constants/visit-status.ts:1-9. A visit's state. en_route is
+// fixify-server src/constants/visit-status.ts VISIT_STATUS. A visit's state. en_route is
 // the server's word; nothing in the app sets it.
 export const VISIT_STATUS = {
   SCHEDULED: 'scheduled',
@@ -96,7 +96,7 @@ export const VISIT_STATUS = {
 
 export type VisitStatus = (typeof VISIT_STATUS)[keyof typeof VISIT_STATUS];
 
-// fixify-server src/constants/request-status.ts:13-19. A party to a request:
+// fixify-server src/constants/request-status.ts REQUEST_ACTOR_ROLE. A party to a request:
 // GET /requests?role= and a visit's proposedBy.
 export const REQUEST_ACTOR_ROLE = {
   CUSTOMER: 'customer',
@@ -105,7 +105,7 @@ export const REQUEST_ACTOR_ROLE = {
 
 export type RequestActorRole = (typeof REQUEST_ACTOR_ROLE)[keyof typeof REQUEST_ACTOR_ROLE];
 
-// fixify-server src/constants/job-event-type.ts:1-22. One entry on a job's
+// fixify-server src/constants/job-event-type.ts JOB_EVENT_TYPE. One entry on a job's
 // timeline and in the notification feed. New types arrive without the client
 // changing, so an unknown one is shown as a generic entry, never dropped.
 export const JOB_EVENT_TYPE = {
@@ -131,7 +131,7 @@ export const JOB_EVENT_TYPE = {
 
 export type JobEventType = (typeof JOB_EVENT_TYPE)[keyof typeof JOB_EVENT_TYPE];
 
-// fixify-server src/constants/item-source.ts:1-6. Who put a part on a job's
+// fixify-server src/constants/item-source.ts ITEM_SOURCE. Who put a part on a job's
 // parts list.
 export const ITEM_SOURCE = {
   AI: 'ai',
@@ -140,7 +140,7 @@ export const ITEM_SOURCE = {
 
 export type ItemSource = (typeof ITEM_SOURCE)[keyof typeof ITEM_SOURCE];
 
-// fixify-server src/constants/errors.ts:28-32,38-42. The 409 codes a job
+// fixify-server src/constants/errors.ts ConflictError, InvalidTransitionError. The 409 codes a job
 // action can meet: another write got there first, the move isn't allowed
 // from the state the server holds, or a proposed time overlaps a booking
 // (booking and changing a pending job's time only; needs the server change).

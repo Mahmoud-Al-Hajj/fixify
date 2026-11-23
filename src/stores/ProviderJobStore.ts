@@ -62,14 +62,14 @@ export const DIRECTIONS_ERROR_MESSAGE = "Couldn't open maps.";
 type ProviderJobAction = 'reject' | 'cancel' | 'start' | 'complete' | 'markPaid' | TimeAnswer;
 
 // The provider may cancel only once the job is booked; a pending one is
-// declined instead (fixify-server src/libraries/request-state-machine.ts:17-38).
+// declined instead (fixify-server src/libraries/request-state-machine.ts TRANSITION_ACTORS).
 const PROVIDER_CANCELLABLE: ReadonlySet<RequestStatus> = new Set<RequestStatus>([
   REQUEST_STATUS.SCHEDULED,
   REQUEST_STATUS.IN_PROGRESS,
 ]);
 
 // The parts list can change until the job closes (fixify-server
-// src/libraries/requests.ts:395-399).
+// src/libraries/request-items.ts PARTS_EDITABLE).
 const PARTS_EDITABLE: ReadonlySet<RequestStatus> = new Set<RequestStatus>([
   REQUEST_STATUS.PENDING,
   REQUEST_STATUS.SCHEDULED,
@@ -77,7 +77,7 @@ const PARTS_EDITABLE: ReadonlySet<RequestStatus> = new Set<RequestStatus>([
 ]);
 
 // One visit running and no other open: what completing and adding a follow-up
-// both need (fixify-server src/libraries/visit-rules.ts:121-131).
+// both need (fixify-server src/libraries/visit-rules.ts assertCanAddFollowUp).
 function isOnlyOpenVisitRunning({ visits }: RequestDetails): boolean {
   const open = visits.filter(
     ({ status }) => status !== VISIT_STATUS.DONE && status !== VISIT_STATUS.CANCELLED,
@@ -172,7 +172,8 @@ export class ProviderJobStore {
   }
 
   // An open new time for the next visit, if it is still to start: only a
-  // scheduled visit can move (fixify-server src/libraries/visit-rules.ts:52-61).
+  // scheduled visit can move (fixify-server src/libraries/visit-rules.ts
+  // assertRescheduleAction).
   get proposal(): VisitProposal | null {
     const visit = this.nextVisit;
     return visit?.status === VISIT_STATUS.SCHEDULED
@@ -252,7 +253,7 @@ export class ProviderJobStore {
   }
 
   // The provider may decline only a request still waiting on them
-  // (fixify-server src/libraries/request-state-machine.ts:13-39).
+  // (fixify-server src/libraries/request-state-machine.ts TRANSITION_ACTORS).
   get canReject(): boolean {
     return this.job?.status === REQUEST_STATUS.PENDING;
   }
@@ -262,7 +263,7 @@ export class ProviderJobStore {
   }
 
   // A first quote, or a new one after the customer declined
-  // (fixify-server src/libraries/quote-rules.ts:16-25).
+  // (fixify-server src/libraries/quote-rules.ts QUOTE_RULES).
   get canQuote(): boolean {
     const { job } = this;
     return (
@@ -272,7 +273,7 @@ export class ProviderJobStore {
   }
 
   // A booked job, its first visit due, or a job under way between visits with
-  // a follow-up booked (fixify-server src/libraries/requests.ts:635-642,671-673).
+  // a follow-up booked (fixify-server src/libraries/requests.ts startNextVisit).
   get canStart(): boolean {
     const { job } = this;
     if (job?.status === REQUEST_STATUS.SCHEDULED) return true;
@@ -297,7 +298,7 @@ export class ProviderJobStore {
   }
 
   // A visit under way and no follow-up booked, unless a revised quote still
-  // waits on the customer (fixify-server src/libraries/requests.ts:711-726).
+  // waits on the customer (fixify-server src/libraries/requests.ts completeRequest).
   get canComplete(): boolean {
     const { job } = this;
     return (
@@ -307,14 +308,15 @@ export class ProviderJobStore {
     );
   }
 
-  // Coming back another time (fixify-server src/libraries/visit-rules.ts:112-135).
+  // Coming back another time (fixify-server src/libraries/visit-rules.ts
+  // assertCanAddFollowUp).
   get canAddFollowUp(): boolean {
     const { job } = this;
     return job?.status === REQUEST_STATUS.IN_PROGRESS && isOnlyOpenVisitRunning(job);
   }
 
   // The cash was handed over: a completed job, once
-  // (fixify-server src/libraries/requests.ts:738-745).
+  // (fixify-server src/libraries/requests.ts markRequestPaid).
   get canMarkPaid(): boolean {
     const { job } = this;
     return job?.status === REQUEST_STATUS.COMPLETED && job.paidAt === null;
@@ -333,7 +335,7 @@ export class ProviderJobStore {
   }
 
   // Job photos, from booking until after the job is done (fixify-server
-  // src/libraries/request-photos.ts:36-42).
+  // src/libraries/request-photos.ts PHOTOS_ALLOWED).
   get canAddPhotos(): boolean {
     const status = this.job?.status;
     return (
@@ -344,7 +346,8 @@ export class ProviderJobStore {
   }
 
   // A new price for extra work found mid-job, with a reason: only while in
-  // progress on an agreed price (fixify-server src/libraries/quote-rules.ts:36-40).
+  // progress on an agreed price (fixify-server src/libraries/quote-rules.ts
+  // QUOTE_RULES).
   get canRevise(): boolean {
     const { job } = this;
     return job?.status === REQUEST_STATUS.IN_PROGRESS && job.priceStatus === PRICE_STATUS.ACCEPTED;

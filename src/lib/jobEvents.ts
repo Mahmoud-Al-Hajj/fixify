@@ -14,7 +14,7 @@ import { formatPrice, isPrice } from '@/lib/price';
 
 // The one place a job event becomes words: the timeline on both job screens,
 // and the notification feed. `details` holds only the fields the server
-// whitelists per type (fixify-server src/libraries/event-entries.ts:35-58); a
+// whitelists per type (fixify-server src/libraries/event-entries.ts PUBLIC_DETAILS); a
 // field that is missing or malformed leaves the text without it. An unknown
 // type reads "Job updated", never a blank row. Prices are shown as sent,
 // never derived (fixify-server CLAUDE.md: the agreed price is the request's).

@@ -9,7 +9,7 @@ export function isPrice(value: string): boolean {
 
 // A price as a provider types it, the server's rule for a quote: up to eight
 // whole digits, at most two decimals, and more than zero
-// (fixify-server src/routes/requests.schema.ts:106-118). Checked as text, so
+// (fixify-server src/routes/requests.schema.ts PRICE). Checked as text, so
 // the price is still never parsed into a number.
 const QUOTE_PRICE = /^\d{1,8}(\.\d{1,2})?$/;
 
@@ -22,7 +22,7 @@ export function quotePriceProblem(text: string): string | undefined {
 }
 
 // A part's estimated price as typed: optional, and unlike a quote it may be
-// zero (fixify-server src/routes/requests.schema.ts:137-145).
+// zero (fixify-server src/routes/requests.schema.ts saveRequestItemsSchema).
 export function partPriceProblem(text: string): string | undefined {
   const price = text.trim();
   return price === '' || QUOTE_PRICE.test(price) ? undefined : 'Enter a price like 40 or 40.50';
@@ -30,7 +30,8 @@ export function partPriceProblem(text: string): string | undefined {
 
 // A callout rate as typed: blank means no rate, and a rate must be more than
 // zero. Stricter than the server, which accepts 0
-// (fixify-server src/routes/providers.schema.ts:57-66): "from $0.00" says nothing.
+// (fixify-server src/routes/providers.schema.ts replaceOwnCategoriesSchema):
+// "from $0.00" says nothing.
 export function ratePriceProblem(text: string): string | undefined {
   return text.trim() === '' ? undefined : quotePriceProblem(text);
 }

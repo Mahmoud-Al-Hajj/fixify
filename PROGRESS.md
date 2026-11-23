@@ -469,6 +469,12 @@ warnings from `format:check`. The 2026-11-07 handoff and its open items are in
   R1 README rewritten (2026-11-23, approved; first of the readability review's six items): the
   Expo template replaced with setup, configuration, running on `fixify_verify` and the phone,
   the checks, the folder layout, both roles' flows and links to the other docs.
+  R2 server references by symbol (2026-11-23, approved): every fixify-server `file.ts:NN` in
+  client comments (212 across 27 files, 11 past the end of their file after the server split
+  `requests.ts`) now names the function or constant; three comments corrected to the server:
+  booking refuses an overlapping time (409 TIME_OVERLAP), the issue card is read by either
+  party, a non-party gets 403. CLAUDE.md: the "Server references" rule. Not changed:
+  `AddFollowUpVisitResponse` types `items`, which the server doesn't send (unused).
   E3b flow 09 customer forms (2026-11-20): the district picker, "Your details", the booking
   map pin, looking only; in `config.yaml` after 07. Guards pass; phone run: pending.
   E3c flow 10 provider forms (2026-11-20): the district list, a working-hours time picker or a

@@ -9,7 +9,7 @@ import { isPrice } from '@/lib/price';
 import { authStore } from '@/stores/AuthStore';
 
 // Job lengths the customer can ask for times for; 60 is the server's default
-// (fixify-server src/constants/booking.ts:3).
+// (fixify-server src/constants/booking.ts DEFAULT_VISIT_MINUTES).
 export const SLOT_DURATIONS = [60, 120, 180, 240] as const;
 export type SlotDuration = (typeof SLOT_DURATIONS)[number];
 export const DEFAULT_DURATION: SlotDuration = 60;

@@ -66,7 +66,7 @@ export interface YourTurnJob {
 
 // A new time for the job's next visit, proposed by the other side and still
 // open: only a scheduled visit on a booked or under-way job can move
-// (fixify-server src/libraries/visit-rules.ts:29-61).
+// (fixify-server src/libraries/visit-rules.ts assertRescheduleAction).
 function newTimeWaitsOn(job: YourTurnJob, role: RequestActorRole): VisitProposal | null {
   const visit = job.nextVisit;
   if (

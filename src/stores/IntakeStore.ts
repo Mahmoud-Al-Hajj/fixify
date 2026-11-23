@@ -24,7 +24,7 @@ import { authStore } from '@/stores/AuthStore';
 // The unbooked conversation's id, kept so it survives the app closing (IN2).
 const SESSION_KEY = 'intake.sessionId';
 
-// Refusal codes the store acts on: fixify-server src/constants/errors.ts:55-64.
+// Refusal codes the store acts on: fixify-server src/constants/errors.ts ERROR_CODE.
 // NOT_FOUND: a session that is gone or another customer's
 // (src/libraries/intake.ts loadOwnSession).
 const NOT_FOUND_CODE = 'NOT_FOUND';
@@ -49,8 +49,9 @@ function hasCode(err: unknown, code: string): boolean {
 }
 
 // Limits mirror fixify-server: the text is trimmed and at most 2000
-// characters (src/routes/intake.schema.ts:5), at most 5 photos per message
-// (src/middlewares/upload.ts:6) and 20 per session (src/libraries/intake.ts:34).
+// characters (src/routes/intake.schema.ts customerTurnSchema), at most 5
+// photos per message (src/middlewares/upload.ts MAX_PHOTOS) and 20 per session
+// (src/libraries/intake.ts MAX_PHOTOS_PER_SESSION).
 const MAX_TEXT_LENGTH = 2000;
 const MAX_PHOTOS_PER_MESSAGE = 5;
 const MAX_PHOTOS_PER_SESSION = 20;
@@ -293,7 +294,7 @@ export class IntakeStore {
 
   // Booking this session in a trade: the diagnosed length when the customer
   // kept the diagnosed trade, otherwise the default, as the server records it
-  // (fixify-server src/libraries/booking-from-session.ts:23-37).
+  // (fixify-server src/libraries/booking-from-session.ts deriveBookingFields).
   bookingFor(categoryId: number): SessionBooking | null {
     if (this.sessionId === null || !this.canChooseTrade) return null;
     const { diagnosis } = this;

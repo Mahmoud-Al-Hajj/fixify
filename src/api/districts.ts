@@ -7,7 +7,8 @@ export interface DistrictsResponse {
 }
 
 // GET /districts — public. Shaped by fixify-server
-// src/controllers/districts.ts:4-6 from src/libraries/districts.ts:5.
+// src/controllers/districts.ts listDistrictsHandler from src/libraries/districts.ts
+// listDistricts.
 export function listDistricts(): Promise<DistrictsResponse> {
   return apiRequest<DistrictsResponse>('/districts', { authenticated: false });
 }

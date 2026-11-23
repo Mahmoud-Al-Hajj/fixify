@@ -19,9 +19,9 @@ export const TIME_NOT_SENT_MESSAGE =
   'This visit changed, so no new time was sent. Go back to see it.';
 
 // A 400 is a time gone stale since it was listed: passed, or outside the
-// provider's hours by now (fixify-server src/libraries/visits.ts:99-121). A
+// provider's hours by now (fixify-server src/libraries/visits.ts proposeReschedule). A
 // 409 is another proposal already open, the job moved on, or another write
-// first (visit-rules.ts:52-75).
+// first (visit-rules.ts assertRescheduleAction).
 function submitErrorMessage(err: unknown): string {
   if (err instanceof ApiError) {
     if (err.status === 400) return TIME_REFUSED_MESSAGE;

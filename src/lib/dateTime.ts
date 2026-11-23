@@ -170,7 +170,7 @@ export function dayHeading(value: string, today: Date, locale?: string): string 
 }
 
 // Whole minutes from `start` to `end` on the wall clock, as the server measures
-// a visit's length (fixify-server src/libraries/visits.ts:68-74): digits only,
+// a visit's length (fixify-server src/libraries/visits.ts endAfterMove): digits only,
 // so a DST switch between them changes nothing.
 export function minutesBetween(start: string, end: string): number {
   const toUtcMs = (value: string) => {

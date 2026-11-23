@@ -9,7 +9,7 @@ import { authStore } from '@/stores/AuthStore';
 export const QUOTE_NOT_SENT_MESSAGE =
   "This job changed, so the quote wasn't sent. Go back to see it.";
 
-// fixify-server src/routes/requests.schema.ts:121.
+// fixify-server src/routes/requests.schema.ts proposeQuoteSchema.
 export const REVISION_REASON_MAX = 500;
 export const REASON_MISSING_MESSAGE = 'Say why the price changed';
 export const REASON_TOO_LONG_MESSAGE = `Keep it to ${REVISION_REASON_MAX} characters or fewer`;

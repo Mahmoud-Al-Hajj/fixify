@@ -69,7 +69,8 @@ export function isTimeAnswer(action: string | null): action is TimeAnswer {
 // A refused answer to a new time, for both job stores; null leaves it to the
 // store's own mapping. A 409 CONFLICT on accept is the time overlapping another
 // booking, a time already passed, or no proposal left (fixify-server
-// src/libraries/visit-rules.ts:76-100, visits.ts:150-205); any other 409, or a
+// src/libraries/visit-rules.ts assertRescheduleAction, visits.ts
+// acceptReschedule); any other 409, or a
 // 403 (the proposal changed hands), means the screen was stale.
 export function timeAnswerErrorMessage(answer: TimeAnswer, err: unknown): string | null {
   if (!(err instanceof ApiError)) return null;
@@ -80,7 +81,7 @@ export function timeAnswerErrorMessage(answer: TimeAnswer, err: unknown): string
 }
 
 // The customer may cancel from these (fixify-server
-// src/libraries/request-state-machine.ts:13-39).
+// src/libraries/request-state-machine.ts TRANSITION_ACTORS).
 const CANCELLABLE: ReadonlySet<RequestStatus> = new Set<RequestStatus>([
   REQUEST_STATUS.PENDING,
   REQUEST_STATUS.SCHEDULED,
@@ -97,7 +98,7 @@ function loadErrorMessage(err: unknown): string {
 function actionErrorMessage(action: JobAction, err: unknown): string {
   if (isTimeAnswer(action)) return timeAnswerErrorMessage(action, err) ?? loadErrorMessage(err);
   // A slot is in the future and inside working hours when listed, so a 400 on
-  // a new time means it went stale (src/libraries/requests.ts:802-813).
+  // a new time means it went stale (src/libraries/requests.ts changeRequestedStart).
   if (action === 'retime' && err instanceof ApiError) {
     // The server's text says whose booking the time overlaps.
     if (err.code === CONFLICT_CODE.TIME_OVERLAP) return toUserMessage(err);
@@ -190,7 +191,7 @@ export class JobStore {
   }
 
   // A quote the customer can accept or decline (fixify-server
-  // src/libraries/quote-rules.ts:11-41).
+  // src/libraries/quote-rules.ts QUOTE_RULES).
   get canRespondToQuote(): boolean {
     const { job } = this;
     if (job === null || job.priceStatus !== PRICE_STATUS.PROPOSED) return false;
@@ -236,7 +237,8 @@ export class JobStore {
   }
 
   // An open new time for the next visit, if it is still to start: only a
-  // scheduled visit can move (fixify-server src/libraries/visit-rules.ts:52-61).
+  // scheduled visit can move (fixify-server src/libraries/visit-rules.ts
+  // assertRescheduleAction).
   get proposal(): VisitProposal | null {
     const visit = this.nextVisit;
     return visit?.status === VISIT_STATUS.SCHEDULED
@@ -309,7 +311,7 @@ export class JobStore {
     return timelineItems(jobTimelineStore.entries, REQUEST_ACTOR_ROLE.CUSTOMER, job.otherPartyName);
   }
 
-  // One review per completed job (fixify-server src/models-db/reviews.ts:55-75).
+  // One review per completed job (fixify-server src/models-db/reviews.ts insertReview).
   get canReview(): boolean {
     return this.job?.status === REQUEST_STATUS.COMPLETED && !this.job.hasReview;
   }
@@ -354,7 +356,7 @@ export class JobStore {
   }
 
   // How long the visit at a new time would be: the server checks this length
-  // against the provider's hours (src/libraries/requests.ts:805-806).
+  // against the provider's hours (src/libraries/requests.ts changeRequestedStart).
   get visitMinutes(): number | null {
     return this.job === null ? null : (this.job.estimatedDurationMinutes ?? DEFAULT_JOB_MINUTES);
   }

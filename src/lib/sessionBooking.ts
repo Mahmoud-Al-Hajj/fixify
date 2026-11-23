@@ -20,10 +20,10 @@ export type SessionBookingParams = {
 };
 
 // The length when the customer didn't keep the diagnosed trade: the server's
-// default visit length (fixify-server src/constants/booking.ts:3).
+// default visit length (fixify-server src/constants/booking.ts DEFAULT_VISIT_MINUTES).
 export const DEFAULT_JOB_MINUTES = 60;
 
-// Slot lengths the server accepts: src/routes/providers.schema.ts:11-16.
+// Slot lengths the server accepts: src/routes/providers.schema.ts durationMinutes.
 const MIN_MINUTES = 15;
 const MAX_MINUTES = 1440;
 

@@ -10,7 +10,7 @@ export const HALF_HOURS: readonly string[] = Array.from({ length: 33 }, (_, i) =
 });
 
 // The week from Monday, as it reads in Lebanon; weekday 0 is Sunday
-// (fixify-server src/libraries/slot-rules.ts:29).
+// (fixify-server src/libraries/slot-rules.ts computeFreeWindows).
 export const WEEKDAYS: readonly { weekday: number; label: string; name: string }[] = [
   { weekday: 1, label: 'Mon', name: 'Monday' },
   { weekday: 2, label: 'Tue', name: 'Tuesday' },

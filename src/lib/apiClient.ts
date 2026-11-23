@@ -157,7 +157,7 @@ export function authorizedImageSource(path: string): {
   };
 }
 
-// fixify-server src/constants/errors.ts:34. Its message names fields and
+// fixify-server src/constants/errors.ts ValidationError. Its message names fields and
 // schema rules, so it is for developers and never reaches the screen.
 export const VALIDATION_FAILED_CODE = 'VALIDATION_FAILED';
 const VALIDATION_MESSAGE =
