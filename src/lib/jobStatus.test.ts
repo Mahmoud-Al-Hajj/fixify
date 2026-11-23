@@ -7,6 +7,7 @@ import {
   ENDED,
   EXPIRED,
   hasExpired,
+  isLongRunning,
   isOpenVisit,
   isRunningLate,
   isYourTurn,
@@ -266,6 +267,22 @@ test.each<[string, VisitStatus, number, boolean]>([
   // 20 Nov 10:00 in Beirut is 08:00 UTC.
   const now = new Date(Date.UTC(2026, 10, 20, 8, minutes));
   expect(isRunningLate({ status, scheduledStart: '2026-11-20T10:00:00.000' }, now)).toBe(expected);
+});
+
+test.each<[string, VisitStatus, string | null, number, boolean]>([
+  ['under way 23 h 59 min', 'in_progress', '2026-11-20T10:00:00.000', 23 * 60 + 59, false],
+  ['under way 24 h', 'in_progress', '2026-11-20T10:00:00.000', 24 * 60, true],
+  ['under way, no start time', 'in_progress', null, 48 * 60, false],
+  ['booked', 'scheduled', '2026-11-20T10:00:00.000', 48 * 60, false],
+  ['done', 'done', '2026-11-20T10:00:00.000', 48 * 60, false],
+])('a visit %s is long-running: %p', (_name, status, actualStart, minutes, expected) => {
+  // 20 Nov 10:00 in Beirut is 08:00 UTC.
+  const now = new Date(Date.UTC(2026, 10, 20, 8, minutes));
+  expect(isLongRunning({ status, actualStart }, now)).toBe(expected);
+});
+
+test('no visit is never long-running', () => {
+  expect(isLongRunning(null, new Date(Date.UTC(2026, 10, 22, 8, 0)))).toBe(false);
 });
 
 test('no visit is never late', () => {

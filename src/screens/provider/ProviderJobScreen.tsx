@@ -165,7 +165,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
               ) : null}
             </JobRecordCard>
           ) : nextStep !== null ? (
-            <NextStepCard text={nextStep} tone={store.nextStepTone} />
+            <NextStepCard text={nextStep} tone={store.nextStepTone()} />
           ) : null}
           {pastTimeNotice !== null ? <Notice tone="warning" message={pastTimeNotice} /> : null}
           <ProfileHeader name={job.otherPartyName} subtitle={job.categoryName} stats={when} />

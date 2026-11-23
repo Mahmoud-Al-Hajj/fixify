@@ -185,6 +185,22 @@ export function isRunningLate(
   );
 }
 
+// Hours a visit may run before the provider is reminded to complete the job
+// or add a follow-up (which finishes it).
+export const LONG_VISIT_HOURS = 24;
+
+// A visit under way that long after it started, by the phone's clock.
+export function isLongRunning(
+  visit: { status: VisitStatus; actualStart: string | null } | null,
+  now: Date,
+): boolean {
+  return (
+    visit?.status === VISIT_STATUS.IN_PROGRESS &&
+    visit.actualStart !== null &&
+    hasPassed(visit.actualStart, now, LONG_VISIT_HOURS * 60)
+  );
+}
+
 // The fields of a visit that hold an open reschedule proposal.
 export interface ProposalFields {
   proposedStart: string | null;

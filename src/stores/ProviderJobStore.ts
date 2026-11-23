@@ -50,6 +50,7 @@ import {
   isYourTurn,
   jobRecord,
   jobStatusView,
+  isLongRunning,
   isRunningLate,
   proposalLine,
   visitProposal,
@@ -254,6 +255,12 @@ export class ProviderJobStore {
     return isRunningLate(this.nextVisit, now);
   }
 
+  // The visit under way started over a day ago and the job is still open. A
+  // method, as proposalExpired.
+  isLongRunning(now: Date = new Date()): boolean {
+    return isLongRunning(this.nextVisit, now);
+  }
+
   // The next visit's length, which a new time keeps.
   get visitLength(): number | null {
     const visit = this.nextVisit;
@@ -263,8 +270,11 @@ export class ProviderJobStore {
   }
 
   // Solid brand blue while the next step is the provider's to take.
-  get nextStepTone(): 'default' | 'action' {
-    return this.isYourTurn || this.proposalWaitsOnYou ? 'action' : 'default';
+  // A method, as proposalExpired: a long-running visit makes it the provider's move.
+  nextStepTone(now: Date = new Date()): 'default' | 'action' {
+    return this.isYourTurn || this.proposalWaitsOnYou || this.isLongRunning(now)
+      ? 'action'
+      : 'default';
   }
 
   // Any action waiting on the server; every action control is disabled.
@@ -510,6 +520,10 @@ export class ProviderJobStore {
           return `Waiting for ${name} to accept the new price of ${formatPrice(job.revisedPrice)}. You can complete the job once they answer.`;
         }
         if (isOnlyOpenVisitRunning(job)) {
+          const started = visit?.actualStart ?? null;
+          if (started !== null && this.isLongRunning(now)) {
+            return `Started ${formatDay(started)}, ${formatTime(started)}. If the work is done, mark the job complete; if it needs another day, add a follow-up visit.`;
+          }
           return 'Visit under way. Mark the job complete when the work is done, or add a follow-up visit.';
         }
         return when === null ? null : `Next visit: ${when}. Start it when you arrive.`;

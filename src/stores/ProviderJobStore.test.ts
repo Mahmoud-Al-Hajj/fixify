@@ -1124,7 +1124,7 @@ test("the customer's new time waits on the provider, and leads the next step in 
 
   expect(store.proposal).toEqual({ start: NEW_START, isMine: false });
   expect(store.canProposeTime).toBe(false);
-  expect(store.nextStepTone).toBe('action');
+  expect(store.nextStepTone()).toBe('action');
   expect(store.proposalExpired(BEFORE_NEW_START)).toBe(false);
   expect(store.nextStep(BEFORE_NEW_START)).toBe(
     `Rana Khoury proposed a new time: ${formatDay(NEW_START)}, ${formatTime(NEW_START)}.`,
@@ -1137,7 +1137,7 @@ test("the customer's new time, once passed, still waits on the provider to keep 
   await store.open('r-1');
 
   expect(store.proposalExpired(AFTER_NEW_START)).toBe(true);
-  expect(store.nextStepTone).toBe('action');
+  expect(store.nextStepTone()).toBe('action');
   expect(store.nextStep(AFTER_NEW_START)).toBe('The time Rana Khoury proposed has passed.');
 });
 
@@ -1164,7 +1164,7 @@ test('with no proposal, a booked visit can get a new time of the same length', a
 
   expect(store.canProposeTime).toBe(true);
   expect(store.visitLength).toBe(60);
-  expect(store.nextStepTone).toBe('default');
+  expect(store.nextStepTone()).toBe('default');
 });
 
 test('a refused accept shows with the proposal, not in the footer', async () => {
@@ -1181,6 +1181,46 @@ test('a refused accept shows with the proposal, not in the footer', async () => 
   expect(store.timeError).toBe(TIME_TAKEN_MESSAGE);
   expect(store.otherActionError).toBeNull();
   expect(store.actionInFlight).toBeNull();
+});
+
+// A visit under way since 9 Nov 10:00 in Beirut (08:00 UTC).
+const STARTED = '2026-11-09T10:00:00.000';
+const runningSince = (start: string | null): RequestDetails => ({
+  ...job,
+  status: 'in_progress',
+  priceStatus: 'accepted',
+  price: '40.00',
+  visits: [{ ...visit('in_progress'), actualStart: start }],
+});
+
+test.each<[string, RequestDetails, Date, boolean]>([
+  ['a day less a minute', runningSince(STARTED), new Date(Date.UTC(2026, 10, 10, 7, 59)), false],
+  ['a day', runningSince(STARTED), new Date(Date.UTC(2026, 10, 10, 8, 0)), true],
+  ['a day, with no start time', runningSince(null), new Date(Date.UTC(2026, 10, 11, 8, 0)), false],
+])('a visit under way for %s: reminded %p', async (_name, request, now, expected) => {
+  getRequestMock.mockResolvedValue({ request });
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+
+  expect(store.isLongRunning(now)).toBe(expected);
+  expect(store.nextStepTone(now)).toBe(expected ? 'action' : 'default');
+  expect(store.nextStep(now)).toBe(
+    expected
+      ? `Started ${formatDay(STARTED)}, ${formatTime(STARTED)}. If the work is done, mark the job complete; if it needs another day, add a follow-up visit.`
+      : 'Visit under way. Mark the job complete when the work is done, or add a follow-up visit.',
+  );
+});
+
+test('a new price waiting still leads a visit under way over a day', async () => {
+  getRequestMock.mockResolvedValue({
+    request: { ...runningSince(STARTED), priceStatus: 'proposed', revisedPrice: '55.00' },
+  });
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+
+  expect(store.nextStep(new Date(Date.UTC(2026, 10, 11, 8, 0)))).toBe(
+    'Waiting for Rana Khoury to accept the new price of $55.00. You can complete the job once they answer.',
+  );
 });
 
 test.each<[string, string, string]>([
