@@ -549,6 +549,26 @@ warnings from `format:check`. The 2026-11-07 handoff and its open items are in
     "Fixify", release APK build checked. The APK is rebuilt on 12 Nov, after the phone fixes,
     and installed only when Mahmoud says.
 
+## Times and reviews (approved 2026-11-23; each step planned and approved on its own)
+
+Time edge cases nobody planned: the server checks "now" only on booking, changing a pending
+request's time, accepting a quote, proposing or accepting a new visit time, and adding a
+follow-up. It never checks start, complete or cancel times, and nothing expires on its own.
+Handled in the client from the server's times and the phone's clock (display only), and asked of
+the server in SA. Research (TaskRabbit help, badge guidance from other design systems): late 15
+minutes after the booked start; a two-word label with an icon, not colour alone; the way out is
+call, then propose a new time or cancel. Late uses `status.warning` (icon) and
+`status.warningInk` (text).
+
+| Step | What | Status |
+|---|---|---|
+| RV1 review cards: a fixed header (date and "Completed job" left, stars right, as in "Tasker's Profile.png"), "No written comment" when there is none, so every card has the same structure; on the provider's reviews and the customer's provider profile | UI only, ~25 lines | done; committed on Mahmoud's go (2026-11-23) |
+| SA `docs/server-asks-2026-11-23.md`: S1 `REQUESTED_START_PASSED` on accept; S2 pending requests expire about 24 h past their requested time (cancelled, with an event); S3 whether Start is refused more than a day early | docs only | planned |
+| T1 a pending request's requested time has passed: both sides told; the customer's Accept becomes "Pick a new time"; the 409 tells "passed" from "taken" | ~60 + tests | planned |
+| T2 a proposed new time has passed: Accept hidden, "This time has passed", Decline or Withdraw only | ~30 + tests | planned |
+| T3 running late: a booked visit 15+ minutes past its start, not started: "Running late" on both job screens and lists, next-step lines point to call, a new time or cancel | ~70 + tests | planned |
+| T4 a job in progress over 24 h: the provider is reminded to complete it or add a follow-up | ~30 + tests | planned |
+
 ## Later
 
 Audited against the code 2026-11-15: done, out-of-scope, duplicate and stale lines removed.
