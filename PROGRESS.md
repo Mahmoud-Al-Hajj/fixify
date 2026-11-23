@@ -488,6 +488,9 @@ warnings from `format:check`. The 2026-11-07 handoff and its open items are in
   moved to `docs/archive/`, PRODUCT.md's links updated; `docs/README.md` marks the current docs
   and the dated history; the README links both. `docs/watch.md`'s timeout item corrected: a
   retried booking at the same time is now refused (409 TIME_OVERLAP), not duplicated.
+  R5b (2026-11-23, approved): `.prettierrc` `endOfLine: auto`, so `format:check` passes on a
+  Windows checkout (`core.autocrlf=true` writes CRLF); `AddFollowUpVisitResponse` no longer
+  types `items`, which the server doesn't send.
   E3b flow 09 customer forms (2026-11-20): the district picker, "Your details", the booking
   map pin, looking only; in `config.yaml` after 07. Guards pass; phone run: pending.
   E3c flow 10 provider forms (2026-11-20): the district list, a working-hours time picker or a

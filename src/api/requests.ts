@@ -368,9 +368,9 @@ export interface AddFollowUpVisitBody {
 }
 
 // src/controllers/requests.ts addFollowUpVisitHandler and toRequestDetailsView,
-// with 201: no revisionReason.
+// with 201: no revisionReason or items.
 export interface AddFollowUpVisitResponse {
-  request: Omit<RequestDetails, 'revisionReason'>;
+  request: Omit<RequestDetails, 'revisionReason' | 'items'>;
 }
 
 // POST /requests/:id/visits — the assigned provider, while in progress with one
