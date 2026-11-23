@@ -57,7 +57,9 @@ jest.mock('@/api/requests', () => ({
 }));
 // Only the sign-out hook is used; the real store would restore a session.
 jest.mock('@/stores/AuthStore', () => ({ authStore: { onSignOut: jest.fn() } }));
-jest.mock('@/stores/JobTimelineStore', () => ({ jobTimelineStore: { reloadFor: jest.fn() } }));
+jest.mock('@/stores/JobTimelineStore', () => ({
+  jobTimelineStore: { reloadFor: jest.fn(), jobId: null, entries: [] },
+}));
 
 const getRequestMock = jest.mocked(getRequest);
 const getIssueCardMock = jest.mocked(getIssueCard);
@@ -1186,4 +1188,38 @@ test("another job drops the last one's brief", async () => {
 
   expect(store.brief).toBeNull();
   expect(store.photos).toEqual([]);
+});
+
+const expiredEvent = {
+  id: 'e-1',
+  type: 'request_expired',
+  at: '2026-11-10T10:00:00.000',
+  actor: null,
+  details: null,
+};
+
+test.each<[string, string | null, string]>([
+  ['its expiry in the timeline', 'r-1', 'Expired'],
+  ["another job's timeline", 'r-2', 'Cancelled'],
+])('a cancelled job with %s', async (_name, timelineJobId, label) => {
+  getRequestMock.mockResolvedValue({ request: details({ status: 'cancelled' }) });
+  Object.assign(jobTimelineStore, { jobId: timelineJobId, entries: [expiredEvent] });
+  const store = new JobStore();
+
+  await store.open('r-1');
+
+  expect(store.statusView?.label).toBe(label);
+});
+
+test.each<[string, RequestStatus, string | null, boolean]>([
+  ['a cancelled job from an intake', 'cancelled', 'session-1', true],
+  ['a cancelled job booked from a profile', 'cancelled', null, false],
+  ['a pending job from an intake', 'pending', 'session-1', false],
+])('describe again, %s', async (_name, status, intakeSessionId, expected) => {
+  getRequestMock.mockResolvedValue({ request: details({ status, intakeSessionId }) });
+  const store = new JobStore();
+
+  await store.open('r-1');
+
+  expect(store.canDescribeAgain).toBe(expected);
 });

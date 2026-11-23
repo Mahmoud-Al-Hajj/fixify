@@ -30,7 +30,8 @@ them here. Before typing any endpoint, read that file and the server's `src/rout
   - A pending request 24 h past its requested start is cancelled by the server (checked every
     15 min), with the event `request_expired`, actor null, in the timeline and both parties'
     notifications. No new status; `priceStatus` is left as it was. Cancelling it after is
-    `409 INVALID_TRANSITION`.
+    `409 INVALID_TRANSITION`. Both job screens band a cancelled job "Expired" when its timeline
+    holds that event (`lib/jobStatus hasExpired`); lists still say Cancelled.
   - Starting a visit more than 24 h before its `scheduledStart`: `409 CONFLICT` with a message
     naming the day. A stale start is the same `CONFLICT`, so the server's text is shown only
     when the phone's clock puts the visit more than 24 h away (`ProviderJobStore`

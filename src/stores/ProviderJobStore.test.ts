@@ -54,7 +54,9 @@ jest.mock('@/lib/calendar', () => ({
 }));
 // Only the sign-out hook is used; the real store would restore a session.
 jest.mock('@/stores/AuthStore', () => ({ authStore: { onSignOut: jest.fn() } }));
-jest.mock('@/stores/JobTimelineStore', () => ({ jobTimelineStore: { reloadFor: jest.fn() } }));
+jest.mock('@/stores/JobTimelineStore', () => ({
+  jobTimelineStore: { reloadFor: jest.fn(), jobId: null, entries: [] },
+}));
 
 const acceptVisitTimeMock = jest.mocked(acceptVisitTime);
 const cancelRequestMock = jest.mocked(cancelRequest);
@@ -1179,4 +1181,20 @@ test('a refused accept shows with the proposal, not in the footer', async () => 
   expect(store.timeError).toBe(TIME_TAKEN_MESSAGE);
   expect(store.otherActionError).toBeNull();
   expect(store.actionInFlight).toBeNull();
+});
+
+test.each<[string, string, string]>([
+  ['the server expired', 'request_expired', 'Expired'],
+  ['the customer cancelled', 'request_cancelled', 'Cancelled'],
+])('a cancelled job %s', async (_name, type, label) => {
+  getRequestMock.mockResolvedValue({ request: { ...job, status: 'cancelled' } });
+  Object.assign(jobTimelineStore, {
+    jobId: 'r-1',
+    entries: [{ id: 'e-1', type, at: '2026-11-10T10:00:00.000', actor: null, details: null }],
+  });
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect(store.statusView?.label).toBe(label);
 });

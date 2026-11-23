@@ -23,8 +23,7 @@ import { Typography } from '@/components/ui/Typography';
 import { confirmDestructive } from '@/lib/confirm';
 import { formatDay, formatDayAtTime, formatTime } from '@/lib/dateTime';
 import { DETAIL_STATE } from '@/lib/detailState';
-import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
-import { JOB_STEPS, jobStatusView, jobStep } from '@/lib/jobStatus';
+import { JOB_STEPS, jobStep } from '@/lib/jobStatus';
 import { formatPrice } from '@/lib/price';
 import { CallButton } from '@/screens/shared/CallButton';
 import { DetailRow } from '@/screens/shared/DetailRow';
@@ -35,6 +34,7 @@ import { JobPhotoGroups } from '@/screens/shared/JobPhotoGroups';
 import { JobRecordCard } from '@/screens/shared/JobRecordCard';
 import { JobTimeline } from '@/screens/shared/JobTimeline';
 import { NextStepCard } from '@/screens/shared/NextStepCard';
+import { openIntake } from '@/screens/customer/openIntake';
 import { VisitProposal } from '@/screens/shared/VisitProposal';
 import { WhereSection } from '@/screens/shared/WhereSection';
 import { jobPhotosStore } from '@/stores/JobPhotosStore';
@@ -163,7 +163,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
     );
   }
 
-  const status = jobStatusView(job.status, job.priceStatus, REQUEST_ACTOR_ROLE.CUSTOMER);
+  const status = store.statusView;
   const step = jobStep(job.status);
   const price = store.quotedPrice;
   const { askedFor } = store;
@@ -224,8 +224,13 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
         {store.error ? <Notice message={store.error} /> : null}
         {/* The status and what happens next read as one group, as on the provider's. */}
         <View style={styles.top}>
-          <StatusBand label={status.label} color={status.color} background={status.background} />
+          {status !== null ? (
+            <StatusBand label={status.label} color={status.color} background={status.background} />
+          ) : null}
           {step !== null ? <StatusSteps steps={JOB_STEPS} current={step} /> : null}
+          {store.canDescribeAgain ? (
+            <Button label="Describe the problem again to book" fullWidth onPress={openIntake} />
+          ) : null}
           {record !== null ? (
             <JobRecordCard record={record} compare={compare}>
               {job.hasReview ? (

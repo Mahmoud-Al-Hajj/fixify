@@ -1,4 +1,5 @@
 import {
+  JOB_EVENT_TYPE,
   PRICE_STATUS,
   REQUEST_ACTOR_ROLE,
   REQUEST_STATUS,
@@ -151,6 +152,18 @@ export function jobStatusView(
     case REQUEST_STATUS.CANCELLED:
       return view('Cancelled', ENDED);
   }
+}
+
+// A pending request the server cancelled 24 h past its requested time: still
+// `cancelled`, told apart only by its request_expired event. Cancelled is
+// final, so the event anywhere in the timeline is enough.
+export const EXPIRED: JobStatusView = view('Expired', ENDED);
+
+export function hasExpired(status: RequestStatus, events: readonly { type: string }[]): boolean {
+  return (
+    status === REQUEST_STATUS.CANCELLED &&
+    events.some(({ type }) => type === JOB_EVENT_TYPE.REQUEST_EXPIRED)
+  );
 }
 
 // Minutes past a booked start before a visit not yet started reads as late

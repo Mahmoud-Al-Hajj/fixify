@@ -44,13 +44,17 @@ import {
 } from '@/lib/enums';
 import { timelineItems, type TimelineRow } from '@/lib/jobEvents';
 import {
+  EXPIRED,
+  hasExpired,
   isOpenVisit,
   isYourTurn,
   jobRecord,
+  jobStatusView,
   isRunningLate,
   proposalLine,
   visitProposal,
   type JobRecord,
+  type JobStatusView,
   type VisitProposal,
 } from '@/lib/jobStatus';
 import { formatPrice } from '@/lib/price';
@@ -175,6 +179,25 @@ export class ProviderJobStore {
     const { job } = this;
     if (job === null || jobTimelineStore.jobId !== job.id) return [];
     return timelineItems(jobTimelineStore.entries, REQUEST_ACTOR_ROLE.PROVIDER, job.otherPartyName);
+  }
+
+  // Cancelled by the server's expiry; reads Cancelled until the timeline loads.
+  get isExpired(): boolean {
+    const { job } = this;
+    return (
+      job !== null &&
+      jobTimelineStore.jobId === job.id &&
+      hasExpired(job.status, jobTimelineStore.entries)
+    );
+  }
+
+  // The status band's words and colour.
+  get statusView(): JobStatusView | null {
+    const { job } = this;
+    if (job === null) return null;
+    return this.isExpired
+      ? EXPIRED
+      : jobStatusView(job.status, job.priceStatus, REQUEST_ACTOR_ROLE.PROVIDER);
   }
 
   // The time the customer asked for, until a visit is booked; after that the

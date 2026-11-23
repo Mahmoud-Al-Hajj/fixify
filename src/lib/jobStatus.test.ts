@@ -4,6 +4,9 @@ import { formatDay, formatTime } from '@/lib/dateTime';
 import type { PriceStatus, RequestActorRole, RequestStatus, VisitStatus } from '@/lib/enums';
 
 import {
+  ENDED,
+  EXPIRED,
+  hasExpired,
   isOpenVisit,
   isRunningLate,
   isYourTurn,
@@ -311,4 +314,23 @@ test.each<[string, RequestStatus, string | null, string | null, string | null]>(
   ['cancelled, though paid', 'cancelled', null, PAID, '45.00'],
 ])('a job %s has no record', (_, status, completedAt, paidAt, price) => {
   expect(jobRecord({ status, completedAt, paidAt, visits: [] }, price)).toBeNull();
+});
+
+test.each<[string, RequestStatus, string[], boolean]>([
+  ['cancelled, expiry last', 'cancelled', ['request_created', 'request_expired'], true],
+  ['cancelled, a later event', 'cancelled', ['request_expired', 'photo_added'], true],
+  ['cancelled by a person', 'cancelled', ['request_created', 'request_cancelled'], false],
+  ['cancelled, no timeline yet', 'cancelled', [], false],
+  ['not cancelled', 'pending', ['request_expired'], false],
+])('hasExpired, %s', (_, status, types, expected) => {
+  expect(
+    hasExpired(
+      status,
+      types.map((type) => ({ type })),
+    ),
+  ).toBe(expected);
+});
+
+test('an expired job reads Expired in the ended grey', () => {
+  expect(EXPIRED).toEqual({ label: 'Expired', ...ENDED });
 });

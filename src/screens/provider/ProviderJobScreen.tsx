@@ -22,8 +22,7 @@ import { Typography } from '@/components/ui/Typography';
 import { confirmDestructive } from '@/lib/confirm';
 import { formatDate, formatDay, formatTime } from '@/lib/dateTime';
 import { DETAIL_STATE } from '@/lib/detailState';
-import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
-import { JOB_STEPS, jobStatusView, jobStep } from '@/lib/jobStatus';
+import { JOB_STEPS, jobStep } from '@/lib/jobStatus';
 import { formatPrice } from '@/lib/price';
 import { JobCompletedSheet } from '@/screens/provider/JobCompletedSheet';
 import { JobFooterAction } from '@/screens/provider/JobFooterAction';
@@ -114,7 +113,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
     );
   }
 
-  const status = jobStatusView(job.status, job.priceStatus, REQUEST_ACTOR_ROLE.PROVIDER);
+  const status = store.statusView;
   const step = jobStep(job.status);
   const pastTimeNotice = store.pastTimeNotice();
   const nextStep = store.nextStep();
@@ -155,7 +154,9 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
         {store.error ? <Notice message={store.error} /> : null}
 
         <View style={styles.top}>
-          <StatusBand label={status.label} color={status.color} background={status.background} />
+          {status !== null ? (
+            <StatusBand label={status.label} color={status.color} background={status.background} />
+          ) : null}
           {step !== null ? <StatusSteps steps={JOB_STEPS} current={step} /> : null}
           {record !== null ? (
             <JobRecordCard record={record} compare={compare}>

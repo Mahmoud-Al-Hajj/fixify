@@ -34,12 +34,16 @@ import {
 } from '@/lib/enums';
 import { timelineItems, type TimelineRow } from '@/lib/jobEvents';
 import {
+  EXPIRED,
+  hasExpired,
   isOpenVisit,
   jobRecord,
+  jobStatusView,
   isRunningLate,
   proposalLine,
   visitProposal,
   type JobRecord,
+  type JobStatusView,
   type VisitProposal,
 } from '@/lib/jobStatus';
 import { openDialer } from '@/lib/phone';
@@ -349,6 +353,31 @@ export class JobStore {
     const { job } = this;
     if (job === null || jobTimelineStore.jobId !== job.id) return [];
     return timelineItems(jobTimelineStore.entries, REQUEST_ACTOR_ROLE.CUSTOMER, job.otherPartyName);
+  }
+
+  // Cancelled by the server's expiry; reads Cancelled until the timeline loads.
+  get isExpired(): boolean {
+    const { job } = this;
+    return (
+      job !== null &&
+      jobTimelineStore.jobId === job.id &&
+      hasExpired(job.status, jobTimelineStore.entries)
+    );
+  }
+
+  // The status band's words and colour.
+  get statusView(): JobStatusView | null {
+    const { job } = this;
+    if (job === null) return null;
+    return this.isExpired
+      ? EXPIRED
+      : jobStatusView(job.status, job.priceStatus, REQUEST_ACTOR_ROLE.CUSTOMER);
+  }
+
+  // A cancelled or expired job booked from an intake: its session is frozen,
+  // so booking again starts by describing the problem again.
+  get canDescribeAgain(): boolean {
+    return this.job?.status === REQUEST_STATUS.CANCELLED && this.job.intakeSessionId !== null;
   }
 
   // One review per completed job (fixify-server src/models-db/reviews.ts insertReview).
