@@ -90,3 +90,5 @@ are in [CLAUDE.md](CLAUDE.md).
 - [PROGRESS.md](PROGRESS.md): phases, steps and what is left.
 - [CLAUDE.md](CLAUDE.md): the project's rules for code, UI and workflow.
 - [docs/demo/demo-script.md](docs/demo/demo-script.md): the demo script and its seed data.
+- [docs/README.md](docs/README.md): which docs are current and which are history.
+- The database schema: `schema.sql` in the server repo (this repo keeps no copy).

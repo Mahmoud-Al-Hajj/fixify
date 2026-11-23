@@ -483,6 +483,11 @@ warnings from `format:check`. The 2026-11-07 handoff and its open items are in
   `lib/requestShape.ts`; JobStore's `slotTaken` set from the error (`isSlotTakenError`: 409
   CONFLICT on accept), no longer by comparing message text. The review's photo-mapping item was
   dropped: `photoSource` carries the token and must not be cached in a computed.
+  R5 docs tidy (2026-11-23, approved): `Database.md` and `db schema.md` deleted (stale copies of
+  the server's `schema.sql`, already disagreeing); `Fixify-project.md` and the capstone proposal
+  moved to `docs/archive/`, PRODUCT.md's links updated; `docs/README.md` marks the current docs
+  and the dated history; the README links both. `docs/watch.md`'s timeout item corrected: a
+  retried booking at the same time is now refused (409 TIME_OVERLAP), not duplicated.
   E3b flow 09 customer forms (2026-11-20): the district picker, "Your details", the booking
   map pin, looking only; in `config.yaml` after 07. Guards pass; phone run: pending.
   E3c flow 10 provider forms (2026-11-20): the district list, a working-hours time picker or a
