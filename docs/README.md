@@ -16,7 +16,8 @@ app as it was then, not as it is now.
 
 - `ui-research-2026-11-10.md`, `ui-research-2-2026-11-10.md`, `ui-research-3-2026-11-17.md`: UI
   research behind the UI passes.
-- `server-asks-2026-11-17.md`: server changes the client asked for.
+- `server-asks-2026-11-17.md`, `server-asks-2026-11-23.md`: server changes the client asked
+  for (AI intake; booked times that pass).
 - `progress-archive.md`: finished PROGRESS.md rows.
 - [archive/](archive/): the capstone proposal and the project specification, written before
   implementation.
