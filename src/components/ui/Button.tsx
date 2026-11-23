@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.border.default,
   },
   // textMuted.faint reaches the 3:1 a control's edge needs on white; no
-  // border token does (U9, from the 2026-11-07 critique).
+  // border token does.
   outline: {
     backgroundColor: theme.colors.surface.default,
     borderWidth: theme.borderWidth,

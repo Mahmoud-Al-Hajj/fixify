@@ -244,7 +244,7 @@ export class ProviderJobStore {
   }
 
   // Where the customer pinned the job, when they did: both coordinates or
-  // none, and none on every request booked before M0. Directions show
+  // none, and none on every request from before the pin existed. Directions show
   // whenever there is one, whatever the job's status.
   get pin(): GeoPoint | null {
     const { job } = this;

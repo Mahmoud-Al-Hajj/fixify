@@ -1,6 +1,6 @@
 // The one haptics wrapper (UI pass 3, HX). A single effect, Android's CONFIRM,
 // for the five moments the server has just confirmed: a quote accepted, a job
-// completed, a job marked paid, a diagnosis arrived, a booking sent (RV1).
+// completed, a job marked paid, a diagnosis arrived, a booking sent.
 // Nothing on taps, chips or
 // scrolling ("less is more", Android's haptics principles).
 //

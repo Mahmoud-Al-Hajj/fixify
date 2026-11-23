@@ -33,7 +33,7 @@ const SKELETON_BUBBLES = [
 ] as const;
 
 // The conversation's first load: bubbles on alternating sides, gathered at
-// the bottom where the newest messages land (approved 2026-11-14, step 4b).
+// the bottom where the newest messages land.
 // One stop for a screen reader.
 function ConversationSkeleton() {
   return (
@@ -82,8 +82,7 @@ function headerRight() {
 // The customer describes the problem in text and photos (IntakeStore), then
 // asks for a diagnosis, shown under the conversation. The first message
 // creates the intake session; the session is refetched on focus, and polled
-// only while focused and an analysis runs. No design exists for the chat;
-// layout and copy were agreed in C1-5 and C1-6.
+// only while focused and an analysis runs. No design exists for the chat.
 export const IntakeChatScreen = observer(function IntakeChatScreen() {
   useFocusEffect(
     useCallback(() => {
@@ -98,7 +97,7 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
   const composerRef = useRef<TextInput>(null);
   const focusComposer = () => composerRef.current?.focus();
 
-  // The C1-2 provider list for this trade, carrying the session to the booking.
+  // The provider list for this trade, carrying the session to the booking.
   const findProviders = (categoryId: number) => {
     const booking = store.bookingFor(categoryId);
     if (booking === null) return;

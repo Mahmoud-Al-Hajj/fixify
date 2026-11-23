@@ -8,7 +8,7 @@ import { theme } from '@/theme/theme';
 export type SectionVariant = 'plain' | 'card';
 
 const TITLE_STYLES = {
-  // The section title of node 24:6002, on every titled section (P3).
+  // The section title of node 24:6002, on every titled section.
   default: { variant: 'titleSmall', color: 'text.heading' },
   overline: { variant: 'overline', color: 'textMuted.default' },
 } as const;

@@ -10,8 +10,7 @@ export interface ChipsSkeletonProps {
   days?: boolean;
 }
 
-// Mixed widths, so the set reads as words rather than a grid (approved
-// 2026-11-14, step 4a).
+// Mixed widths, so the set reads as words rather than a grid.
 const CHIPS = [
   { key: 'first', width: 'long' },
   { key: 'second', width: 'short' },

@@ -137,8 +137,8 @@ export function eventLine(
 }
 
 // The mark beside a notification: a glyph for what happened, green for a step
-// forward (agreed, done, paid, reviewed), blue for the rest (approved in N2's
-// plan, 2026-11-14). An unknown type gets the bell.
+// forward (agreed, done, paid, reviewed), blue for the rest. An unknown
+// type gets the bell.
 export interface EventMark {
   icon: IconName;
   tone: IconBadgeTone;

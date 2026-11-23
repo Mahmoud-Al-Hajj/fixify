@@ -12,8 +12,7 @@ export interface ChipRowProps {
 }
 
 // A set of chips, wrapping onto as many lines as it needs. Named for screen
-// readers, so the chips are heard as one set (WCAG 1.3.1; approved
-// 2026-11-14, step 2c).
+// readers, so the chips are heard as one set (WCAG 1.3.1).
 export function ChipRow({ children, accessibilityLabel, selection = 'multiple' }: ChipRowProps) {
   return (
     <View

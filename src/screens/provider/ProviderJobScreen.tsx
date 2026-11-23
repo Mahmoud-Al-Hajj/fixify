@@ -292,7 +292,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
 
         {priceSummary !== null ? (
           <Section title="Price" variant="card">
-            {/* The price leads, as on the customer's quote card (approved 2026-11-11). */}
+            {/* The price leads, as on the customer's quote card. */}
             <View style={styles.figure}>
               <Typography variant="overline" color="textMuted.default">
                 {priceSummary.label}

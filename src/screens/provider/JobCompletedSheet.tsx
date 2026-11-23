@@ -5,7 +5,7 @@ import { Typography } from '@/components/ui/Typography';
 import { formatPrice } from '@/lib/price';
 import { providerJobStore } from '@/stores/ProviderJobStore';
 
-// The server took Mark as complete (approved 2026-11-14, step 5d): the sheet
+// The server took Mark as complete: the sheet
 // hands over the next step, the cash to collect, which stays the footer's
 // Mark as paid, asked about first.
 export const JobCompletedSheet = observer(function JobCompletedSheet() {

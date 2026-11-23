@@ -20,7 +20,7 @@ export interface ProfileHeaderProps {
 
 // The white card at the top of a profile (node 24:6002): initials, name, a
 // subtitle and a row of figures with their labels. A hairline edge instead
-// of the design's shadow, as the flat Card (V11).
+// of the design's shadow, as the flat Card.
 export function ProfileHeader({ name, subtitle, stats }: ProfileHeaderProps) {
   return (
     <View style={styles.card}>

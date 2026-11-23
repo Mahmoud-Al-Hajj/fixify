@@ -59,7 +59,7 @@ function headerRight() {
 
 // The notification feed, for both roles: what the other party did on your
 // jobs, newest first under sticky day headings, each row opening that job and
-// marked with an icon for what happened (N2). No design frame exists, so it
+// marked with an icon for what happened. No design frame exists, so it
 // borrows the flat cards of the provider list (node 24:3300). Opening it
 // marks nothing; a tapped row marks itself (its badge's dot goes), and "Mark
 // all as read" shows while anything is unread. It refetches on every visit

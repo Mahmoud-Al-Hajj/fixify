@@ -26,7 +26,7 @@ export type SkeletonProps =
   | { shape: 'chip'; width: 'short' | 'long' | 'day' }
   // A chat bubble's footprint, two body lines tall, on its sender's side (4b).
   | { shape: 'bubble'; width: 'short' | 'long'; side: 'start' | 'end' }
-  // A photo's 4:3 frame, the full width (SH2).
+  // A photo's 4:3 frame, the full width.
   | { shape: 'photo' };
 
 // A ChatBubble holding two lines of body text.

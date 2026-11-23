@@ -65,7 +65,7 @@ export function QuoteCard({
   return (
     <Card variant="flat">
       <View style={styles.body}>
-        {/* The price is the decision, so it leads the card (approved 2026-11-11). */}
+        {/* The price is the decision, so it leads the card. */}
         <View style={styles.figure}>
           <Typography variant="overline" color="textMuted.default">
             {title}

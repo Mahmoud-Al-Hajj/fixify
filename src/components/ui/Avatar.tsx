@@ -25,7 +25,7 @@ const TEXT_VARIANT: Record<AvatarSize, FontSizeToken> = {
 };
 
 // The circle doesn't grow with the font size, so the initials stop growing at
-// 1.3x: two letters of the sm size then still fit its 30 circle (UP2).
+// 1.3x: two letters of the sm size then still fit its 30 circle.
 const INITIALS_MAX_SCALE = 1.3;
 
 // Initials on each tone's fill: 9.4, 5.2 and 5.8 to 1 (WCAG AA).

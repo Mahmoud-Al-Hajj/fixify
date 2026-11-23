@@ -475,6 +475,9 @@ warnings from `format:check`. The 2026-11-07 handoff and its open items are in
   booking refuses an overlapping time (409 TIME_OVERLAP), the issue card is read by either
   party, a non-party gets 403. CLAUDE.md: the "Server references" rule. Not changed:
   `AddFollowUpVisitResponse` types `items`, which the server doesn't send (unused).
+  R3 project history out of comments (2026-11-23, approved): approval dates, step ids (V7, M1b,
+  BA1, C1-5 …), "decision A/C" and critique labels removed from about 105 comment lines in 49
+  files, each keeping its reason; Figma frame and PNG names, WCAG and M3 references kept.
   E3b flow 09 customer forms (2026-11-20): the district picker, "Your details", the booking
   map pin, looking only; in `config.yaml` after 07. Guards pass; phone run: pending.
   E3c flow 10 provider forms (2026-11-20): the district list, a working-hours time picker or a

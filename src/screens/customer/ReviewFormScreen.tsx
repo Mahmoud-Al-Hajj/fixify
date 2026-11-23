@@ -36,7 +36,7 @@ interface ReviewSentProps {
   providerName: string | undefined;
 }
 
-// The review arrived (approved 2026-11-14, step 5b): the mark, the stars that
+// The review arrived: the mark, the stars that
 // were sent, and where the review now shows.
 function ReviewSent({ rating, providerName }: ReviewSentProps) {
   const profile = providerName ? `${providerName}'s profile` : "the provider's profile";

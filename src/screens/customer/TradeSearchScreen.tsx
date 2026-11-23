@@ -20,7 +20,7 @@ function openTrade(categoryId: number): void {
   router.push({ pathname: '/providers', params: { categoryId: String(categoryId) } });
 }
 
-// Home's field opens this (H2): every trade until something is typed, then
+// Home's field opens this: every trade until something is typed, then
 // those that fit it by name or an everyday word. No match leads to the AI,
 // which can tell from a description. No Figma frame: the field is the hero
 // field's pill (node 32:5579), the list the district picker's ListGroup.

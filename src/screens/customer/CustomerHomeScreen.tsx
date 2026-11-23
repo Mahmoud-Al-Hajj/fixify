@@ -77,9 +77,9 @@ function TradesSkeleton() {
 }
 
 // Figma node 32:5579 ("Home"): the blue header with the district and a field
-// that opens the trade search (H2), then the job that is up next (none while
+// that opens the trade search, then the job that is up next (none while
 // the jobs load or fail: the Jobs tab shows that error), then the design's
-// banner, Home's one way into the AI (H1), then the trades grid. A tile opens that trade's provider list. The bell
+// banner, Home's one way into the AI, then the trades grid. A tile opens that trade's provider list. The bell
 // opens notifications, with a dot while any is unread.
 export const CustomerHomeScreen = observer(function CustomerHomeScreen() {
   useFocusEffect(

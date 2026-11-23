@@ -191,7 +191,7 @@ const VISIT_LABELS: Record<VisitStatus, string> = {
 };
 
 // The stages a job moves through, as `ui/StatusSteps` shows them under the
-// status (research doc 3, P1). The quote is not a stage: there is no "quoted"
+// status (docs/ui-research-3-2026-11-17.md). The quote is not a stage: there is no "quoted"
 // status.
 export const JOB_STEPS = ['Requested', 'Booked', 'In progress', 'Done'] as const;
 

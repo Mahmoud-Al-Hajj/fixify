@@ -17,9 +17,9 @@ export interface IconButtonProps {
 }
 
 // A round button with one icon. Floating, it is white over content such as a
-// map (M1c, approved 2026-11-15), its edge textMuted.faint, as the outline
+// map, its edge textMuted.faint, as the outline
 // Button's, the 3:1 a control's edge needs. Plain, it sits in a top app bar
-// in the back arrow's color (IN1b, approved 2026-11-21).
+// in the back arrow's color.
 export function IconButton({
   icon,
   accessibilityLabel,

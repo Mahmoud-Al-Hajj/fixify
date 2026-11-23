@@ -21,7 +21,7 @@ import { DEFAULT_JOB_MINUTES, type SessionBooking } from '@/lib/sessionBooking';
 import { getItem, removeItem, setItem } from '@/lib/storage';
 import { authStore } from '@/stores/AuthStore';
 
-// The unbooked conversation's id, kept so it survives the app closing (IN2).
+// The unbooked conversation's id, kept so it survives the app closing.
 const SESSION_KEY = 'intake.sessionId';
 
 // Refusal codes the store acts on: fixify-server src/constants/errors.ts ERROR_CODE.
@@ -88,7 +88,7 @@ export class IntakeStore {
   diagnosis: IntakeDiagnosis | null = null;
   // The diagnosis arrived while the screen waited on it, so its observations
   // are revealed one at a time; a session reopened already diagnosed shows
-  // them at once. Cleared on leaving the screen (RV1).
+  // them at once. Cleared on leaving the screen.
   justDiagnosed = false;
   // The request booked from this session; the server then refuses new turns
   // and analyses.

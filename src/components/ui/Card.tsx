@@ -16,7 +16,7 @@ export type CardVariant = 'default' | 'tile' | 'flat' | 'filled';
 export type CardProps = {
   children: ReactNode;
   variant?: CardVariant;
-  // 'none' for a card in a list, which appears with its list (V12).
+  // 'none' for a card in a list, which appears with its list.
   entering?: 'fade' | 'none';
 } & (
   | { onPress?: undefined; accessibilityLabel?: undefined }
@@ -28,8 +28,7 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 // A bordered surface. A tile has no border, fills the height its row gives it
 // and centres its content, so tiles in one row line up. A flat card is a
 // white card for a gray page with a hairline edge; the design's soft shadow
-// (node 24:3300, "Taskers list card") is left out on purpose (V11,
-// 2026-11-10). A filled card is solid brand blue, for the one thing on
+// (node 24:3300, "Taskers list card") is left out on purpose. A filled card is solid brand blue, for the one thing on
 // a screen that waits on the user; its text is text.inverse. A card fades
 // up into place when it first appears, unless it is one of a list's,
 // and a pressable one sinks slightly under the finger (lib/motion) and ripples.

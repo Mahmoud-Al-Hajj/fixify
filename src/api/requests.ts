@@ -50,7 +50,8 @@ export type CreateSessionRequestBody = BookingWhere & {
 
 // A request as the server stores it: fixify-server src/models-db/requests.ts Request.
 // Prices are decimal strings; times are wall-clock. The map pin is numbers,
-// both or neither, null on requests booked without one (and all before M0).
+// both or neither, null on requests booked without one (and all from before
+// the pin existed).
 export interface ServiceRequest {
   id: string;
   customerId: string;

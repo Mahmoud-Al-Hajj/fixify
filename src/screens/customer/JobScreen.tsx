@@ -76,7 +76,7 @@ function declineQuote(name: string): void {
   });
 }
 
-// The quote the server just took (approved 2026-11-14, step 5c): it restates
+// The quote the server just took: it restates
 // the deal, when and how much, from the job as refetched.
 const AcceptedSheet = observer(function AcceptedSheet() {
   const store = jobStore;

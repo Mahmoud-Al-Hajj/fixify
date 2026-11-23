@@ -35,8 +35,7 @@ export type BannerProps = {
 // A white card with copy beside a photo (Figma node 32:5579, "Discount
 // banner"). The photo is decorative; the copy is read out. In Figma the photo
 // rises above the card's top edge; here it stays inside. Pressable, it ripples
-// and ends its copy with its action and a chevron (Home's way into the AI, UI
-// pass 3 H1).
+// and ends its copy with its action and a chevron (Home's way into the AI).
 export function Banner({
   text,
   image,

@@ -9,7 +9,7 @@ import {
 
 // The one place the app's motion is defined, so every pressable and every
 // card moves the same way. Not design tokens: the design has no motion; these
-// are product choices (L3, 2026-11-06). Phones set to reduce motion skip the
+// are product choices. Phones set to reduce motion skip the
 // entering animation.
 
 // How far a pressed card or button sinks.
@@ -17,35 +17,35 @@ export const PRESS_SCALE = 0.97;
 
 // Material's fast spatial spring, the one for small components: stiffness
 // 1400 at a damping ratio of 0.9 (damping = 0.9 x 2 x sqrt(1400)), so a press
-// answers at once and settles without a wobble (V7).
+// answers at once and settles without a wobble.
 export const PRESS_SPRING: WithSpringConfig = { damping: 67, stiffness: 1400, mass: 1 };
 
-// The map picker's pin rising while the map moves and settling when it stops
-// (M1b): the press spring, in place with reduce motion.
+// The map picker's pin rising while the map moves and settling when it stops:
+// the press spring, in place with reduce motion.
 export const PIN_LIFT_SPRING: WithSpringConfig = {
   ...PRESS_SPRING,
   reduceMotion: ReduceMotion.System,
 };
 
-// The map easing to the customer's location (M1c), in milliseconds: long
+// The map easing to the customer's location, in milliseconds: long
 // enough to see where it went. MapLibre's camera doesn't follow reduce motion.
 export const MAP_FOCUS_DURATION = 600;
 
-// The map picker's hint leaving after the first drag (M1b).
+// The map picker's hint leaving after the first drag.
 export const HINT_EXIT = FadeOut.duration(200).reduceMotion(ReduceMotion.System);
 
 // A pushed screen comes in from the right on every Android version, instead
-// of the platform default, which differs by OS version and theme (V7).
+// of the platform default, which differs by OS version and theme.
 export const STACK_ANIMATION = 'slide_from_right' as const;
 
 // Tabs cross-fade, as Material's fade through between top-level destinations,
-// instead of cutting (V7).
+// instead of cutting.
 export const TAB_ANIMATION = 'fade' as const;
 
 // A card's first appearance: a short fade while it rises a few points.
 export const CARD_ENTERING = FadeInDown.duration(260).reduceMotion(ReduceMotion.System);
 
-// A fresh diagnosis's observations entering one after another (RV1): a card's
+// A fresh diagnosis's observations entering one after another: a card's
 // fade, each a third of it after the last, so they read as one sequence.
 // All at once with reduce motion.
 export const REVEAL_STAGGER = 80;
@@ -86,7 +86,7 @@ export const SUCCESS_RING: WithTimingConfig = {
 
 // The before and after divider shows it moves once, when the card appears:
 // after COMPARE_HINT_DELAY it eases to COMPARE_HINT_TO of the width and back
-// (BA1). Skipped with reduce motion.
+// Skipped with reduce motion.
 export const COMPARE_HINT_DELAY = 500;
 export const COMPARE_HINT_TO = 0.35;
 export const COMPARE_HINT: WithTimingConfig = {
@@ -96,7 +96,7 @@ export const COMPARE_HINT: WithTimingConfig = {
 };
 
 // One half of a skeleton's pulse, from dim to full and back, for as long as a
-// first load takes (V5a). Still, at full, with reduce motion.
+// first load takes. Still, at full, with reduce motion.
 export const SKELETON_PULSE: WithTimingConfig = {
   duration: 900,
   reduceMotion: ReduceMotion.System,

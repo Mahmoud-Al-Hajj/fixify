@@ -53,7 +53,7 @@ export default observer(function RootLayout() {
   };
 
   // One gesture root for the app (react-native-gesture-handler requires it
-  // around any GestureDetector outside a Modal: PhotoCompare, BA1).
+  // around any GestureDetector outside a Modal: PhotoCompare).
   return (
     <GestureHandlerRootView style={styles.root}>
       <Stack screenOptions={{ headerShown: false }}>

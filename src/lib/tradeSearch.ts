@@ -1,7 +1,7 @@
 import type { Category } from '@/api/categories';
 
 // The everyday words that lead to each trade the server seeds (fixify-server
-// schema.sql), approved by Mahmoud 2026-11-21, with two Lebanese ones in
+// schema.sql), with two Lebanese ones in
 // Latin letters. A word may lead to several trades ("door", "water heater").
 // A trade added later is found by its name only.
 export const TRADE_KEYWORDS: Record<string, readonly string[]> = {

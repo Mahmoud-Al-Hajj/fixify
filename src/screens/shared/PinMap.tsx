@@ -15,7 +15,7 @@ export interface PinMapProps {
 }
 
 // A still map of a pinned place under the picker's pin, mapPreviewHeight
-// tall: the booking's preview (M2) and the provider's Where card (M3). The
+// tall: the booking's preview and the provider's Where card. The
 // map itself takes no touches and is hidden from screen readers; whatever
 // is pressed says what it shows. Tiles that fail show the plain background.
 export function PinMap({ pin, press }: PinMapProps) {
