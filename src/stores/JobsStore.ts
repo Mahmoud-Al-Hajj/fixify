@@ -1,86 +1,19 @@
 import { makeAutoObservable, runInAction } from 'mobx';
 
-import type { IntakeMessage } from '@/api/intake';
-import {
-  listRequests,
-  type IssueCard,
-  type ListedRequest,
-  type RequestVisit,
-  type ServiceRequest,
-} from '@/api/requests';
+import { listRequests, type ListedRequest } from '@/api/requests';
 import { PullState } from '@/helpers/PullState';
 import { toUserMessage } from '@/lib/apiClient';
-import { isOnDate, isWallClock } from '@/lib/dateTime';
-import { isWellFormedDiagnosis } from '@/lib/diagnosis';
+import { isOnDate } from '@/lib/dateTime';
 import {
-  AI_STATUS,
-  isEnumValue,
-  ITEM_SOURCE,
-  MESSAGE_SENDER,
   PRICE_STATUS,
   REQUEST_ACTOR_ROLE,
   REQUEST_STATUS,
-  VISIT_STATUS,
   type RequestActorRole,
   type RequestStatus,
 } from '@/lib/enums';
 import { waitsOnYou } from '@/lib/jobStatus';
-import { isPrice } from '@/lib/price';
+import { isWellFormedRequest, isWellFormedVisit } from '@/lib/requestShape';
 import { authStore } from '@/stores/AuthStore';
-
-function isTimeOrNull(value: string | null): boolean {
-  return value === null || isWallClock(value);
-}
-
-function isPriceOrNull(value: string | null): boolean {
-  return value === null || isPrice(value);
-}
-
-// Checked when a response arrives, so an unknown status, or a price or time
-// the formatters would refuse, becomes the store's error instead of a raw
-// value or a throw while rendering. Shared with JobStore.
-export function isWellFormedVisit(visit: RequestVisit): boolean {
-  return (
-    isEnumValue(VISIT_STATUS, visit.status) &&
-    isWallClock(visit.scheduledStart) &&
-    isWallClock(visit.scheduledEnd) &&
-    isTimeOrNull(visit.actualStart) &&
-    isTimeOrNull(visit.proposedStart) &&
-    (visit.proposedBy === null || isEnumValue(REQUEST_ACTOR_ROLE, visit.proposedBy))
-  );
-}
-
-export function isWellFormedRequest(request: ServiceRequest): boolean {
-  return (
-    isEnumValue(REQUEST_STATUS, request.status) &&
-    isEnumValue(PRICE_STATUS, request.priceStatus) &&
-    isPriceOrNull(request.price) &&
-    isPriceOrNull(request.revisedPrice) &&
-    isWallClock(request.createdAt) &&
-    isTimeOrNull(request.requestedStart) &&
-    isTimeOrNull(request.paidAt) &&
-    isTimeOrNull(request.respondedAt) &&
-    isTimeOrNull(request.completedAt)
-  );
-}
-
-function isWellFormedMessage(message: IntakeMessage): boolean {
-  return isEnumValue(MESSAGE_SENDER, message.sender) && isWallClock(message.createdAt);
-}
-
-// A job's issue card, as both job stores load it with the job.
-export function isWellFormedBrief(brief: IssueCard): boolean {
-  return (
-    (brief.aiStatus === null || isEnumValue(AI_STATUS, brief.aiStatus)) &&
-    (brief.diagnosis === null || isWellFormedDiagnosis(brief.diagnosis)) &&
-    brief.messages.every(isWellFormedMessage) &&
-    brief.items.every(
-      (item) =>
-        isEnumValue(ITEM_SOURCE, item.source) &&
-        (item.estimatedUnitPrice === null || isPrice(item.estimatedUnitPrice)),
-    )
-  );
-}
 
 function isWellFormedListed(request: ListedRequest): boolean {
   return (

@@ -44,7 +44,7 @@ import {
 import { openDialer } from '@/lib/phone';
 import { DEFAULT_JOB_MINUTES } from '@/lib/sessionBooking';
 import { authStore } from '@/stores/AuthStore';
-import { isWellFormedBrief, isWellFormedRequest, isWellFormedVisit } from '@/stores/JobsStore';
+import { isWellFormedBrief, isWellFormedRequest, isWellFormedVisit } from '@/lib/requestShape';
 import { jobTimelineStore } from '@/stores/JobTimelineStore';
 
 export const SLOT_TAKEN_MESSAGE = 'This time was just taken. Pick another time, then accept again.';
@@ -92,8 +92,18 @@ function loadErrorMessage(err: unknown): string {
   return err instanceof ApiError && err.status === 404 ? JOB_NOT_FOUND_MESSAGE : toUserMessage(err);
 }
 
-// A 409 on accept is the slot taken, the requested time passed, or another
-// write first; none of them can be fixed from this screen. Any other 409
+// A 409 CONFLICT on accept: the slot taken, the requested time passed, or
+// another write first. The quote card then offers a new time.
+function isSlotTakenError(action: JobAction, err: unknown): boolean {
+  return (
+    action === 'accept' &&
+    err instanceof ApiError &&
+    err.status === 409 &&
+    err.code === CONFLICT_CODE.CONFLICT
+  );
+}
+
+// None of the accept 409s can be fixed from this screen. Any other 409
 // means the screen was stale.
 function actionErrorMessage(action: JobAction, err: unknown): string {
   if (isTimeAnswer(action)) return timeAnswerErrorMessage(action, err) ?? loadErrorMessage(err);
@@ -105,8 +115,8 @@ function actionErrorMessage(action: JobAction, err: unknown): string {
     if (err.status === 409) return TIME_NOT_CHANGED_MESSAGE;
     if (err.status === 400) return TIME_REFUSED_MESSAGE;
   }
+  if (isSlotTakenError(action, err)) return SLOT_TAKEN_MESSAGE;
   if (err instanceof ApiError && err.status === 409) {
-    if (err.code === CONFLICT_CODE.CONFLICT && action === 'accept') return SLOT_TAKEN_MESSAGE;
     if (err.code === CONFLICT_CODE.CONFLICT || err.code === CONFLICT_CODE.INVALID_TRANSITION) {
       return JOB_CHANGED_MESSAGE;
     }
@@ -569,7 +579,7 @@ export class JobStore {
       runInAction(() => {
         this.actionError = actionErrorMessage(action, err);
         this.failedAction = action;
-        this.slotTaken = this.actionError === SLOT_TAKEN_MESSAGE;
+        this.slotTaken = isSlotTakenError(action, err);
       });
     }
     // Signed out or moved to another job while waiting.

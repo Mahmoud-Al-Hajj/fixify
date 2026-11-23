@@ -478,6 +478,11 @@ warnings from `format:check`. The 2026-11-07 handoff and its open items are in
   R3 project history out of comments (2026-11-23, approved): approval dates, step ids (V7, M1b,
   BA1, C1-5 …), "decision A/C" and critique labels removed from about 105 comment lines in 49
   files, each keeping its reason; Figma frame and PNG names, WCAG and M3 references kept.
+  R4 logic tidy (2026-11-23, approved): the response validators (`isWellFormedVisit`,
+  `isWellFormedRequest`, `isWellFormedBrief`) moved unchanged from JobsStore to
+  `lib/requestShape.ts`; JobStore's `slotTaken` set from the error (`isSlotTakenError`: 409
+  CONFLICT on accept), no longer by comparing message text. The review's photo-mapping item was
+  dropped: `photoSource` carries the token and must not be cached in a computed.
   E3b flow 09 customer forms (2026-11-20): the district picker, "Your details", the booking
   map pin, looking only; in `config.yaml` after 07. Guards pass; phone run: pending.
   E3c flow 10 provider forms (2026-11-20): the district list, a working-hours time picker or a

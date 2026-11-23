@@ -53,7 +53,7 @@ import {
   timeAnswerErrorMessage,
   type TimeAnswer,
 } from '@/stores/JobStore';
-import { isWellFormedBrief, isWellFormedRequest, isWellFormedVisit } from '@/stores/JobsStore';
+import { isWellFormedBrief, isWellFormedRequest, isWellFormedVisit } from '@/lib/requestShape';
 import { jobTimelineStore } from '@/stores/JobTimelineStore';
 
 export const REQUEST_NOT_FOUND_MESSAGE = "This request couldn't be found.";
