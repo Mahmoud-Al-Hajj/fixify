@@ -17,10 +17,14 @@ name: 08 provider more
 - tapOn:
     text: '.* with .*, Completed.*'
     index: 0
+# A completed and paid job opens on its Job record (CR1), "The problem" below it.
 - extendedWaitUntil:
-    visible: 'The problem'
+    visible: 'Job record|The problem'
     timeout: 20000
 - takeScreenshot: 08-1-job-top
+- scrollUntilVisible:
+    element: 'The problem'
+    direction: DOWN
 # Price sits above Timeline: checked before the scroll that can push it off screen.
 - scrollUntilVisible:
     element: 'Price'

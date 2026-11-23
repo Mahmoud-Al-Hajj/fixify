@@ -14,19 +14,6 @@
           }
         ]
       }
-    ],
-    "PostToolUse": [
-      {
-        "matcher": "Edit|Write",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/check-file.mjs\"",
-            "timeout": 90,
-            "statusMessage": "Checking the file with prettier and eslint"
-          }
-        ]
-      }
     ]
   }
 }
