@@ -30,9 +30,9 @@ export interface QuoteCardProps {
   paidAt: string | null;
   // The answer waiting on the server, if any.
   busy: 'accept' | 'decline' | null;
-  // Accepting failed because the time was taken; set with its message, and
-  // the way out (a new time) replaces Accept.
-  slotTakenMessage: string | null;
+  // Why the time won't do (just taken, or already passed); while set, the
+  // way out (a new time) replaces Accept.
+  retimeMessage: string | null;
   onAccept: () => void;
   onDecline: () => void;
   onPickTime: () => void;
@@ -55,7 +55,7 @@ export function QuoteCard({
   requestedStart,
   paidAt,
   busy,
-  slotTakenMessage,
+  retimeMessage,
   onAccept,
   onDecline,
   onPickTime,
@@ -96,8 +96,9 @@ export function QuoteCard({
                 {reason}
               </Typography>
             ) : null}
-            {slotTakenMessage !== null ? (
-              <Notice message={slotTakenMessage} />
+            {retimeMessage !== null ? (
+              // A caution, not a failure: the time won't do, a new one will.
+              <Notice tone="warning" message={retimeMessage} />
             ) : (
               <Typography variant="bodySmall" color="textMuted.default">
                 {isRevision
@@ -108,7 +109,7 @@ export function QuoteCard({
             {/* Stacked, main action first: side by side, "Keep agreed price"
                 wrapped to two lines and stretched both buttons. */}
             <View style={styles.actions}>
-              {slotTakenMessage !== null ? (
+              {retimeMessage !== null ? (
                 <Button
                   label="Pick another time"
                   fullWidth

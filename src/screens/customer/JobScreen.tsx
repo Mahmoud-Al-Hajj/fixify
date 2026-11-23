@@ -76,6 +76,15 @@ function declineQuote(name: string): void {
   });
 }
 
+// A new time for a pending job is picked on the provider's profile, which
+// sends it back to the job.
+function pickNewTime(job: { id: string; providerId: string; categoryId: number }): void {
+  router.push({
+    pathname: '/providers/[id]',
+    params: { id: job.providerId, categoryId: String(job.categoryId), retimeJobId: job.id },
+  });
+}
+
 // The quote the server just took: it restates
 // the deal, when and how much, from the job as refetched.
 const AcceptedSheet = observer(function AcceptedSheet() {
@@ -172,21 +181,13 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
         requestedStart={job.requestedStart}
         paidAt={job.paidAt}
         busy={store.quoteBusy}
-        slotTakenMessage={store.slotTakenMessage}
+        retimeMessage={store.retimeMessage()}
         onAccept={() => store.acceptQuote()}
         onDecline={() => declineQuote(job.otherPartyName)}
-        onPickTime={() =>
-          router.push({
-            pathname: '/providers/[id]',
-            params: {
-              id: job.providerId,
-              categoryId: String(job.categoryId),
-              retimeJobId: job.id,
-            },
-          })
-        }
+        onPickTime={() => pickNewTime(job)}
       />
     ) : null;
+  const pendingTimeNotice = store.pendingTimeNotice();
   // The slot-taken message is in the quote card, next to its way out.
   const actionNotice = store.otherActionError ? <Notice message={store.otherActionError} /> : null;
   const { record } = store;
@@ -242,6 +243,16 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
             </NextStepCard>
           ) : null}
         </View>
+        {pendingTimeNotice !== null ? (
+          <>
+            <Notice tone="warning" message={pendingTimeNotice} />
+            <Link
+              label="Pick a new time"
+              disabled={store.isBusy}
+              onPress={() => pickNewTime(job)}
+            />
+          </>
+        ) : null}
         {quoteFirst ? quote : null}
         {quoteFirst ? actionNotice : null}
 

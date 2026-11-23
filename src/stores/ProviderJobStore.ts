@@ -20,7 +20,14 @@ import {
 import { PullState } from '@/helpers/PullState';
 import { ApiError, toUserMessage } from '@/lib/apiClient';
 import { addVisitToCalendar, CALENDAR_ERROR_MESSAGE } from '@/lib/calendar';
-import { formatDate, formatDay, formatTime, isOnDate, minutesBetween } from '@/lib/dateTime';
+import {
+  formatDate,
+  formatDay,
+  formatTime,
+  hasPassed,
+  isOnDate,
+  minutesBetween,
+} from '@/lib/dateTime';
 import { detailState, type DetailState } from '@/lib/detailState';
 import { observationViews, type ObservationView } from '@/lib/diagnosis';
 import { directionsUrl, type GeoPoint } from '@/lib/geo';
@@ -295,6 +302,24 @@ export class ProviderJobStore {
     const visit = this.job?.visits.find(({ status }) => status === VISIT_STATUS.SCHEDULED);
     if (visit === undefined || isOnDate(visit.scheduledStart, now)) return null;
     return visit.scheduledStart;
+  }
+
+  // A pending request whose requested time has passed by the phone's clock:
+  // the customer picks a new one before the job can be booked. A method, as
+  // offDayStart, so it reads the clock when the screen renders.
+  pastTimeNotice(now: Date = new Date()): string | null {
+    const { job } = this;
+    if (
+      job?.status !== REQUEST_STATUS.PENDING ||
+      job.requestedStart === null ||
+      !hasPassed(job.requestedStart, now)
+    ) {
+      return null;
+    }
+    const name = job.otherPartyName;
+    return job.priceStatus === PRICE_STATUS.PROPOSED
+      ? `The time ${name} asked for has passed. They'll pick a new one when they accept your quote.`
+      : `The time ${name} asked for has passed. You can still send a quote; they'll pick a new time to accept it.`;
   }
 
   // A visit under way and no follow-up booked, unless a revised quote still
