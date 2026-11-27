@@ -1047,6 +1047,61 @@ test.each<[RequestStatus, PriceStatus, string | null, boolean, string | null]>([
 
 test.each<[RequestStatus, boolean]>([
   ['pending', false],
+  ['scheduled', false],
+  ['in_progress', true],
+  ['completed', false],
+])('cancelling a %s job asks whether work was done: %s', async (status, expected) => {
+  getRequestMock.mockResolvedValue({ request: { ...job, status } });
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect(store.asksWorkDone).toBe(expected);
+});
+
+test.each<[string, RequestStatus, PriceStatus, string | null, VisitStatus[], string | null]>([
+  ['completable', 'in_progress', 'accepted', null, ['in_progress'], null],
+  [
+    'a new price waiting',
+    'in_progress',
+    'proposed',
+    '60.00',
+    ['in_progress'],
+    'Mark it complete once Rana Khoury answers the new price of $60.00.',
+  ],
+  [
+    'a follow-up not started',
+    'in_progress',
+    'accepted',
+    null,
+    ['done', 'scheduled'],
+    'Start the next visit first, then mark the job complete.',
+  ],
+  [
+    'no open visit',
+    'in_progress',
+    'accepted',
+    null,
+    ['done'],
+    "It can't be marked complete right now.",
+  ],
+  ['a booked job', 'scheduled', 'accepted', null, ['scheduled'], null],
+])(
+  '%s: what keeps it from completing',
+  async (_, status, priceStatus, revisedPrice, statuses, expected) => {
+    getRequestMock.mockResolvedValue({
+      request: { ...job, status, priceStatus, revisedPrice, visits: statuses.map(visit) },
+    });
+    const store = new ProviderJobStore();
+
+    await store.open('r-1');
+
+    expect(store.completeBlocker).toBe(expected);
+  },
+);
+
+test.each<[RequestStatus, boolean]>([
+  ['pending', false],
   ['scheduled', true],
   ['in_progress', true],
   ['completed', true],
