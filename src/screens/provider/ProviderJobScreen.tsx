@@ -67,7 +67,7 @@ function confirmCancel(): void {
         'If you did some of the work, mark the job complete instead, so it can be paid and reviewed.',
       keepLabel: 'Keep job',
       choices: [
-        { label: 'Yes', onPress: suggestComplete },
+        { label: 'Yes, some was done', onPress: suggestComplete },
         { label: 'No, cancel it', onPress: confirmCancelJob },
       ],
     });
