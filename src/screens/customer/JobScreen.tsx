@@ -189,7 +189,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
     ) : null;
   const pendingTimeNotice = store.pendingTimeNotice();
   const headline = store.headline();
-  const late = store.isRunningLate();
+  const slip = store.slip();
   // The slot-taken message is in the quote card, next to its way out.
   const actionNotice = store.otherActionError ? <Notice message={store.otherActionError} /> : null;
   const { record } = store;
@@ -332,7 +332,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
             <VisitRows
               visits={job.visits}
               next={store.nextVisit}
-              late={late}
+              slip={slip}
               onAddToCalendar={store.canAddToCalendar ? () => store.addToCalendar() : undefined}
               calendarError={store.calendarError}
             />

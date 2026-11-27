@@ -43,6 +43,7 @@ import {
   isRunningLate,
   bookedWindow,
   proposalLine,
+  visitSlip,
   visitProposal,
   type JobRecord,
   type JobStatusView,
@@ -305,6 +306,11 @@ export class JobStore {
   // proposalExpired.
   isMissed(now: Date = new Date()): boolean {
     return isMissedVisit(this.nextVisit, now);
+  }
+
+  // "Running late" or "Missed visit" beside the next visit, else null.
+  slip(now: Date = new Date()): string | null {
+    return visitSlip(this.nextVisit, now);
   }
 
   // The next visit's length, which a new time keeps.

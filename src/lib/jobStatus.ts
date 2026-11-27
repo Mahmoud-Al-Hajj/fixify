@@ -202,6 +202,13 @@ export function isMissedVisit(visit: BookedWindow | null, now: Date): boolean {
   return visit?.status === VISIT_STATUS.SCHEDULED && hasPassed(visit.scheduledEnd, now);
 }
 
+// What a booked visit that slipped reads as beside its hourglass: missed once
+// its window ended, running late before that, else null.
+export function visitSlip(visit: BookedWindow | null, now: Date): string | null {
+  if (isMissedVisit(visit, now)) return MISSED_VISIT;
+  return isRunningLate(visit, now) ? RUNNING_LATE : null;
+}
+
 // "Mon 23 Nov, 22:30 – 23:30": a missed visit named in full, since it may be
 // days old.
 export function bookedWindow(visit: { scheduledStart: string; scheduledEnd: string }): string {

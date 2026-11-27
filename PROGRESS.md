@@ -579,7 +579,7 @@ A booked visit never started stayed "Running late" for ever (the 23 Nov Rana/Eli
 | Step | What | Status |
 |---|---|---|
 | M1 missed visit, logic: `lib/jobStatus` `isMissedVisit`, `MISSED_VISIT`, `bookedWindow` ("Mon 23 Nov, 22:30 – 23:30"); `isRunningLate` stops at the window's end; `isMissed` on `JobsStore`, `JobStore`, `ProviderJobStore`; the provider's line "Did this visit happen? It was booked for … and never started.", the customer's "The visit on … wasn't started. If {name} came, ask them to mark it in the app. If not, propose a new time or cancel."; an open new time still leads; Start unchanged | ~60 code / ~130 tests against ~45 / ~70 (over 50%, reported) | built — tsc, lint, prettier, jest (61 suites, 1293 tests); nothing visible until M2 |
-| M2 missed visit, UI | ~60 | planned |
+| M2 missed visit, UI: `lib/jobStatus` `visitSlip` (Missed visit, Running late or null); the `late` flag becomes `slip` on `VisitRows`, `JobCard`, `UpNextCard` (`JobsStore.slip` replaces `isRunningLate`; `slip()` on both job stores), so the hourglass reads "Missed visit" on cards, both Homes and both job screens; the provider's next-step card turns brand blue on a missed visit (`nextStepTone`) and holds "No, propose a new time" (a `secondary` `Button`, readable on blue), the footer's Start reads "Yes, start it now" (same confirm) | ~60 against ~60 (+40 −69 in source) | built — tsc, lint, prettier, jest (61 suites, 1296 tests); phone check pending |
 | CA1 cancel confirm per state, naming the cost and a late notice | ~35 / ~15 | planned |
 | CA2 provider's cancel under way asks "Was any work done?" | ~30 | planned |
 | SA server asks S5–S8, guide §11.2 | docs | planned |

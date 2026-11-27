@@ -117,7 +117,8 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
   const step = jobStep(job.status);
   const pastTimeNotice = store.pastTimeNotice();
   const nextStep = store.nextStep();
-  const late = store.isRunningLate();
+  const slip = store.slip();
+  const missed = store.isMissed();
   const { diagnosis, customerMessages, priceSummary, askedFor, pin, record } = store;
   const pair = jobPhotosStore.comparePair;
   // Done and paid, the before and after moves up into the record.
@@ -165,7 +166,21 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
               ) : null}
             </JobRecordCard>
           ) : nextStep !== null ? (
-            <NextStepCard text={nextStep} tone={store.nextStepTone()} />
+            <NextStepCard text={nextStep} tone={store.nextStepTone()}>
+              {/* A missed visit's question: "Yes, start it now" is the footer's
+                  button; the other answer moves it. */}
+              {missed && store.canProposeTime ? (
+                <Button
+                  label="No, propose a new time"
+                  variant="secondary"
+                  fullWidth
+                  disabled={store.isBusy}
+                  onPress={() =>
+                    router.push({ pathname: '/move-visit/[id]', params: { id: job.id } })
+                  }
+                />
+              ) : null}
+            </NextStepCard>
           ) : null}
           {pastTimeNotice !== null ? <Notice tone="warning" message={pastTimeNotice} /> : null}
           <ProfileHeader name={job.otherPartyName} subtitle={job.categoryName} stats={when} />
@@ -240,7 +255,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
             <VisitRows
               visits={job.visits}
               next={store.nextVisit}
-              late={late}
+              slip={slip}
               onAddToCalendar={store.canAddToCalendar ? () => store.addToCalendar() : undefined}
               calendarError={store.calendarError}
             />

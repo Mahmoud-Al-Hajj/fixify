@@ -22,7 +22,7 @@ import { ApiError } from '@/lib/apiClient';
 import { addVisitToCalendar } from '@/lib/calendar';
 import { formatDate, formatDay, formatTime } from '@/lib/dateTime';
 import { DETAIL_STATE } from '@/lib/detailState';
-import { bookedWindow } from '@/lib/jobStatus';
+import { bookedWindow, MISSED_VISIT, RUNNING_LATE } from '@/lib/jobStatus';
 import { openUrl } from '@/lib/links';
 import type { PriceStatus, RequestStatus, VisitStatus } from '@/lib/enums';
 import { authStore } from '@/stores/AuthStore';
@@ -742,6 +742,11 @@ test('a booked visit whose window ended with no start asks whether it happened',
   expect(store.nextStep(PASSED)).toBe(
     `Did this visit happen? It was booked for ${bookedWindow(visit('scheduled'))} and never started.`,
   );
+  // The provider's move, so the card is brand blue; the slip names it.
+  expect(store.nextStepTone(beforeEnd)).toBe('default');
+  expect(store.nextStepTone(PASSED)).toBe('action');
+  expect(store.slip(beforeEnd)).toBe(RUNNING_LATE);
+  expect(store.slip(PASSED)).toBe(MISSED_VISIT);
   // Start stays: the server allows a late start.
   expect(store.canStart).toBe(true);
 });
@@ -1224,7 +1229,7 @@ test('with no proposal, a booked visit can get a new time of the same length', a
 
   expect(store.canProposeTime).toBe(true);
   expect(store.visitLength).toBe(60);
-  expect(store.nextStepTone()).toBe('default');
+  expect(store.nextStepTone(EARLY)).toBe('default');
 });
 
 test('a refused accept shows with the proposal, not in the footer', async () => {

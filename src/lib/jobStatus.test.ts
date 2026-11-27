@@ -14,6 +14,9 @@ import {
   isRunningLate,
   isYourTurn,
   JOB_STEPS,
+  MISSED_VISIT,
+  RUNNING_LATE,
+  visitSlip,
   jobRecord,
   jobStep,
   jobStatusView,
@@ -292,6 +295,17 @@ test.each<[string, VisitStatus, number, boolean]>([
 
 test('no visit is never missed', () => {
   expect(isMissedVisit(null, new Date(Date.UTC(2026, 10, 22, 8, 0)))).toBe(false);
+});
+
+test.each<[string, VisitStatus, number, string | null]>([
+  ['on time', 'scheduled', 14, null],
+  ['late', 'scheduled', 15, RUNNING_LATE],
+  ['missed', 'scheduled', 60, MISSED_VISIT],
+  ['under way', 'in_progress', 60, null],
+])('a visit %s slips as %p', (_name, status, minutes, expected) => {
+  const now = new Date(Date.UTC(2026, 10, 20, 8, minutes));
+  expect(visitSlip({ status, ...booked }, now)).toBe(expected);
+  expect(visitSlip(null, now)).toBeNull();
 });
 
 test('a missed visit is named with its day and its whole window', () => {

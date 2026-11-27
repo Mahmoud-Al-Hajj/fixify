@@ -55,6 +55,7 @@ import {
   isRunningLate,
   bookedWindow,
   proposalLine,
+  visitSlip,
   visitProposal,
   type JobRecord,
   type JobStatusView,
@@ -264,6 +265,11 @@ export class ProviderJobStore {
     return isMissedVisit(this.nextVisit, now);
   }
 
+  // "Running late" or "Missed visit" beside the next visit, else null.
+  slip(now: Date = new Date()): string | null {
+    return visitSlip(this.nextVisit, now);
+  }
+
   // The visit under way started over a day ago and the job is still open. A
   // method, as proposalExpired.
   isLongRunning(now: Date = new Date()): boolean {
@@ -281,7 +287,10 @@ export class ProviderJobStore {
   // Solid brand blue while the next step is the provider's to take.
   // A method, as proposalExpired: a long-running visit makes it the provider's move.
   nextStepTone(now: Date = new Date()): 'default' | 'action' {
-    return this.isYourTurn || this.proposalWaitsOnYou || this.isLongRunning(now)
+    return this.isYourTurn ||
+      this.proposalWaitsOnYou ||
+      this.isLongRunning(now) ||
+      this.isMissed(now)
       ? 'action'
       : 'default';
   }
