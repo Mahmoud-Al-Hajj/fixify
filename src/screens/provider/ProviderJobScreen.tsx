@@ -58,10 +58,12 @@ function confirmDecline(): void {
   });
 }
 
+// Worded for where the job stands: what is lost, a late warning, final.
 function confirmCancel(): void {
+  const prompt = providerJobStore.cancelPrompt();
+  if (prompt === null) return;
   confirmDestructive({
-    title: 'Cancel this job?',
-    message: 'The customer will see that you cancelled.',
+    ...prompt,
     confirmLabel: 'Cancel job',
     keepLabel: 'Keep job',
     onConfirm: () => void providerJobStore.cancel(),

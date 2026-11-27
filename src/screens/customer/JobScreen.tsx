@@ -49,10 +49,12 @@ export interface JobScreenProps {
   jobId: string | null;
 }
 
+// Worded for where the job stands: what is lost, a late warning, final.
 function confirmCancel(): void {
+  const prompt = jobStore.cancelPrompt();
+  if (prompt === null) return;
   confirmDestructive({
-    title: 'Cancel this job?',
-    message: 'The provider will see that you cancelled.',
+    ...prompt,
     confirmLabel: 'Cancel job',
     keepLabel: 'Keep job',
     onConfirm: () => void jobStore.cancel(),

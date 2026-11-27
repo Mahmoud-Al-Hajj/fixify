@@ -19,6 +19,7 @@ import {
 import { PullState } from '@/helpers/PullState';
 import { ApiError, toUserMessage } from '@/lib/apiClient';
 import { addVisitToCalendar, CALENDAR_ERROR_MESSAGE } from '@/lib/calendar';
+import { cancelPrompt, type CancelPrompt } from '@/lib/cancelText';
 import { formatDay, formatTime, hasPassed, minutesBetween } from '@/lib/dateTime';
 import { detailState, type DetailState } from '@/lib/detailState';
 import { observationViews, type ObservationView } from '@/lib/diagnosis';
@@ -311,6 +312,15 @@ export class JobStore {
   // "Running late" or "Missed visit" beside the next visit, else null.
   slip(now: Date = new Date()): string | null {
     return visitSlip(this.nextVisit, now);
+  }
+
+  // The cancel confirm's words for where the job stands. A method: it reads
+  // the clock when Cancel is tapped.
+  cancelPrompt(now: Date = new Date()): CancelPrompt | null {
+    const { job } = this;
+    if (job === null) return null;
+    const at = this.nextVisit?.scheduledStart ?? job.requestedStart;
+    return cancelPrompt({ status: job.status, name: job.otherPartyName, at }, now);
   }
 
   // The next visit's length, which a new time keeps.
