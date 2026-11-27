@@ -19,7 +19,7 @@ import {
 import { PullState } from '@/helpers/PullState';
 import { ApiError, toUserMessage } from '@/lib/apiClient';
 import { addVisitToCalendar, CALENDAR_ERROR_MESSAGE } from '@/lib/calendar';
-import { formatDay, formatTime, minutesBetween } from '@/lib/dateTime';
+import { formatDay, formatTime, hasPassed, minutesBetween } from '@/lib/dateTime';
 import { detailState, type DetailState } from '@/lib/detailState';
 import { observationViews, type ObservationView } from '@/lib/diagnosis';
 import { confirmHaptic } from '@/lib/haptics';
@@ -48,6 +48,8 @@ import { isWellFormedBrief, isWellFormedRequest, isWellFormedVisit } from '@/lib
 import { jobTimelineStore } from '@/stores/JobTimelineStore';
 
 export const SLOT_TAKEN_MESSAGE = 'This time was just taken. Pick another time, then accept again.';
+export const REQUESTED_TIME_PASSED_MESSAGE =
+  'The time you asked for has passed. Pick a new time, then accept.';
 export const JOB_CHANGED_MESSAGE = "This job changed. Here's the latest.";
 export const JOB_NOT_FOUND_MESSAGE = "This job couldn't be found.";
 // Picking a new time happens on the provider's profile, away from the job.
@@ -104,8 +106,14 @@ function isSlotTakenError(action: JobAction, err: unknown): boolean {
 }
 
 // None of the accept 409s can be fixed from this screen. Any other 409
-// means the screen was stale.
-function actionErrorMessage(action: JobAction, err: unknown): string {
+// means the screen was stale. The server sends one code for a slot taken and
+// a requested time passed, so the phone's clock tells them apart.
+function actionErrorMessage(
+  action: JobAction,
+  err: unknown,
+  requestedStart: string | null,
+  now: Date,
+): string {
   if (isTimeAnswer(action)) return timeAnswerErrorMessage(action, err) ?? loadErrorMessage(err);
   // A slot is in the future and inside working hours when listed, so a 400 on
   // a new time means it went stale (src/libraries/requests.ts changeRequestedStart).
@@ -115,7 +123,11 @@ function actionErrorMessage(action: JobAction, err: unknown): string {
     if (err.status === 409) return TIME_NOT_CHANGED_MESSAGE;
     if (err.status === 400) return TIME_REFUSED_MESSAGE;
   }
-  if (isSlotTakenError(action, err)) return SLOT_TAKEN_MESSAGE;
+  if (isSlotTakenError(action, err)) {
+    return requestedStart !== null && hasPassed(requestedStart, now)
+      ? REQUESTED_TIME_PASSED_MESSAGE
+      : SLOT_TAKEN_MESSAGE;
+  }
   if (err instanceof ApiError && err.status === 409) {
     if (err.code === CONFLICT_CODE.CONFLICT || err.code === CONFLICT_CODE.INVALID_TRANSITION) {
       return JOB_CHANGED_MESSAGE;
@@ -377,9 +389,34 @@ export class JobStore {
     return action === 'accept' || action === 'decline' ? action : null;
   }
 
-  // Shown in the quote card, next to the way out.
-  get slotTakenMessage(): string | null {
-    return this.slotTaken ? this.actionError : null;
+  // A pending request whose requested time has passed by the phone's clock.
+  // Methods, not getters: they read the clock when the screen renders.
+  requestedTimePassed(now: Date = new Date()): boolean {
+    const { job } = this;
+    return (
+      job?.status === REQUEST_STATUS.PENDING &&
+      job.requestedStart !== null &&
+      hasPassed(job.requestedStart, now)
+    );
+  }
+
+  // Why the quote card offers a new time instead of Accept: the last accept
+  // failed on its time, or a first quote waits on a time already passed.
+  retimeMessage(now: Date = new Date()): string | null {
+    if (this.slotTaken) return this.actionError;
+    return this.canRespondToQuote && !this.isRevisedQuote && this.requestedTimePassed(now)
+      ? REQUESTED_TIME_PASSED_MESSAGE
+      : null;
+  }
+
+  // With no quote to answer, a passed time is still the customer's to fix:
+  // the provider would be quoting for a time that is gone.
+  pendingTimeNotice(now: Date = new Date()): string | null {
+    const { job } = this;
+    if (job === null || job.priceStatus === PRICE_STATUS.PROPOSED) return null;
+    return this.requestedTimePassed(now)
+      ? `The time you asked for has passed. Pick a new time so ${job.otherPartyName} can quote for it.`
+      : null;
   }
 
   // Any other failed action, shown on the screen it happened on.
@@ -456,9 +493,9 @@ export class JobStore {
     }
   }
 
-  async acceptQuote(): Promise<void> {
+  async acceptQuote(now: Date = new Date()): Promise<void> {
     const kind = this.isRevisedQuote ? 'newPrice' : 'booked';
-    if (await this.act('accept', acceptQuote)) {
+    if (await this.act('accept', acceptQuote, now)) {
       confirmHaptic();
       runInAction(() => {
         this.accepted = kind;
@@ -563,8 +600,13 @@ export class JobStore {
   // Sent once, never retried. Success or failure, the job is fetched again,
   // and the action stays in flight until that refetch settles. True when the
   // server took the action.
-  private async act(action: JobAction, send: (id: string) => Promise<unknown>): Promise<boolean> {
+  private async act(
+    action: JobAction,
+    send: (id: string) => Promise<unknown>,
+    now: Date = new Date(),
+  ): Promise<boolean> {
     const id = this.jobId;
+    const requestedStart = this.job?.requestedStart ?? null;
     if (id === null || this.actionInFlight !== null) return false;
     this.actionInFlight = action;
     this.actionError = null;
@@ -577,7 +619,7 @@ export class JobStore {
       sent = false;
       if (id !== this.jobId) return false;
       runInAction(() => {
-        this.actionError = actionErrorMessage(action, err);
+        this.actionError = actionErrorMessage(action, err, requestedStart, now);
         this.failedAction = action;
         this.slotTaken = isSlotTakenError(action, err);
       });

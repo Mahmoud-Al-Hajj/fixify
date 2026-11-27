@@ -32,6 +32,7 @@ import {
   JOB_NOT_FOUND_MESSAGE,
   JobStore,
   jobStore,
+  REQUESTED_TIME_PASSED_MESSAGE,
   SLOT_TAKEN_MESSAGE,
   TIME_NOT_CHANGED_MESSAGE,
   TIME_REFUSED_MESSAGE,
@@ -75,6 +76,10 @@ const addVisitToCalendarMock = jest.mocked(addVisitToCalendar);
 const signOut = jest.mocked(authStore.onSignOut).mock.calls.at(-1)![0];
 
 const GENERIC_MESSAGE = 'Something went wrong. Please try again.';
+// The phone's clock around the fixture's requested start, 9 Nov 10:00 in
+// Beirut (UTC+2): a week before it, and an hour after it.
+const BEFORE = new Date(Date.UTC(2026, 10, 2, 8, 0));
+const AFTER = new Date(Date.UTC(2026, 10, 9, 9, 0));
 
 const visit: RequestVisit = {
   id: 'v-1',
@@ -505,6 +510,57 @@ test('a second tap while an action is in flight sends nothing', async () => {
   expect(declineQuoteMock).not.toHaveBeenCalled();
 });
 
+test('a refused accept after the requested time says the time passed, not taken', async () => {
+  const store = await opened();
+  acceptQuoteMock.mockRejectedValue(
+    new ApiError(409, 'CONFLICT', 'The requested start time has passed'),
+  );
+
+  await store.acceptQuote(AFTER);
+
+  expect(store.actionError).toBe(REQUESTED_TIME_PASSED_MESSAGE);
+  expect(store.slotTaken).toBe(true);
+  expect(store.retimeMessage(AFTER)).toBe(REQUESTED_TIME_PASSED_MESSAGE);
+  expect(acceptQuoteMock).toHaveBeenCalledTimes(1);
+});
+
+test.each<[string, RequestDetails, Date, string | null]>([
+  ['a first quote whose time passed', quoted, AFTER, REQUESTED_TIME_PASSED_MESSAGE],
+  ['a first quote whose time is ahead', quoted, BEFORE, null],
+  ['a request with no requested time', details({ requestedStart: null }), AFTER, null],
+  [
+    'a revised quote mid-job',
+    details({ status: 'in_progress', revisedPrice: '60.00', visits: [visit] }),
+    AFTER,
+    null,
+  ],
+])('retimeMessage before any accept: %s', async (_name, job, now, expected) => {
+  const store = await opened(job);
+
+  expect(store.retimeMessage(now)).toBe(expected);
+});
+
+test.each<[string, RequestDetails, Date, string | null]>([
+  [
+    'no quote yet, its time passed',
+    details({ priceStatus: 'none', price: null }),
+    AFTER,
+    'The time you asked for has passed. Pick a new time so Nour Khalil can quote for it.',
+  ],
+  [
+    'a declined quote, its time passed',
+    details({ priceStatus: 'declined' }),
+    AFTER,
+    'The time you asked for has passed. Pick a new time so Nour Khalil can quote for it.',
+  ],
+  ['no quote yet, its time ahead', details({ priceStatus: 'none', price: null }), BEFORE, null],
+  ['a quote waiting (the quote card says it)', quoted, AFTER, null],
+])('pendingTimeNotice: %s', async (_name, job, now, expected) => {
+  const store = await opened(job);
+
+  expect(store.pendingTimeNotice(now)).toBe(expected);
+});
+
 test('a slot taken on accept says so and refetches, without retrying', async () => {
   const store = await opened();
   acceptQuoteMock.mockRejectedValue(
@@ -515,11 +571,11 @@ test('a slot taken on accept says so and refetches, without retrying', async () 
     ),
   );
 
-  await store.acceptQuote();
+  await store.acceptQuote(BEFORE);
 
   expect(store.actionError).toBe(SLOT_TAKEN_MESSAGE);
   expect(store.slotTaken).toBe(true);
-  expect(store.slotTakenMessage).toBe(SLOT_TAKEN_MESSAGE);
+  expect(store.retimeMessage(BEFORE)).toBe(SLOT_TAKEN_MESSAGE);
   expect(store.otherActionError).toBeNull();
   expect(acceptQuoteMock).toHaveBeenCalledTimes(1);
   expect(getRequestMock).toHaveBeenCalledTimes(2);
@@ -615,7 +671,7 @@ test('quoteBusy names an accept or decline in flight, never a cancel', async () 
 async function slotTakenStore(): Promise<JobStore> {
   const store = await opened();
   acceptQuoteMock.mockRejectedValueOnce(new ApiError(409, 'CONFLICT', 'Overlaps another booking'));
-  await store.acceptQuote();
+  await store.acceptQuote(BEFORE);
   return store;
 }
 
@@ -671,7 +727,7 @@ test.each([
   await expect(store.changeRequestedStart('2026-11-10T14:30:00.000')).resolves.toBe(false);
 
   expect(store.otherActionError).toBe(message);
-  expect(store.slotTakenMessage).toBeNull();
+  expect(store.retimeMessage(BEFORE)).toBeNull();
   expect(store.slotTaken).toBe(false);
   expect(changeRequestedStartMock).toHaveBeenCalledTimes(1);
 });
@@ -902,7 +958,7 @@ test('a time taken or passed on accept shows with the proposal, not elsewhere', 
 
   expect(store.timeError).toBe(TIME_TAKEN_MESSAGE);
   expect(store.otherActionError).toBeNull();
-  expect(store.slotTakenMessage).toBeNull();
+  expect(store.retimeMessage(BEFORE)).toBeNull();
   expect(getRequestMock).toHaveBeenCalledTimes(2);
 });
 

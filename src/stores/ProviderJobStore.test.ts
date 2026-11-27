@@ -555,6 +555,41 @@ test.each<[RequestStatus, PriceStatus, string | null, { label: string; price: st
   expect(store.priceSummary).toEqual(expected);
 });
 
+// The phone's clock an hour after the fixture's requested start (9 Nov 10:00 in
+// Beirut, UTC+2), and a week before it.
+const PASSED = new Date(Date.UTC(2026, 10, 9, 9, 0));
+const EARLY = new Date(Date.UTC(2026, 10, 2, 8, 0));
+
+test.each<[string, Partial<RequestDetails>, Date, string | null]>([
+  [
+    'pending with no quote, its time passed',
+    {},
+    PASSED,
+    "The time Rana Khoury asked for has passed. You can still send a quote; they'll pick a new time to accept it.",
+  ],
+  [
+    'pending with a quote sent, its time passed',
+    { priceStatus: 'proposed', price: '40.00' },
+    PASSED,
+    "The time Rana Khoury asked for has passed. They'll pick a new one when they accept your quote.",
+  ],
+  ['pending, its time still ahead', {}, EARLY, null],
+  ['pending with no requested time', { requestedStart: null }, PASSED, null],
+  [
+    'booked, past its requested time',
+    { status: 'scheduled', priceStatus: 'accepted' },
+    PASSED,
+    null,
+  ],
+])('pastTimeNotice, %s', async (_name, overrides, now, expected) => {
+  getRequestMock.mockResolvedValue({ request: { ...job, ...overrides } });
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect(store.pastTimeNotice(now)).toBe(expected);
+});
+
 const START = '2026-11-09T10:00:00.000';
 const when = `${formatDay(START)}, ${formatTime(START)}`;
 

@@ -93,6 +93,12 @@ export function wallClockToInstant(value: string): Date {
   return new Date(asUtc - beirutOffsetMs(guess));
 }
 
+// Whether a wall-clock time is at or before `now` (the phone's clock): only
+// for what a screen says ahead of the server, which decides for itself.
+export function hasPassed(value: string, now: Date): boolean {
+  return wallClockToInstant(value).getTime() <= now.getTime();
+}
+
 // "Tue 20 Oct, 9:00" in the device's locale (or `locale`). The Date carries
 // the Beirut digits in its UTC fields and the formatter reads them back in
 // UTC, so the device's zone never shifts the time.

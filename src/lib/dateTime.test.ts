@@ -11,6 +11,7 @@ import {
   formatTime,
   formatTimeRange,
   formatWeekdayShort,
+  hasPassed,
   isOnDate,
   isWallClock,
   minutesBetween,
@@ -164,4 +165,18 @@ test('minutesBetween reads the wall-clock digits, across midnight and a DST swit
   // 25 Oct 2026: Beirut's clock goes back an hour at midnight; the digits still say 2 hours.
   expect(minutesBetween('2026-10-24T23:00:00.000', '2026-10-25T01:00:00.000')).toBe(120);
   expect(() => minutesBetween('2026-11-20T09:00:00Z', '2026-11-20T10:00:00.000')).toThrow();
+});
+
+test('hasPassed compares a Beirut wall-clock time with an instant', () => {
+  // 20 Nov 10:00 in Beirut is 08:00 UTC (UTC+2).
+  const tenInBeirut = '2026-11-20T10:00:00.000';
+  expect(hasPassed(tenInBeirut, new Date(Date.UTC(2026, 10, 20, 7, 59)))).toBe(false);
+  expect(hasPassed(tenInBeirut, new Date(Date.UTC(2026, 10, 20, 8, 0)))).toBe(true);
+  // Summer time (UTC+3): 1 Jul 10:00 in Beirut is 07:00 UTC.
+  expect(hasPassed('2026-07-01T10:00:00.000', new Date(Date.UTC(2026, 6, 1, 7, 1)))).toBe(true);
+  expect(hasPassed('2026-07-01T10:00:00.000', new Date(Date.UTC(2026, 6, 1, 6, 59)))).toBe(false);
+  // 23:59 in Beirut is 21:59 UTC the same day, so 21:58 UTC is still before it.
+  expect(hasPassed('2026-11-20T23:59:00.000', new Date(Date.UTC(2026, 10, 20, 21, 58)))).toBe(
+    false,
+  );
 });
