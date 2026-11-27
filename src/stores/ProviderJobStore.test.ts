@@ -22,6 +22,7 @@ import { ApiError } from '@/lib/apiClient';
 import { addVisitToCalendar } from '@/lib/calendar';
 import { formatDate, formatDay, formatTime } from '@/lib/dateTime';
 import { DETAIL_STATE } from '@/lib/detailState';
+import { bookedWindow } from '@/lib/jobStatus';
 import { openUrl } from '@/lib/links';
 import type { PriceStatus, RequestStatus, VisitStatus } from '@/lib/enums';
 import { authStore } from '@/stores/AuthStore';
@@ -716,10 +717,69 @@ test('a booked visit not started 15 minutes past its start points to start or ca
   const store = new ProviderJobStore();
   await store.open('r-1');
 
+  // 10:15 in Beirut, inside the 10:00–11:00 window.
+  const late = new Date(Date.UTC(2026, 10, 9, 8, 15));
+
   expect(store.isRunningLate(EARLY)).toBe(false);
-  expect(store.isRunningLate(PASSED)).toBe(true);
-  expect(store.nextStep(PASSED)).toBe(
+  expect(store.isRunningLate(late)).toBe(true);
+  expect(store.nextStep(late)).toBe(
     `This visit was booked for ${formatTime('2026-11-09T10:00:00.000')} and hasn't started. Start it when you arrive, or call Rana Khoury to propose a new time.`,
+  );
+});
+
+test('a booked visit whose window ended with no start asks whether it happened', async () => {
+  getRequestMock.mockResolvedValue({
+    request: { ...job, status: 'scheduled', priceStatus: 'accepted', visits: [visit('scheduled')] },
+  });
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+  // 10:59 and 11:00 in Beirut.
+  const beforeEnd = new Date(Date.UTC(2026, 10, 9, 8, 59));
+
+  expect(store.isMissed(beforeEnd)).toBe(false);
+  expect(store.isMissed(PASSED)).toBe(true);
+  expect(store.isRunningLate(PASSED)).toBe(false);
+  expect(store.nextStep(PASSED)).toBe(
+    `Did this visit happen? It was booked for ${bookedWindow(visit('scheduled'))} and never started.`,
+  );
+  // Start stays: the server allows a late start.
+  expect(store.canStart).toBe(true);
+});
+
+test('a missed follow-up visit on a job under way asks too', async () => {
+  const done = { ...visit('done'), scheduledStart: '2026-11-08T10:00:00.000' };
+  getRequestMock.mockResolvedValue({
+    request: {
+      ...job,
+      status: 'in_progress',
+      priceStatus: 'accepted',
+      visits: [done, visit('scheduled')],
+    },
+  });
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+
+  expect(store.isMissed(PASSED)).toBe(true);
+  expect(store.nextStep(PASSED)).toBe(
+    `Did this visit happen? It was booked for ${bookedWindow(visit('scheduled'))} and never started.`,
+  );
+});
+
+test('an open new time still leads over a missed visit', async () => {
+  const proposed: RequestVisit = {
+    ...visit('scheduled'),
+    proposedStart: '2026-11-12T10:00:00.000',
+    proposedBy: 'customer',
+  };
+  getRequestMock.mockResolvedValue({
+    request: { ...job, status: 'scheduled', priceStatus: 'accepted', visits: [proposed] },
+  });
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+
+  expect(store.isMissed(PASSED)).toBe(true);
+  expect(store.nextStep(PASSED)).toBe(
+    `Rana Khoury proposed a new time: ${formatDay('2026-11-12T10:00:00.000')}, ${formatTime('2026-11-12T10:00:00.000')}.`,
   );
 });
 

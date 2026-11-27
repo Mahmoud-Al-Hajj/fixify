@@ -39,7 +39,9 @@ import {
   isOpenVisit,
   jobRecord,
   jobStatusView,
+  isMissedVisit,
   isRunningLate,
+  bookedWindow,
   proposalLine,
   visitProposal,
   type JobRecord,
@@ -299,6 +301,12 @@ export class JobStore {
     return isRunningLate(this.nextVisit, now);
   }
 
+  // The next visit's booked window ended with no start. A method, as
+  // proposalExpired.
+  isMissed(now: Date = new Date()): boolean {
+    return isMissedVisit(this.nextVisit, now);
+  }
+
   // The next visit's length, which a new time keeps.
   get visitLength(): number | null {
     const visit = this.nextVisit;
@@ -395,7 +403,11 @@ export class JobStore {
     if (this.proposal !== null) {
       return proposalLine(this.proposal, name, this.proposalExpired(now));
     }
-    // Not started may not mean not there, so the line doesn't say late.
+    // Not started may not mean not there, so neither line blames the provider.
+    const visit = this.nextVisit;
+    if (visit !== null && this.isMissed(now)) {
+      return `The visit on ${bookedWindow(visit)} wasn't started. If ${name} came, ask them to mark it in the app. If not, propose a new time or cancel.`;
+    }
     if (this.isRunningLate(now)) {
       return `${name} hasn't started yet. Call them, propose a new time, or cancel.`;
     }

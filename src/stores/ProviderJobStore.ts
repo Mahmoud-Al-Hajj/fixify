@@ -51,7 +51,9 @@ import {
   jobRecord,
   jobStatusView,
   isLongRunning,
+  isMissedVisit,
   isRunningLate,
+  bookedWindow,
   proposalLine,
   visitProposal,
   type JobRecord,
@@ -253,6 +255,13 @@ export class ProviderJobStore {
   // clock. A method, as proposalExpired.
   isRunningLate(now: Date = new Date()): boolean {
     return isRunningLate(this.nextVisit, now);
+  }
+
+  // The next visit's booked window ended with no start. Start stays (the server
+  // allows a late one), the screen asks whether it happened. A method, as
+  // proposalExpired.
+  isMissed(now: Date = new Date()): boolean {
+    return isMissedVisit(this.nextVisit, now);
   }
 
   // The visit under way started over a day ago and the job is still open. A
@@ -494,6 +503,9 @@ export class ProviderJobStore {
       return proposalLine(this.proposal, name, this.proposalExpired(now));
     }
     const visit = this.nextVisit;
+    if (visit !== null && this.isMissed(now)) {
+      return `Did this visit happen? It was booked for ${bookedWindow(visit)} and never started.`;
+    }
     if (visit !== null && this.isRunningLate(now)) {
       return `This visit was booked for ${formatTime(visit.scheduledStart)} and hasn't started. Start it when you arrive, or call ${name} to propose a new time.`;
     }

@@ -11,7 +11,7 @@ import {
   type RequestActorRole,
   type RequestStatus,
 } from '@/lib/enums';
-import { isRunningLate, waitsOnYou } from '@/lib/jobStatus';
+import { isMissedVisit, isRunningLate, waitsOnYou } from '@/lib/jobStatus';
 import { isWellFormedRequest, isWellFormedVisit } from '@/lib/requestShape';
 import { authStore } from '@/stores/AuthStore';
 
@@ -165,6 +165,12 @@ export class JobsStore {
   // A listed job whose next visit is running late. A method, as visitsOn.
   isRunningLate(job: ListedRequest, now: Date = new Date()): boolean {
     return isRunningLate(job.nextVisit, now);
+  }
+
+  // A listed job whose next visit's booked window ended with no start. A
+  // method, as visitsOn.
+  isMissed(job: ListedRequest, now: Date = new Date()): boolean {
+    return isMissedVisit(job.nextVisit, now);
   }
 
   private bookedOn(day: Date): ListedRequest[] {

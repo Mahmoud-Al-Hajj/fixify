@@ -9,7 +9,7 @@ import {
   type RequestStatus,
   type VisitStatus,
 } from '@/lib/enums';
-import { formatDay, formatTime, hasPassed } from '@/lib/dateTime';
+import { formatDay, formatTime, formatTimeRange, hasPassed } from '@/lib/dateTime';
 import { formatPrice } from '@/lib/price';
 import type { ColorPath } from '@/theme/types';
 
@@ -173,16 +173,39 @@ export const LATE_AFTER_MINUTES = 15;
 // The label beside its hourglass, the same on every screen.
 export const RUNNING_LATE = 'Running late';
 
+// The fields that say whether a booked visit has slipped.
+interface BookedWindow {
+  status: VisitStatus;
+  scheduledStart: string;
+  scheduledEnd: string;
+}
+
 // A booked visit still not started that long after its start, by the phone's
-// clock. One under way, done or cancelled is never late.
-export function isRunningLate(
-  visit: { status: VisitStatus; scheduledStart: string } | null,
-  now: Date,
-): boolean {
+// clock, until its booked window ends (then it is missed). One under way, done
+// or cancelled is never late.
+export function isRunningLate(visit: BookedWindow | null, now: Date): boolean {
   return (
     visit?.status === VISIT_STATUS.SCHEDULED &&
-    hasPassed(visit.scheduledStart, now, LATE_AFTER_MINUTES)
+    hasPassed(visit.scheduledStart, now, LATE_AFTER_MINUTES) &&
+    !hasPassed(visit.scheduledEnd, now)
   );
+}
+
+// The label once the whole booked window has passed with no start, the same
+// on every screen.
+export const MISSED_VISIT = 'Missed visit';
+
+// A booked visit whose window ended with no start, by the phone's clock. The
+// server still allows a late start (it may have happened, unrecorded), so this
+// only changes what the screens say and ask.
+export function isMissedVisit(visit: BookedWindow | null, now: Date): boolean {
+  return visit?.status === VISIT_STATUS.SCHEDULED && hasPassed(visit.scheduledEnd, now);
+}
+
+// "Mon 23 Nov, 22:30 – 23:30": a missed visit named in full, since it may be
+// days old.
+export function bookedWindow(visit: { scheduledStart: string; scheduledEnd: string }): string {
+  return `${formatDay(visit.scheduledStart)}, ${formatTimeRange(visit.scheduledStart, visit.scheduledEnd)}`;
 }
 
 // Hours a visit may run before the provider is reminded to complete the job

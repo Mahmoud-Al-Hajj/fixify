@@ -1,13 +1,15 @@
 import { expect, test } from '@jest/globals';
 
-import { formatDay, formatTime } from '@/lib/dateTime';
+import { formatDay, formatTime, formatTimeRange } from '@/lib/dateTime';
 import type { PriceStatus, RequestActorRole, RequestStatus, VisitStatus } from '@/lib/enums';
 
 import {
+  bookedWindow,
   ENDED,
   EXPIRED,
   hasExpired,
   isLongRunning,
+  isMissedVisit,
   isOpenVisit,
   isRunningLate,
   isYourTurn,
@@ -257,16 +259,45 @@ test('the proposal line names the time unshifted, worded for whose move it is', 
   expect(formatTime(start)).toMatch(/10[:.]00/);
 });
 
+// A visit booked 20 Nov 10:00–11:00 in Beirut (08:00–09:00 UTC).
+const booked = {
+  scheduledStart: '2026-11-20T10:00:00.000',
+  scheduledEnd: '2026-11-20T11:00:00.000',
+};
+
 test.each<[string, VisitStatus, number, boolean]>([
   ['booked, 14 minutes past its start', 'scheduled', 14, false],
   ['booked, 15 minutes past its start', 'scheduled', 15, true],
-  ['under way', 'in_progress', 60, false],
-  ['done', 'done', 60, false],
-  ['cancelled', 'cancelled', 60, false],
+  ['booked, a minute before its end', 'scheduled', 59, true],
+  ['booked, at its end', 'scheduled', 60, false],
+  ['under way', 'in_progress', 30, false],
+  ['done', 'done', 30, false],
+  ['cancelled', 'cancelled', 30, false],
 ])('a visit %s is running late: %p', (_name, status, minutes, expected) => {
-  // 20 Nov 10:00 in Beirut is 08:00 UTC.
   const now = new Date(Date.UTC(2026, 10, 20, 8, minutes));
-  expect(isRunningLate({ status, scheduledStart: '2026-11-20T10:00:00.000' }, now)).toBe(expected);
+  expect(isRunningLate({ status, ...booked }, now)).toBe(expected);
+});
+
+test.each<[string, VisitStatus, number, boolean]>([
+  ['booked, a minute before its end', 'scheduled', 59, false],
+  ['booked, at its end', 'scheduled', 60, true],
+  ['booked, four days on', 'scheduled', 4 * 24 * 60, true],
+  ['under way past its end', 'in_progress', 120, false],
+  ['done', 'done', 120, false],
+  ['cancelled', 'cancelled', 120, false],
+])('a visit %s is missed: %p', (_name, status, minutes, expected) => {
+  const now = new Date(Date.UTC(2026, 10, 20, 8, minutes));
+  expect(isMissedVisit({ status, ...booked }, now)).toBe(expected);
+});
+
+test('no visit is never missed', () => {
+  expect(isMissedVisit(null, new Date(Date.UTC(2026, 10, 22, 8, 0)))).toBe(false);
+});
+
+test('a missed visit is named with its day and its whole window', () => {
+  expect(bookedWindow(booked)).toBe(
+    `${formatDay(booked.scheduledStart)}, ${formatTimeRange(booked.scheduledStart, booked.scheduledEnd)}`,
+  );
 });
 
 test.each<[string, VisitStatus, string | null, number, boolean]>([

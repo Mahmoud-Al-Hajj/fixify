@@ -498,6 +498,18 @@ test("a listed job is running late from its next visit's start", () => {
   expect(jobsStore.isRunningLate(pending, late)).toBe(false);
 });
 
+test("a listed job is missed once its next visit's window ends with no start", () => {
+  // 9 Nov 11:00 in Beirut, the window's end, is 09:00 UTC.
+  const ended = new Date(Date.UTC(2026, 10, 9, 9, 0));
+  expect(jobsStore.isMissed(scheduled, new Date(Date.UTC(2026, 10, 9, 8, 59)))).toBe(false);
+  expect(jobsStore.isMissed(scheduled, ended)).toBe(true);
+  expect(jobsStore.isRunningLate(scheduled, ended)).toBe(false);
+  expect(jobsStore.isMissed(listed({ nextVisit: visit({ status: 'in_progress' }) }), ended)).toBe(
+    false,
+  );
+  expect(jobsStore.isMissed(pending, ended)).toBe(false);
+});
+
 test("switching side goes back to To do, since Waiting is the provider's alone", async () => {
   const store = new JobsStore();
   await store.load('provider');

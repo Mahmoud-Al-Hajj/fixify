@@ -572,6 +572,18 @@ call, then propose a new time or cancel. Late uses `status.warning` (icon) and
 | SC3 drop the clock fallback for a plain `CONFLICT` on accept, once live has S1 | ~3 | waits on live |
 | T4 a job in progress over 24 h: the provider is reminded to complete it or add a follow-up | ~30 + tests | done (jest only): a visit under way 24 h past its actual start turns the provider's next-step line blue ("Started <day>, <time>. If the work is done, mark the job complete; if it needs another day, add a follow-up visit."); a new price waiting still leads; job screen only (lists, Home and the customer side not); a running visit is always the only open one (the server finishes it when a follow-up is added) |
 
+## Missed visits and cancelling (approved 2026-11-27; research: TaskRabbit, Thumbtack, Urban Company, Airbnb, Uber; plan `~/.claude/plans/i-want-you-to-deep-honey.md`)
+
+A booked visit never started stayed "Running late" for ever (the 23 Nov Rana/Elie test job, 4 days on). Decided: Start stays (the server allows a late start) but the screen asks; "Missed visit" from the end of the booked window; the provider's "Yes, start it now" is the footer button, relabelled (Mahmoud, 2026-11-27). Server asks S5–S8 (cancel reason, no-show as a reason, provider reliability, a proposal limit) go in a docs step. The demo plan (R1–R8) waits on this.
+
+| Step | What | Status |
+|---|---|---|
+| M1 missed visit, logic: `lib/jobStatus` `isMissedVisit`, `MISSED_VISIT`, `bookedWindow` ("Mon 23 Nov, 22:30 – 23:30"); `isRunningLate` stops at the window's end; `isMissed` on `JobsStore`, `JobStore`, `ProviderJobStore`; the provider's line "Did this visit happen? It was booked for … and never started.", the customer's "The visit on … wasn't started. If {name} came, ask them to mark it in the app. If not, propose a new time or cancel."; an open new time still leads; Start unchanged | ~60 code / ~130 tests against ~45 / ~70 (over 50%, reported) | built — tsc, lint, prettier, jest (61 suites, 1293 tests); nothing visible until M2 |
+| M2 missed visit, UI | ~60 | planned |
+| CA1 cancel confirm per state, naming the cost and a late notice | ~35 / ~15 | planned |
+| CA2 provider's cancel under way asks "Was any work done?" | ~30 | planned |
+| SA server asks S5–S8, guide §11.2 | docs | planned |
+
 ## Later
 
 Audited against the code 2026-11-15: done, out-of-scope, duplicate and stale lines removed.

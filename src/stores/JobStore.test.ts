@@ -23,6 +23,7 @@ import { addVisitToCalendar } from '@/lib/calendar';
 import { formatDay, formatTime } from '@/lib/dateTime';
 import { DETAIL_STATE } from '@/lib/detailState';
 import type { RequestStatus } from '@/lib/enums';
+import { bookedWindow } from '@/lib/jobStatus';
 import { openDialer } from '@/lib/phone';
 import { authStore } from '@/stores/AuthStore';
 import { jobTimelineStore } from '@/stores/JobTimelineStore';
@@ -424,6 +425,18 @@ test('a visit under way is never late', async () => {
     details({ ...scheduled, status: 'in_progress', visits: [{ ...visit, status: 'in_progress' }] }),
   );
   expect(store.isRunningLate(AFTER)).toBe(false);
+  expect(store.isMissed(AFTER)).toBe(false);
+});
+
+test('a booked visit whose window ended with no start names it, still without blaming', async () => {
+  const store = await opened(scheduled);
+  // 10:59 in Beirut; AFTER is 11:00, the window's end.
+  expect(store.isMissed(new Date(Date.UTC(2026, 10, 9, 8, 59)))).toBe(false);
+  expect(store.isMissed(AFTER)).toBe(true);
+  expect(store.isRunningLate(AFTER)).toBe(false);
+  expect(store.headline(AFTER)).toBe(
+    `The visit on ${bookedWindow(visit)} wasn't started. If Nour Khalil came, ask them to mark it in the app. If not, propose a new time or cancel.`,
+  );
 });
 
 const doneVisit: RequestVisit = { ...visit, id: 'v-0', status: 'done' };
