@@ -34,11 +34,16 @@ import {
 } from '@/lib/enums';
 import { timelineItems, type TimelineRow } from '@/lib/jobEvents';
 import {
+  EXPIRED,
+  hasExpired,
   isOpenVisit,
   jobRecord,
+  jobStatusView,
+  isRunningLate,
   proposalLine,
   visitProposal,
   type JobRecord,
+  type JobStatusView,
   type VisitProposal,
 } from '@/lib/jobStatus';
 import { openDialer } from '@/lib/phone';
@@ -96,18 +101,21 @@ function loadErrorMessage(err: unknown): string {
 
 // A 409 CONFLICT on accept: the slot taken, the requested time passed, or
 // another write first. The quote card then offers a new time.
-function isSlotTakenError(action: JobAction, err: unknown): boolean {
+// An accept refused on its time, taken by another booking or passed: either
+// way the way out is a new time.
+function needsNewTime(action: JobAction, err: unknown): boolean {
   return (
     action === 'accept' &&
     err instanceof ApiError &&
     err.status === 409 &&
-    err.code === CONFLICT_CODE.CONFLICT
+    (err.code === CONFLICT_CODE.CONFLICT || err.code === CONFLICT_CODE.REQUESTED_START_PASSED)
   );
 }
 
 // None of the accept 409s can be fixed from this screen. Any other 409
-// means the screen was stale. The server sends one code for a slot taken and
-// a requested time passed, so the phone's clock tells them apart.
+// means the screen was stale. A passed time has its own code; a server
+// without it (live until it is deployed) sends CONFLICT for both, so there
+// the phone's clock tells them apart.
 function actionErrorMessage(
   action: JobAction,
   err: unknown,
@@ -123,10 +131,11 @@ function actionErrorMessage(
     if (err.status === 409) return TIME_NOT_CHANGED_MESSAGE;
     if (err.status === 400) return TIME_REFUSED_MESSAGE;
   }
-  if (isSlotTakenError(action, err)) {
-    return requestedStart !== null && hasPassed(requestedStart, now)
-      ? REQUESTED_TIME_PASSED_MESSAGE
-      : SLOT_TAKEN_MESSAGE;
+  if (needsNewTime(action, err)) {
+    const passed =
+      (err instanceof ApiError && err.code === CONFLICT_CODE.REQUESTED_START_PASSED) ||
+      (requestedStart !== null && hasPassed(requestedStart, now));
+    return passed ? REQUESTED_TIME_PASSED_MESSAGE : SLOT_TAKEN_MESSAGE;
   }
   if (err instanceof ApiError && err.status === 409) {
     if (err.code === CONFLICT_CODE.CONFLICT || err.code === CONFLICT_CODE.INVALID_TRANSITION) {
@@ -277,6 +286,19 @@ export class JobStore {
     return this.proposal !== null && !this.proposal.isMine;
   }
 
+  // The open new time has passed by the phone's clock, so it can only be
+  // declined or withdrawn. A method, so it reads the clock when the screen renders.
+  proposalExpired(now: Date = new Date()): boolean {
+    const { proposal } = this;
+    return proposal !== null && hasPassed(proposal.start, now);
+  }
+
+  // The next visit is booked, not started, and past its start by the phone's
+  // clock. A method, as proposalExpired.
+  isRunningLate(now: Date = new Date()): boolean {
+    return isRunningLate(this.nextVisit, now);
+  }
+
   // The next visit's length, which a new time keeps.
   get visitLength(): number | null {
     const visit = this.nextVisit;
@@ -333,6 +355,31 @@ export class JobStore {
     return timelineItems(jobTimelineStore.entries, REQUEST_ACTOR_ROLE.CUSTOMER, job.otherPartyName);
   }
 
+  // Cancelled by the server's expiry; reads Cancelled until the timeline loads.
+  get isExpired(): boolean {
+    const { job } = this;
+    return (
+      job !== null &&
+      jobTimelineStore.jobId === job.id &&
+      hasExpired(job.status, jobTimelineStore.entries)
+    );
+  }
+
+  // The status band's words and colour.
+  get statusView(): JobStatusView | null {
+    const { job } = this;
+    if (job === null) return null;
+    return this.isExpired
+      ? EXPIRED
+      : jobStatusView(job.status, job.priceStatus, REQUEST_ACTOR_ROLE.CUSTOMER);
+  }
+
+  // A cancelled or expired job booked from an intake: its session is frozen,
+  // so booking again starts by describing the problem again.
+  get canDescribeAgain(): boolean {
+    return this.job?.status === REQUEST_STATUS.CANCELLED && this.job.intakeSessionId !== null;
+  }
+
   // One review per completed job (fixify-server src/models-db/reviews.ts insertReview).
   get canReview(): boolean {
     return this.job?.status === REQUEST_STATUS.COMPLETED && !this.job.hasReview;
@@ -340,12 +387,18 @@ export class JobStore {
 
   // What happens next, in one line, from the job the server last returned, so
   // it changes only once the server confirms. Null where the quote card or
-  // the status band already says it.
-  get headline(): string | null {
+  // the status band already says it. A method, as proposalExpired.
+  headline(now: Date = new Date()): string | null {
     const { job } = this;
     if (job === null || this.canRespondToQuote) return null;
     const name = job.otherPartyName;
-    if (this.proposal !== null) return proposalLine(this.proposal, name);
+    if (this.proposal !== null) {
+      return proposalLine(this.proposal, name, this.proposalExpired(now));
+    }
+    // Not started may not mean not there, so the line doesn't say late.
+    if (this.isRunningLate(now)) {
+      return `${name} hasn't started yet. Call them, propose a new time, or cancel.`;
+    }
     switch (job.status) {
       case REQUEST_STATUS.PENDING:
         if (job.priceStatus === PRICE_STATUS.DECLINED) {
@@ -621,7 +674,7 @@ export class JobStore {
       runInAction(() => {
         this.actionError = actionErrorMessage(action, err, requestedStart, now);
         this.failedAction = action;
-        this.slotTaken = isSlotTakenError(action, err);
+        this.slotTaken = needsNewTime(action, err);
       });
     }
     // Signed out or moved to another job while waiting.

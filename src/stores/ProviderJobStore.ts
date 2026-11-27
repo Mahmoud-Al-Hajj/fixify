@@ -44,12 +44,18 @@ import {
 } from '@/lib/enums';
 import { timelineItems, type TimelineRow } from '@/lib/jobEvents';
 import {
+  EXPIRED,
+  hasExpired,
   isOpenVisit,
   isYourTurn,
   jobRecord,
+  jobStatusView,
+  isLongRunning,
+  isRunningLate,
   proposalLine,
   visitProposal,
   type JobRecord,
+  type JobStatusView,
   type VisitProposal,
 } from '@/lib/jobStatus';
 import { formatPrice } from '@/lib/price';
@@ -99,10 +105,30 @@ function loadErrorMessage(err: unknown): string {
     : toUserMessage(err);
 }
 
+// The server refuses a start this long before the visit (src/libraries/requests.ts
+// startRequest).
+const EARLY_START_LIMIT_MINUTES = 24 * 60;
+
 // A 409 means the screen was stale: the customer cancelled, or the request
-// moved on, since it loaded.
-function actionErrorMessage(action: ProviderJobAction, err: unknown): string {
+// moved on, since it loaded. A start more than a day early is refused with
+// the same CONFLICT as a stale one, so the phone's clock tells them apart;
+// then the server's text, which names the visit's day, is shown.
+function actionErrorMessage(
+  action: ProviderJobAction,
+  err: unknown,
+  visitStart: string | null,
+  now: Date,
+): string {
   if (isTimeAnswer(action)) return timeAnswerErrorMessage(action, err) ?? loadErrorMessage(err);
+  if (
+    action === 'start' &&
+    err instanceof ApiError &&
+    err.code === CONFLICT_CODE.CONFLICT &&
+    visitStart !== null &&
+    !hasPassed(visitStart, now, -EARLY_START_LIMIT_MINUTES)
+  ) {
+    return toUserMessage(err);
+  }
   if (
     err instanceof ApiError &&
     err.status === 409 &&
@@ -156,6 +182,25 @@ export class ProviderJobStore {
     return timelineItems(jobTimelineStore.entries, REQUEST_ACTOR_ROLE.PROVIDER, job.otherPartyName);
   }
 
+  // Cancelled by the server's expiry; reads Cancelled until the timeline loads.
+  get isExpired(): boolean {
+    const { job } = this;
+    return (
+      job !== null &&
+      jobTimelineStore.jobId === job.id &&
+      hasExpired(job.status, jobTimelineStore.entries)
+    );
+  }
+
+  // The status band's words and colour.
+  get statusView(): JobStatusView | null {
+    const { job } = this;
+    if (job === null) return null;
+    return this.isExpired
+      ? EXPIRED
+      : jobStatusView(job.status, job.priceStatus, REQUEST_ACTOR_ROLE.PROVIDER);
+  }
+
   // The time the customer asked for, until a visit is booked; after that the
   // visits are the times, and the two may differ.
   get askedFor(): string | null {
@@ -197,6 +242,25 @@ export class ProviderJobStore {
     return this.proposal !== null && !this.proposal.isMine;
   }
 
+  // The open new time has passed by the phone's clock, so it can only be
+  // declined or withdrawn. A method, so it reads the clock when the screen renders.
+  proposalExpired(now: Date = new Date()): boolean {
+    const { proposal } = this;
+    return proposal !== null && hasPassed(proposal.start, now);
+  }
+
+  // The next visit is booked, not started, and past its start by the phone's
+  // clock. A method, as proposalExpired.
+  isRunningLate(now: Date = new Date()): boolean {
+    return isRunningLate(this.nextVisit, now);
+  }
+
+  // The visit under way started over a day ago and the job is still open. A
+  // method, as proposalExpired.
+  isLongRunning(now: Date = new Date()): boolean {
+    return isLongRunning(this.nextVisit, now);
+  }
+
   // The next visit's length, which a new time keeps.
   get visitLength(): number | null {
     const visit = this.nextVisit;
@@ -206,8 +270,11 @@ export class ProviderJobStore {
   }
 
   // Solid brand blue while the next step is the provider's to take.
-  get nextStepTone(): 'default' | 'action' {
-    return this.isYourTurn || this.proposalWaitsOnYou ? 'action' : 'default';
+  // A method, as proposalExpired: a long-running visit makes it the provider's move.
+  nextStepTone(now: Date = new Date()): 'default' | 'action' {
+    return this.isYourTurn || this.proposalWaitsOnYou || this.isLongRunning(now)
+      ? 'action'
+      : 'default';
   }
 
   // Any action waiting on the server; every action control is disabled.
@@ -418,12 +485,18 @@ export class ProviderJobStore {
 
   // Where the job stands and what the provider does next, under the status;
   // it also says why the footer is empty while the customer has to answer.
-  // Null where the status band says it all.
-  get nextStep(): string | null {
+  // Null where the status band says it all. A method, as proposalExpired.
+  nextStep(now: Date = new Date()): string | null {
     const { job } = this;
     if (job === null) return null;
     const name = job.otherPartyName;
-    if (this.proposal !== null) return proposalLine(this.proposal, name);
+    if (this.proposal !== null) {
+      return proposalLine(this.proposal, name, this.proposalExpired(now));
+    }
+    const visit = this.nextVisit;
+    if (visit !== null && this.isRunningLate(now)) {
+      return `This visit was booked for ${formatTime(visit.scheduledStart)} and hasn't started. Start it when you arrive, or call ${name} to propose a new time.`;
+    }
     const amount = job.price === null ? '' : ` ${formatPrice(job.price)}`;
     const quote = `your quote${job.price === null ? '' : ` of${amount}`}`;
     const scheduled = job.visits.find(({ status }) => status === VISIT_STATUS.SCHEDULED);
@@ -447,6 +520,10 @@ export class ProviderJobStore {
           return `Waiting for ${name} to accept the new price of ${formatPrice(job.revisedPrice)}. You can complete the job once they answer.`;
         }
         if (isOnlyOpenVisitRunning(job)) {
+          const started = visit?.actualStart ?? null;
+          if (started !== null && this.isLongRunning(now)) {
+            return `Started ${formatDay(started)}, ${formatTime(started)}. If the work is done, mark the job complete; if it needs another day, add a follow-up visit.`;
+          }
           return 'Visit under way. Mark the job complete when the work is done, or add a follow-up visit.';
         }
         return when === null ? null : `Next visit: ${when}. Start it when you arrive.`;
@@ -572,8 +649,8 @@ export class ProviderJobStore {
     await this.act('cancel', cancelRequest);
   }
 
-  async start(): Promise<void> {
-    await this.act('start', startRequest);
+  async start(now: Date = new Date()): Promise<void> {
+    await this.act('start', startRequest, now);
   }
 
   async complete(): Promise<void> {
@@ -675,8 +752,11 @@ export class ProviderJobStore {
   private async act(
     action: ProviderJobAction,
     send: (id: string) => Promise<unknown>,
+    now: Date = new Date(),
   ): Promise<boolean> {
     const id = this.jobId;
+    const visit = this.nextVisit;
+    const visitStart = visit?.status === VISIT_STATUS.SCHEDULED ? visit.scheduledStart : null;
     if (id === null || this.actionInFlight !== null) return false;
     this.actionInFlight = action;
     this.actionError = null;
@@ -688,7 +768,7 @@ export class ProviderJobStore {
       sent = false;
       if (id !== this.jobId) return false;
       runInAction(() => {
-        this.actionError = actionErrorMessage(action, err);
+        this.actionError = actionErrorMessage(action, err, visitStart, now);
         this.failedAction = action;
       });
     }

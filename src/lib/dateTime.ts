@@ -95,8 +95,9 @@ export function wallClockToInstant(value: string): Date {
 
 // Whether a wall-clock time is at or before `now` (the phone's clock): only
 // for what a screen says ahead of the server, which decides for itself.
-export function hasPassed(value: string, now: Date): boolean {
-  return wallClockToInstant(value).getTime() <= now.getTime();
+// With `afterMinutes`, whether that many minutes past it have gone by.
+export function hasPassed(value: string, now: Date, afterMinutes = 0): boolean {
+  return wallClockToInstant(value).getTime() + afterMinutes * 60_000 <= now.getTime();
 }
 
 // "Tue 20 Oct, 9:00" in the device's locale (or `locale`). The Date carries

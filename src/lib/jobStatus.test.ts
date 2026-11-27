@@ -4,7 +4,12 @@ import { formatDay, formatTime } from '@/lib/dateTime';
 import type { PriceStatus, RequestActorRole, RequestStatus, VisitStatus } from '@/lib/enums';
 
 import {
+  ENDED,
+  EXPIRED,
+  hasExpired,
+  isLongRunning,
   isOpenVisit,
+  isRunningLate,
   isYourTurn,
   JOB_STEPS,
   jobRecord,
@@ -243,13 +248,55 @@ test('a proposal is mine to withdraw or theirs to answer, by the side looking', 
 test('the proposal line names the time unshifted, worded for whose move it is', () => {
   const start = '2026-11-20T10:00:00.000';
   const when = `${formatDay(start)}, ${formatTime(start)}`;
-  expect(proposalLine({ start, isMine: true }, 'Rana Khoury')).toBe(
+  expect(proposalLine({ start, isMine: true }, 'Rana Khoury', false)).toBe(
     `You proposed ${when}. Waiting for Rana Khoury to answer.`,
   );
-  expect(proposalLine({ start, isMine: false }, 'Rana Khoury')).toBe(
+  expect(proposalLine({ start, isMine: false }, 'Rana Khoury', false)).toBe(
     `Rana Khoury proposed a new time: ${when}.`,
   );
   expect(formatTime(start)).toMatch(/10[:.]00/);
+});
+
+test.each<[string, VisitStatus, number, boolean]>([
+  ['booked, 14 minutes past its start', 'scheduled', 14, false],
+  ['booked, 15 minutes past its start', 'scheduled', 15, true],
+  ['under way', 'in_progress', 60, false],
+  ['done', 'done', 60, false],
+  ['cancelled', 'cancelled', 60, false],
+])('a visit %s is running late: %p', (_name, status, minutes, expected) => {
+  // 20 Nov 10:00 in Beirut is 08:00 UTC.
+  const now = new Date(Date.UTC(2026, 10, 20, 8, minutes));
+  expect(isRunningLate({ status, scheduledStart: '2026-11-20T10:00:00.000' }, now)).toBe(expected);
+});
+
+test.each<[string, VisitStatus, string | null, number, boolean]>([
+  ['under way 23 h 59 min', 'in_progress', '2026-11-20T10:00:00.000', 23 * 60 + 59, false],
+  ['under way 24 h', 'in_progress', '2026-11-20T10:00:00.000', 24 * 60, true],
+  ['under way, no start time', 'in_progress', null, 48 * 60, false],
+  ['booked', 'scheduled', '2026-11-20T10:00:00.000', 48 * 60, false],
+  ['done', 'done', '2026-11-20T10:00:00.000', 48 * 60, false],
+])('a visit %s is long-running: %p', (_name, status, actualStart, minutes, expected) => {
+  // 20 Nov 10:00 in Beirut is 08:00 UTC.
+  const now = new Date(Date.UTC(2026, 10, 20, 8, minutes));
+  expect(isLongRunning({ status, actualStart }, now)).toBe(expected);
+});
+
+test('no visit is never long-running', () => {
+  expect(isLongRunning(null, new Date(Date.UTC(2026, 10, 22, 8, 0)))).toBe(false);
+});
+
+test('no visit is never late', () => {
+  expect(isRunningLate(null, new Date(Date.UTC(2026, 10, 20, 9, 0)))).toBe(false);
+});
+
+test('a passed proposal says so, worded for whose it is', () => {
+  const start = '2026-11-20T10:00:00.000';
+  expect(proposalLine({ start, isMine: true }, 'Rana Khoury', true)).toBe(
+    'The time you proposed has passed.',
+  );
+  expect(proposalLine({ start, isMine: false }, 'Rana Khoury', true)).toBe(
+    'The time Rana Khoury proposed has passed.',
+  );
 });
 
 test.each<[RequestStatus, number | null]>([
@@ -284,4 +331,23 @@ test.each<[string, RequestStatus, string | null, string | null, string | null]>(
   ['cancelled, though paid', 'cancelled', null, PAID, '45.00'],
 ])('a job %s has no record', (_, status, completedAt, paidAt, price) => {
   expect(jobRecord({ status, completedAt, paidAt, visits: [] }, price)).toBeNull();
+});
+
+test.each<[string, RequestStatus, string[], boolean]>([
+  ['cancelled, expiry last', 'cancelled', ['request_created', 'request_expired'], true],
+  ['cancelled, a later event', 'cancelled', ['request_expired', 'photo_added'], true],
+  ['cancelled by a person', 'cancelled', ['request_created', 'request_cancelled'], false],
+  ['cancelled, no timeline yet', 'cancelled', [], false],
+  ['not cancelled', 'pending', ['request_expired'], false],
+])('hasExpired, %s', (_, status, types, expected) => {
+  expect(
+    hasExpired(
+      status,
+      types.map((type) => ({ type })),
+    ),
+  ).toBe(expected);
+});
+
+test('an expired job reads Expired in the ended grey', () => {
+  expect(EXPIRED).toEqual({ label: 'Expired', ...ENDED });
 });

@@ -22,8 +22,7 @@ import { Typography } from '@/components/ui/Typography';
 import { confirmDestructive } from '@/lib/confirm';
 import { formatDate, formatDay, formatTime } from '@/lib/dateTime';
 import { DETAIL_STATE } from '@/lib/detailState';
-import { REQUEST_ACTOR_ROLE } from '@/lib/enums';
-import { JOB_STEPS, jobStatusView, jobStep } from '@/lib/jobStatus';
+import { JOB_STEPS, jobStep } from '@/lib/jobStatus';
 import { formatPrice } from '@/lib/price';
 import { JobCompletedSheet } from '@/screens/provider/JobCompletedSheet';
 import { JobFooterAction } from '@/screens/provider/JobFooterAction';
@@ -114,9 +113,11 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
     );
   }
 
-  const status = jobStatusView(job.status, job.priceStatus, REQUEST_ACTOR_ROLE.PROVIDER);
+  const status = store.statusView;
   const step = jobStep(job.status);
   const pastTimeNotice = store.pastTimeNotice();
+  const nextStep = store.nextStep();
+  const late = store.isRunningLate();
   const { diagnosis, customerMessages, priceSummary, askedFor, pin, record } = store;
   const pair = jobPhotosStore.comparePair;
   // Done and paid, the before and after moves up into the record.
@@ -153,7 +154,9 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
         {store.error ? <Notice message={store.error} /> : null}
 
         <View style={styles.top}>
-          <StatusBand label={status.label} color={status.color} background={status.background} />
+          {status !== null ? (
+            <StatusBand label={status.label} color={status.color} background={status.background} />
+          ) : null}
           {step !== null ? <StatusSteps steps={JOB_STEPS} current={step} /> : null}
           {record !== null ? (
             <JobRecordCard record={record} compare={compare}>
@@ -161,8 +164,8 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
                 <MetaRow icon="checkmark-circle-outline" text="The customer left a review" />
               ) : null}
             </JobRecordCard>
-          ) : store.nextStep !== null ? (
-            <NextStepCard text={store.nextStep} tone={store.nextStepTone} />
+          ) : nextStep !== null ? (
+            <NextStepCard text={nextStep} tone={store.nextStepTone()} />
           ) : null}
           {pastTimeNotice !== null ? <Notice tone="warning" message={pastTimeNotice} /> : null}
           <ProfileHeader name={job.otherPartyName} subtitle={job.categoryName} stats={when} />
@@ -237,6 +240,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
             <VisitRows
               visits={job.visits}
               next={store.nextVisit}
+              late={late}
               onAddToCalendar={store.canAddToCalendar ? () => store.addToCalendar() : undefined}
               calendarError={store.calendarError}
             />
@@ -252,6 +256,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
             {store.proposal !== null ? (
               <VisitProposal
                 proposal={store.proposal}
+                expired={store.proposalExpired()}
                 name={job.otherPartyName}
                 busy={store.timeAnswerBusy}
                 disabled={store.isBusy}

@@ -6,6 +6,7 @@ import { authStore } from '@/stores/AuthStore';
 
 import {
   QUOTE_NOT_SENT_MESSAGE,
+  QUOTE_TIME_PASSED_MESSAGE,
   QuoteFormStore,
   quoteFormStore,
   REASON_MISSING_MESSAGE,
@@ -103,6 +104,18 @@ test('a job that moved on says the quote was not sent, without retrying', async 
 
   expect(store.error).toBe(QUOTE_NOT_SENT_MESSAGE);
   expect(store.price).toBe('40');
+  expect(proposeQuoteMock).toHaveBeenCalledTimes(1);
+});
+
+test("a first quote after the customer's time says they need a new time, without retrying", async () => {
+  const store = openedWith('40');
+  proposeQuoteMock.mockRejectedValue(
+    new ApiError(409, 'REQUESTED_START_PASSED', 'The requested start time has passed'),
+  );
+
+  await expect(store.submit()).resolves.toBe(false);
+
+  expect(store.error).toBe(QUOTE_TIME_PASSED_MESSAGE);
   expect(proposeQuoteMock).toHaveBeenCalledTimes(1);
 });
 

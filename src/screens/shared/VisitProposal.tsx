@@ -11,6 +11,8 @@ import { theme } from '@/theme/theme';
 
 export interface VisitProposalProps {
   proposal: Proposal;
+  // The time has passed by the phone's clock: no Accept, only Keep or Withdraw.
+  expired: boolean;
   // The other party's name.
   name: string;
   // The answer waiting on the server, if any.
@@ -28,6 +30,7 @@ export interface VisitProposalProps {
 // withdraw. Shown only as the server last returned it.
 export function VisitProposal({
   proposal,
+  expired,
   name,
   busy,
   disabled,
@@ -41,7 +44,7 @@ export function VisitProposal({
   return (
     <View style={styles.block}>
       <Typography variant="overline" color="textMuted.default">
-        New time proposed
+        {expired ? 'Proposed time passed' : 'New time proposed'}
       </Typography>
       <Typography variant="title" color="text.heading">
         {when}
@@ -49,6 +52,16 @@ export function VisitProposal({
       <Typography variant="bodySmall" color="textMuted.default">
         {proposal.isMine ? 'Sent to' : 'From'} {name}. The visit keeps its length.
       </Typography>
+      {expired ? (
+        <Notice
+          tone="warning"
+          message={
+            proposal.isMine
+              ? 'This time has passed. Withdraw it to propose another.'
+              : 'This time has passed. Keep the current time, or propose another.'
+          }
+        />
+      ) : null}
       {error !== null ? <Notice message={error} /> : null}
       {proposal.isMine ? (
         <Link
@@ -59,14 +72,16 @@ export function VisitProposal({
         />
       ) : (
         <>
-          <Button
-            label="Accept new time"
-            accessibilityLabel={`Accept the new time, ${when}`}
-            fullWidth
-            loading={busy === 'acceptTime'}
-            disabled={locked}
-            onPress={onAccept}
-          />
+          {expired ? null : (
+            <Button
+              label="Accept new time"
+              accessibilityLabel={`Accept the new time, ${when}`}
+              fullWidth
+              loading={busy === 'acceptTime'}
+              disabled={locked}
+              onPress={onAccept}
+            />
+          )}
           <Link
             label={busy === 'declineTime' ? 'Keeping…' : 'Keep current time'}
             accessibilityLabel={`Keep the current time and decline ${when}`}

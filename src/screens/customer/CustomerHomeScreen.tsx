@@ -123,6 +123,7 @@ export const CustomerHomeScreen = observer(function CustomerHomeScreen() {
             <UpNextCard
               job={jobsStore.upNext}
               role={REQUEST_ACTOR_ROLE.CUSTOMER}
+              late={jobsStore.isRunningLate(jobsStore.upNext)}
               onPress={openJob}
             />
           ) : null}

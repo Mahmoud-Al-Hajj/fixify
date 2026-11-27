@@ -48,7 +48,9 @@ export const JobList = observer(function JobList({
       <FlatList
         data={store.selectedJobs}
         keyExtractor={(job) => job.id}
-        renderItem={({ item }) => <JobCard job={item} role={role} onPress={onOpenJob} />}
+        renderItem={({ item }) => (
+          <JobCard job={item} role={role} late={store.isRunningLate(item)} onPress={onOpenJob} />
+        )}
         contentContainerStyle={styles.list}
         refreshControl={
           <RefreshControl

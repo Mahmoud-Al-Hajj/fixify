@@ -11,7 +11,7 @@ import {
   type RequestActorRole,
   type RequestStatus,
 } from '@/lib/enums';
-import { waitsOnYou } from '@/lib/jobStatus';
+import { isRunningLate, waitsOnYou } from '@/lib/jobStatus';
 import { isWellFormedRequest, isWellFormedVisit } from '@/lib/requestShape';
 import { authStore } from '@/stores/AuthStore';
 
@@ -160,6 +160,11 @@ export class JobsStore {
     const jobs = this.bookedOn(day);
     jobs.sort((a, b) => underWayFirst(a, b) || bySoonestVisit(a, b));
     return jobs[0] ?? null;
+  }
+
+  // A listed job whose next visit is running late. A method, as visitsOn.
+  isRunningLate(job: ListedRequest, now: Date = new Date()): boolean {
+    return isRunningLate(job.nextVisit, now);
   }
 
   private bookedOn(day: Date): ListedRequest[] {

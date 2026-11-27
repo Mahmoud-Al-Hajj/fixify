@@ -57,7 +57,9 @@ jest.mock('@/api/requests', () => ({
 }));
 // Only the sign-out hook is used; the real store would restore a session.
 jest.mock('@/stores/AuthStore', () => ({ authStore: { onSignOut: jest.fn() } }));
-jest.mock('@/stores/JobTimelineStore', () => ({ jobTimelineStore: { reloadFor: jest.fn() } }));
+jest.mock('@/stores/JobTimelineStore', () => ({
+  jobTimelineStore: { reloadFor: jest.fn(), jobId: null, entries: [] },
+}));
 
 const getRequestMock = jest.mocked(getRequest);
 const getIssueCardMock = jest.mocked(getIssueCard);
@@ -401,7 +403,27 @@ test.each<[string, Partial<RequestDetails>, string | null]>([
 ])('headline, %s', async (_name, overrides, expected) => {
   const store = await opened(details(overrides));
 
-  expect(store.headline).toBe(expected);
+  expect(store.headline(BEFORE)).toBe(expected);
+});
+
+test('a booked visit not started 15 minutes past its start says so, without blaming the provider', async () => {
+  const store = await opened(scheduled);
+  // 10:14 and 10:15 in Beirut.
+  const notYet = new Date(Date.UTC(2026, 10, 9, 8, 14));
+  const late = new Date(Date.UTC(2026, 10, 9, 8, 15));
+
+  expect(store.isRunningLate(notYet)).toBe(false);
+  expect(store.isRunningLate(late)).toBe(true);
+  expect(store.headline(late)).toBe(
+    "Nour Khalil hasn't started yet. Call them, propose a new time, or cancel.",
+  );
+});
+
+test('a visit under way is never late', async () => {
+  const store = await opened(
+    details({ ...scheduled, status: 'in_progress', visits: [{ ...visit, status: 'in_progress' }] }),
+  );
+  expect(store.isRunningLate(AFTER)).toBe(false);
 });
 
 const doneVisit: RequestVisit = { ...visit, id: 'v-0', status: 'done' };
@@ -521,6 +543,20 @@ test('a refused accept after the requested time says the time passed, not taken'
   expect(store.actionError).toBe(REQUESTED_TIME_PASSED_MESSAGE);
   expect(store.slotTaken).toBe(true);
   expect(store.retimeMessage(AFTER)).toBe(REQUESTED_TIME_PASSED_MESSAGE);
+  expect(acceptQuoteMock).toHaveBeenCalledTimes(1);
+});
+
+test("the server's passed-time code says so whatever the phone's clock reads", async () => {
+  const store = await opened();
+  acceptQuoteMock.mockRejectedValue(
+    new ApiError(409, 'REQUESTED_START_PASSED', 'The requested start time has passed'),
+  );
+
+  await store.acceptQuote(BEFORE);
+
+  expect(store.actionError).toBe(REQUESTED_TIME_PASSED_MESSAGE);
+  expect(store.slotTaken).toBe(true);
+  expect(store.otherActionError).toBeNull();
   expect(acceptQuoteMock).toHaveBeenCalledTimes(1);
 });
 
@@ -886,6 +922,9 @@ test('sign-out during an action drops its result', async () => {
 });
 
 const NEW_START = '2026-11-10T14:00:00.000';
+// 13:00 and 14:01 in Beirut (UTC+2 in November).
+const BEFORE_NEW_START = new Date(Date.UTC(2026, 10, 10, 11, 0));
+const AFTER_NEW_START = new Date(Date.UTC(2026, 10, 10, 12, 1));
 const byProvider = details({
   ...scheduled,
   visits: [{ ...visit, proposedStart: NEW_START, proposedBy: 'provider' }],
@@ -902,9 +941,32 @@ test("the provider's new time waits on the customer, and leads the next step", a
   expect(store.proposalWaitsOnYou).toBe(true);
   expect(store.canProposeTime).toBe(false);
   expect(store.nextStepTone).toBe('action');
-  expect(store.headline).toBe(
+  expect(store.proposalExpired(BEFORE_NEW_START)).toBe(false);
+  expect(store.headline(BEFORE_NEW_START)).toBe(
     `Nour Khalil proposed a new time: ${formatDay(NEW_START)}, ${formatTime(NEW_START)}.`,
   );
+});
+
+test("the provider's new time, once passed, still waits on the customer to keep the current one", async () => {
+  const store = await opened(byProvider);
+
+  expect(store.proposalExpired(AFTER_NEW_START)).toBe(true);
+  expect(store.proposalWaitsOnYou).toBe(true);
+  expect(store.nextStepTone).toBe('action');
+  expect(store.headline(AFTER_NEW_START)).toBe('The time Nour Khalil proposed has passed.');
+});
+
+test("the customer's own new time, once passed, is theirs to withdraw", async () => {
+  const store = await opened(byCustomer);
+
+  expect(store.proposalExpired(AFTER_NEW_START)).toBe(true);
+  expect(store.canProposeTime).toBe(false);
+  expect(store.headline(AFTER_NEW_START)).toBe('The time you proposed has passed.');
+});
+
+test('with no proposal, nothing has expired', async () => {
+  const store = await opened(scheduled);
+  expect(store.proposalExpired(AFTER_NEW_START)).toBe(false);
 });
 
 test("the customer's own new time waits on the provider", async () => {
@@ -913,7 +975,7 @@ test("the customer's own new time waits on the provider", async () => {
   expect(store.proposal).toEqual({ start: NEW_START, isMine: true });
   expect(store.proposalWaitsOnYou).toBe(false);
   expect(store.nextStepTone).toBe('default');
-  expect(store.headline).toBe(
+  expect(store.headline(BEFORE_NEW_START)).toBe(
     `You proposed ${formatDay(NEW_START)}, ${formatTime(NEW_START)}. Waiting for Nour Khalil to answer.`,
   );
 });
@@ -1126,4 +1188,38 @@ test("another job drops the last one's brief", async () => {
 
   expect(store.brief).toBeNull();
   expect(store.photos).toEqual([]);
+});
+
+const expiredEvent = {
+  id: 'e-1',
+  type: 'request_expired',
+  at: '2026-11-10T10:00:00.000',
+  actor: null,
+  details: null,
+};
+
+test.each<[string, string | null, string]>([
+  ['its expiry in the timeline', 'r-1', 'Expired'],
+  ["another job's timeline", 'r-2', 'Cancelled'],
+])('a cancelled job with %s', async (_name, timelineJobId, label) => {
+  getRequestMock.mockResolvedValue({ request: details({ status: 'cancelled' }) });
+  Object.assign(jobTimelineStore, { jobId: timelineJobId, entries: [expiredEvent] });
+  const store = new JobStore();
+
+  await store.open('r-1');
+
+  expect(store.statusView?.label).toBe(label);
+});
+
+test.each<[string, RequestStatus, string | null, boolean]>([
+  ['a cancelled job from an intake', 'cancelled', 'session-1', true],
+  ['a cancelled job booked from a profile', 'cancelled', null, false],
+  ['a pending job from an intake', 'pending', 'session-1', false],
+])('describe again, %s', async (_name, status, intakeSessionId, expected) => {
+  getRequestMock.mockResolvedValue({ request: details({ status, intakeSessionId }) });
+  const store = new JobStore();
+
+  await store.open('r-1');
+
+  expect(store.canDescribeAgain).toBe(expected);
 });

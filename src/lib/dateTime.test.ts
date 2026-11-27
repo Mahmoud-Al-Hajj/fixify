@@ -180,3 +180,9 @@ test('hasPassed compares a Beirut wall-clock time with an instant', () => {
     false,
   );
 });
+
+test('hasPassed with minutes after waits that long past the time', () => {
+  const tenInBeirut = '2026-11-20T10:00:00.000';
+  expect(hasPassed(tenInBeirut, new Date(Date.UTC(2026, 10, 20, 8, 14)), 15)).toBe(false);
+  expect(hasPassed(tenInBeirut, new Date(Date.UTC(2026, 10, 20, 8, 15)), 15)).toBe(true);
+});

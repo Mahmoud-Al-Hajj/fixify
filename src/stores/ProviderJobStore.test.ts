@@ -54,7 +54,9 @@ jest.mock('@/lib/calendar', () => ({
 }));
 // Only the sign-out hook is used; the real store would restore a session.
 jest.mock('@/stores/AuthStore', () => ({ authStore: { onSignOut: jest.fn() } }));
-jest.mock('@/stores/JobTimelineStore', () => ({ jobTimelineStore: { reloadFor: jest.fn() } }));
+jest.mock('@/stores/JobTimelineStore', () => ({
+  jobTimelineStore: { reloadFor: jest.fn(), jobId: null, entries: [] },
+}));
 
 const acceptVisitTimeMock = jest.mocked(acceptVisitTime);
 const cancelRequestMock = jest.mocked(cancelRequest);
@@ -272,6 +274,30 @@ test('the busy flags clear once the action is answered', async () => {
   await store.start();
 
   expect(busyFlags(store)).toEqual([false, false, false, false, false, false]);
+});
+
+test.each<[string, Date, string | null]>([
+  // The visit is 9 Nov 10:00 in Beirut (08:00 UTC).
+  ['more than a day early: the server says why', new Date(Date.UTC(2026, 10, 8, 7, 59)), null],
+  [
+    'within a day: the screen was stale',
+    new Date(Date.UTC(2026, 10, 8, 8, 0)),
+    JOB_CHANGED_MESSAGE,
+  ],
+])('a start refused with CONFLICT, %s', async (_name, now, expected) => {
+  getRequestMock.mockResolvedValue({
+    request: { ...job, status: 'scheduled', priceStatus: 'accepted', visits: [visit('scheduled')] },
+  });
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+  const message =
+    'This visit is booked for Monday 9 November; propose a new time to start earlier.';
+  startRequestMock.mockRejectedValue(new ApiError(409, 'CONFLICT', message));
+
+  await store.start(now);
+
+  expect(store.actionError).toBe(expected ?? message);
+  expect(startRequestMock).toHaveBeenCalledTimes(1);
 });
 
 test('askedFor is the requested start until a visit is booked', async () => {
@@ -680,7 +706,21 @@ test.each<[string, Partial<RequestDetails>, string | null]>([
 
   await store.open('r-1');
 
-  expect(store.nextStep).toBe(expected);
+  expect(store.nextStep(EARLY)).toBe(expected);
+});
+
+test('a booked visit not started 15 minutes past its start points to start or call', async () => {
+  getRequestMock.mockResolvedValue({
+    request: { ...job, status: 'scheduled', priceStatus: 'accepted', visits: [visit('scheduled')] },
+  });
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+
+  expect(store.isRunningLate(EARLY)).toBe(false);
+  expect(store.isRunningLate(PASSED)).toBe(true);
+  expect(store.nextStep(PASSED)).toBe(
+    `This visit was booked for ${formatTime('2026-11-09T10:00:00.000')} and hasn't started. Start it when you arrive, or call Rana Khoury to propose a new time.`,
+  );
 });
 
 test.each<[string, Partial<RequestDetails>, boolean]>([
@@ -1067,6 +1107,9 @@ test('sign-out during a load drops it', async () => {
 });
 
 const NEW_START = '2026-11-10T14:00:00.000';
+// 13:00 and 14:01 in Beirut (UTC+2 in November).
+const BEFORE_NEW_START = new Date(Date.UTC(2026, 10, 10, 11, 0));
+const AFTER_NEW_START = new Date(Date.UTC(2026, 10, 10, 12, 1));
 const booked: RequestDetails = {
   ...job,
   status: 'scheduled',
@@ -1081,10 +1124,35 @@ test("the customer's new time waits on the provider, and leads the next step in 
 
   expect(store.proposal).toEqual({ start: NEW_START, isMine: false });
   expect(store.canProposeTime).toBe(false);
-  expect(store.nextStepTone).toBe('action');
-  expect(store.nextStep).toBe(
+  expect(store.nextStepTone()).toBe('action');
+  expect(store.proposalExpired(BEFORE_NEW_START)).toBe(false);
+  expect(store.nextStep(BEFORE_NEW_START)).toBe(
     `Rana Khoury proposed a new time: ${formatDay(NEW_START)}, ${formatTime(NEW_START)}.`,
   );
+});
+
+test("the customer's new time, once passed, still waits on the provider to keep the current one", async () => {
+  getRequestMock.mockResolvedValue({ request: booked });
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+
+  expect(store.proposalExpired(AFTER_NEW_START)).toBe(true);
+  expect(store.nextStepTone()).toBe('action');
+  expect(store.nextStep(AFTER_NEW_START)).toBe('The time Rana Khoury proposed has passed.');
+});
+
+test("the provider's own new time, once passed, is theirs to withdraw", async () => {
+  getRequestMock.mockResolvedValue({
+    request: {
+      ...booked,
+      visits: [{ ...visit('scheduled'), proposedStart: NEW_START, proposedBy: 'provider' }],
+    },
+  });
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+
+  expect(store.proposalExpired(AFTER_NEW_START)).toBe(true);
+  expect(store.nextStep(AFTER_NEW_START)).toBe('The time you proposed has passed.');
 });
 
 test('with no proposal, a booked visit can get a new time of the same length', async () => {
@@ -1096,7 +1164,7 @@ test('with no proposal, a booked visit can get a new time of the same length', a
 
   expect(store.canProposeTime).toBe(true);
   expect(store.visitLength).toBe(60);
-  expect(store.nextStepTone).toBe('default');
+  expect(store.nextStepTone()).toBe('default');
 });
 
 test('a refused accept shows with the proposal, not in the footer', async () => {
@@ -1113,4 +1181,60 @@ test('a refused accept shows with the proposal, not in the footer', async () => 
   expect(store.timeError).toBe(TIME_TAKEN_MESSAGE);
   expect(store.otherActionError).toBeNull();
   expect(store.actionInFlight).toBeNull();
+});
+
+// A visit under way since 9 Nov 10:00 in Beirut (08:00 UTC).
+const STARTED = '2026-11-09T10:00:00.000';
+const runningSince = (start: string | null): RequestDetails => ({
+  ...job,
+  status: 'in_progress',
+  priceStatus: 'accepted',
+  price: '40.00',
+  visits: [{ ...visit('in_progress'), actualStart: start }],
+});
+
+test.each<[string, RequestDetails, Date, boolean]>([
+  ['a day less a minute', runningSince(STARTED), new Date(Date.UTC(2026, 10, 10, 7, 59)), false],
+  ['a day', runningSince(STARTED), new Date(Date.UTC(2026, 10, 10, 8, 0)), true],
+  ['a day, with no start time', runningSince(null), new Date(Date.UTC(2026, 10, 11, 8, 0)), false],
+])('a visit under way for %s: reminded %p', async (_name, request, now, expected) => {
+  getRequestMock.mockResolvedValue({ request });
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+
+  expect(store.isLongRunning(now)).toBe(expected);
+  expect(store.nextStepTone(now)).toBe(expected ? 'action' : 'default');
+  expect(store.nextStep(now)).toBe(
+    expected
+      ? `Started ${formatDay(STARTED)}, ${formatTime(STARTED)}. If the work is done, mark the job complete; if it needs another day, add a follow-up visit.`
+      : 'Visit under way. Mark the job complete when the work is done, or add a follow-up visit.',
+  );
+});
+
+test('a new price waiting still leads a visit under way over a day', async () => {
+  getRequestMock.mockResolvedValue({
+    request: { ...runningSince(STARTED), priceStatus: 'proposed', revisedPrice: '55.00' },
+  });
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+
+  expect(store.nextStep(new Date(Date.UTC(2026, 10, 11, 8, 0)))).toBe(
+    'Waiting for Rana Khoury to accept the new price of $55.00. You can complete the job once they answer.',
+  );
+});
+
+test.each<[string, string, string]>([
+  ['the server expired', 'request_expired', 'Expired'],
+  ['the customer cancelled', 'request_cancelled', 'Cancelled'],
+])('a cancelled job %s', async (_name, type, label) => {
+  getRequestMock.mockResolvedValue({ request: { ...job, status: 'cancelled' } });
+  Object.assign(jobTimelineStore, {
+    jobId: 'r-1',
+    entries: [{ id: 'e-1', type, at: '2026-11-10T10:00:00.000', actor: null, details: null }],
+  });
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect(store.statusView?.label).toBe(label);
 });

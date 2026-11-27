@@ -6,18 +6,20 @@ import { theme } from '@/theme/theme';
 
 import type { ColorPath } from '@/theme/types';
 
-export type MetaRowColor = 'muted' | 'urgent';
+export type MetaRowColor = 'muted' | 'urgent' | 'warning';
 
 export interface MetaRowProps {
   icon: IconName;
   text: string;
-  // Urgent: red, for a job that can't wait. Muted by default.
+  // Urgent: red, for a job that can't wait. Warning: orange icon and dark
+  // ink, for a visit running late. Muted by default.
   color?: MetaRowColor;
 }
 
 const COLORS: Record<MetaRowColor, { icon: ColorPath; text: ColorPath }> = {
   muted: { icon: 'textMuted.subtle', text: 'textMuted.default' },
   urgent: { icon: 'status.error', text: 'status.error' },
+  warning: { icon: 'status.warning', text: 'status.warningInk' },
 };
 
 // A small icon before a line of secondary text: a date, a time, the next slot.

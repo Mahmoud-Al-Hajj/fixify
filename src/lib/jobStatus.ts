@@ -1,4 +1,5 @@
 import {
+  JOB_EVENT_TYPE,
   PRICE_STATUS,
   REQUEST_ACTOR_ROLE,
   REQUEST_STATUS,
@@ -8,7 +9,7 @@ import {
   type RequestStatus,
   type VisitStatus,
 } from '@/lib/enums';
-import { formatDay, formatTime } from '@/lib/dateTime';
+import { formatDay, formatTime, hasPassed } from '@/lib/dateTime';
 import { formatPrice } from '@/lib/price';
 import type { ColorPath } from '@/theme/types';
 
@@ -153,6 +154,53 @@ export function jobStatusView(
   }
 }
 
+// A pending request the server cancelled 24 h past its requested time: still
+// `cancelled`, told apart only by its request_expired event. Cancelled is
+// final, so the event anywhere in the timeline is enough.
+export const EXPIRED: JobStatusView = view('Expired', ENDED);
+
+export function hasExpired(status: RequestStatus, events: readonly { type: string }[]): boolean {
+  return (
+    status === REQUEST_STATUS.CANCELLED &&
+    events.some(({ type }) => type === JOB_EVENT_TYPE.REQUEST_EXPIRED)
+  );
+}
+
+// Minutes past a booked start before a visit not yet started reads as late
+// (TaskRabbit's grace period).
+export const LATE_AFTER_MINUTES = 15;
+
+// The label beside its hourglass, the same on every screen.
+export const RUNNING_LATE = 'Running late';
+
+// A booked visit still not started that long after its start, by the phone's
+// clock. One under way, done or cancelled is never late.
+export function isRunningLate(
+  visit: { status: VisitStatus; scheduledStart: string } | null,
+  now: Date,
+): boolean {
+  return (
+    visit?.status === VISIT_STATUS.SCHEDULED &&
+    hasPassed(visit.scheduledStart, now, LATE_AFTER_MINUTES)
+  );
+}
+
+// Hours a visit may run before the provider is reminded to complete the job
+// or add a follow-up (which finishes it).
+export const LONG_VISIT_HOURS = 24;
+
+// A visit under way that long after it started, by the phone's clock.
+export function isLongRunning(
+  visit: { status: VisitStatus; actualStart: string | null } | null,
+  now: Date,
+): boolean {
+  return (
+    visit?.status === VISIT_STATUS.IN_PROGRESS &&
+    visit.actualStart !== null &&
+    hasPassed(visit.actualStart, now, LONG_VISIT_HOURS * 60)
+  );
+}
+
 // The fields of a visit that hold an open reschedule proposal.
 export interface ProposalFields {
   proposedStart: string | null;
@@ -173,8 +221,15 @@ export function visitProposal(visit: ProposalFields, role: RequestActorRole): Vi
 }
 
 // The next-step line while a proposal is open, the same on both sides;
-// `name` is the other party's.
-export function proposalLine({ start, isMine }: VisitProposal, name: string): string {
+// `name` is the other party's. A passed time can only be declined or withdrawn.
+export function proposalLine(
+  { start, isMine }: VisitProposal,
+  name: string,
+  expired: boolean,
+): string {
+  if (expired) {
+    return isMine ? 'The time you proposed has passed.' : `The time ${name} proposed has passed.`;
+  }
   const when = `${formatDay(start)}, ${formatTime(start)}`;
   return isMine
     ? `You proposed ${when}. Waiting for ${name} to answer.`
