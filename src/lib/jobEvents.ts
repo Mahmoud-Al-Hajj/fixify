@@ -90,8 +90,11 @@ function eventText({ type, details }: EventEntry): string {
         ': ',
         'Price declined',
       );
-    case JOB_EVENT_TYPE.REQUESTED_START_CHANGED:
-      return withValue('Time changed', time(details, 'to'), ' to ');
+    case JOB_EVENT_TYPE.REQUESTED_START_CHANGED: {
+      const changed = withValue('Time changed', time(details, 'to'), ' to ');
+      // A quote was out: the new time needs a new one.
+      return details?.quoteReset === true ? `${changed} · quote withdrawn` : changed;
+    }
     case JOB_EVENT_TYPE.REQUEST_STARTED:
       return 'Job started';
     case JOB_EVENT_TYPE.REQUEST_COMPLETED:
@@ -104,6 +107,10 @@ function eventText({ type, details }: EventEntry): string {
       return 'Job cancelled';
     case JOB_EVENT_TYPE.REQUEST_EXPIRED:
       return 'Expired: the requested time passed with no booking';
+    case JOB_EVENT_TYPE.REQUEST_AUTO_REJECTED:
+      // The provider is the actor (their quote took the time), so the row
+      // reads "You" on their side and their name on the customer's.
+      return 'Time taken by another quote';
     case JOB_EVENT_TYPE.REVIEW_CREATED:
       return 'Review left';
     case JOB_EVENT_TYPE.PHOTOS_ADDED:
@@ -162,6 +169,7 @@ const EVENT_MARKS: Record<JobEventType, EventMark> = {
   [JOB_EVENT_TYPE.REQUEST_REJECTED]: { icon: 'close-circle-outline', tone: OTHER },
   [JOB_EVENT_TYPE.REQUEST_CANCELLED]: { icon: 'ban-outline', tone: OTHER },
   [JOB_EVENT_TYPE.REQUEST_EXPIRED]: { icon: 'time-outline', tone: OTHER },
+  [JOB_EVENT_TYPE.REQUEST_AUTO_REJECTED]: { icon: 'close-circle-outline', tone: OTHER },
   [JOB_EVENT_TYPE.REVIEW_CREATED]: { icon: 'star-outline', tone: FORWARD },
   [JOB_EVENT_TYPE.PHOTOS_ADDED]: { icon: 'images-outline', tone: OTHER },
   [JOB_EVENT_TYPE.VISIT_ADDED]: { icon: 'calendar-outline', tone: OTHER },

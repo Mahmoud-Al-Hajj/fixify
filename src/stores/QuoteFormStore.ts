@@ -10,6 +10,10 @@ export const QUOTE_NOT_SENT_MESSAGE =
   "This job changed, so the quote wasn't sent. Go back to see it.";
 export const QUOTE_TIME_PASSED_MESSAGE =
   "The customer's time has passed. They need to pick a new time before you can quote.";
+// A quote holds the customer's time, so it can't overlap the provider's own
+// booked visit or another quote out.
+export const QUOTE_TIME_HELD_MESSAGE =
+  "You already have a quote out or a booking at this time, so this quote wasn't sent.";
 
 // fixify-server src/routes/requests.schema.ts proposeQuoteSchema.
 export const REVISION_REASON_MAX = 500;
@@ -18,10 +22,13 @@ export const REASON_TOO_LONG_MESSAGE = `Keep it to ${REVISION_REASON_MAX} charac
 
 // A 409 means the job moved on since the provider opened it: the customer
 // cancelled, or a quote is already waiting. A first quote is also refused
-// once the requested start has passed.
+// once the requested start has passed, or when the time is already held.
 function submitErrorMessage(err: unknown): string {
   if (err instanceof ApiError && err.code === CONFLICT_CODE.REQUESTED_START_PASSED) {
     return QUOTE_TIME_PASSED_MESSAGE;
+  }
+  if (err instanceof ApiError && err.code === CONFLICT_CODE.SLOT_HELD) {
+    return QUOTE_TIME_HELD_MESSAGE;
   }
   if (
     err instanceof ApiError &&

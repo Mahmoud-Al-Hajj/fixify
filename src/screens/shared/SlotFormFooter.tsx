@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/Button';
 import { Footer } from '@/components/ui/Footer';
 import { Notice } from '@/components/ui/Notice';
 import { Typography } from '@/components/ui/Typography';
+import { OWN_BOOKING_MESSAGE } from '@/stores/BookingFormStore';
 
 export interface SlotFormFooterProps {
   label: string;
@@ -12,6 +13,13 @@ export interface SlotFormFooterProps {
   showsPickHint: boolean;
   submitting: boolean;
   onSubmit: () => void;
+  // The customer's other booking the chosen time falls on: a heads-up and a
+  // way to it replace the submit, which the server would refuse.
+  clash: SlotClash | null;
+}
+
+export interface SlotClash {
+  onOpen: () => void;
 }
 
 // The footer of a form that picks one free time: the New time picker and the
@@ -24,7 +32,17 @@ export function SlotFormFooter({
   showsPickHint,
   submitting,
   onSubmit,
+  clash,
 }: SlotFormFooterProps) {
+  if (clash !== null) {
+    return (
+      <Footer>
+        {/* A heads-up, not a failure; it also stands for a refusal saying the same. */}
+        <Notice message={OWN_BOOKING_MESSAGE} tone="warning" />
+        <Button label="Open that booking" fullWidth onPress={clash.onOpen} />
+      </Footer>
+    );
+  }
   return (
     <Footer>
       {error !== null ? <Notice message={error} /> : null}

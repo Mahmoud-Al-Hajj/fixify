@@ -4,6 +4,7 @@ import { listProviderSlots, type ProviderSlotsResponse, type Slot } from '@/api/
 import { proposeVisitTime, type VisitTimeResponse } from '@/api/requests';
 import { ApiError } from '@/lib/apiClient';
 import { authStore } from '@/stores/AuthStore';
+import { OWN_BOOKING_MESSAGE } from '@/stores/BookingFormStore';
 import { TIME_REFUSED_MESSAGE } from '@/stores/JobStore';
 
 import {
@@ -14,7 +15,12 @@ import {
 } from './RescheduleFormStore';
 
 jest.mock('@/api/providers', () => ({ getProvider: jest.fn(), listProviderSlots: jest.fn() }));
-jest.mock('@/api/requests', () => ({ proposeVisitTime: jest.fn() }));
+jest.mock('@/api/requests', () => ({
+  proposeVisitTime: jest.fn(),
+  // Plain logic over the error, kept real.
+  conflictingRequestId:
+    jest.requireActual<typeof import('@/api/requests')>('@/api/requests').conflictingRequestId,
+}));
 // Only the sign-out hook is used; the real store would restore a session.
 jest.mock('@/stores/AuthStore', () => ({ authStore: { onSignOut: jest.fn() } }));
 jest.mock('@/stores/JobTimelineStore', () => ({ jobTimelineStore: { reloadFor: jest.fn() } }));
@@ -25,9 +31,21 @@ const proposeMock = jest.mocked(proposeVisitTime);
 // Captured before beforeEach resets the mocks; this store registers last.
 const signOut = jest.mocked(authStore.onSignOut).mock.calls.at(-1)![0];
 
-const current: Slot = { start: '2026-11-10T09:00:00.000', end: '2026-11-10T10:30:00.000' };
-const afternoon: Slot = { start: '2026-11-10T14:00:00.000', end: '2026-11-10T15:30:00.000' };
-const nextDay: Slot = { start: '2026-11-11T09:00:00.000', end: '2026-11-11T10:30:00.000' };
+const current: Slot = {
+  start: '2026-11-10T09:00:00.000',
+  end: '2026-11-10T10:30:00.000',
+  conflictRequestId: null,
+};
+const afternoon: Slot = {
+  start: '2026-11-10T14:00:00.000',
+  end: '2026-11-10T15:30:00.000',
+  conflictRequestId: null,
+};
+const nextDay: Slot = {
+  start: '2026-11-11T09:00:00.000',
+  end: '2026-11-11T10:30:00.000',
+  conflictRequestId: null,
+};
 
 const target: RescheduleTarget = {
   jobId: 'r-1',
@@ -199,6 +217,53 @@ test.each([
 
   expect(store.submitError).toBe(TIME_NOT_SENT_MESSAGE);
   expect(proposeMock).toHaveBeenCalledTimes(1);
+});
+
+test("times on the customer's other bookings are marked and named; this job's own never are", async () => {
+  listSlotsMock.mockResolvedValue({
+    slots: [
+      current,
+      { ...afternoon, conflictRequestId: 'r-other' },
+      { ...nextDay, conflictRequestId: target.jobId },
+    ],
+  });
+  const store = new RescheduleFormStore();
+  await store.open(target);
+
+  expect([...store.clashingStarts]).toEqual([afternoon.start]);
+  expect(store.selectedClash).toBeNull();
+  store.selectSlot(afternoon.start);
+  expect(store.selectedClash).toBe('r-other');
+  store.selectSlot(nextDay.start);
+  expect(store.selectedClash).toBeNull();
+});
+
+test("a refusal for the customer's other booking says so and reloads, so the time shows as theirs", async () => {
+  const store = await openedWithChoice();
+  proposeMock.mockRejectedValue(
+    new ApiError(409, 'CUSTOMER_TIME_CONFLICT', 'Overlaps your booking', { requestId: 'r-other' }),
+  );
+  listSlotsMock.mockResolvedValue({
+    slots: [current, { ...afternoon, conflictRequestId: 'r-other' }, nextDay],
+  });
+
+  await expect(store.submit()).resolves.toBe(false);
+
+  expect(store.submitError).toBe(OWN_BOOKING_MESSAGE);
+  expect(store.selectedClash).toBe('r-other');
+  expect(proposeMock).toHaveBeenCalledTimes(1);
+});
+
+test("the provider, refused for the customer's other booking, reads the server's text", async () => {
+  const store = await openedWithChoice();
+  proposeMock.mockRejectedValue(
+    new ApiError(409, 'CUSTOMER_TIME_CONFLICT', 'The customer has another booking at that time.'),
+  );
+
+  await store.submit();
+
+  expect(store.submitError).toBe('The customer has another booking at that time.');
+  expect(listSlotsMock).toHaveBeenCalledTimes(1);
 });
 
 test('the same visit keeps its choice on focus; another starts from nothing', async () => {

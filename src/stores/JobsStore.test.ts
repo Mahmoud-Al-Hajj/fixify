@@ -62,6 +62,7 @@ function listed(overrides: Partial<ListedRequest> = {}): ListedRequest {
     createdAt: '2026-11-06T09:12:40.118',
     respondedAt: '2026-11-06T09:30:02.004',
     completedAt: null,
+    rejectReason: null,
     categoryName: 'Electrician',
     otherPartyName: 'Nour Khalil',
     nextVisit: visit(),
@@ -191,6 +192,7 @@ test('a failed load shows the error and keeps what was there', async () => {
 test.each([
   ['an unknown status', { status: 'quoted' }],
   ['an unknown price status', { priceStatus: 'countered' }],
+  ['an unknown reject reason', { status: 'rejected', rejectReason: 'NO_SHOW' }],
   ['a malformed price', { price: '40' }],
   ['a time with an offset', { createdAt: '2026-11-06T09:12:40.118Z' }],
   [

@@ -4,6 +4,7 @@ import { isWallClock } from '@/lib/dateTime';
 import { isWellFormedDiagnosis } from '@/lib/diagnosis';
 import {
   AI_STATUS,
+  AUTO_REJECT_REASON,
   isEnumValue,
   ITEM_SOURCE,
   MESSAGE_SENDER,
@@ -46,7 +47,8 @@ export function isWellFormedRequest(request: ServiceRequest): boolean {
     isTimeOrNull(request.requestedStart) &&
     isTimeOrNull(request.paidAt) &&
     isTimeOrNull(request.respondedAt) &&
-    isTimeOrNull(request.completedAt)
+    isTimeOrNull(request.completedAt) &&
+    (request.rejectReason === null || isEnumValue(AUTO_REJECT_REASON, request.rejectReason))
   );
 }
 

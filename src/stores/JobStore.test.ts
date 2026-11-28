@@ -26,6 +26,7 @@ import type { RequestStatus } from '@/lib/enums';
 import { bookedWindow } from '@/lib/jobStatus';
 import { openDialer } from '@/lib/phone';
 import { authStore } from '@/stores/AuthStore';
+import { OWN_BOOKING_MESSAGE } from '@/stores/BookingFormStore';
 import { jobTimelineStore } from '@/stores/JobTimelineStore';
 
 import {
@@ -55,6 +56,9 @@ jest.mock('@/api/requests', () => ({
   acceptVisitTime: jest.fn(),
   declineVisitTime: jest.fn(),
   withdrawVisitTime: jest.fn(),
+  // Plain logic over the error, kept real.
+  conflictingRequestId:
+    jest.requireActual<typeof import('@/api/requests')>('@/api/requests').conflictingRequestId,
 }));
 // Only the sign-out hook is used; the real store would restore a session.
 jest.mock('@/stores/AuthStore', () => ({ authStore: { onSignOut: jest.fn() } }));
@@ -119,6 +123,7 @@ function request(overrides: Partial<ServiceRequest> = {}): ServiceRequest {
     createdAt: '2026-11-06T09:12:40.118',
     respondedAt: null,
     completedAt: null,
+    rejectReason: null,
     ...overrides,
   };
 }
@@ -545,17 +550,17 @@ test('a second tap while an action is in flight sends nothing', async () => {
   expect(declineQuoteMock).not.toHaveBeenCalled();
 });
 
-test('a refused accept after the requested time says the time passed, not taken', async () => {
+test("a plain CONFLICT on accept is a slot taken, whatever the phone's clock reads", async () => {
   const store = await opened();
   acceptQuoteMock.mockRejectedValue(
-    new ApiError(409, 'CONFLICT', 'The requested start time has passed'),
+    new ApiError(409, 'CONFLICT', 'That time overlaps another booking with this provider.'),
   );
 
-  await store.acceptQuote(AFTER);
+  await store.acceptQuote();
 
-  expect(store.actionError).toBe(REQUESTED_TIME_PASSED_MESSAGE);
+  expect(store.actionError).toBe(SLOT_TAKEN_MESSAGE);
   expect(store.slotTaken).toBe(true);
-  expect(store.retimeMessage(AFTER)).toBe(REQUESTED_TIME_PASSED_MESSAGE);
+  expect(store.retimeMessage(AFTER)).toBe(SLOT_TAKEN_MESSAGE);
   expect(acceptQuoteMock).toHaveBeenCalledTimes(1);
 });
 
@@ -565,7 +570,7 @@ test("the server's passed-time code says so whatever the phone's clock reads", a
     new ApiError(409, 'REQUESTED_START_PASSED', 'The requested start time has passed'),
   );
 
-  await store.acceptQuote(BEFORE);
+  await store.acceptQuote();
 
   expect(store.actionError).toBe(REQUESTED_TIME_PASSED_MESSAGE);
   expect(store.slotTaken).toBe(true);
@@ -620,7 +625,7 @@ test('a slot taken on accept says so and refetches, without retrying', async () 
     ),
   );
 
-  await store.acceptQuote(BEFORE);
+  await store.acceptQuote();
 
   expect(store.actionError).toBe(SLOT_TAKEN_MESSAGE);
   expect(store.slotTaken).toBe(true);
@@ -720,7 +725,7 @@ test('quoteBusy names an accept or decline in flight, never a cancel', async () 
 async function slotTakenStore(): Promise<JobStore> {
   const store = await opened();
   acceptQuoteMock.mockRejectedValueOnce(new ApiError(409, 'CONFLICT', 'Overlaps another booking'));
-  await store.acceptQuote(BEFORE);
+  await store.acceptQuote();
   return store;
 }
 
@@ -758,12 +763,12 @@ test.each([
     TIME_NOT_CHANGED_MESSAGE,
   ],
   [
-    new ApiError(
-      409,
-      'TIME_OVERLAP',
-      'That time overlaps another booking with this provider. Please choose another time.',
-    ),
-    'That time overlaps another booking with this provider. Please choose another time.',
+    new ApiError(409, 'SLOT_HELD', 'Held by another quote'),
+    'This time was just taken. Go back and choose another time.',
+  ],
+  [
+    new ApiError(409, 'CUSTOMER_TIME_CONFLICT', 'Your own booking overlaps', { requestId: 'r-2' }),
+    'You already have a booking at this time.',
   ],
   [
     new ApiError(400, 'VALIDATION_FAILED', 'requestedStart must be in the future'),
@@ -1020,6 +1025,19 @@ test("accepting the provider's time sends the job and visit, then shows the refe
   expect(store.proposal).toBeNull();
   expect(store.timeAnswerBusy).toBeNull();
   expect(jobTimelineStore.reloadFor).toHaveBeenCalledWith('r-1');
+});
+
+test('accepting a time on their other booking says so, with the proposal', async () => {
+  const store = await opened(byProvider);
+  acceptVisitTimeMock.mockRejectedValue(
+    new ApiError(409, 'CUSTOMER_TIME_CONFLICT', 'Overlaps your booking', { requestId: 'r-2' }),
+  );
+  getRequestMock.mockResolvedValueOnce({ request: byProvider });
+
+  await store.acceptTime();
+
+  expect(store.timeError).toBe(OWN_BOOKING_MESSAGE);
+  expect(acceptVisitTimeMock).toHaveBeenCalledTimes(1);
 });
 
 test('a time taken or passed on accept shows with the proposal, not elsewhere', async () => {

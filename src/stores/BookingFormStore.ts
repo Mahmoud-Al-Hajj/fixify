@@ -1,6 +1,11 @@
 import { makeAutoObservable, runInAction } from 'mobx';
 
-import { createRequest, type BookingWhere, type ServiceRequest } from '@/api/requests';
+import {
+  conflictingRequestId,
+  createRequest,
+  type BookingWhere,
+  type ServiceRequest,
+} from '@/api/requests';
 import { ApiError, toUserMessage, VALIDATION_FAILED_CODE } from '@/lib/apiClient';
 import { isInLebanonBounds, roundPoint, type GeoPoint } from '@/lib/geo';
 import { confirmHaptic } from '@/lib/haptics';
@@ -25,11 +30,18 @@ const NOT_ACCEPTING_MESSAGE = "This provider isn't taking new jobs right now.";
 const STALE_MESSAGE = "We couldn't book this time. Go back and choose a time again.";
 const SESSION_BOOKED_MESSAGE = 'This problem has already been booked.';
 
+// The words for a time that clashes, also on the profile, a job's change of
+// time and a reschedule. SLOT_HELD: the provider's booked visit or a quote
+// out holds it (fixify-server src/libraries/slot-reservation.ts).
+export const SLOT_HELD_MESSAGE = 'This time was just taken. Go back and choose another time.';
+// CUSTOMER_TIME_CONFLICT, or a slot marked with the customer's own booking.
+export const OWN_BOOKING_MESSAGE = 'You already have a booking at this time.';
+
 function errorMessage(err: unknown): string {
   if (err instanceof ApiError) {
     if (err.code === SESSION_ALREADY_BOOKED_CODE) return SESSION_BOOKED_MESSAGE;
-    // The server's text says whose booking the time overlaps.
-    if (err.code === CONFLICT_CODE.TIME_OVERLAP) return toUserMessage(err);
+    if (err.code === CONFLICT_CODE.SLOT_HELD) return SLOT_HELD_MESSAGE;
+    if (err.code === CONFLICT_CODE.CUSTOMER_TIME_CONFLICT) return OWN_BOOKING_MESSAGE;
     if (err.status === 409) return NOT_ACCEPTING_MESSAGE;
     if (err.status === 404) return PROVIDER_NOT_FOUND_MESSAGE;
     if (err.code === VALIDATION_FAILED_CODE) return STALE_MESSAGE;
@@ -53,6 +65,9 @@ export class BookingFormStore {
   showErrors = false;
   isSubmitting = false;
   error: string | null = null;
+  // The customer's own booking at an overlapping time, from a
+  // CUSTOMER_TIME_CONFLICT; the screen offers to open it.
+  conflictRequestId: string | null = null;
   // Set only from the server's 201; the screen shows success from this.
   created: ServiceRequest | null = null;
   // Bumped by reset, so a booking still in flight never lands afterwards.
@@ -129,6 +144,7 @@ export class BookingFormStore {
     if (isNewSession) this.isUrgent = suggestedUrgent;
     this.draft = draft;
     this.error = null;
+    this.conflictRequestId = null;
     this.showErrors = false;
   }
 
@@ -164,6 +180,7 @@ export class BookingFormStore {
     const seq = ++this.submitSeq;
     this.isSubmitting = true;
     this.error = null;
+    this.conflictRequestId = null;
     try {
       const { pin } = this;
       const addressDetails = this.addressDetails.trim();
@@ -198,6 +215,7 @@ export class BookingFormStore {
       if (seq !== this.submitSeq) return;
       runInAction(() => {
         this.error = errorMessage(err);
+        this.conflictRequestId = conflictingRequestId(err);
       });
     } finally {
       if (seq === this.submitSeq) {
@@ -230,6 +248,7 @@ export class BookingFormStore {
     this.showErrors = false;
     this.isSubmitting = false;
     this.error = null;
+    this.conflictRequestId = null;
     this.created = null;
   }
 }

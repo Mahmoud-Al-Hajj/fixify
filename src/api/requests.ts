@@ -1,6 +1,8 @@
 import type { IntakeDiagnosis, IntakeMessage } from '@/api/intake';
-import { apiRequest, authorizedImageSource } from '@/lib/apiClient';
+import { ApiError, apiRequest, authorizedImageSource } from '@/lib/apiClient';
+import { CONFLICT_CODE } from '@/lib/enums';
 import type {
+  AutoRejectReason,
   AiStatus,
   ItemSource,
   PhotoKind,
@@ -76,6 +78,17 @@ export interface ServiceRequest {
   createdAt: string;
   respondedAt: string | null;
   completedAt: string | null;
+  // SLOT_TAKEN when the provider's quote on another request at an overlapping
+  // time rejected this one (its request_auto_rejected event); null otherwise.
+  rejectReason: AutoRejectReason | null;
+}
+
+// The customer's own booking a CUSTOMER_TIME_CONFLICT names
+// (error.details.requestId; never sent to the provider); null for any other error.
+export function conflictingRequestId(err: unknown): string | null {
+  return err instanceof ApiError && err.code === CONFLICT_CODE.CUSTOMER_TIME_CONFLICT
+    ? (err.details?.requestId ?? null)
+    : null;
 }
 
 // fixify-server src/controllers/requests.ts createRequestHandler.
@@ -86,10 +99,12 @@ export interface CreateRequestResponse {
 // POST /requests — authenticated. Refusals (src/libraries/request-booking.ts
 // assertBookable): 400 VALIDATION_FAILED for booking yourself, a start not in
 // the future or a trade the provider doesn't offer; 404 for an unknown
-// provider; 409 when the provider isn't accepting. Booking reserves no slot,
-// but a time overlapping the provider's open visits or the customer's own
-// pending request to them is 409 TIME_OVERLAP (slot-reservation.ts
-// assertRequestTimeFree). From a session (request-booking.ts
+// provider; 409 when the provider isn't accepting. Booking holds no slot (a
+// quote does), but the time is checked (slot-reservation.ts
+// assertRequestTimeFree): 409 CUSTOMER_TIME_CONFLICT for the customer's own
+// booking at an overlapping time with any provider (error.details.requestId),
+// then 409 SLOT_HELD for the provider's open visit or quote out. From a
+// session (request-booking.ts
 // createRequestFromSession): 404 for a session not the customer's, 409
 // SESSION_ALREADY_BOOKED, 400 SESSION_HAS_NO_TEXT.
 export function createRequest(
@@ -226,12 +241,12 @@ export interface ChangeRequestedStartBody {
   requestedStart: string;
 }
 
-// POST /requests/:id/requested-start — customer only, while pending; the quote
-// stands and nothing is reserved (src/libraries/requests.ts
-// changeRequestedStart). The same time is a no-op. 400 for a time not in the
-// future or outside the provider's working hours; 409 TIME_OVERLAP for a time
-// overlapping the provider's open visits or the customer's own pending request
-// to them (slot-reservation.ts assertRequestTimeFree); 409 CONFLICT once the
+// POST /requests/:id/requested-start — customer only, while pending; a
+// proposed quote is withdrawn (priceStatus none, price null) and the provider
+// quotes again (src/libraries/requests.ts changeRequestedStart). The same time
+// is a no-op. 400 for a time not in the future or outside the provider's
+// working hours; 409 CUSTOMER_TIME_CONFLICT or SLOT_HELD as on POST /requests,
+// this request excluded; 409 CONFLICT once the
 // job isn't pending or another action got there first. Answers with the bare
 // request (src/controllers/requests.ts changeRequestedStartHandler).
 export function changeRequestedStart(
@@ -415,9 +430,10 @@ function visitTimePath(
 // Either party, on a scheduled visit while the job is scheduled or in
 // progress (src/libraries/visit-rules.ts assertRescheduleAction). 400 for a
 // start not in the future, or a customer's outside the provider's working
-// hours (src/libraries/visits.ts proposeReschedule); 409 CONFLICT while another proposal is
-// open or another action got there first; 409 INVALID_TRANSITION from any
-// other state.
+// hours (src/libraries/visits.ts proposeReschedule); 409 CUSTOMER_TIME_CONFLICT
+// when the customer has another booking at that time (details.requestId only
+// to the customer); 409 CONFLICT while another proposal is open or another
+// action got there first; 409 INVALID_TRANSITION from any other state.
 export function proposeVisitTime(
   id: string,
   visitId: string,
@@ -430,7 +446,7 @@ export function proposeVisitTime(
 // length, under the same overlap check as quote acceptance: 409 CONFLICT for
 // an overlap, a proposed time already passed, no open proposal, or another
 // action first (src/libraries/visit-rules.ts assertRescheduleAction,
-// visits.ts acceptReschedule).
+// visits.ts acceptReschedule); 409 CUSTOMER_TIME_CONFLICT as on propose.
 export function acceptVisitTime(id: string, visitId: string): Promise<VisitTimeResponse> {
   return apiRequest<VisitTimeResponse>(visitTimePath(id, visitId, 'accept'), { method: 'POST' });
 }

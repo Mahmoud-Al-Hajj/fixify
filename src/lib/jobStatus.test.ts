@@ -81,7 +81,7 @@ test.each<[RequestStatus, PriceStatus, string, string]>([
   ['rejected', 'none', 'Declined by the provider', 'textMuted.default'],
   ['cancelled', 'accepted', 'Cancelled', 'textMuted.default'],
 ])('for the customer, %s with a %s quote reads "%s"', (status, priceStatus, label, color) => {
-  expect(jobStatusView(status, priceStatus, 'customer')).toMatchObject({ label, color });
+  expect(jobStatusView(status, priceStatus, 'customer', null)).toMatchObject({ label, color });
 });
 
 test.each<[RequestStatus, PriceStatus, string, string]>([
@@ -95,8 +95,18 @@ test.each<[RequestStatus, PriceStatus, string, string]>([
   ['rejected', 'none', 'You declined', 'textMuted.default'],
   ['cancelled', 'accepted', 'Cancelled', 'textMuted.default'],
 ])('for the provider, %s with a %s quote reads "%s"', (status, priceStatus, label, color) => {
-  expect(jobStatusView(status, priceStatus, 'provider')).toMatchObject({ label, color });
+  expect(jobStatusView(status, priceStatus, 'provider', null)).toMatchObject({ label, color });
 });
+
+test.each<[RequestActorRole]>([['customer'], ['provider']])(
+  'for the %s, a job whose time went to another quote reads "Time taken" in the ended grey',
+  (role) => {
+    expect(jobStatusView('rejected', 'none', role, 'SLOT_TAKEN')).toEqual({
+      label: 'Time taken',
+      ...ENDED,
+    });
+  },
+);
 
 test.each<[RequestStatus, string]>([
   ['pending', 'secondary.tint'],
@@ -106,12 +116,12 @@ test.each<[RequestStatus, string]>([
   ['rejected', 'surface.subtle'],
   ['cancelled', 'surface.subtle'],
 ])('a %s band is filled with %s', (status, background) => {
-  expect(jobStatusView(status, 'accepted', 'customer').background).toBe(background);
+  expect(jobStatusView(status, 'accepted', 'customer', null).background).toBe(background);
 });
 
 test('a your-turn band is filled with primary.default', () => {
-  expect(jobStatusView('pending', 'proposed', 'customer').background).toBe('primary.default');
-  expect(jobStatusView('pending', 'none', 'provider').background).toBe('primary.default');
+  expect(jobStatusView('pending', 'proposed', 'customer', null).background).toBe('primary.default');
+  expect(jobStatusView('pending', 'none', 'provider', null).background).toBe('primary.default');
 });
 
 const STATUSES: RequestStatus[] = [

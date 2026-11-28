@@ -109,10 +109,15 @@ export interface ProviderDetailsResponse {
 
 // A suggested booking: wall-clock start and end. fixify-server
 // src/libraries/providers.ts Slot; at most 3 a day and 10 over the next 7
-// days, earliest first (src/libraries/slot-rules.ts proposeSlots).
+// days, earliest first (src/libraries/slot-rules.ts proposeSlots). Times held
+// by the provider's visits or quotes out are left out. conflictRequestId: the
+// caller's own booking (any provider) overlapping it, which would make
+// booking or moving to it a CUSTOMER_TIME_CONFLICT; null otherwise, always
+// null for a provider.
 export interface Slot {
   start: string;
   end: string;
+  conflictRequestId: string | null;
 }
 
 // fixify-server src/controllers/providers.ts getProviderSlotsHandler.

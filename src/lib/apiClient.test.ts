@@ -65,6 +65,24 @@ test('parses the server error body into status, code and message', async () => {
   });
 });
 
+test.each([
+  ['string details are kept', { requestId: 'r-1' }, { requestId: 'r-1' }],
+  ['no details is null', undefined, null],
+  ['a non-string value drops the details', { requestId: 7 }, null],
+])('%s', async (_, details, expected) => {
+  fetchMock.mockReturnValue(
+    respond(
+      409,
+      JSON.stringify({ error: { code: 'CUSTOMER_TIME_CONFLICT', message: 'Overlaps', details } }),
+    ),
+  );
+
+  await expect(apiRequest('/requests', { method: 'POST' })).rejects.toMatchObject({
+    code: 'CUSTOMER_TIME_CONFLICT',
+    details: expected,
+  });
+});
+
 test('reports an error body that is not the server shape as INVALID_RESPONSE', async () => {
   fetchMock.mockReturnValue(respond(502, '<html>Bad Gateway</html>'));
 

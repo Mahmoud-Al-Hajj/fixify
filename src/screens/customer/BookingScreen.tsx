@@ -48,7 +48,7 @@ export const BookingScreen = observer(function BookingScreen() {
     );
   }
 
-  const { created } = store;
+  const { created, conflictRequestId } = store;
   if (created !== null) {
     return (
       <Screen edges={['right', 'bottom', 'left']}>
@@ -147,6 +147,17 @@ export const BookingScreen = observer(function BookingScreen() {
         </ListGroup>
 
         {store.error ? <Notice message={store.error} /> : null}
+        {conflictRequestId !== null ? (
+          <Button
+            label="Open that booking"
+            variant="outlinePrimary"
+            fullWidth
+            onPress={() => {
+              router.dismissAll();
+              router.push({ pathname: '/jobs/[id]', params: { id: conflictRequestId } });
+            }}
+          />
+        ) : null}
         <Button
           label="Send request"
           fullWidth

@@ -16,12 +16,15 @@ export interface ProfileSlotsSectionProps {
   fixedDuration: number | null;
   // Times can be chosen only where they can be booked.
   canBook: boolean;
+  // The job whose time is being changed, so its own time isn't marked.
+  ownJobId: string | null;
 }
 
 // The provider's free times for a job of the chosen length, by day.
 export const ProfileSlotsSection = observer(function ProfileSlotsSection({
   fixedDuration,
   canBook,
+  ownJobId,
 }: ProfileSlotsSectionProps) {
   const store = providerProfileStore;
   return (
@@ -62,6 +65,7 @@ export const ProfileSlotsSection = observer(function ProfileSlotsSection({
           onSelectDay={(date) => store.selectDay(date)}
           selectedStart={store.selectedSlotStart}
           onSelect={canBook ? (start) => store.selectSlot(start) : null}
+          clashingStarts={store.clashingStarts(ownJobId)}
         />
       )}
     </Section>

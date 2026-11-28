@@ -9,6 +9,8 @@ Nothing in either repo was changed. The only database access was `SELECT`s on th
 
 ## 0. How to use this guide
 
+**Audience.** You read this to prepare. The people listening are a CS faculty jury. They know databases, software engineering and networks, but not this codebase. So lead with the problem and the decision, and keep the code for when they ask "how". Sections 1 and 1.5 come before the architecture for that reason.
+
 ### 0.1 Labels and citations
 
 - `path:line` points at the code. Server paths start with `src/`, `schema.sql`, `migrations/` or `docs/ai-plan.md` and are inside `fixify-server/`. Client paths are marked **(client)**.
@@ -53,6 +55,32 @@ These came up while checking the code. Don't get caught on them.
 
 > **Say this in 1 sentence:** Every claim in my defense comes from the code, and I'll tell you plainly when something is designed but not built.
 
+### 0.4 Rubric map
+
+The CSC 299 faculty rubric scores the KPIs below. Each row says where the guide answers it and the one thing to show or say.
+
+| Area | KPI | Where | Show or say |
+|---|---|---|---|
+| Technical merit | Identify the technical challenges | §1.5 | the seven hurdles, named before the jury asks |
+| Technical merit | Analyse them, justify the choices | §1.5, §10 | each hurdle → decision → cost; the tradeoff table's "Alternatives" and "Cost" columns |
+| Independent research | Identify relevant work | §13 "Why is this better than WhatsApp" | the status quo it replaces; the UI research rounds ((client) `docs/ui-research-*.md`); the AI replay evaluation (§5.8) |
+| Independent research | Place the work in context | §10, §13 | every choice is set against named alternatives (Flutter, Redux, Postgres, Firebase Auth, WebSockets…) |
+| Curriculum | Modern tools and environments | §2.2, §10, §15.1 | TypeScript on both ends, Expo/EAS, MySQL, Gemini, Maestro, jest, `node:test`, Claude Code with hooks |
+| Curriculum | Several design methodologies | §15.3 | ten, each with where it shows in the code |
+| Curriculum | Apply course knowledge | §3 databases, §8 concurrency, §7 security, §5 AI, §2 software engineering, §9C HCI | pick one per area and go one level deep |
+| Communication | Writing | this guide; (client) `docs/` | every claim cited to a file |
+| Communication | Graphics | the 9 diagrams: §2.3, §2.5, §3.2, §4.1–4.5, §5A | draw the job-status machine and the ER diagram on the board if asked |
+| Communication | Oral | §1.4 pitch; the "Say this in 1 sentence" lines | memorise the pitch; answer with the mechanism, then the evidence |
+| Communication | Spelling and grammar | slides and report | proofread both before the defense |
+| Communication | Software and multimedia | §14 | the live two-phone demo, the backup recording |
+| Communication | Audience | §0 "Audience" | problem first, code on request |
+| Team work | Project management | §15.1 | PROGRESS.md phases and steps, one commit per step, dated decisions |
+| Team work | Group development | §15.4 | solo: say so, and say what stood in for a team |
+| Critical thinking | Model, implications, assumptions | §1.6, §4, §10 | the job as a state machine; what breaks if each assumption is wrong |
+| Trends | Current and future technology | §15.5 | multimodal LLMs with structured output, RN New Architecture, AI-assisted development |
+| Trends | Learning new skills | §15.5 | the skills this project made you learn, with the evidence |
+| Trends | Societies, certification (filled by the coordinator) | §15.6 | fill in the template before the day |
+
 ## 1. Fixify in 60 seconds
 
 ### 1.1 The problem
@@ -87,6 +115,42 @@ describe problem (text + photos) → AI diagnosis (trade, duration, parts, safet
 > "Finding a tradesperson in Lebanon still runs on word of mouth: you only reach who your circle knows, there's no track record, and most people can't even tell which trade they need. Fixify fixes all three. You describe the problem in a chat with photos, and one AI call reads it and suggests the trade, the job length and the parts, but it only proposes and you confirm. Then plain, auditable code takes over. It finds providers in your district, shows real free slots from their working hours, and walks the job through quote, visits, completion and a review that can only exist for a finished job, which the database enforces. It's a React Native app on an Express and MySQL API, with 287 server and 1,278 client tests."
 
 > **Say this in 1 sentence:** Fixify replaces word of mouth with a searchable, reputation-backed marketplace where one AI call helps you name the problem and deterministic code does everything else.
+
+### 1.5 The major technical challenges
+
+Name these before the jury does. Each one: why it is hard → what was decided → where it is explained.
+
+| # | Challenge | Why it is hard | Decision | Where |
+|---|---|---|---|---|
+| 1 | **No double booking** | Two customers accepting at the same moment both see the slot free (check-then-insert race) | Provider row lock + overlap check in one transaction, and a unique key on the active slot as a second wall | §8 |
+| 2 | **An AI that fails often** | The free tier answers 503 at peak and queues for minutes; output can be malformed | One AI call only; hedge to a second model after 12 s; 45 s ceiling; every failure falls back to picking the trade by hand | §5.5, §5.6 |
+| 3 | **Time without shifting** | `new Date(string)` applies the phone's zone; a booking ends up hours off | Beirut wall-clock strings end to end, parsed by hand, a lint rule banning the rest | §9.5 |
+| 4 | **Reviews that can be trusted** | A review on a job that never happened, or two reviews, would fake reputation | Unique key + a trigger: one review, only on a completed job, enforced by the database | §3.3 |
+| 5 | **Safe uploads** | Users send files: huge, renamed executables, paths with `../` | Size and count caps, the real bytes checked, server-generated names | §5A |
+| 6 | **A flaky mobile network** | A response can be lost after the server acted; a late answer can overwrite a newer one | The server is the source of truth: no optimistic UI, refetch after every action, sequence guards | §9.2, §9.4 |
+| 7 | **One developer, one semester** | A marketplace can grow without end (payments, chat, admin, GPS…) | A written out-of-scope list; finish the core booking loop with real invariants first | §12.1 |
+
+> **Say this in 1 sentence:** The hard parts were concurrency, an unreliable AI, time, trust in reviews, uploads and a flaky network, and each one has a mechanism I can show in the code.
+
+### 1.6 Assumptions and the real-world model
+
+**The model.** A real repair job is modelled as a **state machine**: six statuses with a fixed transition table that the server checks (§4.1). A separate quote state covers renegotiation (§4.2), and visits cover the job taking more than one trip (§4.3). Once the real world is in that shape, standard tools apply to it: transactions, constraints and unit tests of the table.
+
+**The assumptions**, and what breaks if one is wrong:
+
+| Assumption | Why it holds in Lebanon | If it's wrong |
+|---|---|---|
+| Payment is cash after the job | The trades economy runs on cash; cards add fees and compliance | No escrow: a provider could mark paid without being paid. Fix: payments (§12.3) |
+| A provider works in one district | Customers think in districts, not kilometres | Someone on a district edge isn't found from next door (§10) |
+| The customer writes in English, Arabic, Arabizi or French | That is how people really type | The AI replay set covers all four (§5.8). Other languages are untested |
+| Providers and customers own Android smartphones | Android dominates the local market **(My reconstruction)** | An iPhone user can't use the app; Expo could build for iOS, but it is untested |
+| A problem is worth a diagnosis before calling | Most customers can't name the trade (§1.1) | The AI is optional: the customer can always pick the trade by hand |
+| Power cuts and generators are normal | Electrical problems often involve the generator line | The AI is asked about home problems in general. A generator-specific trade isn't modelled |
+| Prices are agreed, not computed | Every job differs; a provider quotes after reading the issue | The app never computes a price, so it can't be wrong about one (§11.3) |
+
+**Real-world implications:** a provider who doesn't show up hurts a customer who stayed home, so missed visits are flagged and the customer can cancel (§11.2). A wrong AI diagnosis could send the wrong trade, so the AI only proposes, the customer confirms, and the provider re-quotes (§5.2).
+
+> **Say this in 1 sentence:** I modelled the job as a state machine with visits and a separate quote, made the Lebanese assumptions explicit (cash, districts, four languages), and for each one I know what breaks if it's wrong.
 
 ## 2. Architecture
 
@@ -1971,6 +2035,79 @@ Pick one and make it personal:
 **Don't:** deny it (the commit trailers are public in the history), or claim you wrote every line by hand.
 
 > **Say this in 1 sentence:** I built it with a strict plan → approve → implement → verify loop, using an AI assistant under written rules and automated guards, while the design decisions, reviews and verification were mine — and I can explain every part.
+
+### 15.3 Design methodologies
+
+The rubric rewards understanding **several** methodologies and using them well. Each one below is used in the project, with where it shows and what it was chosen over.
+
+| Methodology | Where it shows | Instead of |
+|---|---|---|
+| **Iterative and incremental development** | Phases S → C0 → C1 → C2 → C3 → D in (client) `PROGRESS.md`; each step is one commit that works on the phone | Waterfall: one big build at the end, with nothing to show until then |
+| **Plan-gated workflow** (explore → plan → approve → implement → verify) | Both `CLAUDE.md` files; §15.1 | Coding straight from the idea |
+| **Layered architecture** | Server route → controller → service → model (§2.3); client screen → store → api → apiClient (§2.4) | Logic spread across routes and screens |
+| **State-machine design** | `src/libraries/request-state-machine.ts`: a transition table checked on every action (§4.1) | `if` statements scattered over the controllers (§13 "Why a state machine table") |
+| **Relational design with invariants in the database** | 15 normalised tables; foreign keys, unique keys, 23 CHECKs, one trigger (§3) | Rules kept only in application code, which a forgotten path can skip |
+| **Reactive / observer pattern** | MobX stores; `observer` screens re-render on what they read (§9.1) | Redux's explicit action log (§10) |
+| **Contract-first REST** | zod schemas give validation, types and the OpenAPI document (`src/docs/`); a test fails on an undocumented route | A hand-written API doc that drifts from the code |
+| **User-centred design** | Figma frames → tokens; Material 3 and WCAG 2.2; three UI research rounds ((client) `docs/ui-research-*.md`); a contrast test (§9C) | Styling screen by screen |
+| **Tests written with the rules** | State machine, slot maths, quote rules and stores tested in the same commit as the feature (§13 "How do you test it?") | Testing at the end |
+| **Fail-safe design** | The AI is optional: every failure ends in "pick the trade by hand" (§5.6) | A flow that stops when the AI is down |
+
+> **Say this in 1 sentence:** I combined incremental, plan-gated development with layered architecture, a state machine, invariants in the database, the observer pattern on the client, contract-first REST and user-centred design, and each one is visible in the code.
+
+### 15.4 Working solo
+
+#### Q: The rubric asks about group work. Why were you alone?
+
+Say it plainly: it is a solo project. State the reason that is true for you (the course allowed it, or no partner was available); don't invent one.
+
+What stood in for a team:
+
+1. **Written agreements**, as a team would have: the two `CLAUDE.md` files hold the architecture, the rules, the out-of-scope list and the workflow.
+2. **A review gate.** Every task stops at a plan for approval before any code (§15.1), so no change goes in unreviewed.
+3. **An assistant treated like a junior developer**, with automated guards (`.claude/hooks/guard.mjs`) that refuse forbidden actions (§15.2).
+4. **Independent checks:** about 1,500 tests, the server smoke run, Maestro flows and a phone check per step.
+5. **A shared record:** `PROGRESS.md` and the commit history, readable by anyone joining.
+
+What a team would have changed: someone to review my design decisions, not only my code, and a split by side (server / client) that would have allowed more of the "Later" list.
+
+> **Say this in 1 sentence:** I worked alone, so I wrote down the rules a team would agree on and put a review gate and automated checks where a teammate would have been.
+
+### 15.5 Technology trends and new skills
+
+**Current trends the project uses:**
+
+- **Multimodal LLMs with structured output.** Photos and text in, schema-checked JSON out (§5.4), with the model kept to a proposing role.
+- **AI-assisted development.** Claude Code under written rules and hooks (§15.2): the shift from writing every line to specifying, reviewing and verifying.
+- **React Native's New Architecture and the React Compiler.** The app runs on the new architecture (RN 0.86) with the compiler on (`app.json` `experiments.reactCompiler`), which memoises automatically.
+- **Cross-platform TypeScript end to end.** One language on phone and server.
+- **Free-tier cloud.** An always-free VM, free AI quota, free map tiles (§10).
+
+**Where things are going** (my view, say it as an opinion):
+
+- **On-device models** (such as Gemini Nano on Android) could run a first diagnosis on the phone: no quota and the photos never leave the device (§5.10).
+- **Passkeys** replacing passwords would remove most of the weaknesses in §7.5.
+- **Push notifications** (FCM) on the existing `job_events` source (§12.3).
+
+**New skills this project needed.** **(My reconstruction:** keep only the ones that were really new to you.)
+
+- MobX stores and reactive UI (§9.1)
+- InnoDB locking and isolation: the snapshot rule, lock order, deadlocks (§8)
+- Prompting and evaluating an LLM: a replay suite, hedging, failure kinds (§5)
+- Expo Router, EAS cloud builds, MapLibre (§10)
+- Maestro end-to-end flows (§13)
+- Upload security: file sniffing, caps, generated names (§5A)
+
+> **Say this in 1 sentence:** The project uses today's trends — multimodal LLMs with structured output, AI-assisted development, React Native's new architecture — and I learnt the hard parts (locking, LLM evaluation, MobX) by building them.
+
+### 15.6 Professional development
+
+The coordinator fills these two KPIs, but you may be asked. Fill this in **truthfully** before the defense, or leave it out:
+
+- Societies: "I am / am not a member of ___ (for example the campus ACM or IEEE student chapter). I attended ___."
+- Certification and continuing education: "I completed / am working on ___. Next I plan ___."
+
+If there's nothing to list, say what you'd pursue next and why it fits this project (for example a cloud or database certification).
 
 ## Appendix A. Error-code dictionary
 

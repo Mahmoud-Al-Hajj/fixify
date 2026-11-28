@@ -44,10 +44,17 @@ export interface SlotDayPickerProps {
   selectedStart: string | null;
   // Null where a time can't be booked: the times are shown as plain text.
   onSelect: ((start: string) => void) | null;
+  // Times that clash with the customer's own bookings: still choosable, so
+  // the footer can say why and open that booking, but named as such.
+  clashingStarts: ReadonlySet<string>;
 }
 
-function slotLabel({ start, end }: Slot): string {
-  return formatTimeRange(start, end);
+// For pickers that never mark a time (the provider's follow-up, a reschedule).
+export const NO_CLASHES: ReadonlySet<string> = new Set();
+
+function slotLabel({ start, end }: Slot, clashing: boolean): string {
+  const range = formatTimeRange(start, end);
+  return clashing ? `${range} · Your booking` : range;
 }
 
 function dayLabel({ slots }: SlotDay): string {
@@ -63,6 +70,7 @@ export function SlotDayPicker({
   onSelectDay,
   selectedStart,
   onSelect,
+  clashingStarts,
 }: SlotDayPickerProps) {
   return (
     <>
@@ -91,14 +99,14 @@ export function SlotDayPicker({
             onSelect !== null ? (
               <Chip
                 key={slot.start}
-                label={slotLabel(slot)}
+                label={slotLabel(slot, clashingStarts.has(slot.start))}
                 selected={selectedStart === slot.start}
                 selection="single"
                 onPress={() => onSelect(slot.start)}
               />
             ) : (
               <Typography key={slot.start} variant="body" color="text.heading">
-                {slotLabel(slot)}
+                {slotLabel(slot, clashingStarts.has(slot.start))}
               </Typography>
             ),
           )}

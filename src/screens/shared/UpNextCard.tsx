@@ -59,7 +59,7 @@ export function UpNextCard({ job, role, slip, onPress }: UpNextCardProps) {
   const label =
     job.status === REQUEST_STATUS.SCHEDULED
       ? 'Up next'
-      : jobStatusView(job.status, job.priceStatus, role).label;
+      : jobStatusView(job.status, job.priceStatus, role, job.rejectReason).label;
   const start = shownStart(job);
   const spokenTime = start === null ? '' : `, ${formatDayAtTime(start)}`;
   const spokenLate = slip === null ? '' : `, ${slip}`;

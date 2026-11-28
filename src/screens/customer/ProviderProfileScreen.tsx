@@ -156,7 +156,11 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
           ))}
         </Section>
 
-        <ProfileSlotsSection fixedDuration={fixedDuration} canBook={canBook} />
+        <ProfileSlotsSection
+          fixedDuration={fixedDuration}
+          canBook={canBook}
+          ownJobId={retiming ? retimeJobId : null}
+        />
 
         {hasRating ? (
           <Section title="Customer ratings">
@@ -178,7 +182,12 @@ export const ProviderProfileScreen = observer(function ProviderProfileScreen({
       </Page>
 
       {showFooter ? (
-        <ProfileBookFooter retiming={retiming} categoryId={categoryId} session={session} />
+        <ProfileBookFooter
+          retiming={retiming}
+          ownJobId={retiming ? retimeJobId : null}
+          categoryId={categoryId}
+          session={session}
+        />
       ) : null}
     </Screen>
   );

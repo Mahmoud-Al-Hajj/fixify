@@ -7,24 +7,50 @@ them here. Before typing any endpoint, read that file and the server's `src/rout
 ## API basics
 
 - **No `/api` prefix.** Routes are mounted at the root (`/auth`, `/users`, …).
-- **Errors are `{ error: { code, message } }`.** Every 401 on an authenticated call goes to
+- **Errors are `{ error: { code, message, details? } }`.** `details` holds extra string fields
+  on a refusal the client acts on (`ApiError.details`); only `CUSTOMER_TIME_CONFLICT` sends one
+  today. Every 401 on an authenticated call goes to
   `AuthStore.handleUnauthorized` and signs the user out.
 - **Status transitions can legitimately fail.** The server validates against persisted state,
   so a stale screen can send an invalid transition. Surface the error and refetch; do not
   retry.
-- **Accepting a quote can return a conflict.** Booking doesn't reserve the slot; accepting the
-  quote does, and someone else may have taken it since. On a 409, show a clear message and
-  refetch the request. This is an expected path, not an edge case.
-- **An overlapping time is `409 TIME_OVERLAP`** on `POST /requests` (also from a session) and
-  `POST /requests/:id/requested-start`: the time clashes with a provider's open visit or the
-  customer's own pending request to them. Its message is customer-readable and shown as is;
-  every other 409 there keeps the client's own copy. Quote accept and follow-up visits stay
-  `CONFLICT`. Server `e0b81d6`, deployed to live 2026-11-10.
+- **A quote holds the time** (booking conflicts, decided 2026-11-28; server `5eacffb`…`0559866`,
+  deployed to live 2026-11-28). A provider's time is held by an open visit or a pending
+  request with a quote out (`priceStatus` `proposed`); a request without a quote holds nothing.
+  - `POST /requests` (also from a session) and `POST /requests/:id/requested-start`: `409
+    CUSTOMER_TIME_CONFLICT` when the customer's own pending request or booked visit, with any
+    provider, overlaps (`error.details.requestId` names it; the booking form offers "Open that
+    booking"), then `409 SLOT_HELD` for the provider's held time. Changing the time of a quoted
+    request withdraws the quote (`priceStatus` `none`, `price` null); the event
+    `requested_start_changed` carries `quoteReset` and, then, `previousPrice` (timeline: "· quote
+    withdrawn").
+  - A first quote (also a re-quote after a decline): `409 SLOT_HELD` ("You already have a quote
+    out or a booking at this time"). It rejects the provider's other pending requests at an
+    overlapping time with no quote out, each with the event `request_auto_rejected`
+    (`details.reason` `SLOT_TAKEN`, actor the provider). Every request response carries
+    `rejectReason` (`SLOT_TAKEN` or null, server `63bd215`), so lists, Homes and both job
+    screens read "Time taken" (`lib/jobStatus jobStatusView`). Declining the quote frees the
+    time; the rejected requests stay rejected.
+  - `GET /providers/:id/slots` leaves out held times and marks each slot with
+    `conflictRequestId`, the caller's own overlapping booking or null. The profile labels such a
+    time "· Your booking" and, when it is chosen, shows "You already have a booking at this
+    time" and "Open that booking" in place of Request this time; while changing a job's time,
+    that job's own mark is ignored (`ProviderProfileStore` `slotClash`).
+  - Reschedules (server `429f9b6`): proposing or accepting a visit's new time on the
+    customer's other booking is `409 CUSTOMER_TIME_CONFLICT`; `details.requestId` goes only to
+    the customer, the provider gets "The customer has another booking at that time." The
+    customer's New time picker marks those times and, when one is chosen, offers "Open that
+    booking" in place of Propose (`RescheduleFormStore` `clashingStarts`, `selectedClash`;
+    `SlotFormFooter` `clash`). A provider's slots are never marked; the follow-up picker has none.
+- **Accepting a quote can return a conflict.** Accepting books the visit, and the time may have
+  gone since (another visit; a quote can't hold it any more). On a 409, show a clear message and
+  refetch the request. This is an expected path, not an edge case. Quote accept, reschedule
+  accept and follow-up visits refuse an overlap with `CONFLICT`.
 - **Booked times that pass** (`docs/server-asks-2026-11-23.md`; on live, server `3fe4995`,
   seen 2026-11-28). Each refusal is still a 409:
   - Accepting a quote after the requested start: `409 REQUESTED_START_PASSED`; a slot taken
-    stays `CONFLICT`. Both lead to "Pick another time". Until SC3 removes it, a `CONFLICT`
-    is told apart by the phone's clock (`JobStore` `actionErrorMessage`).
+    stays `CONFLICT`. Both lead to "Pick another time"; the code alone says which (SC3 removed
+    the phone-clock fallback, `JobStore` `actionErrorMessage`).
   - A first quote on a pending request past its requested start: `409 REQUESTED_START_PASSED`;
     the customer picks a new time first. Revised quotes and reject are unaffected.
   - A pending request 24 h past its requested start is cancelled by the server (checked every

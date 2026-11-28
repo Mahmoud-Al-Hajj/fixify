@@ -1,9 +1,11 @@
 import {
+  AUTO_REJECT_REASON,
   JOB_EVENT_TYPE,
   PRICE_STATUS,
   REQUEST_ACTOR_ROLE,
   REQUEST_STATUS,
   VISIT_STATUS,
+  type AutoRejectReason,
   type PriceStatus,
   type RequestActorRole,
   type RequestStatus,
@@ -130,10 +132,13 @@ function pendingLabel(priceStatus: PriceStatus, forCustomer: boolean): string {
   return priceStatus === PRICE_STATUS.DECLINED ? 'Quote declined' : 'New request';
 }
 
+// rejectReason SLOT_TAKEN: rejected because the provider quoted another
+// request at an overlapping time, so it doesn't read as a decline.
 export function jobStatusView(
   status: RequestStatus,
   priceStatus: PriceStatus,
   role: RequestActorRole,
+  rejectReason: AutoRejectReason | null,
 ): JobStatusView {
   const forCustomer = role === REQUEST_ACTOR_ROLE.CUSTOMER;
   const moving = isYourTurn(status, priceStatus, role) ? ACTION : ACTIVE;
@@ -148,6 +153,7 @@ export function jobStatusView(
     case REQUEST_STATUS.COMPLETED:
       return view('Completed', COMPLETED);
     case REQUEST_STATUS.REJECTED:
+      if (rejectReason === AUTO_REJECT_REASON.SLOT_TAKEN) return view('Time taken', ENDED);
       return view(forCustomer ? 'Declined by the provider' : 'You declined', ENDED);
     case REQUEST_STATUS.CANCELLED:
       return view('Cancelled', ENDED);

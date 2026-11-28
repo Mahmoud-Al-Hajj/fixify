@@ -202,7 +202,7 @@ export class ProviderJobStore {
     if (job === null) return null;
     return this.isExpired
       ? EXPIRED
-      : jobStatusView(job.status, job.priceStatus, REQUEST_ACTOR_ROLE.PROVIDER);
+      : jobStatusView(job.status, job.priceStatus, REQUEST_ACTOR_ROLE.PROVIDER, job.rejectReason);
   }
 
   // The time the customer asked for, until a visit is booked; after that the

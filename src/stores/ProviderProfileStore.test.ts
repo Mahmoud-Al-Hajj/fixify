@@ -6,6 +6,7 @@ import {
   type ProviderDetails,
   type ProviderDetailsResponse,
   type ProviderSlotsResponse,
+  type Slot,
 } from '@/api/providers';
 import { ApiError } from '@/lib/apiClient';
 import { openDialer } from '@/lib/phone';
@@ -52,8 +53,8 @@ function details(overrides: Partial<ProviderDetails> = {}): ProviderDetails {
   };
 }
 
-function slot(start: string, end: string) {
-  return { start, end };
+function slot(start: string, end: string): Slot {
+  return { start, end, conflictRequestId: null };
 }
 
 const sun14 = slot('2026-10-18T14:00:00.000', '2026-10-18T15:00:00.000');
@@ -343,6 +344,41 @@ test('only an offered slot can be chosen', async () => {
   store.selectSlot(sun15.start);
   expect(store.selectedSlot).toEqual(sun15);
   expect(store.hasSelection).toBe(true);
+});
+
+test("times clashing with the customer's own bookings are marked and name that booking", async () => {
+  listProviderSlotsMock.mockResolvedValue({
+    slots: [
+      { ...sun14, conflictRequestId: 'r-other' },
+      { ...sun15, conflictRequestId: 'r-moving' },
+      { ...mon14, conflictRequestId: null },
+    ],
+  });
+  const store = new ProviderProfileStore();
+  await store.open(NOUR);
+
+  expect([...store.clashingStarts(null)]).toEqual([sun14.start, sun15.start]);
+  // Changing r-moving's time: its own time never clashes with itself.
+  expect([...store.clashingStarts('r-moving')]).toEqual([sun14.start]);
+
+  expect(store.selectedClash(null)).toBeNull();
+  store.selectSlot(sun14.start);
+  expect(store.selectedClash(null)).toBe('r-other');
+  store.selectSlot(sun15.start);
+  expect(store.selectedClash('r-moving')).toBeNull();
+  store.selectSlot(mon14.start);
+  expect(store.selectedClash(null)).toBeNull();
+});
+
+test('a slot without conflictRequestId is malformed, never read as a clash', async () => {
+  listProviderSlotsMock.mockResolvedValue({
+    slots: [{ start: sun14.start, end: sun14.end } as Slot],
+  });
+  const store = new ProviderProfileStore();
+  await store.open(NOUR);
+
+  expect(store.slots).toEqual([]);
+  expect(store.slotsError).toBe(GENERIC_MESSAGE);
 });
 
 test('the first day is shown; choosing a slot shows its day', async () => {

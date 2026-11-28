@@ -6,6 +6,7 @@ import { authStore } from '@/stores/AuthStore';
 
 import {
   QUOTE_NOT_SENT_MESSAGE,
+  QUOTE_TIME_HELD_MESSAGE,
   QUOTE_TIME_PASSED_MESSAGE,
   QuoteFormStore,
   quoteFormStore,
@@ -50,6 +51,7 @@ const sent: RequestActionResponse = {
     createdAt: '2026-11-06T09:12:40.118',
     respondedAt: '2026-11-06T09:30:02.004',
     completedAt: null,
+    rejectReason: null,
   },
 };
 
@@ -116,6 +118,16 @@ test("a first quote after the customer's time says they need a new time, without
   await expect(store.submit()).resolves.toBe(false);
 
   expect(store.error).toBe(QUOTE_TIME_PASSED_MESSAGE);
+  expect(proposeQuoteMock).toHaveBeenCalledTimes(1);
+});
+
+test('a first quote on a time already held says so, without retrying', async () => {
+  const store = openedWith('40');
+  proposeQuoteMock.mockRejectedValue(new ApiError(409, 'SLOT_HELD', 'Held by another quote'));
+
+  await expect(store.submit()).resolves.toBe(false);
+
+  expect(store.error).toBe(QUOTE_TIME_HELD_MESSAGE);
   expect(proposeQuoteMock).toHaveBeenCalledTimes(1);
 });
 
