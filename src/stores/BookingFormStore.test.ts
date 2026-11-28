@@ -214,15 +214,6 @@ test.each([
     "This provider isn't taking new jobs right now.",
   ],
   [
-    'a time overlapping their own request',
-    new ApiError(
-      409,
-      'TIME_OVERLAP',
-      'You already have a request with this provider at an overlapping time. Please choose another time.',
-    ),
-    'You already have a request with this provider at an overlapping time. Please choose another time.',
-  ],
-  [
     'a time the provider already has held',
     new ApiError(409, 'SLOT_HELD', 'That time overlaps another booking with this provider.'),
     'This time was just taken. Go back and choose another time.',

@@ -23,7 +23,7 @@ them here. Before typing any endpoint, read that file and the server's `src/rout
     booking"), then `409 SLOT_HELD` for the provider's held time. Changing the time of a quoted
     request withdraws the quote (`priceStatus` `none`, `price` null); the event
     `requested_start_changed` carries `quoteReset` and, then, `previousPrice` (timeline: "· quote
-    withdrawn"). The older `409 TIME_OVERLAP` is still shown as its text if it arrives.
+    withdrawn").
   - A first quote (also a re-quote after a decline): `409 SLOT_HELD` ("You already have a quote
     out or a booking at this time"). It rejects the provider's other pending requests at an
     overlapping time with no quote out, each with the event `request_auto_rejected`
@@ -49,8 +49,8 @@ them here. Before typing any endpoint, read that file and the server's `src/rout
 - **Booked times that pass** (`docs/server-asks-2026-11-23.md`; on live, server `3fe4995`,
   seen 2026-11-28). Each refusal is still a 409:
   - Accepting a quote after the requested start: `409 REQUESTED_START_PASSED`; a slot taken
-    stays `CONFLICT`. Both lead to "Pick another time". Until SC3 removes it, a `CONFLICT`
-    is told apart by the phone's clock (`JobStore` `actionErrorMessage`).
+    stays `CONFLICT`. Both lead to "Pick another time"; the code alone says which (SC3 removed
+    the phone-clock fallback, `JobStore` `actionErrorMessage`).
   - A first quote on a pending request past its requested start: `409 REQUESTED_START_PASSED`;
     the customer picks a new time first. Revised quotes and reject are unaffected.
   - A pending request 24 h past its requested start is cancelled by the server (checked every

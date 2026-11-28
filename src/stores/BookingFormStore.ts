@@ -42,8 +42,6 @@ function errorMessage(err: unknown): string {
     if (err.code === SESSION_ALREADY_BOOKED_CODE) return SESSION_BOOKED_MESSAGE;
     if (err.code === CONFLICT_CODE.SLOT_HELD) return SLOT_HELD_MESSAGE;
     if (err.code === CONFLICT_CODE.CUSTOMER_TIME_CONFLICT) return OWN_BOOKING_MESSAGE;
-    // The server's text says whose booking the time overlaps.
-    if (err.code === CONFLICT_CODE.TIME_OVERLAP) return toUserMessage(err);
     if (err.status === 409) return NOT_ACCEPTING_MESSAGE;
     if (err.status === 404) return PROVIDER_NOT_FOUND_MESSAGE;
     if (err.code === VALIDATION_FAILED_CODE) return STALE_MESSAGE;

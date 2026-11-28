@@ -550,17 +550,17 @@ test('a second tap while an action is in flight sends nothing', async () => {
   expect(declineQuoteMock).not.toHaveBeenCalled();
 });
 
-test('a refused accept after the requested time says the time passed, not taken', async () => {
+test("a plain CONFLICT on accept is a slot taken, whatever the phone's clock reads", async () => {
   const store = await opened();
   acceptQuoteMock.mockRejectedValue(
-    new ApiError(409, 'CONFLICT', 'The requested start time has passed'),
+    new ApiError(409, 'CONFLICT', 'That time overlaps another booking with this provider.'),
   );
 
-  await store.acceptQuote(AFTER);
+  await store.acceptQuote();
 
-  expect(store.actionError).toBe(REQUESTED_TIME_PASSED_MESSAGE);
+  expect(store.actionError).toBe(SLOT_TAKEN_MESSAGE);
   expect(store.slotTaken).toBe(true);
-  expect(store.retimeMessage(AFTER)).toBe(REQUESTED_TIME_PASSED_MESSAGE);
+  expect(store.retimeMessage(AFTER)).toBe(SLOT_TAKEN_MESSAGE);
   expect(acceptQuoteMock).toHaveBeenCalledTimes(1);
 });
 
@@ -570,7 +570,7 @@ test("the server's passed-time code says so whatever the phone's clock reads", a
     new ApiError(409, 'REQUESTED_START_PASSED', 'The requested start time has passed'),
   );
 
-  await store.acceptQuote(BEFORE);
+  await store.acceptQuote();
 
   expect(store.actionError).toBe(REQUESTED_TIME_PASSED_MESSAGE);
   expect(store.slotTaken).toBe(true);
@@ -625,7 +625,7 @@ test('a slot taken on accept says so and refetches, without retrying', async () 
     ),
   );
 
-  await store.acceptQuote(BEFORE);
+  await store.acceptQuote();
 
   expect(store.actionError).toBe(SLOT_TAKEN_MESSAGE);
   expect(store.slotTaken).toBe(true);
@@ -725,7 +725,7 @@ test('quoteBusy names an accept or decline in flight, never a cancel', async () 
 async function slotTakenStore(): Promise<JobStore> {
   const store = await opened();
   acceptQuoteMock.mockRejectedValueOnce(new ApiError(409, 'CONFLICT', 'Overlaps another booking'));
-  await store.acceptQuote(BEFORE);
+  await store.acceptQuote();
   return store;
 }
 
@@ -761,14 +761,6 @@ test.each([
   [
     new ApiError(409, 'CONFLICT', 'Request was changed by another action; reload it and try again'),
     TIME_NOT_CHANGED_MESSAGE,
-  ],
-  [
-    new ApiError(
-      409,
-      'TIME_OVERLAP',
-      'That time overlaps another booking with this provider. Please choose another time.',
-    ),
-    'That time overlaps another booking with this provider. Please choose another time.',
   ],
   [
     new ApiError(409, 'SLOT_HELD', 'Held by another quote'),

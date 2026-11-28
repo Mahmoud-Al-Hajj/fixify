@@ -124,31 +124,22 @@ function needsNewTime(action: JobAction, err: unknown): boolean {
 }
 
 // None of the accept 409s can be fixed from this screen. Any other 409
-// means the screen was stale. A passed time has its own code; a server
-// without it (live until it is deployed) sends CONFLICT for both, so there
-// the phone's clock tells them apart.
-function actionErrorMessage(
-  action: JobAction,
-  err: unknown,
-  requestedStart: string | null,
-  now: Date,
-): string {
+// means the screen was stale. A passed time has its own code,
+// REQUESTED_START_PASSED; a plain CONFLICT is a slot taken.
+function actionErrorMessage(action: JobAction, err: unknown): string {
   if (isTimeAnswer(action)) return timeAnswerErrorMessage(action, err) ?? loadErrorMessage(err);
   // A slot is in the future and inside working hours when listed, so a 400 on
   // a new time means it went stale (src/libraries/requests.ts changeRequestedStart).
   if (action === 'retime' && err instanceof ApiError) {
     if (err.code === CONFLICT_CODE.SLOT_HELD) return SLOT_HELD_MESSAGE;
     if (err.code === CONFLICT_CODE.CUSTOMER_TIME_CONFLICT) return OWN_BOOKING_MESSAGE;
-    // The older server's text says whose booking the time overlaps.
-    if (err.code === CONFLICT_CODE.TIME_OVERLAP) return toUserMessage(err);
     if (err.status === 409) return TIME_NOT_CHANGED_MESSAGE;
     if (err.status === 400) return TIME_REFUSED_MESSAGE;
   }
   if (needsNewTime(action, err)) {
-    const passed =
-      (err instanceof ApiError && err.code === CONFLICT_CODE.REQUESTED_START_PASSED) ||
-      (requestedStart !== null && hasPassed(requestedStart, now));
-    return passed ? REQUESTED_TIME_PASSED_MESSAGE : SLOT_TAKEN_MESSAGE;
+    return err instanceof ApiError && err.code === CONFLICT_CODE.REQUESTED_START_PASSED
+      ? REQUESTED_TIME_PASSED_MESSAGE
+      : SLOT_TAKEN_MESSAGE;
   }
   if (err instanceof ApiError && err.status === 409) {
     if (err.code === CONFLICT_CODE.CONFLICT || err.code === CONFLICT_CODE.INVALID_TRANSITION) {
@@ -583,9 +574,9 @@ export class JobStore {
     }
   }
 
-  async acceptQuote(now: Date = new Date()): Promise<void> {
+  async acceptQuote(): Promise<void> {
     const kind = this.isRevisedQuote ? 'newPrice' : 'booked';
-    if (await this.act('accept', acceptQuote, now)) {
+    if (await this.act('accept', acceptQuote)) {
       confirmHaptic();
       runInAction(() => {
         this.accepted = kind;
@@ -690,13 +681,8 @@ export class JobStore {
   // Sent once, never retried. Success or failure, the job is fetched again,
   // and the action stays in flight until that refetch settles. True when the
   // server took the action.
-  private async act(
-    action: JobAction,
-    send: (id: string) => Promise<unknown>,
-    now: Date = new Date(),
-  ): Promise<boolean> {
+  private async act(action: JobAction, send: (id: string) => Promise<unknown>): Promise<boolean> {
     const id = this.jobId;
-    const requestedStart = this.job?.requestedStart ?? null;
     if (id === null || this.actionInFlight !== null) return false;
     this.actionInFlight = action;
     this.actionError = null;
@@ -709,7 +695,7 @@ export class JobStore {
       sent = false;
       if (id !== this.jobId) return false;
       runInAction(() => {
-        this.actionError = actionErrorMessage(action, err, requestedStart, now);
+        this.actionError = actionErrorMessage(action, err);
         this.failedAction = action;
         this.slotTaken = needsNewTime(action, err);
       });

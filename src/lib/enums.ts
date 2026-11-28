@@ -152,8 +152,6 @@ export type ItemSource = (typeof ITEM_SOURCE)[keyof typeof ITEM_SOURCE];
 export const CONFLICT_CODE = {
   CONFLICT: 'CONFLICT',
   INVALID_TRANSITION: 'INVALID_TRANSITION',
-  // The live server's code for an overlapping time until it runs the two below.
-  TIME_OVERLAP: 'TIME_OVERLAP',
   // Accepting a quote, or sending a first one, after the requested start.
   REQUESTED_START_PASSED: 'REQUESTED_START_PASSED',
   // Booking, changing a pending job's time or sending a first quote: the
