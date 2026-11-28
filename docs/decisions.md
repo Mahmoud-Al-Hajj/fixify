@@ -181,6 +181,17 @@ the rules memory alone kept are refused or checked as they happen:
   error. The two props are set by `ScrollView` only, never by a screen, so the "no `style` on
   a primitive" rule still holds for screens.
 
+## Stores
+
+- **A form that leaves on success stays submitting** (CR1, 2026-11-28). Saving a real change
+  in Your details crashed Android: `addViewAt: cannot insert view [..] into parent [..]: View
+  already has a parent`. Fabric moved the name field's `ReactEditText` out of its field box in
+  the one commit that both re-enabled the form (`isSubmitting` false: the box's opacity, the
+  inputs' `editable`, the button's label) and popped the screen with `router.back()`. A Save
+  with nothing changed popped without re-enabling and never crashed. So `ProfileFormStore`
+  clears `isSubmitting` only on failure and on the next `open()`, and the screen leaves still
+  disabled.
+
 ## Process
 
 - **Edit with the Edit tool, never with scripts.** A scripted replace corrupted the login
