@@ -118,7 +118,36 @@ test('only a changed name is sent, trimmed, and the answer becomes the user', as
   expect(ok).toBe(true);
   expect(updateMock).toHaveBeenCalledWith({ fullName: 'Rana K' });
   expect(setUserMock).toHaveBeenCalledWith(renamed);
+  // The screen leaves still disabled; re-enabling it as it pops crashed Fabric.
+  expect(store.isSubmitting).toBe(true);
+});
+
+test('the next visit after a stored save opens editable', async () => {
+  const store = opened();
+  store.setFullName('Rana K');
+  await store.submit();
+
+  store.open();
+
   expect(store.isSubmitting).toBe(false);
+});
+
+test('a visit opened while a save is still waiting stays blocked', async () => {
+  const pending = deferred<CurrentUserResponse>();
+  updateMock.mockReturnValue(pending.promise);
+  const store = opened();
+  store.setFullName('Rana K');
+  const first = store.submit();
+
+  store.open();
+  store.setFullName('Rana Kh');
+  const second = await store.submit();
+
+  expect(store.isSubmitting).toBe(true);
+  expect(second).toBe(false);
+  expect(updateMock).toHaveBeenCalledTimes(1);
+  pending.resolve({ user });
+  expect(await first).toBe(true);
 });
 
 test('only a changed phone is sent', async () => {

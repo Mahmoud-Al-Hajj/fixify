@@ -589,6 +589,7 @@ A booked visit never started stayed "Running late" for ever (the 23 Nov Rana/Eli
 | S6 no auto-expiry for a booked visit; a no-show is an S5 reason | server | asked |
 | S7 `bookedCount` / `cancelledByProvider` on `GET /providers/:id` | server | asked |
 | S8 at most 3 proposals per visit, 409 `PROPOSAL_LIMIT` | server | asked |
+| CR1 Save with a real change in Your details crashed the app (Fabric `addViewAt … already has a parent`, found with the A57 dev client 2026-11-28): `ProfileFormStore` stays submitting on success, cleared on failure and on the next `open()` (`docs/decisions.md`, Stores) | ~40 incl. tests | done; checked on the A57 dev client 2026-11-28 (4 flows, no `addViewAt` in logcat) |
 
 ## Later
 
