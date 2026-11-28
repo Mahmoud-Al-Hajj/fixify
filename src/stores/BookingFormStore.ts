@@ -1,10 +1,14 @@
 import { makeAutoObservable, runInAction } from 'mobx';
 
-import { createRequest, type BookingWhere, type ServiceRequest } from '@/api/requests';
+import {
+  conflictingRequestId,
+  createRequest,
+  type BookingWhere,
+  type ServiceRequest,
+} from '@/api/requests';
 import { ApiError, toUserMessage, VALIDATION_FAILED_CODE } from '@/lib/apiClient';
 import { isInLebanonBounds, roundPoint, type GeoPoint } from '@/lib/geo';
 import { confirmHaptic } from '@/lib/haptics';
-import { conflictingRequestId, OWN_BOOKING_MESSAGE, SLOT_HELD_MESSAGE } from '@/lib/timeClash';
 import { SESSION_ALREADY_BOOKED_CODE } from '@/api/intake';
 import { CONFLICT_CODE } from '@/lib/enums';
 import { authStore } from '@/stores/AuthStore';
@@ -25,6 +29,13 @@ const DIRECTIONS_COUNT_FROM = 250;
 const NOT_ACCEPTING_MESSAGE = "This provider isn't taking new jobs right now.";
 const STALE_MESSAGE = "We couldn't book this time. Go back and choose a time again.";
 const SESSION_BOOKED_MESSAGE = 'This problem has already been booked.';
+
+// The words for a time that clashes, also on the profile, a job's change of
+// time and a reschedule. SLOT_HELD: the provider's booked visit or a quote
+// out holds it (fixify-server src/libraries/slot-reservation.ts).
+export const SLOT_HELD_MESSAGE = 'This time was just taken. Go back and choose another time.';
+// CUSTOMER_TIME_CONFLICT, or a slot marked with the customer's own booking.
+export const OWN_BOOKING_MESSAGE = 'You already have a booking at this time.';
 
 function errorMessage(err: unknown): string {
   if (err instanceof ApiError) {

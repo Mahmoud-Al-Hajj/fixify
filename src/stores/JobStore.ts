@@ -6,6 +6,7 @@ import {
   acceptVisitTime,
   cancelRequest,
   changeRequestedStart,
+  conflictingRequestId,
   declineQuote,
   declineVisitTime,
   getIssueCard,
@@ -37,8 +38,6 @@ import { timelineItems, type TimelineRow } from '@/lib/jobEvents';
 import {
   EXPIRED,
   hasExpired,
-  TIME_TAKEN,
-  wasAutoRejected,
   isOpenVisit,
   jobRecord,
   jobStatusView,
@@ -54,8 +53,8 @@ import {
 } from '@/lib/jobStatus';
 import { openDialer } from '@/lib/phone';
 import { DEFAULT_JOB_MINUTES } from '@/lib/sessionBooking';
-import { OWN_BOOKING_MESSAGE, SLOT_HELD_MESSAGE } from '@/lib/timeClash';
 import { authStore } from '@/stores/AuthStore';
+import { OWN_BOOKING_MESSAGE, SLOT_HELD_MESSAGE } from '@/stores/BookingFormStore';
 import { isWellFormedBrief, isWellFormedRequest, isWellFormedVisit } from '@/lib/requestShape';
 import { jobTimelineStore } from '@/stores/JobTimelineStore';
 
@@ -90,6 +89,11 @@ export function timeAnswerErrorMessage(answer: TimeAnswer, err: unknown): string
   if (!(err instanceof ApiError)) return null;
   if (err.status === 409 && err.code === CONFLICT_CODE.CONFLICT && answer === 'acceptTime') {
     return TIME_TAKEN_MESSAGE;
+  }
+  // The customer has another booking at the proposed time; only the
+  // customer is told which, so the provider reads the server's text.
+  if (err.code === CONFLICT_CODE.CUSTOMER_TIME_CONFLICT) {
+    return conflictingRequestId(err) !== null ? OWN_BOOKING_MESSAGE : toUserMessage(err);
   }
   return err.status === 409 || err.status === 403 ? JOB_CHANGED_MESSAGE : null;
 }
@@ -398,15 +402,9 @@ export class JobStore {
   get statusView(): JobStatusView | null {
     const { job } = this;
     if (job === null) return null;
-    if (this.isExpired) return EXPIRED;
-    // Reads "Declined by the provider" until the timeline loads.
-    if (
-      jobTimelineStore.jobId === job.id &&
-      wasAutoRejected(job.status, jobTimelineStore.entries)
-    ) {
-      return TIME_TAKEN;
-    }
-    return jobStatusView(job.status, job.priceStatus, REQUEST_ACTOR_ROLE.CUSTOMER);
+    return this.isExpired
+      ? EXPIRED
+      : jobStatusView(job.status, job.priceStatus, REQUEST_ACTOR_ROLE.CUSTOMER, job.rejectReason);
   }
 
   // A cancelled or expired job booked from an intake: its session is frozen,

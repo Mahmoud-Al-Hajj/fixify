@@ -6,6 +6,7 @@ import {
   type ProviderDetails,
   type ProviderDetailsResponse,
   type ProviderSlotsResponse,
+  type Slot,
 } from '@/api/providers';
 import { ApiError } from '@/lib/apiClient';
 import { openDialer } from '@/lib/phone';
@@ -52,8 +53,8 @@ function details(overrides: Partial<ProviderDetails> = {}): ProviderDetails {
   };
 }
 
-function slot(start: string, end: string) {
-  return { start, end };
+function slot(start: string, end: string): Slot {
+  return { start, end, conflictRequestId: null };
 }
 
 const sun14 = slot('2026-10-18T14:00:00.000', '2026-10-18T15:00:00.000');
@@ -369,13 +370,15 @@ test("times clashing with the customer's own bookings are marked and name that b
   expect(store.selectedClash(null)).toBeNull();
 });
 
-test('slots without the field (an older server) clash with nothing', async () => {
+test('a slot without conflictRequestId is malformed, never read as a clash', async () => {
+  listProviderSlotsMock.mockResolvedValue({
+    slots: [{ start: sun14.start, end: sun14.end } as Slot],
+  });
   const store = new ProviderProfileStore();
   await store.open(NOUR);
-  store.selectSlot(sun14.start);
 
-  expect(store.clashingStarts(null).size).toBe(0);
-  expect(store.selectedClash(null)).toBeNull();
+  expect(store.slots).toEqual([]);
+  expect(store.slotsError).toBe(GENERIC_MESSAGE);
 });
 
 test('the first day is shown; choosing a slot shows its day', async () => {

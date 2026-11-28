@@ -16,7 +16,7 @@ import { REQUEST_ACTOR_ROLE, type RequestActorRole } from '@/lib/enums';
 import { NOT_ACCEPTING_MESSAGE } from '@/lib/providerText';
 import { ChipsSkeleton } from '@/screens/shared/ChipsSkeleton';
 import { SlotFormFooter } from '@/screens/shared/SlotFormFooter';
-import { NO_CLASHES, SlotDayPicker } from '@/screens/shared/SlotPicker';
+import { SlotDayPicker } from '@/screens/shared/SlotPicker';
 import { jobStore } from '@/stores/JobStore';
 import { providerJobStore } from '@/stores/ProviderJobStore';
 import { rescheduleFormStore } from '@/stores/RescheduleFormStore';
@@ -36,6 +36,10 @@ const OPEN_ACCOUNT = { label: 'Open Account', onPress: () => router.navigate('/p
 
 // Back to the job once the server took the new time; it refetches on focus
 // and shows the proposal.
+function openCustomerJob(id: string): void {
+  router.push({ pathname: '/jobs/[id]', params: { id } });
+}
+
 async function propose(): Promise<void> {
   if (await rescheduleFormStore.submit()) {
     router.back();
@@ -81,6 +85,7 @@ export const RescheduleScreen = observer(function RescheduleScreen({
   );
 
   const store = rescheduleFormStore;
+  const clash = store.selectedClash;
 
   if (job === null || visit === null || length === null || !store.isFor(jobId)) {
     return (
@@ -158,9 +163,7 @@ export const RescheduleScreen = observer(function RescheduleScreen({
               onSelectDay={(date) => store.selectDay(date)}
               selectedStart={store.selectedStart}
               onSelect={(start) => store.selectSlot(start)}
-              // Moving a booked visit is checked against the provider's time
-              // only, so the customer's other bookings aren't marked here.
-              clashingStarts={NO_CLASHES}
+              clashingStarts={store.clashingStarts}
             />
           )}
         </Section>
@@ -175,6 +178,8 @@ export const RescheduleScreen = observer(function RescheduleScreen({
           showsPickHint={store.showsPickHint}
           submitting={store.isSubmitting}
           onSubmit={() => void propose()}
+          // Only a customer's times are marked, so this is a customer's job route.
+          clash={clash === null ? null : { onOpen: () => openCustomerJob(clash) }}
         />
       ) : null}
     </Screen>

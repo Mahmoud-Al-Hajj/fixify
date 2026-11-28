@@ -6,8 +6,7 @@ import { Footer } from '@/components/ui/Footer';
 import { Notice } from '@/components/ui/Notice';
 import { Typography } from '@/components/ui/Typography';
 import type { SessionBooking } from '@/lib/sessionBooking';
-import { OWN_BOOKING_MESSAGE } from '@/lib/timeClash';
-import { bookingFormStore } from '@/stores/BookingFormStore';
+import { bookingFormStore, OWN_BOOKING_MESSAGE } from '@/stores/BookingFormStore';
 import { jobStore } from '@/stores/JobStore';
 import { providerProfileStore } from '@/stores/ProviderProfileStore';
 

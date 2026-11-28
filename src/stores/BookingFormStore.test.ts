@@ -8,7 +8,12 @@ import type { BookingDraft } from '@/stores/ProviderProfileStore';
 
 import { BookingFormStore, bookingFormStore } from './BookingFormStore';
 
-jest.mock('@/api/requests', () => ({ createRequest: jest.fn() }));
+jest.mock('@/api/requests', () => ({
+  createRequest: jest.fn(),
+  // Plain logic over the error, kept real.
+  conflictingRequestId:
+    jest.requireActual<typeof import('@/api/requests')>('@/api/requests').conflictingRequestId,
+}));
 // Only the shared copy is used; the real module would build a profile store.
 jest.mock('@/stores/ProviderProfileStore', () => ({
   PROVIDER_NOT_FOUND_MESSAGE: "This provider couldn't be found.",
@@ -59,6 +64,7 @@ const created: ServiceRequest = {
   createdAt: '2026-10-18T11:28:09.207',
   respondedAt: null,
   completedAt: null,
+  rejectReason: null,
 };
 
 function deferred<T>() {

@@ -129,6 +129,8 @@ export const FollowUpFormScreen = observer(function FollowUpFormScreen({
           showsPickHint={store.showsPickHint}
           submitting={store.isSubmitting}
           onSubmit={() => void book()}
+          // The provider's own picker: the server marks only a customer's clashes.
+          clash={null}
         />
       ) : null}
     </Screen>

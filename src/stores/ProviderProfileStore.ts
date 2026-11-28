@@ -30,15 +30,26 @@ function isWellFormedProfile({ categories, reviews }: ProviderDetails): boolean 
   );
 }
 
-export function isWellFormedSlot({ start, end }: Slot): boolean {
-  return isWallClock(start) && isWallClock(end);
+// A missing conflictRequestId would read as a clash, so it is checked too.
+export function isWellFormedSlot({ start, end, conflictRequestId }: Slot): boolean {
+  return (
+    isWallClock(start) &&
+    isWallClock(end) &&
+    (conflictRequestId === null || typeof conflictRequestId === 'string')
+  );
 }
 
-// The customer's own booking this slot overlaps, other than ownJobId; null
-// when there is none, or the live server doesn't send the field yet.
+// The customer's own booking this slot overlaps, other than ownJobId (the
+// job whose time is being moved never clashes with itself); null when none.
 export function slotClash(slot: Slot, ownJobId: string | null): string | null {
-  const id = slot.conflictRequestId ?? null;
-  return id === ownJobId ? null : id;
+  return slot.conflictRequestId === ownJobId ? null : slot.conflictRequestId;
+}
+
+// The starts of the slots that clash, for the picker's marks.
+export function clashingStarts(slots: readonly Slot[], ownJobId: string | null): Set<string> {
+  return new Set(
+    slots.filter((slot) => slotClash(slot, ownJobId) !== null).map(({ start }) => start),
+  );
 }
 
 function errorMessage(err: unknown): string {
@@ -159,9 +170,7 @@ export class ProviderProfileStore {
   // bookings. ownJobId: the job whose time is being changed, which never
   // clashes with itself. A method, as canBook.
   clashingStarts(ownJobId: string | null): ReadonlySet<string> {
-    return new Set(
-      this.slots.filter((slot) => slotClash(slot, ownJobId) !== null).map(({ start }) => start),
-    );
+    return clashingStarts(this.slots, ownJobId);
   }
 
   // The customer's own booking the chosen time clashes with; null when none.

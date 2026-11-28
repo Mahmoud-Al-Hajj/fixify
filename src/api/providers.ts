@@ -112,12 +112,12 @@ export interface ProviderDetailsResponse {
 // days, earliest first (src/libraries/slot-rules.ts proposeSlots). Times held
 // by the provider's visits or quotes out are left out. conflictRequestId: the
 // caller's own booking (any provider) overlapping it, which would make
-// booking it a CUSTOMER_TIME_CONFLICT; null otherwise, always null for a
-// provider. Missing from the live server until it runs that change.
+// booking or moving to it a CUSTOMER_TIME_CONFLICT; null otherwise, always
+// null for a provider.
 export interface Slot {
   start: string;
   end: string;
-  conflictRequestId?: string | null;
+  conflictRequestId: string | null;
 }
 
 // fixify-server src/controllers/providers.ts getProviderSlotsHandler.

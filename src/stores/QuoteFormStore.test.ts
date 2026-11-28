@@ -51,6 +51,7 @@ const sent: RequestActionResponse = {
     createdAt: '2026-11-06T09:12:40.118',
     respondedAt: '2026-11-06T09:30:02.004',
     completedAt: null,
+    rejectReason: null,
   },
 };
 

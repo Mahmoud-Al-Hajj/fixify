@@ -52,7 +52,7 @@ function spokenDetails(
 // sees where the job is and whether it is urgent. A job that waits on this
 // side ends with its one next move in brand blue; the whole card opens it.
 export const JobCard = memo(function JobCard({ job, role, slip, onPress }: JobCardProps) {
-  const status = jobStatusView(job.status, job.priceStatus, role);
+  const status = jobStatusView(job.status, job.priceStatus, role, job.rejectReason);
   const action = yourTurnAction(job, role);
   const start = shownStart(job);
   const isProvider = role === REQUEST_ACTOR_ROLE.PROVIDER;

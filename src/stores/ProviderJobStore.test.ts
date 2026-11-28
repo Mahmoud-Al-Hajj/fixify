@@ -47,6 +47,9 @@ jest.mock('@/api/requests', () => ({
   startRequest: jest.fn(),
   completeRequest: jest.fn(),
   markRequestPaid: jest.fn(),
+  // Plain logic over the error, kept real.
+  conflictingRequestId:
+    jest.requireActual<typeof import('@/api/requests')>('@/api/requests').conflictingRequestId,
 }));
 jest.mock('@/lib/links', () => ({ openUrl: jest.fn() }));
 jest.mock('@/lib/calendar', () => ({
@@ -100,6 +103,7 @@ const bareRequest: ServiceRequest = {
   createdAt: '2026-11-06T09:12:40.118',
   respondedAt: null,
   completedAt: null,
+  rejectReason: null,
 };
 
 const job: RequestDetails = {
@@ -1301,6 +1305,20 @@ test('a refused accept shows with the proposal, not in the footer', async () => 
   expect(store.timeError).toBe(TIME_TAKEN_MESSAGE);
   expect(store.otherActionError).toBeNull();
   expect(store.actionInFlight).toBeNull();
+});
+
+test("accepting a time on the customer's other booking shows the server's text", async () => {
+  getRequestMock.mockResolvedValue({ request: booked });
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+  acceptVisitTimeMock.mockRejectedValue(
+    new ApiError(409, 'CUSTOMER_TIME_CONFLICT', 'The customer has another booking at that time.'),
+  );
+
+  await store.acceptTime();
+
+  expect(store.timeError).toBe('The customer has another booking at that time.');
+  expect(acceptVisitTimeMock).toHaveBeenCalledTimes(1);
 });
 
 // A visit under way since 9 Nov 10:00 in Beirut (08:00 UTC).

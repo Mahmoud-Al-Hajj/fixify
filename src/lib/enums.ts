@@ -164,6 +164,14 @@ export const CONFLICT_CODE = {
   CUSTOMER_TIME_CONFLICT: 'CUSTOMER_TIME_CONFLICT',
 } as const;
 
+// fixify-server src/constants/booking.ts AUTO_REJECT_REASON. A request's
+// rejectReason: the provider's quote on another request took its time.
+export const AUTO_REJECT_REASON = {
+  SLOT_TAKEN: 'SLOT_TAKEN',
+} as const;
+
+export type AutoRejectReason = (typeof AUTO_REJECT_REASON)[keyof typeof AUTO_REJECT_REASON];
+
 // fixify-server src/constants/photo-kind.ts. What a provider's job photo shows.
 export const PHOTO_KIND = {
   BEFORE: 'before',

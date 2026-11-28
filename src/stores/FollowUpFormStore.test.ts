@@ -23,9 +23,21 @@ const addVisitMock = jest.mocked(addFollowUpVisit);
 // Captured before beforeEach resets the mocks; this store registers last.
 const signOut = jest.mocked(authStore.onSignOut).mock.calls.at(-1)![0];
 
-const morning: Slot = { start: '2026-11-10T09:00:00.000', end: '2026-11-10T10:00:00.000' };
-const afternoon: Slot = { start: '2026-11-10T14:00:00.000', end: '2026-11-10T15:00:00.000' };
-const nextDay: Slot = { start: '2026-11-11T09:00:00.000', end: '2026-11-11T10:00:00.000' };
+const morning: Slot = {
+  start: '2026-11-10T09:00:00.000',
+  end: '2026-11-10T10:00:00.000',
+  conflictRequestId: null,
+};
+const afternoon: Slot = {
+  start: '2026-11-10T14:00:00.000',
+  end: '2026-11-10T15:00:00.000',
+  conflictRequestId: null,
+};
+const nextDay: Slot = {
+  start: '2026-11-11T09:00:00.000',
+  end: '2026-11-11T10:00:00.000',
+  conflictRequestId: null,
+};
 
 // The store only checks that the call succeeded.
 const booked = { request: {} } as AddFollowUpVisitResponse;

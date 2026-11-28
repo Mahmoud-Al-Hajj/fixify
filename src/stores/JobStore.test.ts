@@ -26,6 +26,7 @@ import type { RequestStatus } from '@/lib/enums';
 import { bookedWindow } from '@/lib/jobStatus';
 import { openDialer } from '@/lib/phone';
 import { authStore } from '@/stores/AuthStore';
+import { OWN_BOOKING_MESSAGE } from '@/stores/BookingFormStore';
 import { jobTimelineStore } from '@/stores/JobTimelineStore';
 
 import {
@@ -55,6 +56,9 @@ jest.mock('@/api/requests', () => ({
   acceptVisitTime: jest.fn(),
   declineVisitTime: jest.fn(),
   withdrawVisitTime: jest.fn(),
+  // Plain logic over the error, kept real.
+  conflictingRequestId:
+    jest.requireActual<typeof import('@/api/requests')>('@/api/requests').conflictingRequestId,
 }));
 // Only the sign-out hook is used; the real store would restore a session.
 jest.mock('@/stores/AuthStore', () => ({ authStore: { onSignOut: jest.fn() } }));
@@ -119,6 +123,7 @@ function request(overrides: Partial<ServiceRequest> = {}): ServiceRequest {
     createdAt: '2026-11-06T09:12:40.118',
     respondedAt: null,
     completedAt: null,
+    rejectReason: null,
     ...overrides,
   };
 }
@@ -1028,6 +1033,19 @@ test("accepting the provider's time sends the job and visit, then shows the refe
   expect(store.proposal).toBeNull();
   expect(store.timeAnswerBusy).toBeNull();
   expect(jobTimelineStore.reloadFor).toHaveBeenCalledWith('r-1');
+});
+
+test('accepting a time on their other booking says so, with the proposal', async () => {
+  const store = await opened(byProvider);
+  acceptVisitTimeMock.mockRejectedValue(
+    new ApiError(409, 'CUSTOMER_TIME_CONFLICT', 'Overlaps your booking', { requestId: 'r-2' }),
+  );
+  getRequestMock.mockResolvedValueOnce({ request: byProvider });
+
+  await store.acceptTime();
+
+  expect(store.timeError).toBe(OWN_BOOKING_MESSAGE);
+  expect(acceptVisitTimeMock).toHaveBeenCalledTimes(1);
 });
 
 test('a time taken or passed on accept shows with the proposal, not elsewhere', async () => {

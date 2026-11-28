@@ -27,15 +27,21 @@ them here. Before typing any endpoint, read that file and the server's `src/rout
   - A first quote (also a re-quote after a decline): `409 SLOT_HELD` ("You already have a quote
     out or a booking at this time"). It rejects the provider's other pending requests at an
     overlapping time with no quote out, each with the event `request_auto_rejected`
-    (`details.reason` `SLOT_TAKEN`, actor the provider); both job screens band it "Time taken"
-    (`lib/jobStatus wasAutoRejected`), lists still say Declined. Declining the quote frees the
+    (`details.reason` `SLOT_TAKEN`, actor the provider). Every request response carries
+    `rejectReason` (`SLOT_TAKEN` or null, server `63bd215`), so lists, Homes and both job
+    screens read "Time taken" (`lib/jobStatus jobStatusView`). Declining the quote frees the
     time; the rejected requests stay rejected.
   - `GET /providers/:id/slots` leaves out held times and marks each slot with
     `conflictRequestId`, the caller's own overlapping booking or null. The profile labels such a
     time "· Your booking" and, when it is chosen, shows "You already have a booking at this
     time" and "Open that booking" in place of Request this time; while changing a job's time,
-    that job's own mark is ignored (`ProviderProfileStore` `slotClash`). Reschedules and
-    follow-ups don't mark slots.
+    that job's own mark is ignored (`ProviderProfileStore` `slotClash`).
+  - Reschedules (server `429f9b6`): proposing or accepting a visit's new time on the
+    customer's other booking is `409 CUSTOMER_TIME_CONFLICT`; `details.requestId` goes only to
+    the customer, the provider gets "The customer has another booking at that time." The
+    customer's New time picker marks those times and, when one is chosen, offers "Open that
+    booking" in place of Propose (`RescheduleFormStore` `clashingStarts`, `selectedClash`;
+    `SlotFormFooter` `clash`). A provider's slots are never marked; the follow-up picker has none.
 - **Accepting a quote can return a conflict.** Accepting books the visit, and the time may have
   gone since (another visit; a quote can't hold it any more). On a 409, show a clear message and
   refetch the request. This is an expected path, not an edge case. Quote accept, reschedule

@@ -1,16 +1,19 @@
 import { makeAutoObservable, runInAction } from 'mobx';
 
 import { listProviderSlots, type Slot } from '@/api/providers';
-import { proposeVisitTime } from '@/api/requests';
+import { conflictingRequestId, proposeVisitTime } from '@/api/requests';
 import { PullState } from '@/helpers/PullState';
 import { ApiError, toUserMessage } from '@/lib/apiClient';
 import { CONFLICT_CODE } from '@/lib/enums';
 import { authStore } from '@/stores/AuthStore';
+import { OWN_BOOKING_MESSAGE } from '@/stores/BookingFormStore';
 import { TIME_REFUSED_MESSAGE } from '@/stores/JobStore';
 import {
+  clashingStarts,
   groupSlotsByDay,
   isWellFormedSlot,
   pickShownDay,
+  slotClash,
   slotDate,
   type SlotDay,
 } from '@/stores/ProviderProfileStore';
@@ -21,10 +24,14 @@ export const TIME_NOT_SENT_MESSAGE =
 // A 400 is a time gone stale since it was listed: passed, or outside the
 // provider's hours by now (fixify-server src/libraries/visits.ts proposeReschedule). A
 // 409 is another proposal already open, the job moved on, or another write
-// first (visit-rules.ts assertRescheduleAction).
+// first (visit-rules.ts assertRescheduleAction). CUSTOMER_TIME_CONFLICT: the
+// customer has another booking then; only the customer is told which, so the
+// provider reads the server's text.
 function submitErrorMessage(err: unknown): string {
+  if (conflictingRequestId(err) !== null) return OWN_BOOKING_MESSAGE;
   if (err instanceof ApiError) {
     if (err.status === 400) return TIME_REFUSED_MESSAGE;
+    if (err.code === CONFLICT_CODE.CUSTOMER_TIME_CONFLICT) return toUserMessage(err);
     if (
       err.status === 409 &&
       (err.code === CONFLICT_CODE.CONFLICT || err.code === CONFLICT_CODE.INVALID_TRANSITION)
@@ -100,6 +107,19 @@ export class RescheduleFormStore {
 
   get hasSelection(): boolean {
     return this.selectedSlot !== null;
+  }
+
+  // Times on the customer's other bookings (the server marks only the
+  // caller's, so a provider sees none). This visit's own job never clashes.
+  get clashingStarts(): ReadonlySet<string> {
+    return clashingStarts(this.offered, this.target?.jobId ?? null);
+  }
+
+  // The other booking the chosen time clashes with: the footer offers it in
+  // place of proposing a time the server would refuse.
+  get selectedClash(): string | null {
+    const { selectedSlot, target } = this;
+    return selectedSlot === null || target === null ? null : slotClash(selectedSlot, target.jobId);
   }
 
   // Why the button is off: there are times, none picked yet.
@@ -203,8 +223,11 @@ export class RescheduleFormStore {
       runInAction(() => {
         this.submitError = submitErrorMessage(err);
       });
-      // The time went stale: show what is still offered.
-      if (err instanceof ApiError && err.status === 400) await this.loadSlots();
+      // The time went stale, or became the customer's other booking since it
+      // was listed: show what is offered now, marks included.
+      if ((err instanceof ApiError && err.status === 400) || conflictingRequestId(err) !== null) {
+        await this.loadSlots();
+      }
       return false;
     } finally {
       if (seq === this.submitSeq) {

@@ -47,8 +47,6 @@ import { timelineItems, type TimelineRow } from '@/lib/jobEvents';
 import {
   EXPIRED,
   hasExpired,
-  TIME_TAKEN,
-  wasAutoRejected,
   isOpenVisit,
   isYourTurn,
   jobRecord,
@@ -202,15 +200,9 @@ export class ProviderJobStore {
   get statusView(): JobStatusView | null {
     const { job } = this;
     if (job === null) return null;
-    if (this.isExpired) return EXPIRED;
-    // Reads "You declined" until the timeline loads.
-    if (
-      jobTimelineStore.jobId === job.id &&
-      wasAutoRejected(job.status, jobTimelineStore.entries)
-    ) {
-      return TIME_TAKEN;
-    }
-    return jobStatusView(job.status, job.priceStatus, REQUEST_ACTOR_ROLE.PROVIDER);
+    return this.isExpired
+      ? EXPIRED
+      : jobStatusView(job.status, job.priceStatus, REQUEST_ACTOR_ROLE.PROVIDER, job.rejectReason);
   }
 
   // The time the customer asked for, until a visit is booked; after that the
