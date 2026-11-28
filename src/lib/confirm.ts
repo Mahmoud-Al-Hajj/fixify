@@ -36,3 +36,35 @@ export function confirmDestructive(options: ConfirmOptions): void {
 export function confirmAction(options: ConfirmOptions): void {
   ask(options, 'default');
 }
+
+export interface Choice {
+  label: string;
+  onPress: () => void;
+}
+
+export interface ChoiceOptions {
+  title: string;
+  message: string;
+  keepLabel: string;
+  // Android's dialog holds three buttons: the keep choice and these.
+  choices: [Choice] | [Choice, Choice];
+}
+
+// A question with one or two ways on; the keep choice, back or a tap
+// outside does nothing. Android lays them out keep, then the choices in order.
+export function chooseAction({ title, message, keepLabel, choices }: ChoiceOptions): void {
+  Alert.alert(
+    title,
+    message,
+    [
+      { text: keepLabel, style: 'cancel' },
+      ...choices.map(({ label, onPress }) => ({ text: label, onPress })),
+    ],
+    { cancelable: true },
+  );
+}
+
+// Says something with nothing to choose.
+export function notify(title: string, message: string): void {
+  Alert.alert(title, message, [{ text: 'OK' }], { cancelable: true });
+}

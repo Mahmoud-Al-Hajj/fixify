@@ -22,6 +22,7 @@ import { ApiError } from '@/lib/apiClient';
 import { addVisitToCalendar } from '@/lib/calendar';
 import { formatDate, formatDay, formatTime } from '@/lib/dateTime';
 import { DETAIL_STATE } from '@/lib/detailState';
+import { bookedWindow, MISSED_VISIT, RUNNING_LATE } from '@/lib/jobStatus';
 import { openUrl } from '@/lib/links';
 import type { PriceStatus, RequestStatus, VisitStatus } from '@/lib/enums';
 import { authStore } from '@/stores/AuthStore';
@@ -716,10 +717,74 @@ test('a booked visit not started 15 minutes past its start points to start or ca
   const store = new ProviderJobStore();
   await store.open('r-1');
 
+  // 10:15 in Beirut, inside the 10:00–11:00 window.
+  const late = new Date(Date.UTC(2026, 10, 9, 8, 15));
+
   expect(store.isRunningLate(EARLY)).toBe(false);
-  expect(store.isRunningLate(PASSED)).toBe(true);
-  expect(store.nextStep(PASSED)).toBe(
+  expect(store.isRunningLate(late)).toBe(true);
+  expect(store.nextStep(late)).toBe(
     `This visit was booked for ${formatTime('2026-11-09T10:00:00.000')} and hasn't started. Start it when you arrive, or call Rana Khoury to propose a new time.`,
+  );
+});
+
+test('a booked visit whose window ended with no start asks whether it happened', async () => {
+  getRequestMock.mockResolvedValue({
+    request: { ...job, status: 'scheduled', priceStatus: 'accepted', visits: [visit('scheduled')] },
+  });
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+  // 10:59 and 11:00 in Beirut.
+  const beforeEnd = new Date(Date.UTC(2026, 10, 9, 8, 59));
+
+  expect(store.isMissed(beforeEnd)).toBe(false);
+  expect(store.isMissed(PASSED)).toBe(true);
+  expect(store.isRunningLate(PASSED)).toBe(false);
+  expect(store.nextStep(PASSED)).toBe(
+    `Did this visit happen? It was booked for ${bookedWindow(visit('scheduled'))} and never started.`,
+  );
+  // The provider's move, so the card is brand blue; the slip names it.
+  expect(store.nextStepTone(beforeEnd)).toBe('default');
+  expect(store.nextStepTone(PASSED)).toBe('action');
+  expect(store.slip(beforeEnd)).toBe(RUNNING_LATE);
+  expect(store.slip(PASSED)).toBe(MISSED_VISIT);
+  // Start stays: the server allows a late start.
+  expect(store.canStart).toBe(true);
+});
+
+test('a missed follow-up visit on a job under way asks too', async () => {
+  const done = { ...visit('done'), scheduledStart: '2026-11-08T10:00:00.000' };
+  getRequestMock.mockResolvedValue({
+    request: {
+      ...job,
+      status: 'in_progress',
+      priceStatus: 'accepted',
+      visits: [done, visit('scheduled')],
+    },
+  });
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+
+  expect(store.isMissed(PASSED)).toBe(true);
+  expect(store.nextStep(PASSED)).toBe(
+    `Did this visit happen? It was booked for ${bookedWindow(visit('scheduled'))} and never started.`,
+  );
+});
+
+test('an open new time still leads over a missed visit', async () => {
+  const proposed: RequestVisit = {
+    ...visit('scheduled'),
+    proposedStart: '2026-11-12T10:00:00.000',
+    proposedBy: 'customer',
+  };
+  getRequestMock.mockResolvedValue({
+    request: { ...job, status: 'scheduled', priceStatus: 'accepted', visits: [proposed] },
+  });
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+
+  expect(store.isMissed(PASSED)).toBe(true);
+  expect(store.nextStep(PASSED)).toBe(
+    `Rana Khoury proposed a new time: ${formatDay('2026-11-12T10:00:00.000')}, ${formatTime('2026-11-12T10:00:00.000')}.`,
   );
 });
 
@@ -982,6 +1047,61 @@ test.each<[RequestStatus, PriceStatus, string | null, boolean, string | null]>([
 
 test.each<[RequestStatus, boolean]>([
   ['pending', false],
+  ['scheduled', false],
+  ['in_progress', true],
+  ['completed', false],
+])('cancelling a %s job asks whether work was done: %s', async (status, expected) => {
+  getRequestMock.mockResolvedValue({ request: { ...job, status } });
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect(store.asksWorkDone).toBe(expected);
+});
+
+test.each<[string, RequestStatus, PriceStatus, string | null, VisitStatus[], string | null]>([
+  ['completable', 'in_progress', 'accepted', null, ['in_progress'], null],
+  [
+    'a new price waiting',
+    'in_progress',
+    'proposed',
+    '60.00',
+    ['in_progress'],
+    'Mark it complete once Rana Khoury answers the new price of $60.00.',
+  ],
+  [
+    'a follow-up not started',
+    'in_progress',
+    'accepted',
+    null,
+    ['done', 'scheduled'],
+    'Start the next visit first, then mark the job complete.',
+  ],
+  [
+    'no open visit',
+    'in_progress',
+    'accepted',
+    null,
+    ['done'],
+    "It can't be marked complete right now.",
+  ],
+  ['a booked job', 'scheduled', 'accepted', null, ['scheduled'], null],
+])(
+  '%s: what keeps it from completing',
+  async (_, status, priceStatus, revisedPrice, statuses, expected) => {
+    getRequestMock.mockResolvedValue({
+      request: { ...job, status, priceStatus, revisedPrice, visits: statuses.map(visit) },
+    });
+    const store = new ProviderJobStore();
+
+    await store.open('r-1');
+
+    expect(store.completeBlocker).toBe(expected);
+  },
+);
+
+test.each<[RequestStatus, boolean]>([
+  ['pending', false],
   ['scheduled', true],
   ['in_progress', true],
   ['completed', true],
@@ -1164,7 +1284,7 @@ test('with no proposal, a booked visit can get a new time of the same length', a
 
   expect(store.canProposeTime).toBe(true);
   expect(store.visitLength).toBe(60);
-  expect(store.nextStepTone()).toBe('default');
+  expect(store.nextStepTone(EARLY)).toBe('default');
 });
 
 test('a refused accept shows with the proposal, not in the footer', async () => {

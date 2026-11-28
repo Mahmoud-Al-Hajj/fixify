@@ -19,6 +19,7 @@ import {
 import { PullState } from '@/helpers/PullState';
 import { ApiError, toUserMessage } from '@/lib/apiClient';
 import { addVisitToCalendar, CALENDAR_ERROR_MESSAGE } from '@/lib/calendar';
+import { cancelPrompt, type CancelPrompt } from '@/lib/cancelText';
 import { formatDay, formatTime, hasPassed, minutesBetween } from '@/lib/dateTime';
 import { detailState, type DetailState } from '@/lib/detailState';
 import { observationViews, type ObservationView } from '@/lib/diagnosis';
@@ -39,8 +40,11 @@ import {
   isOpenVisit,
   jobRecord,
   jobStatusView,
+  isMissedVisit,
   isRunningLate,
+  bookedWindow,
   proposalLine,
+  visitSlip,
   visitProposal,
   type JobRecord,
   type JobStatusView,
@@ -299,6 +303,26 @@ export class JobStore {
     return isRunningLate(this.nextVisit, now);
   }
 
+  // The next visit's booked window ended with no start. A method, as
+  // proposalExpired.
+  isMissed(now: Date = new Date()): boolean {
+    return isMissedVisit(this.nextVisit, now);
+  }
+
+  // "Running late" or "Missed visit" beside the next visit, else null.
+  slip(now: Date = new Date()): string | null {
+    return visitSlip(this.nextVisit, now);
+  }
+
+  // The cancel confirm's words for where the job stands. A method: it reads
+  // the clock when Cancel is tapped.
+  cancelPrompt(now: Date = new Date()): CancelPrompt | null {
+    const { job } = this;
+    if (job === null) return null;
+    const at = this.nextVisit?.scheduledStart ?? job.requestedStart;
+    return cancelPrompt({ status: job.status, name: job.otherPartyName, at }, now);
+  }
+
   // The next visit's length, which a new time keeps.
   get visitLength(): number | null {
     const visit = this.nextVisit;
@@ -395,7 +419,11 @@ export class JobStore {
     if (this.proposal !== null) {
       return proposalLine(this.proposal, name, this.proposalExpired(now));
     }
-    // Not started may not mean not there, so the line doesn't say late.
+    // Not started may not mean not there, so neither line blames the provider.
+    const visit = this.nextVisit;
+    if (visit !== null && this.isMissed(now)) {
+      return `The visit on ${bookedWindow(visit)} wasn't started. If ${name} came, ask them to mark it in the app. If not, propose a new time or cancel.`;
+    }
     if (this.isRunningLate(now)) {
       return `${name} hasn't started yet. Call them, propose a new time, or cancel.`;
     }

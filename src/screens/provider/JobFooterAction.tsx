@@ -90,7 +90,8 @@ function nextStepButton(jobId: string): ReactNode {
   if (store.canStart) {
     return (
       <Button
-        label={store.startLabel}
+        // A missed visit's question asks above; this is its yes.
+        label={store.isMissed() ? 'Yes, start it now' : store.startLabel}
         fullWidth
         disabled={busy}
         loading={store.isStarting}

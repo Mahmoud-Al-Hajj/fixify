@@ -19,7 +19,7 @@ import { Section } from '@/components/ui/Section';
 import { StatusBand } from '@/components/ui/StatusBand';
 import { StatusSteps } from '@/components/ui/StatusSteps';
 import { Typography } from '@/components/ui/Typography';
-import { confirmDestructive } from '@/lib/confirm';
+import { chooseAction, confirmDestructive, notify } from '@/lib/confirm';
 import { formatDate, formatDay, formatTime } from '@/lib/dateTime';
 import { DETAIL_STATE } from '@/lib/detailState';
 import { JOB_STEPS, jobStep } from '@/lib/jobStatus';
@@ -58,10 +58,60 @@ function confirmDecline(): void {
   });
 }
 
+// A job under way first asks whether any work was done.
 function confirmCancel(): void {
+  if (providerJobStore.asksWorkDone) {
+    chooseAction({
+      title: 'Was any work done?',
+      message:
+        'If you did some of the work, mark the job complete instead, so it can be paid and reviewed.',
+      keepLabel: 'Keep job',
+      choices: [
+        { label: 'Yes, some was done', onPress: suggestComplete },
+        { label: 'No, cancel it', onPress: confirmCancelJob },
+      ],
+    });
+    return;
+  }
+  confirmCancelJob();
+}
+
+// Work was done: complete the job, after a new price if it changed.
+function suggestComplete(): void {
+  const store = providerJobStore;
+  const blocker = store.completeBlocker;
+  if (blocker !== null) {
+    notify('Mark it complete instead', blocker);
+    return;
+  }
+  // This dialog is the complete's confirm, so it says what the footer's does.
+  const complete = { label: 'Mark complete', onPress: () => void store.complete() };
+  const jobId = store.job?.id;
+  chooseAction({
+    title: 'Mark it complete instead?',
+    message: store.canRevise
+      ? "If the price changed, send the new price first. Once complete, the customer can review it. This can't be undone."
+      : "The customer can then review it. This can't be undone.",
+    keepLabel: 'Not yet',
+    choices:
+      store.canRevise && jobId !== undefined
+        ? [
+            {
+              label: 'Send a new price',
+              onPress: () => router.push({ pathname: '/quote/[id]', params: { id: jobId } }),
+            },
+            complete,
+          ]
+        : [complete],
+  });
+}
+
+// Worded for where the job stands: what is lost, a late warning, final.
+function confirmCancelJob(): void {
+  const prompt = providerJobStore.cancelPrompt();
+  if (prompt === null) return;
   confirmDestructive({
-    title: 'Cancel this job?',
-    message: 'The customer will see that you cancelled.',
+    ...prompt,
     confirmLabel: 'Cancel job',
     keepLabel: 'Keep job',
     onConfirm: () => void providerJobStore.cancel(),
@@ -117,7 +167,8 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
   const step = jobStep(job.status);
   const pastTimeNotice = store.pastTimeNotice();
   const nextStep = store.nextStep();
-  const late = store.isRunningLate();
+  const slip = store.slip();
+  const missed = store.isMissed();
   const { diagnosis, customerMessages, priceSummary, askedFor, pin, record } = store;
   const pair = jobPhotosStore.comparePair;
   // Done and paid, the before and after moves up into the record.
@@ -165,7 +216,21 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
               ) : null}
             </JobRecordCard>
           ) : nextStep !== null ? (
-            <NextStepCard text={nextStep} tone={store.nextStepTone()} />
+            <NextStepCard text={nextStep} tone={store.nextStepTone()}>
+              {/* A missed visit's question: "Yes, start it now" is the footer's
+                  button; the other answer moves it. */}
+              {missed && store.canProposeTime ? (
+                <Button
+                  label="No, propose a new time"
+                  variant="secondary"
+                  fullWidth
+                  disabled={store.isBusy}
+                  onPress={() =>
+                    router.push({ pathname: '/move-visit/[id]', params: { id: job.id } })
+                  }
+                />
+              ) : null}
+            </NextStepCard>
           ) : null}
           {pastTimeNotice !== null ? <Notice tone="warning" message={pastTimeNotice} /> : null}
           <ProfileHeader name={job.otherPartyName} subtitle={job.categoryName} stats={when} />
@@ -240,7 +305,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
             <VisitRows
               visits={job.visits}
               next={store.nextVisit}
-              late={late}
+              slip={slip}
               onAddToCalendar={store.canAddToCalendar ? () => store.addToCalendar() : undefined}
               calendarError={store.calendarError}
             />

@@ -7,16 +7,17 @@ import { MetaRow } from '@/components/ui/MetaRow';
 import { Typography } from '@/components/ui/Typography';
 import { formatDay, formatDayAtTime, formatTime } from '@/lib/dateTime';
 import { REQUEST_STATUS, type RequestActorRole } from '@/lib/enums';
-import { jobStatusView, jobTitle, RUNNING_LATE, shownStart, yourTurnAction } from '@/lib/jobStatus';
+import { jobStatusView, jobTitle, shownStart, yourTurnAction } from '@/lib/jobStatus';
 import { theme } from '@/theme/theme';
 
 export interface UpNextCardProps {
   // The customer's JobsStore.upNext, or the provider's nextVisitOn().
   job: ListedRequest;
   role: RequestActorRole;
-  // Its next visit is running late (JobsStore.isRunningLate). Shown on the
-  // white card only: the warning ink can't be read on brand blue.
-  late: boolean;
+  // "Running late" or "Missed visit" for its next visit (JobsStore.slip), else
+  // null. Shown on the white card only: the warning ink can't be read on
+  // brand blue.
+  slip: string | null;
   // Opens the job.
   onPress: (jobId: string) => void;
 }
@@ -27,7 +28,7 @@ export interface UpNextCardProps {
 // card does. Any other is the white "Upcoming Task" card of "Home
 // (1).png" (node 32:5579): a blue label, the job, and its next visit's day
 // and time, or the time asked for while no visit exists.
-export function UpNextCard({ job, role, late, onPress }: UpNextCardProps) {
+export function UpNextCard({ job, role, slip, onPress }: UpNextCardProps) {
   const title = jobTitle(job);
   const action = yourTurnAction(job, role);
 
@@ -61,7 +62,7 @@ export function UpNextCard({ job, role, late, onPress }: UpNextCardProps) {
       : jobStatusView(job.status, job.priceStatus, role).label;
   const start = shownStart(job);
   const spokenTime = start === null ? '' : `, ${formatDayAtTime(start)}`;
-  const spokenLate = late ? `, ${RUNNING_LATE}` : '';
+  const spokenLate = slip === null ? '' : `, ${slip}`;
 
   return (
     <Card
@@ -85,7 +86,7 @@ export function UpNextCard({ job, role, late, onPress }: UpNextCardProps) {
               <MetaRow icon="time-outline" text={formatTime(start)} />
             </View>
           ) : null}
-          {late ? <MetaRow icon="hourglass-outline" text={RUNNING_LATE} color="warning" /> : null}
+          {slip !== null ? <MetaRow icon="hourglass-outline" text={slip} color="warning" /> : null}
         </View>
         <Icon name="chevron-forward" size="sm" color="textMuted.subtle" />
       </View>

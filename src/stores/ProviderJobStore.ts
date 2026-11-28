@@ -20,6 +20,7 @@ import {
 import { PullState } from '@/helpers/PullState';
 import { ApiError, toUserMessage } from '@/lib/apiClient';
 import { addVisitToCalendar, CALENDAR_ERROR_MESSAGE } from '@/lib/calendar';
+import { cancelPrompt, type CancelPrompt } from '@/lib/cancelText';
 import {
   formatDate,
   formatDay,
@@ -51,8 +52,11 @@ import {
   jobRecord,
   jobStatusView,
   isLongRunning,
+  isMissedVisit,
   isRunningLate,
+  bookedWindow,
   proposalLine,
+  visitSlip,
   visitProposal,
   type JobRecord,
   type JobStatusView,
@@ -255,6 +259,45 @@ export class ProviderJobStore {
     return isRunningLate(this.nextVisit, now);
   }
 
+  // The next visit's booked window ended with no start. Start stays (the server
+  // allows a late one), the screen asks whether it happened. A method, as
+  // proposalExpired.
+  isMissed(now: Date = new Date()): boolean {
+    return isMissedVisit(this.nextVisit, now);
+  }
+
+  // "Running late" or "Missed visit" beside the next visit, else null.
+  slip(now: Date = new Date()): string | null {
+    return visitSlip(this.nextVisit, now);
+  }
+
+  // The cancel confirm's words for where the job stands. A method: it reads
+  // the clock when Cancel is tapped.
+  cancelPrompt(now: Date = new Date()): CancelPrompt | null {
+    const { job } = this;
+    if (job === null) return null;
+    const at = this.nextVisit?.scheduledStart ?? job.requestedStart;
+    return cancelPrompt({ status: job.status, name: job.otherPartyName, at }, now);
+  }
+
+  // Cancelling a job under way first asks whether any work was done: if so,
+  // completing it is the better way out (other platforms charge most for a
+  // cancel after the start).
+  get asksWorkDone(): boolean {
+    return this.job?.status === REQUEST_STATUS.IN_PROGRESS;
+  }
+
+  // Why the job under way can't be marked complete yet, else null.
+  get completeBlocker(): string | null {
+    const { job } = this;
+    if (job?.status !== REQUEST_STATUS.IN_PROGRESS || this.canComplete) return null;
+    if (this.revisionSent !== null) {
+      return `Mark it complete once ${job.otherPartyName} answers the new price of ${formatPrice(this.revisionSent)}.`;
+    }
+    if (this.canStart) return 'Start the next visit first, then mark the job complete.';
+    return "It can't be marked complete right now.";
+  }
+
   // The visit under way started over a day ago and the job is still open. A
   // method, as proposalExpired.
   isLongRunning(now: Date = new Date()): boolean {
@@ -272,7 +315,10 @@ export class ProviderJobStore {
   // Solid brand blue while the next step is the provider's to take.
   // A method, as proposalExpired: a long-running visit makes it the provider's move.
   nextStepTone(now: Date = new Date()): 'default' | 'action' {
-    return this.isYourTurn || this.proposalWaitsOnYou || this.isLongRunning(now)
+    return this.isYourTurn ||
+      this.proposalWaitsOnYou ||
+      this.isLongRunning(now) ||
+      this.isMissed(now)
       ? 'action'
       : 'default';
   }
@@ -494,6 +540,9 @@ export class ProviderJobStore {
       return proposalLine(this.proposal, name, this.proposalExpired(now));
     }
     const visit = this.nextVisit;
+    if (visit !== null && this.isMissed(now)) {
+      return `Did this visit happen? It was booked for ${bookedWindow(visit)} and never started.`;
+    }
     if (visit !== null && this.isRunningLate(now)) {
       return `This visit was booked for ${formatTime(visit.scheduledStart)} and hasn't started. Start it when you arrive, or call ${name} to propose a new time.`;
     }

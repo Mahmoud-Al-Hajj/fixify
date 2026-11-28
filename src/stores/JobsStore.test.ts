@@ -7,6 +7,7 @@ import {
   type RequestVisit,
 } from '@/api/requests';
 import { ApiError } from '@/lib/apiClient';
+import { MISSED_VISIT, RUNNING_LATE } from '@/lib/jobStatus';
 import { authStore } from '@/stores/AuthStore';
 
 import { JobsStore, jobsStore } from './JobsStore';
@@ -487,15 +488,17 @@ test("a day's next visit is the job under way, else the soonest; none on a day w
   expect(store.nextVisitOn(new Date(2026, 10, 9))?.id).toBe('r-42');
 });
 
-test("a listed job is running late from its next visit's start", () => {
-  // 9 Nov 10:00 in Beirut is 08:00 UTC.
-  const late = new Date(Date.UTC(2026, 10, 9, 8, 15));
-  expect(jobsStore.isRunningLate(scheduled, new Date(Date.UTC(2026, 10, 9, 8, 14)))).toBe(false);
-  expect(jobsStore.isRunningLate(scheduled, late)).toBe(true);
+test("a listed job's slip: late from its next visit's start, missed from its end", () => {
+  // The visit is 9 Nov 10:00–11:00 in Beirut, 08:00–09:00 UTC.
+  const at = (minutes: number) => new Date(Date.UTC(2026, 10, 9, 8, minutes));
+  expect(jobsStore.slip(scheduled, at(14))).toBeNull();
+  expect(jobsStore.slip(scheduled, at(15))).toBe(RUNNING_LATE);
+  expect(jobsStore.slip(scheduled, at(59))).toBe(RUNNING_LATE);
+  expect(jobsStore.slip(scheduled, at(60))).toBe(MISSED_VISIT);
   expect(
-    jobsStore.isRunningLate(listed({ nextVisit: visit({ status: 'in_progress' }) }), late),
-  ).toBe(false);
-  expect(jobsStore.isRunningLate(pending, late)).toBe(false);
+    jobsStore.slip(listed({ nextVisit: visit({ status: 'in_progress' }) }), at(60)),
+  ).toBeNull();
+  expect(jobsStore.slip(pending, at(60))).toBeNull();
 });
 
 test("switching side goes back to To do, since Waiting is the provider's alone", async () => {
