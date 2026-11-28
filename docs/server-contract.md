@@ -20,10 +20,10 @@ them here. Before typing any endpoint, read that file and the server's `src/rout
   customer's own pending request to them. Its message is customer-readable and shown as is;
   every other 409 there keeps the client's own copy. Quote accept and follow-up visits stay
   `CONFLICT`. Server `e0b81d6`, deployed to live 2026-11-10.
-- **Booked times that pass** (`docs/server-asks-2026-11-23.md`; on the server's `dev` and
-  `fixify_verify`, not yet on live as of 2026-11-23). Each refusal is still a 409:
+- **Booked times that pass** (`docs/server-asks-2026-11-23.md`; on live, server `3fe4995`,
+  seen 2026-11-28). Each refusal is still a 409:
   - Accepting a quote after the requested start: `409 REQUESTED_START_PASSED`; a slot taken
-    stays `CONFLICT`. Both lead to "Pick another time". Until live has the code, a `CONFLICT`
+    stays `CONFLICT`. Both lead to "Pick another time". Until SC3 removes it, a `CONFLICT`
     is told apart by the phone's clock (`JobStore` `actionErrorMessage`).
   - A first quote on a pending request past its requested start: `409 REQUESTED_START_PASSED`;
     the customer picks a new time first. Revised quotes and reject are unaffected.
