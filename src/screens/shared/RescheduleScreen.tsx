@@ -16,7 +16,7 @@ import { REQUEST_ACTOR_ROLE, type RequestActorRole } from '@/lib/enums';
 import { NOT_ACCEPTING_MESSAGE } from '@/lib/providerText';
 import { ChipsSkeleton } from '@/screens/shared/ChipsSkeleton';
 import { SlotFormFooter } from '@/screens/shared/SlotFormFooter';
-import { SlotDayPicker } from '@/screens/shared/SlotPicker';
+import { NO_CLASHES, SlotDayPicker } from '@/screens/shared/SlotPicker';
 import { jobStore } from '@/stores/JobStore';
 import { providerJobStore } from '@/stores/ProviderJobStore';
 import { rescheduleFormStore } from '@/stores/RescheduleFormStore';
@@ -158,6 +158,9 @@ export const RescheduleScreen = observer(function RescheduleScreen({
               onSelectDay={(date) => store.selectDay(date)}
               selectedStart={store.selectedStart}
               onSelect={(start) => store.selectSlot(start)}
+              // Moving a booked visit is checked against the provider's time
+              // only, so the customer's other bookings aren't marked here.
+              clashingStarts={NO_CLASHES}
             />
           )}
         </Section>

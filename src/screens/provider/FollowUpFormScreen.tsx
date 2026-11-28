@@ -14,7 +14,7 @@ import { formatDuration } from '@/lib/dateTime';
 import { NOT_ACCEPTING_MESSAGE } from '@/lib/providerText';
 import { ChipsSkeleton } from '@/screens/shared/ChipsSkeleton';
 import { SlotFormFooter } from '@/screens/shared/SlotFormFooter';
-import { DurationChips, SlotDayPicker } from '@/screens/shared/SlotPicker';
+import { DurationChips, NO_CLASHES, SlotDayPicker } from '@/screens/shared/SlotPicker';
 import { followUpFormStore } from '@/stores/FollowUpFormStore';
 import { providerJobStore, REQUEST_NOT_FOUND_MESSAGE } from '@/stores/ProviderJobStore';
 
@@ -114,6 +114,7 @@ export const FollowUpFormScreen = observer(function FollowUpFormScreen({
               onSelectDay={(date) => store.selectDay(date)}
               selectedStart={store.selectedStart}
               onSelect={(start) => store.selectSlot(start)}
+              clashingStarts={NO_CLASHES}
             />
           )}
         </Section>

@@ -21,14 +21,20 @@ export const CLIENT_ERROR_CODE = {
   INVALID_RESPONSE: 'INVALID_RESPONSE',
 } as const;
 
+// fixify-server src/constants/errors.ts ErrorDetails: extra string fields on a
+// refusal the client acts on, e.g. CUSTOMER_TIME_CONFLICT's requestId.
+export type ErrorDetails = Readonly<Record<string, string>>;
+
 export class ApiError extends Error {
   status: number;
   code: string;
+  details: ErrorDetails | null;
 
-  constructor(status: number, code: string, message: string) {
+  constructor(status: number, code: string, message: string, details: ErrorDetails | null = null) {
     super(message);
     this.status = status;
     this.code = code;
+    this.details = details;
   }
 }
 
@@ -68,6 +74,20 @@ function isServerErrorBody(data: unknown): data is { error: { code: string; mess
     'message' in error &&
     typeof error.message === 'string'
   );
+}
+
+// The body's details, kept only when every value is a string; anything else
+// is dropped rather than trusted.
+function errorDetails(error: object): ErrorDetails | null {
+  if (!('details' in error)) return null;
+  const { details } = error;
+  if (typeof details !== 'object' || details === null) return null;
+  const result: Record<string, string> = {};
+  for (const [key, value] of Object.entries(details)) {
+    if (typeof value !== 'string') return null;
+    result[key] = value;
+  }
+  return result;
 }
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
@@ -132,7 +152,12 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     if (!serverError) {
       throw new ApiError(response.status, CLIENT_ERROR_CODE.INVALID_RESPONSE, GENERIC_MESSAGE);
     }
-    throw new ApiError(response.status, serverError.code, serverError.message);
+    throw new ApiError(
+      response.status,
+      serverError.code,
+      serverError.message,
+      errorDetails(serverError),
+    );
   }
 
   if (!parsed) {

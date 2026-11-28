@@ -48,7 +48,7 @@ export const BookingScreen = observer(function BookingScreen() {
     );
   }
 
-  const { created } = store;
+  const { created, conflictRequestId } = store;
   if (created !== null) {
     return (
       <Screen edges={['right', 'bottom', 'left']}>
@@ -147,12 +147,33 @@ export const BookingScreen = observer(function BookingScreen() {
         </ListGroup>
 
         {store.error ? <Notice message={store.error} /> : null}
-        <Button
-          label="Send request"
-          fullWidth
-          loading={store.isSubmitting}
-          onPress={() => store.submit()}
-        />
+        {conflictRequestId !== null ? (
+          // Sending again would be refused the same way: the way out is that
+          // booking, or another time.
+          <>
+            <Button
+              label="Open that booking"
+              fullWidth
+              onPress={() => {
+                router.dismissAll();
+                router.push({ pathname: '/jobs/[id]', params: { id: conflictRequestId } });
+              }}
+            />
+            <Button
+              label="Choose another time"
+              variant="outlinePrimary"
+              fullWidth
+              onPress={() => router.back()}
+            />
+          </>
+        ) : (
+          <Button
+            label="Send request"
+            fullWidth
+            loading={store.isSubmitting}
+            onPress={() => store.submit()}
+          />
+        )}
       </FormScrollView>
     </Screen>
   );

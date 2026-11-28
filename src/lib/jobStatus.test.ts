@@ -25,7 +25,9 @@ import {
   shownStart,
   visitProposal,
   visitStatusLabel,
+  TIME_TAKEN,
   waitsOnYou,
+  wasAutoRejected,
   yourTurnAction,
   type YourTurnJob,
 } from './jobStatus';
@@ -395,4 +397,22 @@ test.each<[string, RequestStatus, string[], boolean]>([
 
 test('an expired job reads Expired in the ended grey', () => {
   expect(EXPIRED).toEqual({ label: 'Expired', ...ENDED });
+});
+
+test.each<[string, RequestStatus, string[], boolean]>([
+  ['rejected for a taken slot', 'rejected', ['request_created', 'request_auto_rejected'], true],
+  ['declined by the provider', 'rejected', ['request_created', 'request_rejected'], false],
+  ['rejected, no timeline yet', 'rejected', [], false],
+  ['not rejected', 'pending', ['request_auto_rejected'], false],
+])('wasAutoRejected, %s', (_, status, types, expected) => {
+  expect(
+    wasAutoRejected(
+      status,
+      types.map((type) => ({ type })),
+    ),
+  ).toBe(expected);
+});
+
+test('a job whose slot was taken reads Time taken in the ended grey', () => {
+  expect(TIME_TAKEN).toEqual({ label: 'Time taken', ...ENDED });
 });

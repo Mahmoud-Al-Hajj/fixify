@@ -34,6 +34,13 @@ export function isWellFormedSlot({ start, end }: Slot): boolean {
   return isWallClock(start) && isWallClock(end);
 }
 
+// The customer's own booking this slot overlaps, other than ownJobId; null
+// when there is none, or the live server doesn't send the field yet.
+export function slotClash(slot: Slot, ownJobId: string | null): string | null {
+  const id = slot.conflictRequestId ?? null;
+  return id === ownJobId ? null : id;
+}
+
 function errorMessage(err: unknown): string {
   return err instanceof ApiError && err.status === 404
     ? PROVIDER_NOT_FOUND_MESSAGE
@@ -146,6 +153,21 @@ export class ProviderProfileStore {
 
   get hasSelection(): boolean {
     return this.selectedSlot !== null;
+  }
+
+  // The starts of the shown times that clash with the customer's own
+  // bookings. ownJobId: the job whose time is being changed, which never
+  // clashes with itself. A method, as canBook.
+  clashingStarts(ownJobId: string | null): ReadonlySet<string> {
+    return new Set(
+      this.slots.filter((slot) => slotClash(slot, ownJobId) !== null).map(({ start }) => start),
+    );
+  }
+
+  // The customer's own booking the chosen time clashes with; null when none.
+  selectedClash(ownJobId: string | null): string | null {
+    const { selectedSlot } = this;
+    return selectedSlot === null ? null : slotClash(selectedSlot, ownJobId);
   }
 
   // A provider looking at their own profile.

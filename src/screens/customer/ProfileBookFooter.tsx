@@ -6,6 +6,7 @@ import { Footer } from '@/components/ui/Footer';
 import { Notice } from '@/components/ui/Notice';
 import { Typography } from '@/components/ui/Typography';
 import type { SessionBooking } from '@/lib/sessionBooking';
+import { OWN_BOOKING_MESSAGE } from '@/lib/timeClash';
 import { bookingFormStore } from '@/stores/BookingFormStore';
 import { jobStore } from '@/stores/JobStore';
 import { providerProfileStore } from '@/stores/ProviderProfileStore';
@@ -13,6 +14,8 @@ import { providerProfileStore } from '@/stores/ProviderProfileStore';
 export interface ProfileBookFooterProps {
   // Picking a new time for the open job instead of booking a new one.
   retiming: boolean;
+  // That job, while retiming: its own time never clashes with itself.
+  ownJobId: string | null;
   // The searched trade, for the booking draft.
   categoryId: number | null;
   // Set when booking from an intake session.
@@ -30,6 +33,7 @@ async function retimeTo(start: string): Promise<void> {
 // Fixed below the scroll, like the design's Select button.
 export const ProfileBookFooter = observer(function ProfileBookFooter({
   retiming,
+  ownJobId,
   categoryId,
   session,
 }: ProfileBookFooterProps) {
@@ -40,10 +44,23 @@ export const ProfileBookFooter = observer(function ProfileBookFooter({
       Pick a time above.
     </Typography>
   ) : null;
+  // Booking or moving to a time the customer already has booked would be
+  // refused (CUSTOMER_TIME_CONFLICT): say so before the form, and offer that booking.
+  const clash = store.selectedClash(ownJobId);
 
   return (
     <Footer>
-      {retiming ? (
+      {clash !== null ? (
+        <>
+          {/* A heads-up, not a failure: nothing was sent. */}
+          <Notice message={OWN_BOOKING_MESSAGE} tone="warning" />
+          <Button
+            label="Open that booking"
+            fullWidth
+            onPress={() => router.push({ pathname: '/jobs/[id]', params: { id: clash } })}
+          />
+        </>
+      ) : retiming ? (
         <>
           {jobStore.otherActionError ? <Notice message={jobStore.otherActionError} /> : null}
           <Button

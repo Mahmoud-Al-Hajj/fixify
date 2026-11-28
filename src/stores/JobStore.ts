@@ -37,6 +37,8 @@ import { timelineItems, type TimelineRow } from '@/lib/jobEvents';
 import {
   EXPIRED,
   hasExpired,
+  TIME_TAKEN,
+  wasAutoRejected,
   isOpenVisit,
   jobRecord,
   jobStatusView,
@@ -52,6 +54,7 @@ import {
 } from '@/lib/jobStatus';
 import { openDialer } from '@/lib/phone';
 import { DEFAULT_JOB_MINUTES } from '@/lib/sessionBooking';
+import { OWN_BOOKING_MESSAGE, SLOT_HELD_MESSAGE } from '@/lib/timeClash';
 import { authStore } from '@/stores/AuthStore';
 import { isWellFormedBrief, isWellFormedRequest, isWellFormedVisit } from '@/lib/requestShape';
 import { jobTimelineStore } from '@/stores/JobTimelineStore';
@@ -130,7 +133,9 @@ function actionErrorMessage(
   // A slot is in the future and inside working hours when listed, so a 400 on
   // a new time means it went stale (src/libraries/requests.ts changeRequestedStart).
   if (action === 'retime' && err instanceof ApiError) {
-    // The server's text says whose booking the time overlaps.
+    if (err.code === CONFLICT_CODE.SLOT_HELD) return SLOT_HELD_MESSAGE;
+    if (err.code === CONFLICT_CODE.CUSTOMER_TIME_CONFLICT) return OWN_BOOKING_MESSAGE;
+    // The older server's text says whose booking the time overlaps.
     if (err.code === CONFLICT_CODE.TIME_OVERLAP) return toUserMessage(err);
     if (err.status === 409) return TIME_NOT_CHANGED_MESSAGE;
     if (err.status === 400) return TIME_REFUSED_MESSAGE;
@@ -393,9 +398,15 @@ export class JobStore {
   get statusView(): JobStatusView | null {
     const { job } = this;
     if (job === null) return null;
-    return this.isExpired
-      ? EXPIRED
-      : jobStatusView(job.status, job.priceStatus, REQUEST_ACTOR_ROLE.CUSTOMER);
+    if (this.isExpired) return EXPIRED;
+    // Reads "Declined by the provider" until the timeline loads.
+    if (
+      jobTimelineStore.jobId === job.id &&
+      wasAutoRejected(job.status, jobTimelineStore.entries)
+    ) {
+      return TIME_TAKEN;
+    }
+    return jobStatusView(job.status, job.priceStatus, REQUEST_ACTOR_ROLE.CUSTOMER);
   }
 
   // A cancelled or expired job booked from an intake: its session is frozen,

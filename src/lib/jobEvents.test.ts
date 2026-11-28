@@ -33,6 +33,21 @@ test.each<[string, EventEntry, string]>([
     entry('requested_start_changed', { from: AT, to: AT }),
     `Time changed to ${formatSlotStart(AT)}`,
   ],
+  [
+    'a new time that withdrew a quote',
+    entry('requested_start_changed', { to: AT, quoteReset: true, previousPrice: '40.00' }),
+    `Time changed to ${formatSlotStart(AT)} · quote withdrawn`,
+  ],
+  [
+    'a new time with no quote out',
+    entry('requested_start_changed', { to: AT, quoteReset: false }),
+    `Time changed to ${formatSlotStart(AT)}`,
+  ],
+  [
+    'a slot taken by another quote',
+    entry('request_auto_rejected', { reason: 'SLOT_TAKEN' }),
+    'Time taken by another quote',
+  ],
   ['started', entry('request_started', { visitId: 'v1' }), 'Job started'],
   ['completed', entry('request_completed'), 'Job completed'],
   ['paid', entry('request_paid', { price: '40.00' }), 'Paid in cash: $40.00'],

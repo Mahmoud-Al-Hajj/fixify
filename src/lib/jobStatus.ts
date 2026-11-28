@@ -166,6 +166,21 @@ export function hasExpired(status: RequestStatus, events: readonly { type: strin
   );
 }
 
+// A pending request rejected because the provider quoted another one at an
+// overlapping time: still `rejected`, told apart by its request_auto_rejected
+// event, so it doesn't read as the provider turning this job down.
+export const TIME_TAKEN: JobStatusView = view('Time taken', ENDED);
+
+export function wasAutoRejected(
+  status: RequestStatus,
+  events: readonly { type: string }[],
+): boolean {
+  return (
+    status === REQUEST_STATUS.REJECTED &&
+    events.some(({ type }) => type === JOB_EVENT_TYPE.REQUEST_AUTO_REJECTED)
+  );
+}
+
 // Minutes past a booked start before a visit not yet started reads as late
 // (TaskRabbit's grace period).
 export const LATE_AFTER_MINUTES = 15;

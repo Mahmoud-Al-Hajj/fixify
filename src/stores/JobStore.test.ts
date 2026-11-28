@@ -766,6 +766,14 @@ test.each([
     'That time overlaps another booking with this provider. Please choose another time.',
   ],
   [
+    new ApiError(409, 'SLOT_HELD', 'Held by another quote'),
+    'This time was just taken. Go back and choose another time.',
+  ],
+  [
+    new ApiError(409, 'CUSTOMER_TIME_CONFLICT', 'Your own booking overlaps', { requestId: 'r-2' }),
+    'You already have a booking at this time.',
+  ],
+  [
     new ApiError(400, 'VALIDATION_FAILED', 'requestedStart must be in the future'),
     TIME_REFUSED_MESSAGE,
   ],

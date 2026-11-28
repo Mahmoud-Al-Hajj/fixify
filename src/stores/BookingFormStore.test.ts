@@ -217,6 +217,11 @@ test.each([
     'You already have a request with this provider at an overlapping time. Please choose another time.',
   ],
   [
+    'a time the provider already has held',
+    new ApiError(409, 'SLOT_HELD', 'That time overlaps another booking with this provider.'),
+    'This time was just taken. Go back and choose another time.',
+  ],
+  [
     'a missing provider',
     new ApiError(404, 'NOT_FOUND', 'Provider not found'),
     "This provider couldn't be found.",
@@ -252,6 +257,32 @@ test.each([
   expect(store.created).toEqual(created);
   expect(store.error).toBeNull();
   expect(hapticMock).toHaveBeenCalledTimes(1);
+});
+
+test('a clash with their own booking names it, until another time is chosen', async () => {
+  createRequestMock.mockRejectedValue(
+    new ApiError(409, 'CUSTOMER_TIME_CONFLICT', 'Overlaps your booking', { requestId: 'r-first' }),
+  );
+  const store = filledStore();
+
+  await store.submit();
+
+  expect(store.error).toBe('You already have a booking at this time.');
+  expect(store.conflictRequestId).toBe('r-first');
+  expect(store.created).toBeNull();
+
+  store.begin({ ...draft, start: '2026-10-20T14:00:00.000', end: '2026-10-20T16:00:00.000' });
+  expect(store.conflictRequestId).toBeNull();
+  expect(store.error).toBeNull();
+});
+
+test('any other refusal names no booking', async () => {
+  createRequestMock.mockRejectedValue(new ApiError(409, 'SLOT_HELD', 'Held'));
+  const store = filledStore();
+
+  await store.submit();
+
+  expect(store.conflictRequestId).toBeNull();
 });
 
 test('choosing another time keeps what was typed', () => {

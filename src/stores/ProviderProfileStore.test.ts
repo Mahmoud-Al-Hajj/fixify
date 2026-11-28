@@ -345,6 +345,39 @@ test('only an offered slot can be chosen', async () => {
   expect(store.hasSelection).toBe(true);
 });
 
+test("times clashing with the customer's own bookings are marked and name that booking", async () => {
+  listProviderSlotsMock.mockResolvedValue({
+    slots: [
+      { ...sun14, conflictRequestId: 'r-other' },
+      { ...sun15, conflictRequestId: 'r-moving' },
+      { ...mon14, conflictRequestId: null },
+    ],
+  });
+  const store = new ProviderProfileStore();
+  await store.open(NOUR);
+
+  expect([...store.clashingStarts(null)]).toEqual([sun14.start, sun15.start]);
+  // Changing r-moving's time: its own time never clashes with itself.
+  expect([...store.clashingStarts('r-moving')]).toEqual([sun14.start]);
+
+  expect(store.selectedClash(null)).toBeNull();
+  store.selectSlot(sun14.start);
+  expect(store.selectedClash(null)).toBe('r-other');
+  store.selectSlot(sun15.start);
+  expect(store.selectedClash('r-moving')).toBeNull();
+  store.selectSlot(mon14.start);
+  expect(store.selectedClash(null)).toBeNull();
+});
+
+test('slots without the field (an older server) clash with nothing', async () => {
+  const store = new ProviderProfileStore();
+  await store.open(NOUR);
+  store.selectSlot(sun14.start);
+
+  expect(store.clashingStarts(null).size).toBe(0);
+  expect(store.selectedClash(null)).toBeNull();
+});
+
 test('the first day is shown; choosing a slot shows its day', async () => {
   const store = new ProviderProfileStore();
   await store.open(NOUR);

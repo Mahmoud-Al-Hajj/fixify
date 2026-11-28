@@ -4,6 +4,7 @@ import { createRequest, type BookingWhere, type ServiceRequest } from '@/api/req
 import { ApiError, toUserMessage, VALIDATION_FAILED_CODE } from '@/lib/apiClient';
 import { isInLebanonBounds, roundPoint, type GeoPoint } from '@/lib/geo';
 import { confirmHaptic } from '@/lib/haptics';
+import { conflictingRequestId, OWN_BOOKING_MESSAGE, SLOT_HELD_MESSAGE } from '@/lib/timeClash';
 import { SESSION_ALREADY_BOOKED_CODE } from '@/api/intake';
 import { CONFLICT_CODE } from '@/lib/enums';
 import { authStore } from '@/stores/AuthStore';
@@ -28,6 +29,8 @@ const SESSION_BOOKED_MESSAGE = 'This problem has already been booked.';
 function errorMessage(err: unknown): string {
   if (err instanceof ApiError) {
     if (err.code === SESSION_ALREADY_BOOKED_CODE) return SESSION_BOOKED_MESSAGE;
+    if (err.code === CONFLICT_CODE.SLOT_HELD) return SLOT_HELD_MESSAGE;
+    if (err.code === CONFLICT_CODE.CUSTOMER_TIME_CONFLICT) return OWN_BOOKING_MESSAGE;
     // The server's text says whose booking the time overlaps.
     if (err.code === CONFLICT_CODE.TIME_OVERLAP) return toUserMessage(err);
     if (err.status === 409) return NOT_ACCEPTING_MESSAGE;
@@ -53,6 +56,9 @@ export class BookingFormStore {
   showErrors = false;
   isSubmitting = false;
   error: string | null = null;
+  // The customer's own booking at an overlapping time, from a
+  // CUSTOMER_TIME_CONFLICT; the screen offers to open it.
+  conflictRequestId: string | null = null;
   // Set only from the server's 201; the screen shows success from this.
   created: ServiceRequest | null = null;
   // Bumped by reset, so a booking still in flight never lands afterwards.
@@ -129,6 +135,7 @@ export class BookingFormStore {
     if (isNewSession) this.isUrgent = suggestedUrgent;
     this.draft = draft;
     this.error = null;
+    this.conflictRequestId = null;
     this.showErrors = false;
   }
 
@@ -164,6 +171,7 @@ export class BookingFormStore {
     const seq = ++this.submitSeq;
     this.isSubmitting = true;
     this.error = null;
+    this.conflictRequestId = null;
     try {
       const { pin } = this;
       const addressDetails = this.addressDetails.trim();
@@ -198,6 +206,7 @@ export class BookingFormStore {
       if (seq !== this.submitSeq) return;
       runInAction(() => {
         this.error = errorMessage(err);
+        this.conflictRequestId = conflictingRequestId(err);
       });
     } finally {
       if (seq === this.submitSeq) {
@@ -230,6 +239,7 @@ export class BookingFormStore {
     this.showErrors = false;
     this.isSubmitting = false;
     this.error = null;
+    this.conflictRequestId = null;
     this.created = null;
   }
 }

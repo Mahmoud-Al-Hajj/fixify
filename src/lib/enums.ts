@@ -129,6 +129,9 @@ export const JOB_EVENT_TYPE = {
   PHOTOS_ADDED: 'photos_added',
   // The server cancelled a pending request 24 h past its requested start; no actor.
   REQUEST_EXPIRED: 'request_expired',
+  // The provider quoted another request at an overlapping time, which took
+  // this pending one's slot; details.reason SLOT_TAKEN.
+  REQUEST_AUTO_REJECTED: 'request_auto_rejected',
 } as const;
 
 export type JobEventType = (typeof JOB_EVENT_TYPE)[keyof typeof JOB_EVENT_TYPE];
@@ -149,9 +152,16 @@ export type ItemSource = (typeof ITEM_SOURCE)[keyof typeof ITEM_SOURCE];
 export const CONFLICT_CODE = {
   CONFLICT: 'CONFLICT',
   INVALID_TRANSITION: 'INVALID_TRANSITION',
+  // The live server's code for an overlapping time until it runs the two below.
   TIME_OVERLAP: 'TIME_OVERLAP',
   // Accepting a quote, or sending a first one, after the requested start.
   REQUESTED_START_PASSED: 'REQUESTED_START_PASSED',
+  // Booking, changing a pending job's time or sending a first quote: the
+  // provider's booked visit or another quote holds an overlapping time.
+  SLOT_HELD: 'SLOT_HELD',
+  // Booking or changing a pending job's time: the customer's own booking
+  // (with any provider) overlaps; error.details.requestId names it.
+  CUSTOMER_TIME_CONFLICT: 'CUSTOMER_TIME_CONFLICT',
 } as const;
 
 // fixify-server src/constants/photo-kind.ts. What a provider's job photo shows.
