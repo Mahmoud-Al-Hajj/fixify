@@ -32,6 +32,7 @@ Cue: "To do 1", blue **New request**, bell dot.
 | 6 | Bell → Mark all as read → back → open the job, scroll: Where, problem, AI diagnosis, customer photos | "The feed is the job's event log. He gets a brief before he calls." |
 | 7 | **Edit parts list** → change a quantity → Add `Wall socket 16A` → Save parts | "The AI suggests; the electrician owns the final list." |
 | 8 | **Send a quote** → `0` (error) → `35` → Send quote | "Prices are decimal strings end to end. Now the slot is held for her." |
+| 8c | **Account** → switch **Accepting new jobs** off ("Saving…", switch disabled) → **Jobs** tab: "Not accepting new jobs. Customers can't book you right now." → back → switch **on** → open **Trades and rates** and **Working hours**, look, Back. **Never Save** | "Every toggle waits for the server; a switch that flips back would be worse than a spinner. Weekly hours are all the provider sets; the slots are derived." |
 
 ## Switch → C (≈ 3 min)
 Cue: Jobs badge **1**, blue "Review the quote of $35.00".
@@ -41,13 +42,15 @@ Cue: Jobs badge **1**, blue "Review the quote of $35.00".
 | 9 | Bell → quote row → **Accept** → Done | "A 409 here would mean the slot went (explain; don't stage it)." |
 | 10 | Visits → **Add to calendar** → Back | "One tap, no calendar permission." |
 | 11 | **Cancel this job** → read the 3-button dialog → **Propose a new time** → a later time today → Propose | "Cancelling is always allowed, but it steers her to the cheaper fix." |
+| 11b | Home → Electrician → **Karim** → tap the time marked **"· Your booking"** → warning "You already have a booking at this time." + **Open that booking** (don't book) | "She can't double-book herself: the server refuses it, and the app warns before she tries." |
 
 ## Switch → P (≈ 3 min)
 Cue: **Review the new time** (Up-next card if the visit is today).
 | # | Do | Say |
 |---|---|---|
 | 12 | **Accept new time** → **Start job** → Add before → `before.jpg` | "Every footer button is one server-validated transition." |
-| 13 | (Cut 7 if long: follow-up visit.) **Revise the price** → `55` → reason `The back box is burnt too and has to be replaced, plus a new 16A breaker.` → Send | "A rise needs a reason she sees before agreeing." |
+| 12b | **Add a follow-up visit** → a time later today (or tomorrow morning, under 24 h) → **Book this visit** → Visits: one **Done**, one **Scheduled**. Do it while Karim is accepting | "Real jobs aren't one visit: the part may need ordering. Booking this finishes the current visit." |
+| 13 | **Revise the price** → `55` → reason `The back box is burnt too and has to be replaced, plus a new 16A breaker.` → Send | "A rise needs a reason she sees before agreeing." |
 
 ## Switch → C (≈ 1.5 min)
 Cue: **Review the new price of $55.00**.
@@ -58,7 +61,7 @@ Cue: **Review the new price of $55.00**.
 ## Switch → P (≈ 2 min)
 | # | Do | Say |
 |---|---|---|
-| 15 | Add after → `after.jpg` (compare slider) → **Mark as complete** → **Mark as paid (cash)** | "No card details anywhere: the app records that cash changed hands." |
+| 15 | **Start next visit** (the follow-up) → Add after → `after.jpg` (compare slider) → **Mark as complete** → **Mark as paid (cash)** | "No card details anywhere: the app records that cash changed hands." |
 
 ## Switch → C (≈ 1.5 min)
 | # | Do | Say |
@@ -66,6 +69,11 @@ Cue: **Review the new price of $55.00**.
 | 16 | Jobs → Past → job: record, drag the before/after divider → Timeline | "Same events as the feed, never edited." |
 | 17 | **Leave a review** → Send with no stars (error) → 5 stars → `Found the burnt back box straight away and explained the new price before changing it.` → Send | "The database refuses a review on an uncompleted job, or a second one." |
 | 18 | Home → Electrician → Karim: ★ 5.0 · 1 review | "That's word of mouth, now searchable. Back to the slides." |
+
+## Timing and cut order
+Estimated ≈ 24:45 with everything (about 4:45 over 20:00). Run over on purpose for the first rehearsal, then cut by the clock. Cut in this order: 8c settings tour (60 s), 11b clash (30 s), 3's sorts (15 s), 10 calendar (20 s), 2b share sheet (25 s), 12b follow-up (50 s; also drop "Start next visit" in 15). Keep the AI two-pass, camera and Jobs badge beats.
+
+Risks: 8c writes to Karim's live profile, so switch **Accepting** back on before leaving. A paused Karim can't add a follow-up (known gap). A follow-up booked more than 24 h out can't be started. Nothing here has been run on the phone.
 
 ## If it goes wrong
 - **Gemini slow (> 25 s):** keep talking; it gives up at 45 s. **Failed:** don't retry. Say "designed failure path" → Choose the trade → Electrician → continue at step 3.

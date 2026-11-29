@@ -249,6 +249,10 @@ export class IntakeStore {
     if (view === 'none' && !this.hasCustomerText) {
       return 'Send a message about the problem first.';
     }
+    // A nudge, not a block: the diagnosis runs without one.
+    if (view === 'none' && this.sessionPhotoCount + this.draftPhotos.length === 0) {
+      return 'A photo would help the provider.';
+    }
     if ((view === 'done' || view === 'noTrade') && !this.hasNewDetails) {
       return 'Send a photo or more detail, then diagnose again.';
     }
@@ -276,10 +280,19 @@ export class IntakeStore {
     return confidenceLine(this.diagnosis.confidence, !this.capReached);
   }
 
-  // The AI's ask for a close-up or more detail under a medium or low read.
+  // The ask for a close-up or more detail under a medium or low read, as its
+  // own bubble. Null when the server's ask is already in the AI's message
+  // (fixify-server src/libraries/ai/diagnosis-schema.ts aiMessageBody).
   get diagnosisAsk(): string | null {
-    if (this.diagnosis === null) return null;
+    if (this.diagnosis === null || this.diagnosis.missingInfo !== null) return null;
     return confidenceAsk(this.diagnosis.confidence, !this.capReached);
+  }
+
+  // The close-up and more-detail quick replies: whenever the AI asks, in its
+  // message or in the bubble, and can still diagnose again.
+  get showsAskReplies(): boolean {
+    if (this.diagnosis === null || this.capReached) return false;
+    return this.diagnosis.missingInfo !== null || this.diagnosisAsk !== null;
   }
 
   // The server books a session only once it has the customer's words.
@@ -308,6 +321,10 @@ export class IntakeStore {
 
   openTradePicker(): void {
     this.isChoosingTrade = true;
+  }
+
+  closeTradePicker(): void {
+    this.isChoosingTrade = false;
   }
 
   get sessionPhotoCount(): number {
