@@ -424,6 +424,58 @@ test('no slots, no day shown', async () => {
   expect(store.shownDay).toBeNull();
 });
 
+// Eight half-hourly one-hour times on Sunday from 08:00.
+function sundayAt(minutes: number): string {
+  const hh = String(Math.floor(minutes / 60)).padStart(2, '0');
+  const mm = String(minutes % 60).padStart(2, '0');
+  return `2026-10-18T${hh}:${mm}:00.000`;
+}
+const sunday = Array.from({ length: 8 }, (_, i) =>
+  slot(sundayAt(8 * 60 + i * 30), sundayAt(9 * 60 + i * 30)),
+);
+
+test('a day with up to six times shows them all', async () => {
+  const store = new ProviderProfileStore();
+  await store.open(NOUR);
+
+  expect(store.shownTimes).toEqual({ slots: [sun14, sun15], hiddenCount: 0 });
+});
+
+test('a longer day shows its first six until Show all; that day stays open', async () => {
+  listProviderSlotsMock.mockResolvedValue({ slots: [...sunday, mon14] });
+  const store = new ProviderProfileStore();
+  await store.open(NOUR);
+  expect(store.shownTimes).toEqual({ slots: sunday.slice(0, 6), hiddenCount: 2 });
+
+  store.showAllTimes();
+  expect(store.shownTimes).toEqual({ slots: sunday, hiddenCount: 0 });
+
+  store.selectDay('2026-10-19');
+  store.selectDay('2026-10-18');
+  expect(store.shownTimes.hiddenCount).toBe(0);
+});
+
+test('a chosen time past the first six keeps the whole day shown', async () => {
+  listProviderSlotsMock.mockResolvedValue({ slots: sunday });
+  const store = new ProviderProfileStore();
+  await store.open(NOUR);
+
+  store.selectSlot(sunday[7].start);
+
+  expect(store.shownTimes).toEqual({ slots: sunday, hiddenCount: 0 });
+});
+
+test('a new length collapses the times again', async () => {
+  listProviderSlotsMock.mockResolvedValue({ slots: sunday });
+  const store = new ProviderProfileStore();
+  await store.open(NOUR);
+  store.showAllTimes();
+
+  await store.setDuration(120);
+
+  expect(store.shownTimes.hiddenCount).toBe(2);
+});
+
 test('a new length clears the chosen slot', async () => {
   const store = new ProviderProfileStore();
   await store.open(NOUR);

@@ -13,6 +13,8 @@ import {
   groupSlotsByDay,
   isWellFormedSlot,
   pickShownDay,
+  pickShownTimes,
+  type ShownTimes,
   slotClash,
   slotDate,
   type SlotDay,
@@ -68,6 +70,8 @@ export class RescheduleFormStore {
   selectedStart: string | null = null;
   // The day being looked at; see shownDay.
   selectedDate: string | null = null;
+  // The day whose times are all shown; another day starts collapsed.
+  expandedDate: string | null = null;
   isSubmitting = false;
   submitError: string | null = null;
   // Only the newest load or submit may write its result.
@@ -90,6 +94,11 @@ export class RescheduleFormStore {
 
   get shownDay(): SlotDay | null {
     return pickShownDay(this.slotsByDay, this.selectedDate);
+  }
+
+  get shownTimes(): ShownTimes {
+    const day = this.shownDay;
+    return pickShownTimes(day, day?.date === this.expandedDate, this.selectedStart);
   }
 
   get isSlotsEmpty(): boolean {
@@ -167,6 +176,10 @@ export class RescheduleFormStore {
     if (this.selectedStart !== null && slotDate(this.selectedStart) !== date) {
       this.selectedStart = null;
     }
+  }
+
+  showAllTimes(): void {
+    this.expandedDate = this.shownDay?.date ?? null;
   }
 
   async loadSlots(): Promise<void> {
@@ -253,6 +266,7 @@ export class RescheduleFormStore {
     this.notAccepting = false;
     this.selectedStart = null;
     this.selectedDate = null;
+    this.expandedDate = null;
     this.isSubmitting = false;
     this.submitError = null;
   }

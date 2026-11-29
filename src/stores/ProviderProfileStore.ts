@@ -100,6 +100,34 @@ export function pickShownDay(days: readonly SlotDay[], date: string | null): Slo
   return days.find((day) => day.date === date) ?? days[0] ?? null;
 }
 
+// A day with more times than this shows only the first ones until "Show all".
+export const COLLAPSED_TIMES = 6;
+
+export interface ShownTimes {
+  // The shown day's times on screen.
+  slots: Slot[];
+  // How many more the day has; 0 when all are on screen.
+  hiddenCount: number;
+}
+
+// The shown day's times: all of them once expanded, or when the chosen time
+// is past the first COLLAPSED_TIMES, so a choice is never hidden.
+export function pickShownTimes(
+  day: SlotDay | null,
+  expanded: boolean,
+  selectedStart: string | null,
+): ShownTimes {
+  if (day === null) return { slots: [], hiddenCount: 0 };
+  const selectedIndex = day.slots.findIndex(({ start }) => start === selectedStart);
+  if (expanded || day.slots.length <= COLLAPSED_TIMES || selectedIndex >= COLLAPSED_TIMES) {
+    return { slots: day.slots, hiddenCount: 0 };
+  }
+  return {
+    slots: day.slots.slice(0, COLLAPSED_TIMES),
+    hiddenCount: day.slots.length - COLLAPSED_TIMES,
+  };
+}
+
 // The date part of a wall-clock time, "YYYY-MM-DD"; nothing is converted.
 export function slotDate(start: string): string {
   return start.slice(0, 10);
@@ -127,6 +155,8 @@ export class ProviderProfileStore {
   selectedSlotStart: string | null = null;
   // The day the customer is looking at; see shownDay.
   selectedDate: string | null = null;
+  // The day whose times are all shown; another day starts collapsed.
+  expandedDate: string | null = null;
   callError: string | null = null;
   // Only the newest load of each kind may write its result.
   private profileSeq = 0;
@@ -150,6 +180,11 @@ export class ProviderProfileStore {
 
   get shownDay(): SlotDay | null {
     return pickShownDay(this.slotsByDay, this.selectedDate);
+  }
+
+  get shownTimes(): ShownTimes {
+    const day = this.shownDay;
+    return pickShownTimes(day, day?.date === this.expandedDate, this.selectedSlotStart);
   }
 
   // The provider's "from" price for one of their trades; null when they set
@@ -234,6 +269,10 @@ export class ProviderProfileStore {
     }
   }
 
+  showAllTimes(): void {
+    this.expandedDate = this.shownDay?.date ?? null;
+  }
+
   // Runs on every focus. Another provider starts from nothing, at the
   // default length. A session booking fixes the length; without one, a length
   // left over from a session falls back to the default.
@@ -301,6 +340,7 @@ export class ProviderProfileStore {
     this.slotsLoaded = false;
     this.selectedSlotStart = null;
     this.selectedDate = null;
+    this.expandedDate = null;
   }
 
   private async loadProfile(): Promise<void> {
