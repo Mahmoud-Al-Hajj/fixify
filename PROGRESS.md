@@ -6,8 +6,8 @@ Where the project stands. Rules: CLAUDE.md "Progress tracking". If this file dis
 Finished rows (C1 steps, UI pass, finished Gaps rows, the 2026-11-07 handoff): `docs/progress-archive.md`
 (not read at session start).
 
-**Deadline:** the demo date of 2026-11-13 has passed; quality comes before time, and Mahmoud
-sets the next date (2026-11-14). The original plan was: until 2026-11-13, in order: C1-7a, C1-7b, then C2 minimal (inbox,
+**Deadline:** around 2026-12-22 or 23 (tentative, Mahmoud 2026-11-29). The demo date of
+2026-11-13 has passed; quality comes before time, and Mahmoud sets the date. The original plan was: until 2026-11-13, in order: C1-7a, C1-7b, then C2 minimal (inbox,
 job brief + reject, quote, start/complete). If time remains: C1-9, mark paid. 12 Nov is
 reserved for D: release APK, icon, server smoke, pending phone checks. Everything else is
 under **Later**. The APK on 12 Nov carries what is committed by then; Mahmoud calls the
