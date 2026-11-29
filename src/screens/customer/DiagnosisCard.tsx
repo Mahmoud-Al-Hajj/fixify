@@ -30,9 +30,11 @@ export interface DiagnosisCardProps {
   photoSource: (url: string) => PhotoSource;
   // How sure the result is, in words, under its title.
   guidance: string | null;
-  // The AI's ask for a close-up or more detail, under the card; null when
-  // it is sure or can't diagnose again.
+  // The ask for a close-up or more detail as its own bubble, under the card;
+  // null when the AI's message already asks, is sure, or can't diagnose again.
   ask: string | null;
+  // The close-up and more-detail quick replies under the card.
+  showsAskReplies: boolean;
   // While it runs: what the AI is reading, and whether it's past the usual wait.
   readingLine: string;
   isSlow: boolean;
@@ -63,6 +65,8 @@ export interface DiagnosisCardProps {
   trades: { id: number; name: string }[];
   tradesError: string | null;
   onPickTrade: (categoryId: number) => void;
+  // Puts the button or link back in place of the trades.
+  onCloseTrade: () => void;
 }
 
 // The AI's read of the problem under the conversation: asking for it, waiting
@@ -74,6 +78,7 @@ export function DiagnosisCard({
   photoSource,
   guidance,
   ask,
+  showsAskReplies,
   readingLine,
   isSlow,
   reveal,
@@ -94,6 +99,7 @@ export function DiagnosisCard({
   trades,
   tradesError,
   onPickTrade,
+  onCloseTrade,
 }: DiagnosisCardProps) {
   const errorText = error ? <Notice message={error} /> : null;
   const hintText = hint ? (
@@ -101,23 +107,47 @@ export function DiagnosisCard({
       {hint}
     </Typography>
   ) : null;
-  const tradeList = tradesError ? (
-    <Notice message={tradesError} />
-  ) : trades.length === 0 ? (
-    <ChipsSkeleton accessibilityLabel="Loading trades" />
-  ) : (
-    <ChipRow accessibilityLabel="Choose a trade" selection="single">
-      {trades.map((trade) => (
-        <Chip
-          key={trade.id}
-          label={trade.name}
-          selected={false}
-          selection="single"
-          onPress={() => onPickTrade(trade.id)}
-        />
-      ))}
-    </ChipRow>
+  const tradeList = (
+    <View style={styles.section}>
+      {tradesError ? (
+        <Notice message={tradesError} />
+      ) : trades.length === 0 ? (
+        <ChipsSkeleton accessibilityLabel="Loading trades" />
+      ) : (
+        <ChipRow accessibilityLabel="Choose a trade" selection="single">
+          {trades.map((trade) => (
+            <Chip
+              key={trade.id}
+              label={trade.name}
+              selected={false}
+              selection="single"
+              onPress={() => onPickTrade(trade.id)}
+            />
+          ))}
+        </ChipRow>
+      )}
+      <View style={styles.links}>
+        <Link label="Cancel" onPress={onCloseTrade} />
+      </View>
+    </View>
   );
+  // On a medium or low read, the moves that can sharpen it, as quick replies
+  // above the composer; the AI's ask is in its message, or in a bubble here.
+  const askReplies = showsAskReplies ? (
+    <View style={styles.ask}>
+      {ask !== null ? <ChatBubble side="start" author={AI_AUTHOR} text={ask} photos={[]} /> : null}
+      <ChipRow accessibilityLabel="Improve the diagnosis">
+        <Chip
+          label="Add a close-up"
+          selected={false}
+          selection="action"
+          disabled={!canAddPhotos}
+          onPress={onAddCloseUp}
+        />
+        <Chip label="Add more detail" selected={false} selection="action" onPress={onAddDetail} />
+      </ChipRow>
+    </View>
+  ) : null;
   const chooseTrade = (label: string, variant: ButtonVariant = 'outlinePrimary') =>
     !onChooseTrade ? null : isChoosingTrade ? (
       tradeList
@@ -218,44 +248,26 @@ export function DiagnosisCard({
             {errorText}
           </View>
         </DiagnosisSection>
-        {/* On a medium or low read, the AI asks for what would sharpen it,
-            as its own message with the two moves as quick replies. */}
-        {ask !== null ? (
-          <View style={styles.ask}>
-            <ChatBubble side="start" author={AI_AUTHOR} text={ask} photos={[]} />
-            <ChipRow accessibilityLabel="Improve the diagnosis">
-              <Chip
-                label="Add a close-up"
-                selected={false}
-                selection="action"
-                disabled={!canAddPhotos}
-                onPress={onAddCloseUp}
-              />
-              <Chip
-                label="Add more detail"
-                selected={false}
-                selection="action"
-                onPress={onAddDetail}
-              />
-            </ChipRow>
-          </View>
-        ) : null}
+        {askReplies}
       </View>
     );
   }
 
   if (view === 'noTrade' && diagnosis !== null) {
     return (
-      <Card key="noTrade">
-        <View style={styles.section}>
-          <Typography variant="label" color="text.heading">
-            This doesn&apos;t match a trade we cover.
-          </Typography>
-          {chooseTrade('Choose the trade', 'primary')}
-          {links('Diagnose again', false)}
-          {errorText}
-        </View>
-      </Card>
+      <View key="noTrade" style={styles.section}>
+        <Card>
+          <View style={styles.section}>
+            <Typography variant="label" color="text.heading">
+              No trade suggested yet.
+            </Typography>
+            {chooseTrade('Choose the trade', 'primary')}
+            {links('Diagnose again', false)}
+            {errorText}
+          </View>
+        </Card>
+        {askReplies}
+      </View>
     );
   }
 

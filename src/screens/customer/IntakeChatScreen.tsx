@@ -157,6 +157,7 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
                 photoSource={(url) => store.photoSource(url)}
                 guidance={store.diagnosisGuidance}
                 ask={store.diagnosisAsk}
+                showsAskReplies={store.showsAskReplies}
                 readingLine={store.analysisReadingLine}
                 isSlow={store.analysisIsSlow}
                 reveal={store.justDiagnosed}
@@ -190,6 +191,7 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
                 trades={categoriesStore.categories}
                 tradesError={categoriesStore.error}
                 onPickTrade={findProviders}
+                onCloseTrade={() => store.closeTradePicker()}
               />
             )
           }

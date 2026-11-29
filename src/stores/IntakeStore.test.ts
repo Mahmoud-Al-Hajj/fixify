@@ -631,6 +631,76 @@ test('a diagnosis with no trade, or one the server could not read, has its own v
   expect(unreadable.analysisView).toBe('failed');
 });
 
+test("the AI's ask in its message brings the quick replies, without a second bubble", async () => {
+  const ask = { kind: 'detail' as const, ask: 'What is wrong in your kitchen?' };
+  const store = await focusedStore(
+    session([message(1, 'Something is wrong in my kitchen'), aiMessage(2)], {
+      aiStatus: 'done',
+      diagnosis: {
+        ...diagnosis,
+        confidence: 'low',
+        category: null,
+        categoryId: null,
+        missingInfo: ask,
+      },
+    }),
+  );
+
+  expect(store.analysisView).toBe('noTrade');
+  expect(store.showsAskReplies).toBe(true);
+  expect(store.diagnosisAsk).toBeNull();
+});
+
+test('a medium read with no ask from the server asks in its own bubble', async () => {
+  const store = await focusedStore(
+    session([message(1, 'Leak'), aiMessage(2)], { aiStatus: 'done', diagnosis }),
+  );
+
+  expect(store.showsAskReplies).toBe(true);
+  expect(store.diagnosisAsk).toBe(
+    'A close-up of the problem could make me surer. Can you send one?',
+  );
+});
+
+test('a high read asks nothing, and neither does one at the attempt cap', async () => {
+  const high = await focusedStore(
+    session([message(1, 'Leak'), aiMessage(2)], {
+      aiStatus: 'done',
+      diagnosis: { ...diagnosis, confidence: 'high' },
+    }),
+  );
+  expect(high.showsAskReplies).toBe(false);
+  expect(high.diagnosisAsk).toBeNull();
+
+  const ask = { kind: 'photo' as const, ask: 'A photo of the trap would help.' };
+  const capped = await focusedStore(
+    session([message(1, 'Leak'), aiMessage(2), message(3, 'More')], {
+      aiStatus: 'done',
+      diagnosis: { ...diagnosis, missingInfo: ask },
+    }),
+  );
+  startMock.mockRejectedValue(
+    new ApiError(429, 'ANALYSIS_CAP_REACHED', 'A problem can be diagnosed at most 3 times'),
+  );
+  await capped.startAnalysis();
+  expect(capped.showsAskReplies).toBe(false);
+});
+
+test('before the first diagnosis, text with no photo hints that one would help', async () => {
+  const store = await focusedStore();
+  expect(store.canStartAnalysis).toBe(true);
+  expect(store.analysisHint).toBe('A photo would help the provider.');
+
+  pickPhotos('file:///a.jpg');
+  await store.addFromLibrary();
+  expect(store.analysisHint).toBeNull();
+
+  store.removePhoto(store.draftPhotos[0]?.key ?? '');
+  getMock.mockResolvedValue(session([message(1, 'Water under the sink', 1)]));
+  await store.load();
+  expect(store.analysisHint).toBeNull();
+});
+
 test('a malformed diagnosis is a load error, never shown', async () => {
   const store = await focusedStore(
     session([message(1, 'Leak'), aiMessage(2)], {
@@ -855,6 +925,9 @@ test('a 503 from an unconfigured AI offers the trade choice; starting over clear
   expect(store.canChooseTrade).toBe(true);
   store.openTradePicker();
   expect(store.isChoosingTrade).toBe(true);
+  store.closeTradePicker();
+  expect(store.isChoosingTrade).toBe(false);
+  store.openTradePicker();
 
   store.startNew();
   expect(store.aiUnavailable).toBe(false);
