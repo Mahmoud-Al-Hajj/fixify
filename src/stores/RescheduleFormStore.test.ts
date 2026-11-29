@@ -149,6 +149,21 @@ test("submit sends the slot's start unchanged for that visit", async () => {
   await expect(store.submit()).resolves.toBe(true);
 
   expect(proposeMock).toHaveBeenCalledWith('r-1', 'v-1', { start: '2026-11-10T14:00:00.000' });
+});
+
+// docs/decisions.md, "A form that leaves on success stays submitting": the
+// screen leaves as it is, and the next open drops the sent time.
+test('a sent time stays chosen and submitting until the next open', async () => {
+  const store = await openedWithChoice();
+  proposeMock.mockResolvedValue(sent);
+
+  await store.submit();
+
+  expect(store.selectedStart).toBe('2026-11-10T14:00:00.000');
+  expect(store.isSubmitting).toBe(true);
+
+  await store.open(target);
+
   expect(store.selectedStart).toBeNull();
   expect(store.isSubmitting).toBe(false);
 });

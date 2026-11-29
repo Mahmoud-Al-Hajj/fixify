@@ -75,12 +75,19 @@ beforeEach(() => {
   proposeQuoteMock.mockResolvedValue(sent);
 });
 
-test('sends the price as typed, trimmed, and clears the field', async () => {
+// docs/decisions.md, "A form that leaves on success stays submitting": the
+// screen leaves as it is, and the next open empties the field.
+test('sends the price as typed, trimmed, and the next open clears the field', async () => {
   const store = openedWith(' 40.5 ');
 
   await expect(store.submit()).resolves.toBe(true);
 
   expect(proposeQuoteMock).toHaveBeenCalledWith('r-1', { price: '40.5' });
+  expect(store.price).toBe(' 40.5 ');
+  expect(store.isSubmitting).toBe(true);
+
+  store.open('r-1', false);
+
   expect(store.price).toBe('');
   expect(store.priceError).toBeUndefined();
   expect(store.isSubmitting).toBe(false);
@@ -152,7 +159,7 @@ test('another job starts from an empty field; the same job keeps it', () => {
   expect(store.price).toBe('');
 });
 
-test('a revision sends its reason, trimmed, and clears both fields', async () => {
+test('a revision sends its reason, trimmed, and the next open clears both fields', async () => {
   const store = openedWith('60', true);
   store.setReason('  The pipe behind the wall is cracked ');
 
@@ -162,6 +169,8 @@ test('a revision sends its reason, trimmed, and clears both fields', async () =>
     price: '60',
     reason: 'The pipe behind the wall is cracked',
   });
+  store.open('r-1', true);
+  expect(store.price).toBe('');
   expect(store.reason).toBe('');
 });
 

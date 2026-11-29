@@ -2,6 +2,7 @@ import { makeAutoObservable, runInAction } from 'mobx';
 
 import { listProviderSlots, type Slot } from '@/api/providers';
 import { addFollowUpVisit } from '@/api/requests';
+import { LeavingSubmit } from '@/helpers/LeavingSubmit';
 import { PullState } from '@/helpers/PullState';
 import { ApiError, toUserMessage } from '@/lib/apiClient';
 import { CONFLICT_CODE } from '@/lib/enums';
@@ -58,14 +59,24 @@ export class FollowUpFormStore {
   selectedDate: string | null = null;
   // The day whose times are all shown; another day starts collapsed.
   expandedDate: string | null = null;
-  isSubmitting = false;
+  readonly saving = new LeavingSubmit();
   submitError: string | null = null;
   // Only the newest load or submit may write its result.
   private loadSeq = 0;
   private submitSeq = 0;
+  // The server booked the chosen time.
+  private sent = false;
 
   constructor() {
-    makeAutoObservable<this, 'loadSeq' | 'submitSeq'>(this, { loadSeq: false, submitSeq: false });
+    makeAutoObservable<this, 'loadSeq' | 'submitSeq' | 'sent'>(this, {
+      loadSeq: false,
+      submitSeq: false,
+      sent: false,
+    });
+  }
+
+  get isSubmitting(): boolean {
+    return this.saving.isSubmitting;
   }
 
   get slotsByDay(): SlotDay[] {
@@ -108,13 +119,19 @@ export class FollowUpFormStore {
     return this.submitError !== null || this.hasTimes;
   }
 
-  // Runs on every focus. The same job keeps what was chosen, while it's offered.
+  // Runs on every focus. The same job keeps what was chosen, while it's
+  // offered and not yet booked.
   open(jobId: string, providerId: string): Promise<void> {
     if (jobId !== this.jobId) {
       this.clear();
       this.jobId = jobId;
     }
+    if (this.sent) {
+      this.sent = false;
+      this.selectedStart = null;
+    }
     this.providerId = providerId;
+    this.saving.open();
     this.submitError = null;
     return this.loadSlots();
   }
@@ -192,29 +209,30 @@ export class FollowUpFormStore {
     const { jobId: id, durationMinutes, selectedSlot } = this;
     if (id === null || selectedSlot === null || this.isSubmitting) return false;
     const seq = ++this.submitSeq;
-    this.isSubmitting = true;
+    this.saving.begin();
     this.submitError = null;
     try {
       await addFollowUpVisit(id, { start: selectedSlot.start, durationMinutes });
+      this.saving.succeeded();
       if (seq !== this.submitSeq) return false;
-      runInAction(() => {
-        this.selectedStart = null;
-      });
+      // The screen leaves as it is (LeavingSubmit); the next open() drops the
+      // booked time.
+      this.sent = true;
       return true;
     } catch (err) {
-      if (seq !== this.submitSeq) return false;
+      if (seq !== this.submitSeq) {
+        this.saving.failed();
+        return false;
+      }
       runInAction(() => {
         this.submitError = submitErrorMessage(err);
       });
       // The time may be gone: show what is still offered.
       if (isConflict(err)) await this.loadSlots();
+      runInAction(() => {
+        this.saving.failed();
+      });
       return false;
-    } finally {
-      if (seq === this.submitSeq) {
-        runInAction(() => {
-          this.isSubmitting = false;
-        });
-      }
     }
   }
 
@@ -222,6 +240,7 @@ export class FollowUpFormStore {
     this.loadSeq++;
     this.submitSeq++;
     this.jobId = null;
+    this.saving.reset();
     this.clear();
   }
 
@@ -236,7 +255,7 @@ export class FollowUpFormStore {
     this.selectedStart = null;
     this.selectedDate = null;
     this.expandedDate = null;
-    this.isSubmitting = false;
+    this.sent = false;
     this.submitError = null;
   }
 }

@@ -97,7 +97,7 @@ moves the user; screens never navigate after login or logout (comment in `src/ap
 | `FontStore` | whether Inter has loaded; nothing renders until it settles |
 | `LoginFormStore`, `SignupFormStore` | the auth forms' fields and validation |
 | `CategoriesStore` | the trade list (`GET /categories`) and its load state |
-| `DistrictStore` | the fixed district list and the customer's chosen district (kept on the device) |
+| `DistrictStore` | the fixed district list and the customer's chosen district (kept on the device per account, so it survives logging out) |
 | `TradeSearchStore` | Home's trade search query and matches |
 | `IntakeStore` | the AI intake conversation: draft, photos, sending, the analysis poll, the diagnosis |
 | `DiagnosisShareStore` | the "Share diagnosis" sheet |

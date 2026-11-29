@@ -1,6 +1,7 @@
 import { makeAutoObservable, runInAction } from 'mobx';
 
 import { updateCurrentUser, type UpdateCurrentUserBody } from '@/api/users';
+import { LeavingSubmit } from '@/helpers/LeavingSubmit';
 import { toUserMessage } from '@/lib/apiClient';
 import { fullNameProblem, phoneProblem } from '@/lib/validation';
 import { authStore } from '@/stores/AuthStore';
@@ -13,18 +14,17 @@ export class ProfileFormStore {
   fullName = '';
   phone = '';
   showErrors = false;
-  isSubmitting = false;
+  readonly saving = new LeavingSubmit();
   error: string | null = null;
   // Only the newest submit may write its result.
   private submitSeq = 0;
-  // A save waiting on the server, so a visit opened meanwhile stays blocked.
-  private inFlight = false;
 
   constructor() {
-    makeAutoObservable<this, 'submitSeq' | 'inFlight'>(this, {
-      submitSeq: false,
-      inFlight: false,
-    });
+    makeAutoObservable<this, 'submitSeq'>(this, { submitSeq: false });
+  }
+
+  get isSubmitting(): boolean {
+    return this.saving.isSubmitting;
   }
 
   get fullNameError(): string | undefined {
@@ -49,7 +49,7 @@ export class ProfileFormStore {
     this.fullName = authStore.user?.fullName ?? '';
     this.phone = authStore.user?.phone ?? '';
     this.showErrors = false;
-    this.isSubmitting = this.inFlight;
+    this.saving.open();
     this.error = null;
   }
 
@@ -62,8 +62,8 @@ export class ProfileFormStore {
   }
 
   // Sent once, never retried; true once the server stored it, or when nothing
-  // changed and there was nothing to send. A stored save stays submitting: the
-  // screen leaves disabled, and the next open() clears it.
+  // changed and there was nothing to send. A stored save stays submitting
+  // (LeavingSubmit).
   async submit(): Promise<boolean> {
     if (this.isSubmitting) return false;
     this.showErrors = true;
@@ -72,22 +72,17 @@ export class ProfileFormStore {
     const body = this.changes;
     if (Object.keys(body).length === 0) return true;
     const seq = ++this.submitSeq;
-    this.isSubmitting = true;
-    this.inFlight = true;
+    this.saving.begin();
     try {
       const { user } = await updateCurrentUser(body);
-      this.inFlight = false;
+      this.saving.succeeded();
       if (seq !== this.submitSeq) return false;
       authStore.setUser(user);
-      // Re-enabling the form in the commit that pops its screen crashed Fabric
-      // (docs/decisions.md, "A form that leaves on success stays submitting").
       return true;
     } catch (err) {
-      this.inFlight = false;
-      if (seq !== this.submitSeq) return false;
       runInAction(() => {
-        this.error = toUserMessage(err);
-        this.isSubmitting = false;
+        this.saving.failed();
+        if (seq === this.submitSeq) this.error = toUserMessage(err);
       });
       return false;
     }
@@ -95,11 +90,10 @@ export class ProfileFormStore {
 
   reset(): void {
     this.submitSeq++;
-    this.inFlight = false;
+    this.saving.reset();
     this.fullName = '';
     this.phone = '';
     this.showErrors = false;
-    this.isSubmitting = false;
     this.error = null;
   }
 }

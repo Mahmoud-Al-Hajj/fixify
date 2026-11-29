@@ -2,6 +2,7 @@ import { makeAutoObservable, runInAction } from 'mobx';
 
 import type { Category } from '@/api/categories';
 import { replaceOwnCategories } from '@/api/providers';
+import { LeavingSubmit } from '@/helpers/LeavingSubmit';
 import { toUserMessage } from '@/lib/apiClient';
 import { ratePriceProblem } from '@/lib/price';
 import { authStore } from '@/stores/AuthStore';
@@ -20,13 +21,17 @@ export class CategoriesFormStore {
   // again brings the rate back; only ticked trades are sent.
   rates: Record<number, string> = {};
   showErrors = false;
-  isSubmitting = false;
+  readonly saving = new LeavingSubmit();
   error: string | null = null;
   // Only the newest submit may write its result.
   private submitSeq = 0;
 
   constructor() {
     makeAutoObservable<this, 'submitSeq'>(this, { submitSeq: false });
+  }
+
+  get isSubmitting(): boolean {
+    return this.saving.isSubmitting;
   }
 
   // The ticked trades, in the catalogue's order.
@@ -61,6 +66,7 @@ export class CategoriesFormStore {
     this.selectedIds = categories.map(({ id }) => id);
     this.rates = Object.fromEntries(categories.map(({ id, baseRate }) => [id, baseRate ?? '']));
     this.showErrors = false;
+    this.saving.open();
     this.error = null;
   }
 
@@ -82,13 +88,14 @@ export class CategoriesFormStore {
     this.rates[id] = text;
   }
 
-  // Sent once, never retried; true once the server stored the set.
+  // Sent once, never retried; true once the server stored the set. A stored
+  // save stays submitting (LeavingSubmit).
   async submit(): Promise<boolean> {
     if (this.isSubmitting) return false;
     this.showErrors = true;
     if (this.selectionProblem !== null || Object.keys(this.rateProblems).length > 0) return false;
     const seq = ++this.submitSeq;
-    this.isSubmitting = true;
+    this.saving.begin();
     this.error = null;
     const categories = this.selectedIds.map((categoryId) => {
       const rate = this.rateOf(categoryId).trim();
@@ -96,30 +103,25 @@ export class CategoriesFormStore {
     });
     try {
       const response = await replaceOwnCategories({ categories });
+      this.saving.succeeded();
       if (seq !== this.submitSeq) return false;
       availabilityStore.setCategories(response.categories);
       return true;
     } catch (err) {
-      if (seq !== this.submitSeq) return false;
       runInAction(() => {
-        this.error = toUserMessage(err);
+        this.saving.failed();
+        if (seq === this.submitSeq) this.error = toUserMessage(err);
       });
       return false;
-    } finally {
-      if (seq === this.submitSeq) {
-        runInAction(() => {
-          this.isSubmitting = false;
-        });
-      }
     }
   }
 
   reset(): void {
     this.submitSeq++;
+    this.saving.reset();
     this.selectedIds = [];
     this.rates = {};
     this.showErrors = false;
-    this.isSubmitting = false;
     this.error = null;
   }
 }

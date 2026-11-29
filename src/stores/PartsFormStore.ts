@@ -1,6 +1,7 @@
 import { makeAutoObservable, runInAction } from 'mobx';
 
 import { saveRequestItems, type RequestItem, type SaveRequestItem } from '@/api/requests';
+import { LeavingSubmit } from '@/helpers/LeavingSubmit';
 import { ApiError, toUserMessage } from '@/lib/apiClient';
 import { CONFLICT_CODE } from '@/lib/enums';
 import { partPriceProblem } from '@/lib/price';
@@ -91,7 +92,7 @@ export class PartsFormStore {
   // Unsaved edits, which a return to this form keeps.
   isDirty = false;
   showErrors = false;
-  isSubmitting = false;
+  readonly saving = new LeavingSubmit();
   error: string | null = null;
   // Only the newest submit may write its result.
   private submitSeq = 0;
@@ -99,6 +100,10 @@ export class PartsFormStore {
 
   constructor() {
     makeAutoObservable<this, 'submitSeq' | 'nextKey'>(this, { submitSeq: false, nextKey: false });
+  }
+
+  get isSubmitting(): boolean {
+    return this.saving.isSubmitting;
   }
 
   get canAddRow(): boolean {
@@ -118,6 +123,7 @@ export class PartsFormStore {
       this.jobId = jobId;
       this.rows = items.map(rowFrom);
     }
+    this.saving.open();
     this.error = null;
   }
 
@@ -153,10 +159,11 @@ export class PartsFormStore {
     this.showErrors = true;
     if (this.rows.some((row) => Object.keys(rowProblems(row)).length > 0)) return false;
     const seq = ++this.submitSeq;
-    this.isSubmitting = true;
+    this.saving.begin();
     this.error = null;
     try {
       await saveRequestItems(id, { items: this.rows.map(bodyItem) });
+      this.saving.succeeded();
       if (seq !== this.submitSeq) return false;
       runInAction(() => {
         this.isDirty = false;
@@ -164,23 +171,18 @@ export class PartsFormStore {
       });
       return true;
     } catch (err) {
-      if (seq !== this.submitSeq) return false;
       runInAction(() => {
-        this.error = submitErrorMessage(err);
+        this.saving.failed();
+        if (seq === this.submitSeq) this.error = submitErrorMessage(err);
       });
       return false;
-    } finally {
-      if (seq === this.submitSeq) {
-        runInAction(() => {
-          this.isSubmitting = false;
-        });
-      }
     }
   }
 
   reset(): void {
     this.submitSeq++;
     this.jobId = null;
+    this.saving.reset();
     this.clear();
   }
 
@@ -188,7 +190,6 @@ export class PartsFormStore {
     this.rows = [];
     this.isDirty = false;
     this.showErrors = false;
-    this.isSubmitting = false;
     this.error = null;
   }
 }

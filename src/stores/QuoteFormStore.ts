@@ -1,6 +1,7 @@
 import { makeAutoObservable, runInAction } from 'mobx';
 
 import { proposeQuote } from '@/api/requests';
+import { LeavingSubmit } from '@/helpers/LeavingSubmit';
 import { ApiError, toUserMessage } from '@/lib/apiClient';
 import { CONFLICT_CODE } from '@/lib/enums';
 import { quotePriceProblem } from '@/lib/price';
@@ -50,13 +51,19 @@ export class QuoteFormStore {
   price = '';
   reason = '';
   showErrors = false;
-  isSubmitting = false;
+  readonly saving = new LeavingSubmit();
   error: string | null = null;
   // Only the newest submit may write its result.
   private submitSeq = 0;
+  // The server took what the fields hold.
+  private sent = false;
 
   constructor() {
-    makeAutoObservable<this, 'submitSeq'>(this, { submitSeq: false });
+    makeAutoObservable<this, 'submitSeq' | 'sent'>(this, { submitSeq: false, sent: false });
+  }
+
+  get isSubmitting(): boolean {
+    return this.saving.isSubmitting;
   }
 
   get priceError(): string | undefined {
@@ -70,14 +77,16 @@ export class QuoteFormStore {
     return length > REVISION_REASON_MAX ? REASON_TOO_LONG_MESSAGE : undefined;
   }
 
-  // Another job starts from empty fields; the same job keeps what was typed.
-  // isRevision follows the job each time, since it may have moved on.
+  // Another job, or one whose quote was sent, starts from empty fields; the
+  // same job keeps what was typed. isRevision follows the job each time, since
+  // it may have moved on.
   open(jobId: string, isRevision: boolean): void {
-    if (jobId !== this.jobId) {
+    if (jobId !== this.jobId || this.sent) {
       this.clear();
       this.jobId = jobId;
     }
     this.isRevision = isRevision;
+    this.saving.open();
     this.error = null;
   }
 
@@ -100,44 +109,38 @@ export class QuoteFormStore {
     const price = this.price.trim();
     const body = this.isRevision ? { price, reason: this.reason.trim() } : { price };
     const seq = ++this.submitSeq;
-    this.isSubmitting = true;
+    this.saving.begin();
     this.error = null;
     try {
       await proposeQuote(id, body);
+      this.saving.succeeded();
       if (seq !== this.submitSeq) return false;
-      runInAction(() => {
-        this.price = '';
-        this.reason = '';
-        this.showErrors = false;
-      });
+      // The screen leaves as it is (LeavingSubmit); the next open() empties
+      // the fields.
+      this.sent = true;
       return true;
     } catch (err) {
-      if (seq !== this.submitSeq) return false;
       runInAction(() => {
-        this.error = submitErrorMessage(err);
+        this.saving.failed();
+        if (seq === this.submitSeq) this.error = submitErrorMessage(err);
       });
       return false;
-    } finally {
-      if (seq === this.submitSeq) {
-        runInAction(() => {
-          this.isSubmitting = false;
-        });
-      }
     }
   }
 
   reset(): void {
     this.submitSeq++;
     this.jobId = null;
+    this.saving.reset();
     this.clear();
   }
 
   private clear(): void {
+    this.sent = false;
     this.isRevision = false;
     this.price = '';
     this.reason = '';
     this.showErrors = false;
-    this.isSubmitting = false;
     this.error = null;
   }
 }

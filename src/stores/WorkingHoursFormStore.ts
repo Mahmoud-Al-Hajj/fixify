@@ -1,6 +1,7 @@
 import { makeAutoObservable, runInAction } from 'mobx';
 
 import { replaceOwnAvailability, type WeeklyHours } from '@/api/providers';
+import { LeavingSubmit } from '@/helpers/LeavingSubmit';
 import { toUserMessage } from '@/lib/apiClient';
 import { HALF_HOURS, isOneWindowEveryDay, WEEKDAYS } from '@/lib/workingHours';
 import { authStore } from '@/stores/AuthStore';
@@ -31,13 +32,17 @@ export class WorkingHoursFormStore {
   startTime = DEFAULT_START;
   endTime = DEFAULT_END;
   perDay: Record<number, DayWindow | null> = closedWeek();
-  isSubmitting = false;
+  readonly saving = new LeavingSubmit();
   error: string | null = null;
   // Only the newest submit may write its result.
   private submitSeq = 0;
 
   constructor() {
     makeAutoObservable<this, 'submitSeq'>(this, { submitSeq: false });
+  }
+
+  get isSubmitting(): boolean {
+    return this.saving.isSubmitting;
   }
 
   // A start needs a later end, so the last time isn't offered.
@@ -70,6 +75,7 @@ export class WorkingHoursFormStore {
       perDay[weekday] ??= { startTime, endTime };
     }
     this.perDay = perDay;
+    this.saving.open();
     this.error = null;
   }
 
@@ -168,11 +174,12 @@ export class WorkingHoursFormStore {
     }
   }
 
-  // Sent once, never retried; true once the server stored the hours.
+  // Sent once, never retried; true once the server stored the hours. A stored
+  // save stays submitting (LeavingSubmit).
   async submit(): Promise<boolean> {
     if (this.isSubmitting) return false;
     const seq = ++this.submitSeq;
-    this.isSubmitting = true;
+    this.saving.begin();
     this.error = null;
     const availability = this.sameEveryDay
       ? [...this.days]
@@ -186,21 +193,16 @@ export class WorkingHoursFormStore {
           });
     try {
       const response = await replaceOwnAvailability({ availability });
+      this.saving.succeeded();
       if (seq !== this.submitSeq) return false;
       availabilityStore.setWorkingHours(response.availability);
       return true;
     } catch (err) {
-      if (seq !== this.submitSeq) return false;
       runInAction(() => {
-        this.error = toUserMessage(err);
+        this.saving.failed();
+        if (seq === this.submitSeq) this.error = toUserMessage(err);
       });
       return false;
-    } finally {
-      if (seq === this.submitSeq) {
-        runInAction(() => {
-          this.isSubmitting = false;
-        });
-      }
     }
   }
 
@@ -211,7 +213,7 @@ export class WorkingHoursFormStore {
     this.startTime = DEFAULT_START;
     this.endTime = DEFAULT_END;
     this.perDay = closedWeek();
-    this.isSubmitting = false;
+    this.saving.reset();
     this.error = null;
   }
 }

@@ -154,6 +154,18 @@ test('another job, or a return after saving, starts from the list given', async 
   expect(store.rows.map(({ name }) => name)).toEqual(['Trap washer']);
 });
 
+// docs/decisions.md, "A form that leaves on success stays submitting".
+test('a saved list stays submitting until the form opens again', async () => {
+  const store = opened();
+
+  expect(await store.submit()).toBe(true);
+  expect(store.isSubmitting).toBe(true);
+
+  store.open('r-1', [trap]);
+
+  expect(store.isSubmitting).toBe(false);
+});
+
 test.each(['CONFLICT', 'INVALID_TRANSITION'])(
   'a 409 %s says the job changed and keeps the edits',
   async (code) => {
