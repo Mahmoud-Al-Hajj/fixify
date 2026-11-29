@@ -214,8 +214,23 @@ test('submit sends the slot start untouched, with the length', async () => {
     start: '2026-11-10T09:00:00.000',
     durationMinutes: 60,
   });
-  expect(store.isSubmitting).toBe(false);
+});
+
+// docs/decisions.md, "A form that leaves on success stays submitting": the
+// screen leaves as it is, and the next open drops the booked time.
+test('a booked time stays chosen and submitting until the next open', async () => {
+  const store = await openedWithChoice();
+  addVisitMock.mockResolvedValue(booked);
+
+  await store.submit();
+
+  expect(store.selectedStart).toBe('2026-11-10T09:00:00.000');
+  expect(store.isSubmitting).toBe(true);
+
+  await store.open('r-1', 'p-1');
+
   expect(store.selectedStart).toBeNull();
+  expect(store.isSubmitting).toBe(false);
 });
 
 test('a conflict says so and shows what is still offered, without retrying', async () => {

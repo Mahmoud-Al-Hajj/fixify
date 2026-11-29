@@ -2,6 +2,7 @@ import { makeAutoObservable, runInAction } from 'mobx';
 
 import { listProviderSlots, type Slot } from '@/api/providers';
 import { conflictingRequestId, proposeVisitTime } from '@/api/requests';
+import { LeavingSubmit } from '@/helpers/LeavingSubmit';
 import { PullState } from '@/helpers/PullState';
 import { ApiError, toUserMessage } from '@/lib/apiClient';
 import { CONFLICT_CODE } from '@/lib/enums';
@@ -72,14 +73,24 @@ export class RescheduleFormStore {
   selectedDate: string | null = null;
   // The day whose times are all shown; another day starts collapsed.
   expandedDate: string | null = null;
-  isSubmitting = false;
+  readonly saving = new LeavingSubmit();
   submitError: string | null = null;
   // Only the newest load or submit may write its result.
   private loadSeq = 0;
   private submitSeq = 0;
+  // The server took the chosen time.
+  private sent = false;
 
   constructor() {
-    makeAutoObservable<this, 'loadSeq' | 'submitSeq'>(this, { loadSeq: false, submitSeq: false });
+    makeAutoObservable<this, 'loadSeq' | 'submitSeq' | 'sent'>(this, {
+      loadSeq: false,
+      submitSeq: false,
+      sent: false,
+    });
+  }
+
+  get isSubmitting(): boolean {
+    return this.saving.isSubmitting;
   }
 
   // The times offered, less the visit's own: moving it there changes nothing.
@@ -145,7 +156,8 @@ export class RescheduleFormStore {
     return jobId !== null && this.target?.jobId === jobId;
   }
 
-  // Runs on every focus. The same visit keeps what was chosen, while offered.
+  // Runs on every focus. The same visit keeps what was chosen, while offered
+  // and not yet sent.
   open(target: RescheduleTarget): Promise<void> {
     const { target: was } = this;
     if (
@@ -157,7 +169,12 @@ export class RescheduleFormStore {
     ) {
       this.clear();
     }
+    if (this.sent) {
+      this.sent = false;
+      this.selectedStart = null;
+    }
     this.target = target;
+    this.saving.open();
     this.submitError = null;
     return this.loadSlots();
   }
@@ -222,17 +239,21 @@ export class RescheduleFormStore {
     const { target, selectedSlot } = this;
     if (target === null || selectedSlot === null || this.isSubmitting) return false;
     const seq = ++this.submitSeq;
-    this.isSubmitting = true;
+    this.saving.begin();
     this.submitError = null;
     try {
       await proposeVisitTime(target.jobId, target.visitId, { start: selectedSlot.start });
+      this.saving.succeeded();
       if (seq !== this.submitSeq) return false;
-      runInAction(() => {
-        this.selectedStart = null;
-      });
+      // The screen leaves as it is (LeavingSubmit); the next open() drops the
+      // sent time.
+      this.sent = true;
       return true;
     } catch (err) {
-      if (seq !== this.submitSeq) return false;
+      if (seq !== this.submitSeq) {
+        this.saving.failed();
+        return false;
+      }
       runInAction(() => {
         this.submitError = submitErrorMessage(err);
       });
@@ -241,13 +262,10 @@ export class RescheduleFormStore {
       if ((err instanceof ApiError && err.status === 400) || conflictingRequestId(err) !== null) {
         await this.loadSlots();
       }
+      runInAction(() => {
+        this.saving.failed();
+      });
       return false;
-    } finally {
-      if (seq === this.submitSeq) {
-        runInAction(() => {
-          this.isSubmitting = false;
-        });
-      }
     }
   }
 
@@ -255,6 +273,7 @@ export class RescheduleFormStore {
     this.loadSeq++;
     this.submitSeq++;
     this.target = null;
+    this.saving.reset();
     this.clear();
   }
 
@@ -267,7 +286,7 @@ export class RescheduleFormStore {
     this.selectedStart = null;
     this.selectedDate = null;
     this.expandedDate = null;
-    this.isSubmitting = false;
+    this.sent = false;
     this.submitError = null;
   }
 }

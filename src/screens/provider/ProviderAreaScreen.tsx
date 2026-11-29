@@ -18,7 +18,7 @@ export const ProviderAreaScreen = observer(function ProviderAreaScreen() {
   useFocusEffect(
     useCallback(() => {
       void districtStore.load();
-      availabilityStore.clearAreaError();
+      availabilityStore.openArea();
     }, []),
   );
 

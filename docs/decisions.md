@@ -192,6 +192,13 @@ the rules memory alone kept are refused or checked as they happen:
   clears `isSubmitting` only on failure and on the next `open()`, and the screen leaves still
   disabled. `CategoriesFormStore` (Trades and rates) does the same (CR2, 2026-11-29): its
   Save had the same shape, the rate fields' `editable` and the button re-enabled in the pop.
+  CR3 (2026-11-29) puts the rule in `helpers/LeavingSubmit`, held by every form whose screen
+  goes back on success: Your details, Trades and rates, Working hours, Parts, Quote, Follow-up,
+  New time / Move visit, and the provider's district list (`AvailabilityStore.areaSaving`; its
+  spinner stays until `openArea()`). Nothing else visible changes in the pop either: Quote,
+  Follow-up and Reschedule keep their fields and chosen time, and the next `open()` clears
+  them. Not covered: the customer's retime from the provider profile, whose button reads
+  `JobStore.actionInFlight`, shared with the job screen's own actions.
 
 ## Process
 

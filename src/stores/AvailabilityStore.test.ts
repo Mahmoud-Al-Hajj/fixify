@@ -157,7 +157,31 @@ test("a saved district is the server's answer, and setArea reports success", asy
   expect(saved).toBe(true);
   expect(updateOwnProviderMock).toHaveBeenCalledWith({ area: 'Metn' });
   expect(store.profile?.area).toBe('Metn');
+});
+
+// docs/decisions.md, "A form that leaves on success stays submitting".
+test('a saved district stays saving until the list opens again', async () => {
+  const store = new AvailabilityStore();
+  updateOwnProviderMock.mockResolvedValue({ provider: { ...provider, area: 'Metn' } });
+
+  await store.setArea('Metn');
+
+  expect(store.isSavingArea).toBe(true);
+  store.openArea();
   expect(store.isSavingArea).toBe(false);
+});
+
+test('the list opened while a district save waits stays saving', async () => {
+  const store = new AvailabilityStore();
+  const answer = deferred<ProviderDetailsResponse>();
+  updateOwnProviderMock.mockReturnValue(answer.promise);
+  const saving = store.setArea('Metn');
+
+  store.openArea();
+
+  expect(store.isSavingArea).toBe(true);
+  answer.resolve({ provider: { ...provider, area: 'Metn' } });
+  await saving;
 });
 
 test('the district does not change until the server answers', async () => {
@@ -187,8 +211,9 @@ test('a failed district save keeps the old one, shows the error, and is not retr
   expect(store.areaError).toBe('Not a district.');
   expect(store.saveError).toBeNull();
   expect(updateOwnProviderMock).toHaveBeenCalledTimes(1);
+  expect(store.isSavingArea).toBe(false);
 
-  store.clearAreaError();
+  store.openArea();
   expect(store.areaError).toBeNull();
 });
 

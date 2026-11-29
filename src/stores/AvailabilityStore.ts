@@ -7,6 +7,7 @@ import {
   type ProviderDetails,
   type WeeklyHours,
 } from '@/api/providers';
+import { LeavingSubmit } from '@/helpers/LeavingSubmit';
 import { PullState } from '@/helpers/PullState';
 import { toUserMessage } from '@/lib/apiClient';
 import { authStore } from '@/stores/AuthStore';
@@ -33,7 +34,7 @@ export class AvailabilityStore {
   error: string | null = null;
   isSaving = false;
   saveError: string | null = null;
-  isSavingArea = false;
+  readonly areaSaving = new LeavingSubmit();
   areaError: string | null = null;
   // Only the newest load or save may write its result.
   private loadSeq = 0;
@@ -46,6 +47,10 @@ export class AvailabilityStore {
       saveSeq: false,
       areaSaveSeq: false,
     });
+  }
+
+  get isSavingArea(): boolean {
+    return this.areaSaving.isSubmitting;
   }
 
   // Loaded, and no working hours: customers have no times to book.
@@ -120,15 +125,17 @@ export class AvailabilityStore {
   }
 
   // Sent once, never retried; a tap while saving sends nothing. True only when
-  // the server stored it. A load already in flight was sent before the save,
-  // so its answer is dropped.
+  // the server stored it; then it stays saving while the list screen leaves
+  // (LeavingSubmit), and openArea() clears it. A load already in flight was
+  // sent before the save, so its answer is dropped.
   async setArea(district: string): Promise<boolean> {
     if (this.isSavingArea) return false;
     const seq = ++this.areaSaveSeq;
-    this.isSavingArea = true;
+    this.areaSaving.begin();
     this.areaError = null;
     try {
       const { provider } = await updateOwnProvider({ area: district });
+      this.areaSaving.succeeded();
       if (seq !== this.areaSaveSeq) return false;
       runInAction(() => {
         this.loadSeq++;
@@ -139,21 +146,17 @@ export class AvailabilityStore {
       });
       return true;
     } catch (err) {
-      if (seq !== this.areaSaveSeq) return false;
       runInAction(() => {
-        this.areaError = toUserMessage(err);
+        this.areaSaving.failed();
+        if (seq === this.areaSaveSeq) this.areaError = toUserMessage(err);
       });
       return false;
-    } finally {
-      if (seq === this.areaSaveSeq) {
-        runInAction(() => {
-          this.isSavingArea = false;
-        });
-      }
     }
   }
 
-  clearAreaError(): void {
+  // On every visit to the district list.
+  openArea(): void {
+    this.areaSaving.open();
     this.areaError = null;
   }
 
@@ -184,7 +187,7 @@ export class AvailabilityStore {
     this.error = null;
     this.isSaving = false;
     this.saveError = null;
-    this.isSavingArea = false;
+    this.areaSaving.reset();
     this.areaError = null;
   }
 }

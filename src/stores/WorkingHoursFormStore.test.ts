@@ -260,6 +260,18 @@ test('submit sends one window per chosen day and shows what the server stored', 
     availability: [day(1, '09:00', '17:00'), day(3, '09:00', '17:00')],
   });
   expect(availabilityStore.workingHours).toEqual(stored);
+});
+
+// docs/decisions.md, "A form that leaves on success stays submitting".
+test('stored hours stay submitting until the form opens again', async () => {
+  const store = new WorkingHoursFormStore();
+  store.open();
+
+  expect(await store.submit()).toBe(true);
+  expect(store.isSubmitting).toBe(true);
+
+  store.open();
+
   expect(store.isSubmitting).toBe(false);
 });
 
