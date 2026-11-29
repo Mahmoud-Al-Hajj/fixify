@@ -42,7 +42,6 @@ function listed(overrides: Partial<ListedRequest> = {}): ListedRequest {
     id: 'r-1',
     customerId: 'c-1',
     providerId: 'p-1',
-    providerPhone: '+961 3 555 012',
     categoryId: 1,
     intakeSessionId: null,
     serviceType: null,
@@ -65,6 +64,7 @@ function listed(overrides: Partial<ListedRequest> = {}): ListedRequest {
     rejectReason: null,
     categoryName: 'Electrician',
     otherPartyName: 'Nour Khalil',
+    otherPartyPhone: '+961 3 555 012',
     nextVisit: visit(),
     ...overrides,
   };

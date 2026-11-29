@@ -31,7 +31,6 @@ const sent: RequestActionResponse = {
     id: 'r-1',
     customerId: 'c-1',
     providerId: 'p-1',
-    providerPhone: '+961 3 555 012',
     categoryId: 2,
     intakeSessionId: null,
     serviceType: null,

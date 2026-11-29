@@ -65,7 +65,7 @@ export interface JobFooterActionProps {
 export const JobFooterAction = observer(function JobFooterAction({ jobId }: JobFooterActionProps) {
   // A refused answer to a new time shows with the proposal instead.
   const error = providerJobStore.otherActionError;
-  if (!providerJobStore.hasFooterAction) return null;
+  if (!providerJobStore.hasFooterAction()) return null;
   return (
     <Footer>
       {error !== null ? <Notice message={error} /> : null}
@@ -77,7 +77,7 @@ export const JobFooterAction = observer(function JobFooterAction({ jobId }: JobF
 function nextStepButton(jobId: string): ReactNode {
   const store = providerJobStore;
   const busy = store.isBusy;
-  if (store.canQuote) {
+  if (store.canQuote()) {
     return (
       <Button
         label={store.quoteButtonLabel}

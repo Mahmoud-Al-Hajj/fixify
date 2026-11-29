@@ -44,7 +44,6 @@ const created: ServiceRequest = {
   id: 'r-1',
   customerId: 'c-1',
   providerId: 'p-nour',
-  providerPhone: '+961 3 555 012',
   categoryId: 1,
   intakeSessionId: null,
   serviceType: null,

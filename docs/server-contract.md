@@ -157,7 +157,11 @@ it is a hint on an AI suggestion, never shown as a settled fact.
 
 ## Contact, calendar and notifications
 
-- Contact with the provider is a Call button that opens the phone dialer. There is no chat.
+- Contact is a Call button that opens the phone dialer, on both job screens and the
+  provider's profile. There is no chat. A job's number is `otherPartyPhone` (`RequestNames`,
+  fixify-server `src/models-db/requests.ts`): the other party's, on `GET /requests`,
+  `GET /requests/:id` and the visit actions; never on a bare action response.
+  `providerPhone` is gone. The profile's number is `GET /providers/:id`'s phone.
 - "Add to calendar" appears under the next visit, on both job screens, while that visit is
   `scheduled` (a booked job, or an in-progress job's follow-up). Nothing goes to the server:
   the calendar app gets the visit's start and end (Beirut wall-clock, as instants), the
