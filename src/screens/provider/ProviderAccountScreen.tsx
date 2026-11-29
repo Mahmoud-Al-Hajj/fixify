@@ -14,7 +14,6 @@ import { ProfileHeader, type ProfileStat } from '@/components/ui/ProfileHeader';
 import { Screen } from '@/components/ui/Screen';
 import { Section } from '@/components/ui/Section';
 import { SwitchRow } from '@/components/ui/SwitchRow';
-import { Typography } from '@/components/ui/Typography';
 import { formatPrice } from '@/lib/price';
 import { providerDetails } from '@/lib/providerText';
 import { formatRating, ratedAverage } from '@/lib/stars';
@@ -176,13 +175,20 @@ export const ProviderAccountScreen = observer(function ProviderAccountScreen() {
 
         <RateRows categories={profile.categories} />
 
-        {profile.bio ? (
-          <Section title="About" titleVariant="overline">
-            <Typography variant="body" color="text.heading">
-              {profile.bio}
-            </Typography>
-          </Section>
-        ) : null}
+        <Section title="About" titleVariant="overline">
+          <ListGroup>
+            <ListRow
+              leadingIcon="person-outline"
+              title={profile.bio ? 'About you' : 'Add a short intro'}
+              supporting={profile.bio ?? 'Customers see it on your profile'}
+              actionLabel={profile.bio ? 'Edit' : 'Add'}
+              accessibilityLabel={
+                profile.bio ? `About you: ${profile.bio}. Edit` : 'Add a short intro about you'
+              }
+              onPress={() => router.push('/about')}
+            />
+          </ListGroup>
+        </Section>
 
         {user ? (
           <Section title="Details" titleVariant="overline">

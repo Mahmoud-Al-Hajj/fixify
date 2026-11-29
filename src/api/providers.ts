@@ -133,9 +133,11 @@ export function getProvider(id: string): Promise<ProviderDetailsResponse> {
 }
 
 // PATCH /providers/me: src/routes/providers.schema.ts updateOwnProviderSchema. Strict, at least
-// one field; the client changes whether the provider takes new jobs, or their
-// district (one of GET /districts).
-export type UpdateOwnProviderBody = { isAccepting: boolean } | { area: string };
+// one field; the client changes whether the provider takes new jobs, their
+// district (one of GET /districts), or their bio (trimmed, 1 to 1000
+// characters; null clears it).
+export type UpdateOwnProviderBody =
+  { isAccepting: boolean } | { area: string } | { bio: string | null };
 
 // PATCH /providers/me — the signed-in provider. Answers with their profile in
 // the GET /providers/:id shape (src/controllers/providers.ts updateOwnProviderHandler).

@@ -168,6 +168,16 @@ export class AvailabilityStore {
     this.workingHours = hours;
   }
 
+  // The profile the server answered after a save elsewhere (the bio). A load
+  // already in flight was sent before the save, so its answer is dropped.
+  setProfile(provider: ProviderDetails): void {
+    this.loadSeq++;
+    this.isLoading = false;
+    this.profile = provider;
+    this.isAccepting = provider.isAccepting;
+    this.workingHours = provider.availability;
+  }
+
   // The trades the server stored after a save. A load already in flight was
   // sent before the save, so its answer is dropped.
   setCategories(categories: OfferedCategory[]): void {
