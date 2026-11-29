@@ -90,9 +90,16 @@ The "no empty catch, no swallowed promise" rule has these exceptions only:
   in-memory state is already correct for the session; a failed write only means onboarding
   may show again on the next launch, and a failed read falls back to showing onboarding. No
   user data is lost and the server isn't involved.
-- **`DistrictStore`'s storage catches** (`DistrictStore.ts:47-53,84-87,93-96`). A failed read
-  or write means the customer picks a district again; a failed removal on sign-out can leave
-  that district pre-selected on the next launch.
+- **`DistrictStore`'s storage catches** (constructor, `hydrate`, `select`). A failed read or
+  write means the customer picks a district again; a failed removal of the old shared
+  `customer.district` key leaves stale data nobody reads.
+- **The customer's district is kept per account on the phone, and survives sign-out** (DS1,
+  2026-11-29). It was one device key deleted on every sign-out, so logging out and back in
+  lost it. The server has no column for it and Mahmoud chose no migration for now, so it is
+  stored under `customer.district:<userId>`, read again on every sign-in (a `reaction` on
+  `authStore.user`), and `reset()` clears only memory. The exception to "sign-out clears user
+  data": the value is keyed to its account, so it is never shown to another one. It doesn't
+  follow the account to another phone or a reinstall; a `users.district` column would.
 - **`IntakeStore`'s storage catches** (`send`, `restore`, `reset`; IN2, 2026-11-21). The kept
   session id only brings an unbooked conversation back after the app closes. A failed write
   means it won't come back; a failed read opens a fresh conversation, as on a first launch; a
