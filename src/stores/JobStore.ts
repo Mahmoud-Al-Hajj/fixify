@@ -631,7 +631,7 @@ export class JobStore {
 
   async call(): Promise<void> {
     if (this.job === null) return;
-    const phone = this.job.providerPhone;
+    const phone = this.job.otherPartyPhone;
     this.callError = null;
     try {
       await openDialer(phone);

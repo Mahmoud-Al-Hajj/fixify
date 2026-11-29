@@ -53,12 +53,11 @@ export type CreateSessionRequestBody = BookingWhere & {
 // A request as the server stores it: fixify-server src/models-db/requests.ts Request.
 // Prices are decimal strings; times are wall-clock. The map pin is numbers,
 // both or neither, null on requests booked without one (and all from before
-// the pin existed).
+// the pin existed). No phone: that comes with the reads (RequestNames).
 export interface ServiceRequest {
   id: string;
   customerId: string;
   providerId: string;
-  providerPhone: string;
   categoryId: number;
   intakeSessionId: string | null;
   serviceType: ServiceType | null;
@@ -125,11 +124,13 @@ export interface RequestVisit {
   proposedBy: RequestActorRole | null;
 }
 
-// What a read adds for the viewer: the trade's name and the other party's
-// full name (src/models-db/requests.ts RequestNames).
+// What a read adds for the viewer: the trade's name, and the other party's
+// full name and phone, so either side can call the other
+// (src/models-db/requests.ts RequestNames). Action responses carry none of it.
 export interface RequestNames {
   categoryName: string;
   otherPartyName: string;
+  otherPartyPhone: string;
 }
 
 // One row of GET /requests (src/controllers/requests.ts listRequestsHandler):

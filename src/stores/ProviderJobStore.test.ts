@@ -24,6 +24,7 @@ import { formatDate, formatDay, formatTime } from '@/lib/dateTime';
 import { DETAIL_STATE } from '@/lib/detailState';
 import { bookedWindow, MISSED_VISIT, RUNNING_LATE } from '@/lib/jobStatus';
 import { openUrl } from '@/lib/links';
+import { openDialer } from '@/lib/phone';
 import type { PriceStatus, RequestStatus, VisitStatus } from '@/lib/enums';
 import { authStore } from '@/stores/AuthStore';
 import { jobTimelineStore } from '@/stores/JobTimelineStore';
@@ -52,6 +53,7 @@ jest.mock('@/api/requests', () => ({
     jest.requireActual<typeof import('@/api/requests')>('@/api/requests').conflictingRequestId,
 }));
 jest.mock('@/lib/links', () => ({ openUrl: jest.fn() }));
+jest.mock('@/lib/phone', () => ({ openDialer: jest.fn() }));
 jest.mock('@/lib/calendar', () => ({
   addVisitToCalendar: jest.fn(),
   CALENDAR_ERROR_MESSAGE: "Couldn't open your calendar.",
@@ -72,6 +74,7 @@ const completeRequestMock = jest.mocked(completeRequest);
 const markRequestPaidMock = jest.mocked(markRequestPaid);
 const addVisitToCalendarMock = jest.mocked(addVisitToCalendar);
 const openUrlMock = jest.mocked(openUrl);
+const openDialerMock = jest.mocked(openDialer);
 
 // Captured before beforeEach resets the mocks. JobsStore and JobStore are
 // imported first and register their own resets, so this store's is the last.
@@ -83,7 +86,6 @@ const bareRequest: ServiceRequest = {
   id: 'r-1',
   customerId: 'c-1',
   providerId: 'p-1',
-  providerPhone: '+961 3 555 012',
   categoryId: 1,
   intakeSessionId: 's-1',
   serviceType: 'repair',
@@ -110,6 +112,7 @@ const job: RequestDetails = {
   ...bareRequest,
   categoryName: 'Plumber',
   otherPartyName: 'Rana Khoury',
+  otherPartyPhone: '+961 70 123 456',
   visits: [],
   hasReview: false,
   revisionReason: null,
@@ -743,7 +746,7 @@ test('a booked visit not started 15 minutes past its start points to start or ca
   expect(store.isRunningLate(EARLY)).toBe(false);
   expect(store.isRunningLate(late)).toBe(true);
   expect(store.nextStep(late)).toBe(
-    `This visit was booked for ${formatTime('2026-11-09T10:00:00.000')} and hasn't started. Start it when you arrive, or propose a new time.`,
+    `This visit was booked for ${formatTime('2026-11-09T10:00:00.000')} and hasn't started. Start it when you arrive. If you're running late, call Rana Khoury or propose a new time.`,
   );
 });
 
@@ -1229,6 +1232,29 @@ test('maps that fail to open say so until the job reloads', async () => {
 
   await store.refresh();
   expect(store.directionsError).toBeNull();
+});
+
+test('call opens the dialer with the customer’s number', async () => {
+  openDialerMock.mockResolvedValue(undefined);
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+
+  await store.call();
+
+  expect(openDialerMock).toHaveBeenCalledWith('+961 70 123 456');
+  expect(store.callError).toBeNull();
+});
+
+test('a dialer that fails to open shows the number until sign-out', async () => {
+  openDialerMock.mockRejectedValue(new Error('No Activity found to handle Intent'));
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+
+  await store.call();
+  expect(store.callError).toBe("Couldn't open your phone app. The number is +961 70 123 456.");
+
+  store.reset();
+  expect(store.callError).toBeNull();
 });
 
 test('sign-out during a load drops it', async () => {

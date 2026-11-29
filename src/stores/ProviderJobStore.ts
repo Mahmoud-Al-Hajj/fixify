@@ -34,6 +34,7 @@ import { observationViews, type ObservationView } from '@/lib/diagnosis';
 import { directionsUrl, type GeoPoint } from '@/lib/geo';
 import { confirmHaptic } from '@/lib/haptics';
 import { openUrl } from '@/lib/links';
+import { openDialer } from '@/lib/phone';
 import {
   CONFLICT_CODE,
   MESSAGE_SENDER,
@@ -166,6 +167,7 @@ export class ProviderJobStore {
   completed = false;
   calendarError: string | null = null;
   directionsError: string | null = null;
+  callError: string | null = null;
   // Only the newest load may write its result.
   private loadSeq = 0;
 
@@ -551,7 +553,7 @@ export class ProviderJobStore {
       return `Did this visit happen? It was booked for ${bookedWindow(visit)} and never started.`;
     }
     if (visit !== null && this.isRunningLate(now)) {
-      return `This visit was booked for ${formatTime(visit.scheduledStart)} and hasn't started. Start it when you arrive, or propose a new time.`;
+      return `This visit was booked for ${formatTime(visit.scheduledStart)} and hasn't started. Start it when you arrive. If you're running late, call ${name} or propose a new time.`;
     }
     const amount = job.price === null ? '' : ` ${formatPrice(job.price)}`;
     const quote = `your quote${job.price === null ? '' : ` of${amount}`}`;
@@ -786,6 +788,21 @@ export class ProviderJobStore {
     this.completed = false;
     this.calendarError = null;
     this.directionsError = null;
+    this.callError = null;
+  }
+
+  // The dialer with the customer's number, as JobStore.call.
+  async call(): Promise<void> {
+    if (this.job === null) return;
+    const phone = this.job.otherPartyPhone;
+    this.callError = null;
+    try {
+      await openDialer(phone);
+    } catch {
+      runInAction(() => {
+        this.callError = `Couldn't open your phone app. The number is ${phone}.`;
+      });
+    }
   }
 
   // Google Maps at the customer's pin (the app, else the browser).

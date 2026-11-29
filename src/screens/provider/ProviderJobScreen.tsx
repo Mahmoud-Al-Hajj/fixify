@@ -27,6 +27,7 @@ import { formatPrice } from '@/lib/price';
 import { JobCompletedSheet } from '@/screens/provider/JobCompletedSheet';
 import { JobFooterAction } from '@/screens/provider/JobFooterAction';
 import { JobPhotosSection } from '@/screens/provider/JobPhotosSection';
+import { CallButton } from '@/screens/shared/CallButton';
 import { DetailRow } from '@/screens/shared/DetailRow';
 import { DetailSkeleton } from '@/screens/shared/DetailSkeleton';
 import { DiagnosisSection } from '@/screens/shared/DiagnosisSection';
@@ -253,6 +254,11 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
           ) : null}
           {pastTimeNotice !== null ? <Notice tone="warning" message={pastTimeNotice} /> : null}
           <ProfileHeader name={job.otherPartyName} subtitle={job.categoryName} stats={when} />
+          <CallButton
+            name={job.otherPartyName}
+            onPress={() => void store.call()}
+            error={store.callError}
+          />
         </View>
 
         <WhereSection
