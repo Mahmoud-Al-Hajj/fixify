@@ -20,7 +20,7 @@ import { Sheet } from '@/components/ui/Sheet';
 import { StatusBand } from '@/components/ui/StatusBand';
 import { StatusSteps } from '@/components/ui/StatusSteps';
 import { Typography } from '@/components/ui/Typography';
-import { confirmDestructive } from '@/lib/confirm';
+import { chooseAction, confirmDestructive } from '@/lib/confirm';
 import { formatDay, formatDayAtTime, formatTime } from '@/lib/dateTime';
 import { DETAIL_STATE } from '@/lib/detailState';
 import { JOB_STEPS, jobStep } from '@/lib/jobStatus';
@@ -49,12 +49,31 @@ export interface JobScreenProps {
   jobId: string | null;
 }
 
-// Worded for where the job stands: what is lost, a late warning, final.
+// Worded for where the job stands: what is lost, a late warning, final. A
+// booked visit that can still move offers a new time instead, in the
+// dialog's most prominent place.
 function confirmCancel(): void {
   const prompt = jobStore.cancelPrompt();
   if (prompt === null) return;
+  const id = jobStore.job?.id;
+  if (prompt.offersNewTime && id !== undefined) {
+    chooseAction({
+      title: prompt.title,
+      message: prompt.message,
+      keepLabel: 'Keep job',
+      choices: [
+        { label: 'Cancel job', onPress: () => void jobStore.cancel() },
+        {
+          label: 'Propose a new time',
+          onPress: () => router.push({ pathname: '/new-time/[id]', params: { id } }),
+        },
+      ],
+    });
+    return;
+  }
   confirmDestructive({
-    ...prompt,
+    title: prompt.title,
+    message: prompt.message,
     confirmLabel: 'Cancel job',
     keepLabel: 'Keep job',
     onConfirm: () => void jobStore.cancel(),

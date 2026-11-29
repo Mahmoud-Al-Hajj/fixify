@@ -10,6 +10,9 @@ import { REQUEST_STATUS, type RequestStatus } from '@/lib/enums';
 export interface CancelPrompt {
   title: string;
   message: string;
+  // A booked visit that can still move: the confirm offers a new time
+  // instead (TaskRabbit asks both sides to reschedule rather than cancel).
+  offersNewTime: boolean;
 }
 
 export interface CancelSubject {
@@ -18,6 +21,8 @@ export interface CancelSubject {
   name: string;
   // The next visit's start, or the time asked for while none is booked.
   at: string | null;
+  // The next visit is booked and has no open proposal (the stores' canProposeTime).
+  canProposeTime: boolean;
 }
 
 // Hours before a visit inside which a cancel is called late (TaskRabbit's
@@ -36,7 +41,12 @@ function sentences(...parts: (string | null)[]): string {
   return parts.filter((part): part is string => part !== null).join(' ');
 }
 
-export function cancelPrompt({ status, name, at }: CancelSubject, now: Date): CancelPrompt {
+const NEW_TIME_INSTEAD = 'If the time is the problem, you can propose a new one instead.';
+
+export function cancelPrompt(
+  { status, name, at, canProposeTime }: CancelSubject,
+  now: Date,
+): CancelPrompt {
   const late = isLateCancel(at, now) ? 'This is less than a day before the visit.' : null;
   if (status === REQUEST_STATUS.IN_PROGRESS) {
     return {
@@ -45,18 +55,26 @@ export function cancelPrompt({ status, name, at }: CancelSubject, now: Date): Ca
         `It ends without being completed, so it can't be marked paid or reviewed. ${name} is told.`,
         FINAL,
       ),
+      offersNewTime: false,
     };
   }
   if (status === REQUEST_STATUS.SCHEDULED) {
     const visit = at === null ? 'The visit' : `The visit on ${formatDayAtTime(at)}`;
     return {
       title: 'Cancel this job?',
-      message: sentences(`${visit} is freed and ${name} is told.`, late, FINAL),
+      message: sentences(
+        `${visit} is freed and ${name} is told.`,
+        late,
+        FINAL,
+        canProposeTime ? NEW_TIME_INSTEAD : null,
+      ),
+      offersNewTime: canProposeTime,
     };
   }
   return {
     title: 'Cancel this request?',
     // Said the same whether or not a quote was sent.
     message: sentences(`The request closes and ${name} is told.`, late, FINAL),
+    offersNewTime: false,
   };
 }

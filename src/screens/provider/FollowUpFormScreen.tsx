@@ -111,6 +111,9 @@ export const FollowUpFormScreen = observer(function FollowUpFormScreen({
             <SlotDayPicker
               days={store.slotsByDay}
               shownDay={store.shownDay}
+              times={store.shownTimes.slots}
+              hiddenCount={store.shownTimes.hiddenCount}
+              onShowAll={() => store.showAllTimes()}
               onSelectDay={(date) => store.selectDay(date)}
               selectedStart={store.selectedStart}
               onSelect={(start) => store.selectSlot(start)}

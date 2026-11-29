@@ -62,6 +62,9 @@ export const ProfileSlotsSection = observer(function ProfileSlotsSection({
         <SlotDayPicker
           days={store.slotsByDay}
           shownDay={store.shownDay}
+          times={store.shownTimes.slots}
+          hiddenCount={store.shownTimes.hiddenCount}
+          onShowAll={() => store.showAllTimes()}
           onSelectDay={(date) => store.selectDay(date)}
           selectedStart={store.selectedSlotStart}
           onSelect={canBook ? (start) => store.selectSlot(start) : null}

@@ -952,6 +952,12 @@ const byCustomer = details({
   visits: [{ ...visit, proposedStart: NEW_START, proposedBy: 'customer' }],
 });
 
+test('cancelling a booked job offers a new time only while the visit can move', async () => {
+  expect((await opened(scheduled)).cancelPrompt()?.offersNewTime).toBe(true);
+  expect((await opened(byProvider)).cancelPrompt()?.offersNewTime).toBe(false);
+  expect((await opened(quoted)).cancelPrompt()?.offersNewTime).toBe(false);
+});
+
 test("the provider's new time waits on the customer, and leads the next step", async () => {
   const store = await opened(byProvider);
 

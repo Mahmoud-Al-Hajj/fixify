@@ -4,12 +4,13 @@ import type { Slot } from '@/api/providers';
 import { Chip } from '@/components/ui/Chip';
 import { ChipRow } from '@/components/ui/ChipRow';
 import { DayChip } from '@/components/ui/DayChip';
+import { Link } from '@/components/ui/Link';
 import { Typography } from '@/components/ui/Typography';
 import {
   formatDay,
   formatDayOfMonth,
   formatDuration,
-  formatTimeRange,
+  formatTime,
   formatWeekdayShort,
 } from '@/lib/dateTime';
 import { SLOT_DURATIONS, type SlotDay, type SlotDuration } from '@/stores/ProviderProfileStore';
@@ -40,6 +41,10 @@ export function DurationChips({ selected, onSelect }: DurationChipsProps) {
 export interface SlotDayPickerProps {
   days: SlotDay[];
   shownDay: SlotDay | null;
+  // The shown day's times on screen; the rest wait behind "Show all".
+  times: Slot[];
+  hiddenCount: number;
+  onShowAll: () => void;
   onSelectDay: (date: string) => void;
   selectedStart: string | null;
   // Null where a time can't be booked: the times are shown as plain text.
@@ -52,9 +57,11 @@ export interface SlotDayPickerProps {
 // For pickers that never mark a time (the provider's follow-up, a reschedule).
 export const NO_CLASHES: ReadonlySet<string> = new Set();
 
-function slotLabel({ start, end }: Slot, clashing: boolean): string {
-  const range = formatTimeRange(start, end);
-  return clashing ? `${range} · Your booking` : range;
+// The start only, as the design's schedule sheet: the length is chosen just
+// above, and a shorter chip fits more times on a line.
+function slotLabel({ start }: Slot, clashing: boolean): string {
+  const time = formatTime(start);
+  return clashing ? `${time} · Your booking` : time;
 }
 
 function dayLabel({ slots }: SlotDay): string {
@@ -67,6 +74,9 @@ function dayLabel({ slots }: SlotDay): string {
 export function SlotDayPicker({
   days,
   shownDay,
+  times,
+  hiddenCount,
+  onShowAll,
   onSelectDay,
   selectedStart,
   onSelect,
@@ -95,7 +105,7 @@ export function SlotDayPicker({
           accessibilityLabel={`Times on ${formatDay(shownDay.slots[0].start)}`}
           // Plain text where a time can't be booked: no choice to make.
           selection={onSelect !== null ? 'single' : 'multiple'}>
-          {shownDay.slots.map((slot) =>
+          {times.map((slot) =>
             onSelect !== null ? (
               <Chip
                 key={slot.start}
@@ -111,6 +121,9 @@ export function SlotDayPicker({
             ),
           )}
         </ChipRow>
+      ) : null}
+      {shownDay !== null && hiddenCount > 0 ? (
+        <Link label={`Show all ${shownDay.slots.length} times`} onPress={onShowAll} />
       ) : null}
     </>
   );

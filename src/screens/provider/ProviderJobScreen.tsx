@@ -106,12 +106,31 @@ function suggestComplete(): void {
   });
 }
 
-// Worded for where the job stands: what is lost, a late warning, final.
+// Worded for where the job stands: what is lost, a late warning, final. A
+// booked visit that can still move offers a new time instead, in the
+// dialog's most prominent place.
 function confirmCancelJob(): void {
   const prompt = providerJobStore.cancelPrompt();
   if (prompt === null) return;
+  const id = providerJobStore.job?.id;
+  if (prompt.offersNewTime && id !== undefined) {
+    chooseAction({
+      title: prompt.title,
+      message: prompt.message,
+      keepLabel: 'Keep job',
+      choices: [
+        { label: 'Cancel job', onPress: () => void providerJobStore.cancel() },
+        {
+          label: 'Propose a new time',
+          onPress: () => router.push({ pathname: '/move-visit/[id]', params: { id } }),
+        },
+      ],
+    });
+    return;
+  }
   confirmDestructive({
-    ...prompt,
+    title: prompt.title,
+    message: prompt.message,
     confirmLabel: 'Cancel job',
     keepLabel: 'Keep job',
     onConfirm: () => void providerJobStore.cancel(),

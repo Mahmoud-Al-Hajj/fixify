@@ -320,7 +320,10 @@ export class JobStore {
     const { job } = this;
     if (job === null) return null;
     const at = this.nextVisit?.scheduledStart ?? job.requestedStart;
-    return cancelPrompt({ status: job.status, name: job.otherPartyName, at }, now);
+    return cancelPrompt(
+      { status: job.status, name: job.otherPartyName, at, canProposeTime: this.canProposeTime },
+      now,
+    );
   }
 
   // The next visit's length, which a new time keeps.
