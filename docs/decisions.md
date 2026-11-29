@@ -190,7 +190,8 @@ the rules memory alone kept are refused or checked as they happen:
   inputs' `editable`, the button's label) and popped the screen with `router.back()`. A Save
   with nothing changed popped without re-enabling and never crashed. So `ProfileFormStore`
   clears `isSubmitting` only on failure and on the next `open()`, and the screen leaves still
-  disabled.
+  disabled. `CategoriesFormStore` (Trades and rates) does the same (CR2, 2026-11-29): its
+  Save had the same shape, the rate fields' `editable` and the button re-enabled in the pop.
 
 ## Process
 

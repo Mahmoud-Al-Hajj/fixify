@@ -181,6 +181,32 @@ test('a saved set replaces the profile trades with what the server stored', asyn
   await store.submit();
 
   expect(availabilityStore.profile?.categories).toEqual(stored);
+});
+
+// docs/decisions.md, "A form that leaves on success stays submitting".
+test('a stored save stays submitting until the form opens again', async () => {
+  const store = opened();
+
+  expect(await store.submit()).toBe(true);
+  expect(store.isSubmitting).toBe(true);
+
+  store.open();
+
+  expect(store.isSubmitting).toBe(false);
+});
+
+test('a visit opened while a save waits stays blocked until it answers', async () => {
+  const pending = deferred<ReplaceOwnCategoriesResponse>();
+  replaceMock.mockReturnValue(pending.promise);
+  const store = opened();
+  const submitted = store.submit();
+
+  store.open();
+
+  expect(store.isSubmitting).toBe(true);
+  pending.resolve({ categories: [plumbing] });
+  await submitted;
+  store.open();
   expect(store.isSubmitting).toBe(false);
 });
 

@@ -24,9 +24,14 @@ export class CategoriesFormStore {
   error: string | null = null;
   // Only the newest submit may write its result.
   private submitSeq = 0;
+  // A save waiting on the server, so a visit opened meanwhile stays blocked.
+  private inFlight = false;
 
   constructor() {
-    makeAutoObservable<this, 'submitSeq'>(this, { submitSeq: false });
+    makeAutoObservable<this, 'submitSeq' | 'inFlight'>(this, {
+      submitSeq: false,
+      inFlight: false,
+    });
   }
 
   // The ticked trades, in the catalogue's order.
@@ -61,6 +66,7 @@ export class CategoriesFormStore {
     this.selectedIds = categories.map(({ id }) => id);
     this.rates = Object.fromEntries(categories.map(({ id, baseRate }) => [id, baseRate ?? '']));
     this.showErrors = false;
+    this.isSubmitting = this.inFlight;
     this.error = null;
   }
 
@@ -82,13 +88,16 @@ export class CategoriesFormStore {
     this.rates[id] = text;
   }
 
-  // Sent once, never retried; true once the server stored the set.
+  // Sent once, never retried; true once the server stored the set. A stored
+  // save stays submitting: the screen leaves disabled, and the next open()
+  // clears it.
   async submit(): Promise<boolean> {
     if (this.isSubmitting) return false;
     this.showErrors = true;
     if (this.selectionProblem !== null || Object.keys(this.rateProblems).length > 0) return false;
     const seq = ++this.submitSeq;
     this.isSubmitting = true;
+    this.inFlight = true;
     this.error = null;
     const categories = this.selectedIds.map((categoryId) => {
       const rate = this.rateOf(categoryId).trim();
@@ -96,26 +105,26 @@ export class CategoriesFormStore {
     });
     try {
       const response = await replaceOwnCategories({ categories });
+      this.inFlight = false;
       if (seq !== this.submitSeq) return false;
       availabilityStore.setCategories(response.categories);
+      // Re-enabling the form in the commit that pops its screen crashed Fabric
+      // (docs/decisions.md, "A form that leaves on success stays submitting").
       return true;
     } catch (err) {
+      this.inFlight = false;
       if (seq !== this.submitSeq) return false;
       runInAction(() => {
         this.error = toUserMessage(err);
+        this.isSubmitting = false;
       });
       return false;
-    } finally {
-      if (seq === this.submitSeq) {
-        runInAction(() => {
-          this.isSubmitting = false;
-        });
-      }
     }
   }
 
   reset(): void {
     this.submitSeq++;
+    this.inFlight = false;
     this.selectedIds = [];
     this.rates = {};
     this.showErrors = false;
