@@ -490,7 +490,7 @@ test('a stale reject says the job changed and shows the latest, without retrying
   expect(store.job).toEqual(cancelled);
   expect(rejectRequestMock).toHaveBeenCalledTimes(1);
   // No next step on a cancelled job, but the error keeps the footer.
-  expect(store.hasFooterAction).toBe(true);
+  expect(store.hasFooterAction()).toBe(true);
 });
 
 test.each<[RequestStatus, boolean]>([
@@ -567,8 +567,24 @@ test.each<[RequestStatus, PriceStatus, boolean, string]>([
 
   await store.open('r-1');
 
-  expect(store.canQuote).toBe(can);
+  expect(store.canQuote(EARLY)).toBe(can);
   expect(store.quoteButtonLabel).toBe(label);
+});
+
+// The server refuses a quote once the requested start has passed
+// (REQUESTED_START_PASSED); a job with no requested time can still be quoted.
+test.each<[string, Partial<RequestDetails>, boolean]>([
+  ['its time passed', {}, false],
+  ['a declined quote, its time passed', { priceStatus: 'declined', price: '40.00' }, false],
+  ['no requested time', { requestedStart: null }, true],
+])('pending, %s: can quote %p', async (_name, overrides, can) => {
+  getRequestMock.mockResolvedValue({ request: { ...job, ...overrides } });
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect(store.canQuote(PASSED)).toBe(can);
+  expect(store.hasFooterAction(PASSED)).toBe(can);
 });
 
 test.each<[RequestStatus, PriceStatus, string | null, { label: string; price: string } | null]>([
@@ -596,7 +612,7 @@ test.each<[string, Partial<RequestDetails>, Date, string | null]>([
     'pending with no quote, its time passed',
     {},
     PASSED,
-    "The time Rana Khoury asked for has passed. You can still send a quote; they'll pick a new time to accept it.",
+    'The time Rana Khoury asked for has passed. They need to pick a new time before you can quote.',
   ],
   [
     'pending with a quote sent, its time passed',
@@ -727,7 +743,7 @@ test('a booked visit not started 15 minutes past its start points to start or ca
   expect(store.isRunningLate(EARLY)).toBe(false);
   expect(store.isRunningLate(late)).toBe(true);
   expect(store.nextStep(late)).toBe(
-    `This visit was booked for ${formatTime('2026-11-09T10:00:00.000')} and hasn't started. Start it when you arrive, or call Rana Khoury to propose a new time.`,
+    `This visit was booked for ${formatTime('2026-11-09T10:00:00.000')} and hasn't started. Start it when you arrive, or propose a new time.`,
   );
 });
 
@@ -821,11 +837,11 @@ test.each<[RequestStatus, PriceStatus, string | null, boolean]>([
     const visits = status === 'in_progress' ? [visit('in_progress')] : [];
     getRequestMock.mockResolvedValue({ request: { ...job, status, priceStatus, paidAt, visits } });
     const store = new ProviderJobStore();
-    expect(store.hasFooterAction).toBe(false);
+    expect(store.hasFooterAction(EARLY)).toBe(false);
 
     await store.open('r-1');
 
-    expect(store.hasFooterAction).toBe(expected);
+    expect(store.hasFooterAction(EARLY)).toBe(expected);
   },
 );
 

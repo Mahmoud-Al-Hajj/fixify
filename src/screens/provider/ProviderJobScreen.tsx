@@ -209,7 +209,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
   return (
     <Screen
       // The footer pads the bottom inset while it shows.
-      edges={store.hasFooterAction ? ['right', 'left'] : ['right', 'bottom', 'left']}
+      edges={store.hasFooterAction() ? ['right', 'left'] : ['right', 'bottom', 'left']}
       background="surface.background"
       entering="none">
       {/* Which job this is, still in view once the header card scrolls away. */}

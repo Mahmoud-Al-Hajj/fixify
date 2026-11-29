@@ -386,12 +386,15 @@ export class ProviderJobStore {
   }
 
   // A first quote, or a new one after the customer declined
-  // (fixify-server src/libraries/quote-rules.ts QUOTE_RULES).
-  get canQuote(): boolean {
+  // (fixify-server src/libraries/quote-rules.ts QUOTE_RULES), while the
+  // requested time is ahead: a passed one is refused (REQUESTED_START_PASSED).
+  // A method, as pastTimeNotice, so it reads the clock when the screen renders.
+  canQuote(now: Date = new Date()): boolean {
     const { job } = this;
     return (
       job?.status === REQUEST_STATUS.PENDING &&
-      (job.priceStatus === PRICE_STATUS.NONE || job.priceStatus === PRICE_STATUS.DECLINED)
+      (job.priceStatus === PRICE_STATUS.NONE || job.priceStatus === PRICE_STATUS.DECLINED) &&
+      (job.requestedStart === null || !hasPassed(job.requestedStart, now))
     );
   }
 
@@ -435,7 +438,7 @@ export class ProviderJobStore {
     const name = job.otherPartyName;
     return job.priceStatus === PRICE_STATUS.PROPOSED
       ? `The time ${name} asked for has passed. They'll pick a new one when they accept your quote.`
-      : `The time ${name} asked for has passed. You can still send a quote; they'll pick a new time to accept it.`;
+      : `The time ${name} asked for has passed. They need to pick a new time before you can quote.`;
   }
 
   // A visit under way and no follow-up booked, unless a revised quote still
@@ -465,9 +468,10 @@ export class ProviderJobStore {
 
   // The job screen's footer shows: a next step to take, or the error of the
   // action that failed. The screen pads the bottom inset only without it.
-  get hasFooterAction(): boolean {
+  // A method, as canQuote.
+  hasFooterAction(now: Date = new Date()): boolean {
     return (
-      this.canQuote ||
+      this.canQuote(now) ||
       this.canStart ||
       this.canComplete ||
       this.canMarkPaid ||
@@ -547,7 +551,7 @@ export class ProviderJobStore {
       return `Did this visit happen? It was booked for ${bookedWindow(visit)} and never started.`;
     }
     if (visit !== null && this.isRunningLate(now)) {
-      return `This visit was booked for ${formatTime(visit.scheduledStart)} and hasn't started. Start it when you arrive, or call ${name} to propose a new time.`;
+      return `This visit was booked for ${formatTime(visit.scheduledStart)} and hasn't started. Start it when you arrive, or propose a new time.`;
     }
     const amount = job.price === null ? '' : ` ${formatPrice(job.price)}`;
     const quote = `your quote${job.price === null ? '' : ` of${amount}`}`;
