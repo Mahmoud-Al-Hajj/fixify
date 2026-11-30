@@ -33,8 +33,9 @@ export function cancelReasonsFor(
   return state === 'closed' ? [CANCEL_REASON.OTHER] : CANCEL_REASONS_BY_ROLE[role];
 }
 
-// The line under Cancel on a booked job: when free cancelling ends, or that
-// it has, from the server's closesAt; null with no window (or past it).
+// The line under Cancel on a booked job: until when any reason cancels, or
+// that it has closed, from the server's closesAt; null with no window (or past
+// it). No fees exist, so the copy never says "free".
 export function cancelHint(
   window: CancelWindow | null,
   state: CancelWindowState,
@@ -42,8 +43,8 @@ export function cancelHint(
 ): string | null {
   if (window === null || state === 'none') return null;
   return state === 'freeUntil'
-    ? `Free cancellation until ${formatDayAtTime(window.closesAt)}.`
-    : `Free cancellation ended at ${formatTime(window.closesAt)}. To cancel now, choose Other and say why, or call ${otherPartyName}.`;
+    ? `You can cancel until ${formatDayAtTime(window.closesAt)}.`
+    : `It's too late to cancel without a reason (closed at ${formatTime(window.closesAt)}). Call ${otherPartyName}, or choose Other and say why.`;
 }
 
 // A reason as the Cancel screen offers it, in the voice of whoever cancels;

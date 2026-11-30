@@ -32,12 +32,12 @@ test('no window, no limit', () => {
   expect(cancelWindowState(null, utc(8))).toBe('none');
 });
 
-test('the hint under Cancel says until when it is free, then that it ended and what is left', () => {
+test('the hint under Cancel says until when you can cancel, then that it closed and what is left', () => {
   expect(cancelHint(WINDOW, 'freeUntil', 'Elie')).toBe(
-    `Free cancellation until ${formatDayAtTime(WINDOW.closesAt)}.`,
+    `You can cancel until ${formatDayAtTime(WINDOW.closesAt)}.`,
   );
   expect(cancelHint(WINDOW, 'closed', 'Elie')).toBe(
-    `Free cancellation ended at ${formatTime(WINDOW.closesAt)}. To cancel now, choose Other and say why, or call Elie.`,
+    `It's too late to cancel without a reason (closed at ${formatTime(WINDOW.closesAt)}). Call Elie, or choose Other and say why.`,
   );
   expect(cancelHint(WINDOW, 'none', 'Elie')).toBeNull();
   expect(cancelHint(null, 'none', 'Elie')).toBeNull();
