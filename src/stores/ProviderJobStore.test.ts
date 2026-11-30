@@ -107,6 +107,7 @@ const bareRequest: ServiceRequest = {
   respondedAt: null,
   completedAt: null,
   rejectReason: null,
+  returnOfRequestId: null,
 };
 
 const job: RequestDetails = {
@@ -119,6 +120,7 @@ const job: RequestDetails = {
   revisionReason: null,
   items: [],
   cancelWindow: null,
+  returnOf: null,
 };
 
 function visit(status: VisitStatus): RequestVisit {

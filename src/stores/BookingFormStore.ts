@@ -3,14 +3,19 @@ import { makeAutoObservable, runInAction } from 'mobx';
 import {
   conflictingRequestId,
   createRequest,
+  getReturnMatch,
   type BookingWhere,
+  type ReturnOf,
   type ServiceRequest,
 } from '@/api/requests';
 import { ApiError, toUserMessage, VALIDATION_FAILED_CODE } from '@/lib/apiClient';
+import { formatDayAtTime } from '@/lib/dateTime';
 import { isInLebanonBounds, roundPoint, type GeoPoint } from '@/lib/geo';
 import { confirmHaptic } from '@/lib/haptics';
 import { SESSION_ALREADY_BOOKED_CODE } from '@/api/intake';
 import { CONFLICT_CODE } from '@/lib/enums';
+import { formatPrice } from '@/lib/price';
+import { isWellFormedReturnOf } from '@/lib/requestShape';
 import { authStore } from '@/stores/AuthStore';
 import { PROVIDER_NOT_FOUND_MESSAGE, type BookingDraft } from '@/stores/ProviderProfileStore';
 
@@ -70,11 +75,22 @@ export class BookingFormStore {
   conflictRequestId: string | null = null;
   // Set only from the server's 201; the screen shows success from this.
   created: ServiceRequest | null = null;
+  // The customer's job with this provider in this trade, completed under
+  // 24 h ago, that this booking may be a return visit for; null when none.
+  returnMatch: ReturnOf | null = null;
+  isCheckingMatch = false;
+  matchError: string | null = null;
+  // The answer to "Is this about that job?"; null until answered.
+  isReturnVisit: boolean | null = null;
   // Bumped by reset, so a booking still in flight never lands afterwards.
   private submitSeq = 0;
+  private matchSeq = 0;
 
   constructor() {
-    makeAutoObservable<this, 'submitSeq'>(this, { submitSeq: false });
+    makeAutoObservable<this, 'submitSeq' | 'matchSeq'>(this, {
+      submitSeq: false,
+      matchSeq: false,
+    });
   }
 
   get hasDraft(): boolean {
@@ -87,10 +103,19 @@ export class BookingFormStore {
     return this.draft !== null && this.draft.intakeSessionId !== null;
   }
 
-  get problems(): { description?: string; address?: string; addressDetails?: string } {
+  get problems(): {
+    description?: string;
+    address?: string;
+    addressDetails?: string;
+    returnVisit?: string;
+  } {
     const description = this.description.trim();
     const address = this.address.trim();
     return {
+      returnVisit:
+        this.returnMatch !== null && this.isReturnVisit === null
+          ? 'Answer the question above'
+          : undefined,
       addressDetails:
         this.addressDetails.trim().length > MAX_DIRECTIONS_LENGTH
           ? `Directions must be ${MAX_DIRECTIONS_LENGTH} characters or fewer`
@@ -128,20 +153,58 @@ export class BookingFormStore {
     return length >= DIRECTIONS_COUNT_FROM ? `${length}/${MAX_DIRECTIONS_LENGTH}` : undefined;
   }
 
+  get returnVisitError(): string | undefined {
+    return this.showErrors ? this.problems.returnVisit : undefined;
+  }
+
   get isValid(): boolean {
-    const { description, address, addressDetails } = this.problems;
-    return description === undefined && address === undefined && addressDetails === undefined;
+    return Object.values(this.problems).every((problem) => problem === undefined);
+  }
+
+  // "Is this about the Plumber job Ali finished on Mon 30 Nov at 14:00?"
+  get returnQuestion(): string | null {
+    const { draft, returnMatch } = this;
+    if (draft === null || returnMatch === null) return null;
+    return `Is this about the ${draft.categoryName} job ${draft.providerName} finished on ${formatDayAtTime(returnMatch.completedAt)}?`;
+  }
+
+  // Under the question once answered Yes.
+  get returnVisitHint(): string | null {
+    const { draft, returnMatch } = this;
+    if (draft === null || returnMatch === null || this.isReturnVisit !== true) return null;
+    return `${draft.providerName} will be asked to do it for free or for less than ${formatPrice(returnMatch.price)}.`;
+  }
+
+  // The sent screen's line under "Request sent", from the server's 201: a
+  // Yes the server didn't link (the 24 h passed, or another return visit to
+  // that job is open) is said, never hidden.
+  get sentLine(): string | null {
+    const { draft, created, returnMatch } = this;
+    if (draft === null || created === null) return null;
+    if (this.isReturnVisit !== true || returnMatch === null) {
+      return `${draft.providerName} will reply with a quote.`;
+    }
+    return created.returnOfRequestId === null
+      ? 'Sent as a normal request: the earlier job can no longer take a return visit.'
+      : `${draft.providerName} will reply with a quote: free or less than ${formatPrice(returnMatch.price)}.`;
   }
 
   // Starts booking a time from the profile. Choosing another time keeps what
   // the customer typed; after a booking went through, the next starts empty.
   // A session's suggested urgency applies once, when that session first
   // arrives, so unticking Urgent survives choosing another time.
+  // The return match is per provider and trade: another of either asks again.
   begin(draft: BookingDraft, suggestedUrgent = false): void {
     if (this.created !== null) this.clearForm();
     const isNewSession =
       draft.intakeSessionId !== null && draft.intakeSessionId !== this.draft?.intakeSessionId;
     if (isNewSession) this.isUrgent = suggestedUrgent;
+    if (
+      draft.providerId !== this.draft?.providerId ||
+      draft.categoryId !== this.draft?.categoryId
+    ) {
+      this.clearMatch();
+    }
     this.draft = draft;
     this.error = null;
     this.conflictRequestId = null;
@@ -170,11 +233,51 @@ export class BookingFormStore {
     this.isUrgent = !this.isUrgent;
   }
 
+  answerReturnVisit(isReturnVisit: boolean): void {
+    if (this.returnMatch !== null) this.isReturnVisit = isReturnVisit;
+  }
+
+  // On opening the form, and on Retry. The same job matched again keeps its
+  // answer; another job, or none, clears it. A failed check leaves booking
+  // open as a normal request.
+  async loadReturnMatch(): Promise<void> {
+    const { draft } = this;
+    if (draft === null || this.created !== null) return;
+    const seq = ++this.matchSeq;
+    this.isCheckingMatch = true;
+    this.matchError = null;
+    try {
+      const { match } = await getReturnMatch(draft.providerId, draft.categoryId);
+      if (seq !== this.matchSeq) return;
+      if (!isWellFormedReturnOf(match)) {
+        throw new Error('GET /requests/return-match returned a malformed price or time');
+      }
+      runInAction(() => {
+        if (match?.requestId !== this.returnMatch?.requestId) this.isReturnVisit = null;
+        this.returnMatch = match;
+      });
+    } catch {
+      if (seq !== this.matchSeq) return;
+      runInAction(() => {
+        this.matchError = `Couldn't check for a recent job with ${draft.providerName}.`;
+      });
+    } finally {
+      if (seq === this.matchSeq) {
+        runInAction(() => {
+          this.isCheckingMatch = false;
+        });
+      }
+    }
+  }
+
   // One booking at a time: a second tap while one is in flight does nothing,
   // since the server accepts identical requests. A failure keeps the form.
+  // Nor while the return match is checked: the question may still appear.
   async submit(): Promise<void> {
     const { draft } = this;
-    if (draft === null || this.isSubmitting || this.created !== null) return;
+    if (draft === null || this.isSubmitting || this.isCheckingMatch || this.created !== null) {
+      return;
+    }
     this.showErrors = true;
     if (!this.isValid) return;
     const seq = ++this.submitSeq;
@@ -195,6 +298,8 @@ export class BookingFormStore {
         addressText: this.address.trim(),
         requestedStart: draft.start,
         isUrgent: this.isUrgent,
+        // Only on Yes; the server links it only if the match still holds.
+        ...(this.isReturnVisit === true ? { isReturnVisit: true } : {}),
       };
       const { request } = await createRequest(
         draft.intakeSessionId !== null
@@ -250,6 +355,15 @@ export class BookingFormStore {
     this.error = null;
     this.conflictRequestId = null;
     this.created = null;
+    this.clearMatch();
+  }
+
+  private clearMatch(): void {
+    this.matchSeq++;
+    this.returnMatch = null;
+    this.isCheckingMatch = false;
+    this.matchError = null;
+    this.isReturnVisit = null;
   }
 }
 

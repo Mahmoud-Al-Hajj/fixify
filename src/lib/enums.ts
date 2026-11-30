@@ -195,6 +195,17 @@ export const CANCEL_REASONS_BY_ROLE: Record<RequestActorRole, readonly CancelRea
   ],
 };
 
+// fixify-server src/constants/reject-reason.ts REJECT_REASON. Why a provider
+// declined a return visit (a normal request is declined with none); other
+// needs a note.
+export const REJECT_REASON = {
+  NOT_RELATED_TO_MY_WORK: 'not_related_to_my_work',
+  CANNOT_COME: 'cannot_come',
+  OTHER: 'other',
+} as const;
+
+export type RejectReason = (typeof REJECT_REASON)[keyof typeof REJECT_REASON];
+
 // fixify-server src/constants/booking.ts AUTO_REJECT_REASON. A request's
 // rejectReason: the provider's quote on another request took its time.
 export const AUTO_REJECT_REASON = {

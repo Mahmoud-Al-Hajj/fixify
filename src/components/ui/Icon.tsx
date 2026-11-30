@@ -49,6 +49,8 @@ export type IconName =
   | 'cash-outline'
   | 'ban-outline'
   | 'list-outline'
+  // A return visit's link to the job it is for (JobScreen).
+  | 'return-up-back-outline'
   // What the AI noticed, on a diagnosis (DiagnosisSection), and that it was
   // seen in a photo (ObservationRow).
   | 'eye-outline'

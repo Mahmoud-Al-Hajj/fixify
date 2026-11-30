@@ -14,6 +14,7 @@ import {
   getIssueCard,
   getRequest,
   getRequestTimeline,
+  getReturnMatch,
   listRequestPhotos,
   listRequests,
   markRequestPaid,
@@ -60,6 +61,14 @@ test('getRequest reads one request', async () => {
   await getRequest(REQUEST_ID);
 
   expect(apiRequestMock).toHaveBeenCalledWith(`/requests/${REQUEST_ID}`);
+});
+
+test('getReturnMatch asks by provider and trade', async () => {
+  await getReturnMatch('31d0c1ab a/b', 4);
+
+  expect(apiRequestMock).toHaveBeenCalledWith(
+    '/requests/return-match?providerId=31d0c1ab%20a%2Fb&categoryId=4',
+  );
 });
 
 test("getRequestTimeline reads one request's events", async () => {

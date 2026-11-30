@@ -7,9 +7,11 @@ import {
   isEnumValue,
   JOB_EVENT_TYPE,
   PHOTO_KIND,
+  REJECT_REASON,
   REQUEST_ACTOR_ROLE,
   type CancelReason,
   type JobEventType,
+  type RejectReason,
   type RequestActorRole,
 } from '@/lib/enums';
 import { formatPrice, isPrice } from '@/lib/price';
@@ -98,6 +100,41 @@ function cancelledText(details: EventEntry['details']): string {
   return [label, words, text(details, 'note')].filter((part) => part !== null).join(' · ');
 }
 
+// Why a return visit was declined, in neutral words; other has none, its
+// note says it. Both null on a normal request's reject (no details).
+const REJECT_WORDS: Record<RejectReason, string | null> = {
+  [REJECT_REASON.NOT_RELATED_TO_MY_WORK]: 'not about the earlier job',
+  [REJECT_REASON.CANNOT_COME]: "couldn't come",
+  [REJECT_REASON.OTHER]: null,
+};
+
+export interface RejectedReason {
+  words: string | null;
+  note: string | null;
+}
+
+export function rejectedReason(details: EventEntry['details']): RejectedReason {
+  const reason = text(details, 'reason');
+  const words = reason !== null && isEnumValue(REJECT_REASON, reason) ? REJECT_WORDS[reason] : null;
+  return { words, note: text(details, 'note') };
+}
+
+// "Job declined · not about the earlier job · <note>"; "Job declined" alone
+// on a normal request.
+function rejectedText(details: EventEntry['details']): string {
+  const { words, note } = rejectedReason(details);
+  return ['Job declined', words, note].filter((part) => part !== null).join(' · ');
+}
+
+// The customer's headline on a declined return visit, with the provider's
+// reason once the timeline has it.
+export function declinedReturnLine(name: string, entries: readonly EventEntry[]): string {
+  const rejected = entries.find(({ type }) => type === JOB_EVENT_TYPE.REQUEST_REJECTED);
+  const { words, note } = rejectedReason(rejected?.details ?? null);
+  const line = `${name} declined the return visit${words === null ? '' : `: ${words}`}.`;
+  return note === null ? line : `${line} Their note: ${note}`;
+}
+
 function eventText({ type, details }: EventEntry): string {
   switch (type) {
     case JOB_EVENT_TYPE.REQUEST_CREATED:
@@ -125,7 +162,7 @@ function eventText({ type, details }: EventEntry): string {
     case JOB_EVENT_TYPE.REQUEST_PAID:
       return withValue('Paid in cash', price(details, 'price'));
     case JOB_EVENT_TYPE.REQUEST_REJECTED:
-      return 'Job declined';
+      return rejectedText(details);
     case JOB_EVENT_TYPE.REQUEST_CANCELLED:
       return cancelledText(details);
     case JOB_EVENT_TYPE.REQUEST_EXPIRED:

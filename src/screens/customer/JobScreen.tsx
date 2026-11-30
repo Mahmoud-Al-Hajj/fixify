@@ -9,6 +9,8 @@ import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Link } from '@/components/ui/Link';
+import { ListGroup } from '@/components/ui/ListGroup';
+import { ListRow } from '@/components/ui/ListRow';
 import { LoadState } from '@/components/ui/LoadState';
 import { MetaRow } from '@/components/ui/MetaRow';
 import { Notice } from '@/components/ui/Notice';
@@ -163,7 +165,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
   const status = store.statusView;
   const step = jobStep(job.status);
   const price = store.quotedPrice;
-  const { askedFor } = store;
+  const { askedFor, returnVisitRow } = store;
   const cancelHint = store.cancelChoice.hint(job.otherPartyName);
   // A price waiting on the customer is the one decision here, so it leads,
   // with the answer's error under it; an agreed price stays with the record.
@@ -286,6 +288,22 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
             />
           </View>
         </Card>
+
+        {/* The job this return visit is for: a request of its own. */}
+        {returnVisitRow !== null ? (
+          <ListGroup>
+            <ListRow
+              title={returnVisitRow.title}
+              supporting={returnVisitRow.supporting}
+              leadingIcon="return-up-back-outline"
+              actionLabel="Open"
+              accessibilityLabel={`${returnVisitRow.title}. Open that job`}
+              onPress={() =>
+                router.push({ pathname: '/jobs/[id]', params: { id: returnVisitRow.requestId } })
+              }
+            />
+          </ListGroup>
+        ) : null}
 
         <WhereSection
           address={job.addressText}

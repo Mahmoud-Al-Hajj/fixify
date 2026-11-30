@@ -1,5 +1,5 @@
 import type { IntakeMessage } from '@/api/intake';
-import type { IssueCard, RequestVisit, ServiceRequest } from '@/api/requests';
+import type { IssueCard, RequestVisit, ReturnOf, ServiceRequest } from '@/api/requests';
 import { isWallClock } from '@/lib/dateTime';
 import { isWellFormedDiagnosis } from '@/lib/diagnosis';
 import {
@@ -50,6 +50,11 @@ export function isWellFormedRequest(request: ServiceRequest): boolean {
     isTimeOrNull(request.completedAt) &&
     (request.rejectReason === null || isEnumValue(AUTO_REJECT_REASON, request.rejectReason))
   );
+}
+
+// The job a return visit is for, or the return match before booking.
+export function isWellFormedReturnOf(returnOf: ReturnOf | null): boolean {
+  return returnOf === null || (isPrice(returnOf.price) && isWallClock(returnOf.completedAt));
 }
 
 function isWellFormedMessage(message: IntakeMessage): boolean {

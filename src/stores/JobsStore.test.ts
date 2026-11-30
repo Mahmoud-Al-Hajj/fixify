@@ -62,11 +62,13 @@ function listed(overrides: Partial<ListedRequest> = {}): ListedRequest {
     respondedAt: '2026-11-06T09:30:02.004',
     completedAt: null,
     rejectReason: null,
+    returnOfRequestId: null,
     categoryName: 'Electrician',
     otherPartyName: 'Nour Khalil',
     otherPartyPhone: '+961 3 555 012',
     nextVisit: visit(),
     cancelWindow: null,
+    returnOf: null,
     ...overrides,
   };
 }

@@ -36,6 +36,8 @@ export type CreateRequestBody = BookingWhere & {
   requestedStart: string;
   estimatedDurationMinutes: number;
   isUrgent: boolean;
+  // Asks to link to the return match (default false); see getReturnMatch.
+  isReturnVisit?: boolean;
 };
 
 // POST /requests from an intake session: src/routes/requests.schema.ts
@@ -49,6 +51,7 @@ export type CreateSessionRequestBody = BookingWhere & {
   addressText: string;
   requestedStart: string;
   isUrgent: boolean;
+  isReturnVisit?: boolean;
 };
 
 // A request as the server stores it: fixify-server src/models-db/requests.ts Request.
@@ -81,6 +84,35 @@ export interface ServiceRequest {
   // SLOT_TAKEN when the provider's quote on another request at an overlapping
   // time rejected this one (its request_auto_rejected event); null otherwise.
   rejectReason: AutoRejectReason | null;
+  // The completed job this return visit is for; null on a normal request.
+  returnOfRequestId: string | null;
+}
+
+// The job a return visit is for, or a possible one before booking: the
+// customer's job with that provider in that trade, completed under 24 h ago.
+// price is that job's final price, the return visit's cap (fixify-server
+// src/models-db/requests.ts findReturnMatch, request-reads.ts).
+export interface ReturnOf {
+  requestId: string;
+  price: string;
+  completedAt: string;
+}
+
+// fixify-server src/controllers/requests.ts returnMatchHandler.
+export interface ReturnMatchResponse {
+  match: ReturnOf | null;
+}
+
+// GET /requests/return-match — the caller as customer. The most recent such
+// job with no pending, scheduled or in-progress return visit to it; null when
+// none. The server checks again at booking: isReturnVisit then links only if
+// the match still holds, else the request is created normal, with no error.
+export function getReturnMatch(
+  providerId: string,
+  categoryId: number,
+): Promise<ReturnMatchResponse> {
+  const query = `providerId=${encodeURIComponent(providerId)}&categoryId=${categoryId}`;
+  return apiRequest<ReturnMatchResponse>(`/requests/return-match?${query}`);
 }
 
 // The customer's own booking a CUSTOMER_TIME_CONFLICT names
@@ -140,6 +172,7 @@ export interface RequestNames {
 export interface ListedRequest extends ServiceRequest, RequestNames {
   nextVisit: RequestVisit | null;
   cancelWindow: CancelWindow | null;
+  returnOf: ReturnOf | null;
 }
 
 // A scheduled job's cancel window, on its earliest open visit: closed from
@@ -169,6 +202,7 @@ export interface ListRequestsResponse {
 export interface RequestDetails extends ServiceRequest, RequestNames {
   visits: RequestVisit[];
   cancelWindow: CancelWindow | null;
+  returnOf: ReturnOf | null;
   hasReview: boolean;
   revisionReason: string | null;
   items: RequestItem[];

@@ -125,6 +125,7 @@ function request(overrides: Partial<ServiceRequest> = {}): ServiceRequest {
     respondedAt: null,
     completedAt: null,
     rejectReason: null,
+    returnOfRequestId: null,
     ...overrides,
   };
 }
@@ -140,6 +141,7 @@ function details(overrides: Partial<RequestDetails> = {}): RequestDetails {
     revisionReason: null,
     items: [],
     cancelWindow: null,
+    returnOf: null,
     ...overrides,
   };
 }
@@ -1254,6 +1256,58 @@ test.each<[string, string | null, string]>([
   await store.open('r-1');
 
   expect(store.statusView?.label).toBe(label);
+});
+
+const returnOf = { requestId: 'r-0', price: '110.00', completedAt: '2026-11-08T15:30:00.000' };
+const declinedReturn = details({ status: 'rejected', returnOfRequestId: 'r-0', returnOf });
+const rejectedEvent = {
+  id: 'e-2',
+  type: 'request_rejected',
+  at: '2026-11-08T18:00:00.000',
+  actor: 'provider' as const,
+  details: { reason: 'not_related_to_my_work' },
+};
+
+test('a return visit links to the job it is for, with its price', async () => {
+  const store = await opened(details({ returnOfRequestId: 'r-0', returnOf }));
+
+  expect(store.returnVisitRow).toEqual({
+    requestId: 'r-0',
+    title: `Return visit for your Electrician job of ${formatDay(returnOf.completedAt)}`,
+    supporting: 'Original price $110.00',
+  });
+});
+
+test('a normal request has no return link', async () => {
+  const store = await opened(details());
+
+  expect(store.returnVisitRow).toBeNull();
+});
+
+test('a malformed return link is a load error, not a raw value', async () => {
+  getRequestMock.mockResolvedValue({
+    request: details({ returnOfRequestId: 'r-0', returnOf: { ...returnOf, price: '110' } }),
+  });
+  const store = new JobStore();
+
+  await store.open('r-1');
+
+  expect(store.job).toBeNull();
+  expect(store.error).not.toBeNull();
+});
+
+test.each<[string, string | null, string]>([
+  [
+    'its reason in the timeline',
+    'r-1',
+    'Nour Khalil declined the return visit: not about the earlier job.',
+  ],
+  ["another job's timeline", 'r-2', 'Nour Khalil declined the return visit.'],
+])('a declined return visit with %s', async (_name, timelineJobId, expected) => {
+  Object.assign(jobTimelineStore, { jobId: timelineJobId, entries: [rejectedEvent] });
+  const store = await opened(declinedReturn);
+
+  expect(store.headline(BEFORE)).toBe(expected);
 });
 
 test.each<[string, RequestStatus, string | null, boolean]>([

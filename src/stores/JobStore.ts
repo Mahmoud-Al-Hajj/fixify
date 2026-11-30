@@ -36,7 +36,7 @@ import {
   VISIT_STATUS,
   type RequestStatus,
 } from '@/lib/enums';
-import { timelineItems, type TimelineRow } from '@/lib/jobEvents';
+import { declinedReturnLine, timelineItems, type TimelineRow } from '@/lib/jobEvents';
 import {
   EXPIRED,
   hasExpired,
@@ -57,7 +57,13 @@ import { openDialer } from '@/lib/phone';
 import { DEFAULT_JOB_MINUTES } from '@/lib/sessionBooking';
 import { authStore } from '@/stores/AuthStore';
 import { OWN_BOOKING_MESSAGE, SLOT_HELD_MESSAGE } from '@/stores/BookingFormStore';
-import { isWellFormedBrief, isWellFormedRequest, isWellFormedVisit } from '@/lib/requestShape';
+import { formatPrice } from '@/lib/price';
+import {
+  isWellFormedBrief,
+  isWellFormedRequest,
+  isWellFormedReturnOf,
+  isWellFormedVisit,
+} from '@/lib/requestShape';
 import { jobTimelineStore } from '@/stores/JobTimelineStore';
 
 export const SLOT_TAKEN_MESSAGE = 'This time was just taken. Pick another time, then accept again.';
@@ -417,6 +423,18 @@ export class JobStore {
     return this.job?.status === REQUEST_STATUS.CANCELLED && this.job.intakeSessionId !== null;
   }
 
+  // A return visit's link to the job it is for (a separate request, not a
+  // follow-up visit).
+  get returnVisitRow(): { requestId: string; title: string; supporting: string } | null {
+    const returnOf = this.job?.returnOf ?? null;
+    if (this.job === null || returnOf === null) return null;
+    return {
+      requestId: returnOf.requestId,
+      title: `Return visit for your ${this.job.categoryName} job of ${formatDay(returnOf.completedAt)}`,
+      supporting: `Original price ${formatPrice(returnOf.price)}`,
+    };
+  }
+
   // One review per completed job (fixify-server src/models-db/reviews.ts insertReview).
   get canReview(): boolean {
     return this.job?.status === REQUEST_STATUS.COMPLETED && !this.job.hasReview;
@@ -464,8 +482,14 @@ export class JobStore {
         return job.hasReview
           ? `Thanks. Your review is on ${name}'s profile, tied to this job.`
           : `Job done. How did ${name} do?`;
-      // The status band says it all.
+      // A declined return visit says why; otherwise the status band says it all.
       case REQUEST_STATUS.REJECTED:
+        return job.returnOfRequestId === null
+          ? null
+          : declinedReturnLine(
+              name,
+              jobTimelineStore.jobId === job.id ? jobTimelineStore.entries : [],
+            );
       case REQUEST_STATUS.CANCELLED:
         return null;
     }
@@ -563,6 +587,7 @@ export class JobStore {
       if (
         !isWellFormedRequest(request) ||
         !request.visits.every(isWellFormedVisit) ||
+        !isWellFormedReturnOf(request.returnOf) ||
         !isWellFormedBrief(issueCard)
       ) {
         throw new Error(
