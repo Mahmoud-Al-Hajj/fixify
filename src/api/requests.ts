@@ -8,6 +8,7 @@ import type {
   ItemSource,
   PhotoKind,
   PriceStatus,
+  RejectReason,
   RequestActorRole,
   RequestStatus,
   ServiceType,
@@ -391,14 +392,26 @@ export function getIssueCard(id: string): Promise<IssueCardResponse> {
   return apiRequest<IssueCardResponse>(`/requests/${encodeURIComponent(id)}/issue-card`);
 }
 
+// The reject body: fixify-server src/routes/requests.schema.ts
+// rejectRequestSchema (strict, optional). Required on a return visit, a 400 on
+// a normal request (src/libraries/requests.ts rejectRequest); note as for cancel.
+export interface RejectRequestBody {
+  reason: RejectReason;
+  note?: string;
+}
+
 // POST /requests/:id/reject — the provider, while pending only
 // (src/libraries/request-state-machine.ts TRANSITION_ACTORS); 409
-// INVALID_TRANSITION otherwise. Answers with the bare request
-// (src/controllers/requests.ts rejectRequestHandler).
-export function rejectRequest(id: string): Promise<RequestActionResponse> {
-  return apiRequest<RequestActionResponse>(`/requests/${encodeURIComponent(id)}/reject`, {
-    method: 'POST',
-  });
+// INVALID_TRANSITION otherwise. A normal request is sent with no body.
+// Answers with the bare request (src/controllers/requests.ts rejectRequestHandler).
+export function rejectRequest(
+  id: string,
+  body?: RejectRequestBody,
+): Promise<RequestActionResponse> {
+  return apiRequest<RequestActionResponse>(
+    `/requests/${encodeURIComponent(id)}/reject`,
+    body === undefined ? { method: 'POST' } : { method: 'POST', body },
+  );
 }
 
 // POST /requests/:id/start — the provider, while scheduled

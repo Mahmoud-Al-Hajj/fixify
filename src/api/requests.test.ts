@@ -102,6 +102,15 @@ test("the provider reads a request's issue card and can reject it", async () => 
   ]);
 });
 
+test('rejectRequest sends a return visit reason and note as the body', async () => {
+  await rejectRequest(REQUEST_ID, { reason: 'other', note: 'Out of the country' });
+
+  expect(apiRequestMock).toHaveBeenCalledWith(`/requests/${REQUEST_ID}/reject`, {
+    method: 'POST',
+    body: { reason: 'other', note: 'Out of the country' },
+  });
+});
+
 test('saveRequestItems puts the whole list', async () => {
   const body = {
     items: [{ name: 'Hose clamp', quantity: 1, unit: null, estimatedUnitPrice: null }],

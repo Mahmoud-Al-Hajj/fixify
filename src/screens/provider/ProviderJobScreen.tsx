@@ -9,6 +9,8 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Icon } from '@/components/ui/Icon';
 import { Link } from '@/components/ui/Link';
+import { ListGroup } from '@/components/ui/ListGroup';
+import { ListRow } from '@/components/ui/ListRow';
 import { LoadState } from '@/components/ui/LoadState';
 import { MetaRow } from '@/components/ui/MetaRow';
 import { Notice } from '@/components/ui/Notice';
@@ -166,7 +168,8 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
   const slip = store.slip();
   const missed = store.isMissed();
   const cancelHint = store.cancelChoice.hint(job.otherPartyName);
-  const { diagnosis, customerMessages, priceSummary, askedFor, pin, record } = store;
+  const { diagnosis, customerMessages, priceSummary, askedFor, pin, record, returnVisitRow } =
+    store;
   const pair = jobPhotosStore.comparePair;
   // Done and paid, the before and after moves up into the record.
   const compare =
@@ -237,6 +240,25 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
             error={store.callError}
           />
         </View>
+
+        {/* The job this return visit is for: a request of its own. */}
+        {returnVisitRow !== null ? (
+          <ListGroup>
+            <ListRow
+              title={returnVisitRow.title}
+              supporting={returnVisitRow.supporting}
+              leadingIcon="return-up-back-outline"
+              actionLabel="Open"
+              accessibilityLabel={`${returnVisitRow.title}. Open that job`}
+              onPress={() =>
+                router.push({
+                  pathname: '/requests/[id]',
+                  params: { id: returnVisitRow.requestId },
+                })
+              }
+            />
+          </ListGroup>
+        ) : null}
 
         <WhereSection
           address={job.addressText}
@@ -408,7 +430,11 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
             label={store.isRejecting ? 'Declining…' : 'Decline this request'}
             variant="destructive"
             disabled={store.isBusy}
-            onPress={confirmDecline}
+            onPress={
+              store.isReturnVisit
+                ? () => router.push({ pathname: '/decline/[id]', params: { id: job.id } })
+                : confirmDecline
+            }
           />
         ) : null}
         {store.canCancel ? (

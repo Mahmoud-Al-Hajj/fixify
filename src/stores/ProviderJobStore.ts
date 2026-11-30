@@ -18,7 +18,9 @@ import {
   type RequestVisit,
 } from '@/api/requests';
 import { CancelChoice } from '@/helpers/CancelChoice';
+import { LeavingSubmit } from '@/helpers/LeavingSubmit';
 import { PullState } from '@/helpers/PullState';
+import { ReasonForm } from '@/helpers/ReasonForm';
 import { ApiError, toUserMessage } from '@/lib/apiClient';
 import { addVisitToCalendar, CALENDAR_ERROR_MESSAGE } from '@/lib/calendar';
 import { cancelPrompt, type CancelPrompt } from '@/lib/cancelText';
@@ -41,9 +43,11 @@ import {
   CONFLICT_CODE,
   MESSAGE_SENDER,
   PRICE_STATUS,
+  REJECT_REASON,
   REQUEST_ACTOR_ROLE,
   REQUEST_STATUS,
   VISIT_STATUS,
+  type RejectReason,
   type RequestStatus,
 } from '@/lib/enums';
 import { timelineItems, type TimelineRow } from '@/lib/jobEvents';
@@ -65,7 +69,7 @@ import {
   type JobStatusView,
   type VisitProposal,
 } from '@/lib/jobStatus';
-import { formatPrice } from '@/lib/price';
+import { formatPrice, isFree } from '@/lib/price';
 import { authStore } from '@/stores/AuthStore';
 import {
   isTimeAnswer,
@@ -73,7 +77,12 @@ import {
   timeAnswerErrorMessage,
   type TimeAnswer,
 } from '@/stores/JobStore';
-import { isWellFormedBrief, isWellFormedRequest, isWellFormedVisit } from '@/lib/requestShape';
+import {
+  isWellFormedBrief,
+  isWellFormedRequest,
+  isWellFormedReturnOf,
+  isWellFormedVisit,
+} from '@/lib/requestShape';
 import { jobTimelineStore } from '@/stores/JobTimelineStore';
 
 export const REQUEST_NOT_FOUND_MESSAGE = "This request couldn't be found.";
@@ -177,6 +186,10 @@ export class ProviderJobStore {
     REQUEST_ACTOR_ROLE.PROVIDER,
     () => this.job?.cancelWindow ?? null,
   );
+  // Why a return visit is declined, on the Decline screen; it leaves on
+  // success, so it stays disabled then (helpers/LeavingSubmit).
+  readonly declineForm = new ReasonForm<RejectReason>(REJECT_REASON.OTHER);
+  readonly declineSubmit = new LeavingSubmit();
   // Only the newest load may write its result.
   private loadSeq = 0;
 
@@ -395,6 +408,24 @@ export class ProviderJobStore {
     return this.job?.status === REQUEST_STATUS.PENDING;
   }
 
+  // A new request for the customer's earlier job, asked for free or below its
+  // price because the work wasn't right (not a follow-up visit). Declining one
+  // needs a reason.
+  get isReturnVisit(): boolean {
+    return (this.job?.returnOf ?? null) !== null;
+  }
+
+  // A return visit's link to the job it is for.
+  get returnVisitRow(): { requestId: string; title: string; supporting: string } | null {
+    const returnOf = this.job?.returnOf ?? null;
+    if (this.job === null || returnOf === null) return null;
+    return {
+      requestId: returnOf.requestId,
+      title: `Return visit for ${this.job.otherPartyName}'s ${this.job.categoryName} job of ${formatDay(returnOf.completedAt)}`,
+      supporting: `Original price ${formatPrice(returnOf.price)}`,
+    };
+  }
+
   get canCancel(): boolean {
     return this.job !== null && PROVIDER_CANCELLABLE.has(this.job.status);
   }
@@ -582,6 +613,12 @@ export class ProviderJobStore {
         if (job.priceStatus === PRICE_STATUS.DECLINED) {
           return `${name} declined ${quote}. Send a new one or decline the request.`;
         }
+        if (job.returnOf !== null) {
+          const cap = job.returnOf.price;
+          return isFree(cap)
+            ? `${name} asks you to come back: the earlier job wasn't right. It was free, so this one is too.`
+            : `${name} asks you to come back: the earlier job wasn't right. Quote it free or below ${formatPrice(cap)}.`;
+        }
         return `${name} is waiting for your quote.`;
       case REQUEST_STATUS.SCHEDULED:
         return when === null ? null : `Booked for ${when}. Start the job when you arrive.`;
@@ -687,6 +724,7 @@ export class ProviderJobStore {
       if (
         !isWellFormedRequest(request) ||
         !request.visits.every(isWellFormedVisit) ||
+        !isWellFormedReturnOf(request.returnOf) ||
         !isWellFormedBrief(issueCard)
       ) {
         throw new Error(
@@ -711,8 +749,30 @@ export class ProviderJobStore {
     }
   }
 
-  async reject(): Promise<void> {
-    await this.act('reject', rejectRequest);
+  // A normal request is declined with no body (from a confirm dialog). A
+  // return visit is sent with the picked reason and note, nothing until they
+  // are valid (the Decline screen shows why). True when the server took it.
+  async reject(): Promise<boolean> {
+    if (!this.isReturnVisit) return this.act('reject', (id) => rejectRequest(id));
+    const body = this.declineForm.body();
+    if (body === null) return false;
+    const submit = this.declineSubmit;
+    submit.begin();
+    const sent = await this.act('reject', (id) => rejectRequest(id, body));
+    if (sent) submit.succeeded();
+    else submit.failed();
+    return sent;
+  }
+
+  // The Decline screen opens with no reason picked.
+  openDecline(): void {
+    this.declineForm.reset();
+    this.declineSubmit.open();
+  }
+
+  // A refused decline, shown on the Decline screen.
+  get declineError(): string | null {
+    return this.failedAction === 'reject' ? this.actionError : null;
   }
 
   // Sent with the picked reason and note; nothing is sent until they are
@@ -816,6 +876,8 @@ export class ProviderJobStore {
     this.directionsError = null;
     this.callError = null;
     this.cancelChoice.reset();
+    this.declineForm.reset();
+    this.declineSubmit.reset();
   }
 
   // The dialer with the customer's number, as JobStore.call.

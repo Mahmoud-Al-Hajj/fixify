@@ -18,6 +18,7 @@ import {
   type RequestVisit,
   type ServiceRequest,
 } from '@/api/requests';
+import { PICK_REASON_MESSAGE } from '@/helpers/ReasonForm';
 import { ApiError } from '@/lib/apiClient';
 import { CANCEL_WINDOW_CLOSED_MESSAGE } from '@/lib/cancelWindow';
 import { addVisitToCalendar } from '@/lib/calendar';
@@ -458,6 +459,120 @@ test('a diagnosis that came after booking is marked late', async () => {
   await store.open('r-1');
 
   expect(store.isLateDiagnosis).toBe(true);
+});
+
+const returnOf = { requestId: 'r-0', price: '40.00', completedAt: '2026-11-08T16:30:00.000' };
+const returnVisit: RequestDetails = { ...job, returnOfRequestId: 'r-0', returnOf };
+
+test('a return visit links to the job it is for and asks for a quote under its price', async () => {
+  getRequestMock.mockResolvedValue({ request: returnVisit });
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect(store.isReturnVisit).toBe(true);
+  expect(store.returnVisitRow).toEqual({
+    requestId: 'r-0',
+    title: `Return visit for Rana Khoury's Plumber job of ${formatDay(returnOf.completedAt)}`,
+    supporting: 'Original price $40.00',
+  });
+  expect(store.nextStep(new Date(2026, 10, 9, 8, 0))).toBe(
+    "Rana Khoury asks you to come back: the earlier job wasn't right. Quote it free or below $40.00.",
+  );
+});
+
+test('a return visit for a free job can only be free', async () => {
+  getRequestMock.mockResolvedValue({
+    request: { ...returnVisit, returnOf: { ...returnOf, price: '0.00' } },
+  });
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect(store.nextStep(new Date(2026, 10, 9, 8, 0))).toBe(
+    "Rana Khoury asks you to come back: the earlier job wasn't right. It was free, so this one is too.",
+  );
+});
+
+test('a normal request is no return visit', async () => {
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect(store.isReturnVisit).toBe(false);
+  expect(store.returnVisitRow).toBeNull();
+});
+
+test('a malformed original price is a load error', async () => {
+  getRequestMock.mockResolvedValue({
+    request: { ...returnVisit, returnOf: { ...returnOf, price: '40' } },
+  });
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect(store.job).toBeNull();
+  expect(store.error).toBe(GENERIC_MESSAGE);
+});
+
+test('declining a return visit with no reason sends nothing and asks for one', async () => {
+  getRequestMock.mockResolvedValue({ request: returnVisit });
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+  store.openDecline();
+
+  expect(await store.reject()).toBe(false);
+
+  expect(rejectRequestMock).not.toHaveBeenCalled();
+  expect(store.declineForm.reasonError).toBe(PICK_REASON_MESSAGE);
+});
+
+test('declining a return visit sends the reason and note, and stays submitting', async () => {
+  getRequestMock.mockResolvedValue({ request: returnVisit });
+  rejectRequestMock.mockResolvedValue({ request: { ...bareRequest, status: 'rejected' } });
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+  store.openDecline();
+  store.declineForm.select('other');
+  store.declineForm.setNote('  Away until next week ');
+
+  expect(await store.reject()).toBe(true);
+
+  expect(rejectRequestMock).toHaveBeenCalledWith('r-1', {
+    reason: 'other',
+    note: 'Away until next week',
+  });
+  expect(store.declineSubmit.isSubmitting).toBe(true);
+  expect(store.declineError).toBeNull();
+});
+
+test('a refused decline is shown on the Decline screen and the job refetched', async () => {
+  getRequestMock.mockResolvedValue({ request: returnVisit });
+  rejectRequestMock.mockRejectedValue(
+    new ApiError(409, 'INVALID_TRANSITION', "Cannot move from 'cancelled' to 'rejected'"),
+  );
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+  store.openDecline();
+  store.declineForm.select('cannot_come');
+
+  expect(await store.reject()).toBe(false);
+
+  expect(rejectRequestMock).toHaveBeenCalledTimes(1);
+  expect(getRequestMock).toHaveBeenCalledTimes(2);
+  expect(store.declineError).toBe(JOB_CHANGED_MESSAGE);
+  expect(store.declineSubmit.isSubmitting).toBe(false);
+});
+
+test('opening the Decline screen again starts with no reason', async () => {
+  getRequestMock.mockResolvedValue({ request: returnVisit });
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+  store.declineForm.select('cannot_come');
+
+  store.openDecline();
+
+  expect(store.declineForm.reason).toBeNull();
 });
 
 test.each<[RequestStatus, boolean]>([

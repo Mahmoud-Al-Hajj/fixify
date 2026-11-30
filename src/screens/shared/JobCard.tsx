@@ -40,6 +40,7 @@ function spokenDetails(
   if (role === REQUEST_ACTOR_ROLE.PROVIDER) {
     parts.push(job.addressText);
     if (job.isUrgent) parts.push('Urgent');
+    if (job.returnOf !== null) parts.push('Return visit');
   }
   return parts.map((part) => `, ${part}`).join('');
 }
@@ -49,7 +50,8 @@ function spokenDetails(
 // the title, and the next visit's time, or the time asked for while no visit
 // exists yet. What tells jobs apart differs by side: the customer sees their
 // own description (two Electrician jobs read alike otherwise); the provider
-// sees where the job is and whether it is urgent. A job that waits on this
+// sees where the job is, whether it is urgent and whether it is a return
+// visit. A job that waits on this
 // side ends with its one next move in brand blue; the whole card opens it.
 export const JobCard = memo(function JobCard({ job, role, slip, onPress }: JobCardProps) {
   const status = jobStatusView(job.status, job.priceStatus, role, job.rejectReason);
@@ -81,6 +83,9 @@ export const JobCard = memo(function JobCard({ job, role, slip, onPress }: JobCa
           {isProvider ? <MetaRow icon="location-outline" text={job.addressText} /> : null}
           {isProvider && job.isUrgent ? (
             <MetaRow icon="alert-circle-outline" text="Urgent" color="urgent" />
+          ) : null}
+          {isProvider && job.returnOf !== null ? (
+            <MetaRow icon="return-up-back-outline" text="Return visit" />
           ) : null}
         </View>
         <View style={styles.provider}>

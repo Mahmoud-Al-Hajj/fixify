@@ -2,6 +2,7 @@ import { expect, test } from '@jest/globals';
 
 import {
   formatPrice,
+  isFree,
   isPrice,
   partPriceProblem,
   quotePriceProblem,
@@ -37,6 +38,17 @@ test.each([
 ])('formats %s as %s', (value, expected) => {
   expect(isPrice(value)).toBe(true);
   expect(formatPrice(value)).toBe(expected);
+});
+
+test.each([
+  ['0.00', true],
+  ['000.00', true],
+  ['0.01', false],
+  ['10.00', false],
+  ['0', false],
+  ['abc', false],
+])('isFree(%p) is %p', (value, expected) => {
+  expect(isFree(value)).toBe(expected);
 });
 
 test.each(['55.5', '55', '-1.00', '1e3', '123456789.00', ' 55.50', '', 'abc'])(

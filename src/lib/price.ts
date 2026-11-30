@@ -7,6 +7,12 @@ export function isPrice(value: string): boolean {
   return PRICE.test(value);
 }
 
+// "0.00": a free job, such as a return visit done for nothing.
+export function isFree(value: string): boolean {
+  const match = PRICE.exec(value);
+  return match !== null && /^0+$/.test(match[1]) && match[2] === '00';
+}
+
 // A price as a provider types it, the server's rule for a quote: up to eight
 // whole digits, at most two decimals, and more than zero
 // (fixify-server src/routes/requests.schema.ts PRICE). Checked as text, so
