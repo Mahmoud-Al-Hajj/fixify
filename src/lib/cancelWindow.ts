@@ -1,5 +1,5 @@
 import type { CancelWindow } from '@/api/requests';
-import { hasPassed } from '@/lib/dateTime';
+import { formatDayAtTime, formatTime, hasPassed } from '@/lib/dateTime';
 import {
   CANCEL_REASON,
   CANCEL_REASONS_BY_ROLE,
@@ -31,6 +31,19 @@ export function cancelReasonsFor(
   state: CancelWindowState,
 ): readonly CancelReason[] {
   return state === 'closed' ? [CANCEL_REASON.OTHER] : CANCEL_REASONS_BY_ROLE[role];
+}
+
+// The line under Cancel on a booked job: when free cancelling ends, or that
+// it has, from the server's closesAt; null with no window (or past it).
+export function cancelHint(
+  window: CancelWindow | null,
+  state: CancelWindowState,
+  otherPartyName: string,
+): string | null {
+  if (window === null || state === 'none') return null;
+  return state === 'freeUntil'
+    ? `Free cancellation until ${formatDayAtTime(window.closesAt)}.`
+    : `Free cancellation ended at ${formatTime(window.closesAt)}. To cancel now, choose Other and say why, or call ${otherPartyName}.`;
 }
 
 // A reason as the Cancel screen offers it, in the voice of whoever cancels;

@@ -165,6 +165,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
   const nextStep = store.nextStep();
   const slip = store.slip();
   const missed = store.isMissed();
+  const cancelHint = store.cancelChoice.hint(job.otherPartyName);
   const { diagnosis, customerMessages, priceSummary, askedFor, pin, record } = store;
   const pair = jobPhotosStore.comparePair;
   // Done and paid, the before and after moves up into the record.
@@ -215,7 +216,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
             <NextStepCard text={nextStep} tone={store.nextStepTone()}>
               {/* A missed visit's question: "Yes, start it now" is the footer's
                   button; the other answer moves it. */}
-              {missed && store.canProposeTime ? (
+              {missed && store.canProposeTimeNow() ? (
                 <Button
                   label="No, propose a new time"
                   variant="secondary"
@@ -310,7 +311,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
               onAddToCalendar={store.canAddToCalendar ? () => store.addToCalendar() : undefined}
               calendarError={store.calendarError}
             />
-            {store.canProposeTime ? (
+            {store.canProposeTimeNow() ? (
               <Link
                 label="Propose a new time"
                 disabled={store.isBusy}
@@ -411,12 +412,19 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
           />
         ) : null}
         {store.canCancel ? (
-          <Link
-            label={store.isCancelling ? 'Cancelling…' : 'Cancel this job'}
-            variant="destructive"
-            disabled={store.isBusy}
-            onPress={confirmCancel}
-          />
+          <View style={styles.cancel}>
+            <Link
+              label={store.isCancelling ? 'Cancelling…' : 'Cancel this job'}
+              variant="destructive"
+              disabled={store.isBusy}
+              onPress={confirmCancel}
+            />
+            {cancelHint !== null ? (
+              <Typography variant="bodySmall" color="textMuted.default">
+                {cancelHint}
+              </Typography>
+            ) : null}
+          </View>
         ) : null}
       </Page>
 
@@ -431,6 +439,9 @@ const styles = StyleSheet.create({
     gap: theme.spacing.md,
   },
   figure: {
+    gap: theme.spacing.xs,
+  },
+  cancel: {
     gap: theme.spacing.xs,
   },
 });

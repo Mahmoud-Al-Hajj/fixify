@@ -52,7 +52,27 @@ test.each<[string, EventEntry, string]>([
   ['completed', entry('request_completed'), 'Job completed'],
   ['paid', entry('request_paid', { price: '40.00' }), 'Paid in cash: $40.00'],
   ['declined', entry('request_rejected'), 'Job declined'],
-  ['cancelled', entry('request_cancelled', { from: 'pending' }), 'Job cancelled'],
+  ['cancelled, before reasons', entry('request_cancelled', { from: 'pending' }), 'Job cancelled'],
+  [
+    'cancelled with a reason and a note',
+    entry('request_cancelled', { from: 'scheduled', reason: 'changed_plans', note: 'Moving' }),
+    'Job cancelled · plans changed · Moving',
+  ],
+  [
+    'a no-show',
+    entry('request_cancelled', { from: 'scheduled', reason: 'customer_no_show' }),
+    "Job cancelled · customer wasn't there",
+  ],
+  [
+    'a late cancel, Other and its note',
+    entry('request_cancelled', { reason: 'other', note: 'Burst pipe', late: true }),
+    'Cancelled late · Burst pipe',
+  ],
+  [
+    'an unknown reason is left out',
+    entry('request_cancelled', { reason: 'weather' }),
+    'Job cancelled',
+  ],
   ['reviewed', entry('review_created', { reviewId: 'r1' }), 'Review left'],
   [
     'three before photos',

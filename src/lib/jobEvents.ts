@@ -3,10 +3,12 @@ import type { IconName } from '@/components/ui/Icon';
 import type { IconBadgeTone } from '@/components/ui/IconBadge';
 import { formatSlotStart, isWallClock } from '@/lib/dateTime';
 import {
+  CANCEL_REASON,
   isEnumValue,
   JOB_EVENT_TYPE,
   PHOTO_KIND,
   REQUEST_ACTOR_ROLE,
+  type CancelReason,
   type JobEventType,
   type RequestActorRole,
 } from '@/lib/enums';
@@ -75,6 +77,27 @@ function quoteText(details: EventEntry['details']): string {
   return reason ? `New price: ${revised} · ${reason}` : `New price: ${revised}`;
 }
 
+// A cancel's reason in neutral words: who cancelled shows beside the line.
+// Other has none; its note says it.
+const CANCEL_WORDS: Record<CancelReason, string | null> = {
+  [CANCEL_REASON.CHANGED_PLANS]: 'plans changed',
+  [CANCEL_REASON.FOUND_SOMEONE_ELSE]: 'found someone else',
+  [CANCEL_REASON.PROVIDER_NO_SHOW]: "provider didn't come",
+  [CANCEL_REASON.CANNOT_MAKE_IT]: "couldn't make it",
+  [CANCEL_REASON.CUSTOMER_NO_SHOW]: "customer wasn't there",
+  [CANCEL_REASON.JOB_NOT_SUITABLE]: 'job not suitable',
+  [CANCEL_REASON.OTHER]: null,
+};
+
+// "Job cancelled · plans changed · <note>"; "Cancelled late" inside the
+// cancel window. A cancel from before reasons reads "Job cancelled".
+function cancelledText(details: EventEntry['details']): string {
+  const reason = text(details, 'reason');
+  const words = reason !== null && isEnumValue(CANCEL_REASON, reason) ? CANCEL_WORDS[reason] : null;
+  const label = details?.late === true ? 'Cancelled late' : 'Job cancelled';
+  return [label, words, text(details, 'note')].filter((part) => part !== null).join(' · ');
+}
+
 function eventText({ type, details }: EventEntry): string {
   switch (type) {
     case JOB_EVENT_TYPE.REQUEST_CREATED:
@@ -104,7 +127,7 @@ function eventText({ type, details }: EventEntry): string {
     case JOB_EVENT_TYPE.REQUEST_REJECTED:
       return 'Job declined';
     case JOB_EVENT_TYPE.REQUEST_CANCELLED:
-      return 'Job cancelled';
+      return cancelledText(details);
     case JOB_EVENT_TYPE.REQUEST_EXPIRED:
       return 'Expired: the requested time passed with no booking';
     case JOB_EVENT_TYPE.REQUEST_AUTO_REJECTED:

@@ -3,7 +3,12 @@ import { makeAutoObservable } from 'mobx';
 import type { CancelWindow } from '@/api/requests';
 import { LeavingSubmit } from '@/helpers/LeavingSubmit';
 import { ReasonForm } from '@/helpers/ReasonForm';
-import { cancelReasonsFor, cancelWindowState, type CancelWindowState } from '@/lib/cancelWindow';
+import {
+  cancelHint,
+  cancelReasonsFor,
+  cancelWindowState,
+  type CancelWindowState,
+} from '@/lib/cancelWindow';
 import { CANCEL_REASON, type CancelReason, type RequestActorRole } from '@/lib/enums';
 
 // One side's cancel of the job on screen: the reason and note picked, the
@@ -30,6 +35,11 @@ export class CancelChoice {
 
   state(now: Date = new Date()): CancelWindowState {
     return cancelWindowState(this.window(), now);
+  }
+
+  // The line under Cancel on the job screen, or null.
+  hint(otherPartyName: string, now: Date = new Date()): string | null {
+    return cancelHint(this.window(), this.state(now), otherPartyName);
   }
 
   // This side's reasons, or only Other inside the window.

@@ -164,6 +164,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
   const step = jobStep(job.status);
   const price = store.quotedPrice;
   const { askedFor } = store;
+  const cancelHint = store.cancelChoice.hint(job.otherPartyName);
   // A price waiting on the customer is the one decision here, so it leads,
   // with the answer's error under it; an agreed price stays with the record.
   const quoteFirst = store.canRespondToQuote;
@@ -333,7 +334,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
               onAddToCalendar={store.canAddToCalendar ? () => store.addToCalendar() : undefined}
               calendarError={store.calendarError}
             />
-            {store.canProposeTime ? (
+            {store.canProposeTimeNow() ? (
               <Link
                 label="Propose a new time"
                 disabled={store.isBusy}
@@ -388,12 +389,19 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
 
         {/* Can't be undone and rarely wanted, so it is quiet; it still asks first. */}
         {store.canCancel ? (
-          <Link
-            label={store.isCancelling ? 'Cancelling…' : 'Cancel this job'}
-            variant="destructive"
-            disabled={store.isBusy}
-            onPress={openCancel}
-          />
+          <View style={styles.cancel}>
+            <Link
+              label={store.isCancelling ? 'Cancelling…' : 'Cancel this job'}
+              variant="destructive"
+              disabled={store.isBusy}
+              onPress={openCancel}
+            />
+            {cancelHint !== null ? (
+              <Typography variant="bodySmall" color="textMuted.default">
+                {cancelHint}
+              </Typography>
+            ) : null}
+          </View>
         ) : null}
       </Page>
       <AcceptedSheet />
@@ -412,5 +420,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: theme.spacing.sm,
+  },
+  cancel: {
+    gap: theme.spacing.xs,
   },
 });

@@ -1,6 +1,8 @@
 import { expect, test } from '@jest/globals';
 
+import { formatDayAtTime, formatTime } from '@/lib/dateTime';
 import {
+  cancelHint,
   cancelReasonLabel,
   cancelReasonsFor,
   cancelWindowState,
@@ -28,6 +30,17 @@ test.each<[string, Date, CancelWindowState]>([
 
 test('no window, no limit', () => {
   expect(cancelWindowState(null, utc(8))).toBe('none');
+});
+
+test('the hint under Cancel says until when it is free, then that it ended and what is left', () => {
+  expect(cancelHint(WINDOW, 'freeUntil', 'Elie')).toBe(
+    `Free cancellation until ${formatDayAtTime(WINDOW.closesAt)}.`,
+  );
+  expect(cancelHint(WINDOW, 'closed', 'Elie')).toBe(
+    `Free cancellation ended at ${formatTime(WINDOW.closesAt)}. To cancel now, choose Other and say why, or call Elie.`,
+  );
+  expect(cancelHint(WINDOW, 'none', 'Elie')).toBeNull();
+  expect(cancelHint(null, 'none', 'Elie')).toBeNull();
 });
 
 test('each side picks from its own reasons, and only Other inside the window', () => {
