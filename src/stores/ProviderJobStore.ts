@@ -17,10 +17,12 @@ import {
   type RequestItem,
   type RequestVisit,
 } from '@/api/requests';
+import { CancelChoice } from '@/helpers/CancelChoice';
 import { PullState } from '@/helpers/PullState';
 import { ApiError, toUserMessage } from '@/lib/apiClient';
 import { addVisitToCalendar, CALENDAR_ERROR_MESSAGE } from '@/lib/calendar';
 import { cancelPrompt, type CancelPrompt } from '@/lib/cancelText';
+import { CANCEL_WINDOW_CLOSED_MESSAGE } from '@/lib/cancelWindow';
 import {
   formatDate,
   formatDay,
@@ -134,6 +136,9 @@ function actionErrorMessage(
   ) {
     return toUserMessage(err);
   }
+  if (err instanceof ApiError && err.code === CONFLICT_CODE.CANCEL_WINDOW_CLOSED) {
+    return CANCEL_WINDOW_CLOSED_MESSAGE;
+  }
   if (
     err instanceof ApiError &&
     err.status === 409 &&
@@ -168,6 +173,10 @@ export class ProviderJobStore {
   calendarError: string | null = null;
   directionsError: string | null = null;
   callError: string | null = null;
+  readonly cancelChoice = new CancelChoice(
+    REQUEST_ACTOR_ROLE.PROVIDER,
+    () => this.job?.cancelWindow ?? null,
+  );
   // Only the newest load may write its result.
   private loadSeq = 0;
 
@@ -273,16 +282,19 @@ export class ProviderJobStore {
     return visitSlip(this.nextVisit, now);
   }
 
+  // A new time can be proposed: none inside the cancel window.
+  canProposeTimeNow(now: Date = new Date()): boolean {
+    return this.canProposeTime && this.cancelChoice.state(now) !== 'closed';
+  }
+
   // The cancel confirm's words for where the job stands. A method: it reads
   // the clock when Cancel is tapped.
   cancelPrompt(now: Date = new Date()): CancelPrompt | null {
     const { job } = this;
     if (job === null) return null;
     const at = this.nextVisit?.scheduledStart ?? job.requestedStart;
-    return cancelPrompt(
-      { status: job.status, name: job.otherPartyName, at, canProposeTime: this.canProposeTime },
-      now,
-    );
+    const canProposeTime = this.canProposeTimeNow(now);
+    return cancelPrompt({ status: job.status, name: job.otherPartyName, at, canProposeTime }, now);
   }
 
   // Cancelling a job under way first asks whether any work was done: if so,
@@ -703,8 +715,12 @@ export class ProviderJobStore {
     await this.act('reject', rejectRequest);
   }
 
-  async cancel(): Promise<void> {
-    await this.act('cancel', cancelRequest);
+  // Sent with the picked reason and note; nothing is sent until they are
+  // valid (the form shows why). True when the server took it.
+  async cancel(): Promise<boolean> {
+    const body = this.cancelChoice.form.body();
+    if (body === null) return false;
+    return this.act('cancel', (id) => cancelRequest(id, body));
   }
 
   async start(now: Date = new Date()): Promise<void> {
@@ -789,6 +805,7 @@ export class ProviderJobStore {
     this.calendarError = null;
     this.directionsError = null;
     this.callError = null;
+    this.cancelChoice.form.reset();
   }
 
   // The dialer with the customer's number, as JobStore.call.

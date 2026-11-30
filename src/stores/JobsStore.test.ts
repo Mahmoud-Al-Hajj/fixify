@@ -66,6 +66,7 @@ function listed(overrides: Partial<ListedRequest> = {}): ListedRequest {
     otherPartyName: 'Nour Khalil',
     otherPartyPhone: '+961 3 555 012',
     nextVisit: visit(),
+    cancelWindow: null,
     ...overrides,
   };
 }

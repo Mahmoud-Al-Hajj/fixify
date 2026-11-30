@@ -18,8 +18,10 @@ import {
   type RequestVisit,
   type ServiceRequest,
 } from '@/api/requests';
+import { PICK_REASON_MESSAGE } from '@/helpers/ReasonForm';
 import { ApiError } from '@/lib/apiClient';
 import { addVisitToCalendar } from '@/lib/calendar';
+import { CANCEL_WINDOW_CLOSED_MESSAGE } from '@/lib/cancelWindow';
 import { formatDay, formatTime } from '@/lib/dateTime';
 import { DETAIL_STATE } from '@/lib/detailState';
 import type { RequestStatus } from '@/lib/enums';
@@ -137,6 +139,7 @@ function details(overrides: Partial<RequestDetails> = {}): RequestDetails {
     hasReview: false,
     revisionReason: null,
     items: [],
+    cancelWindow: null,
     ...overrides,
   };
 }
@@ -673,6 +676,7 @@ test('the busy flags name only the action in flight', async () => {
 
   const cancelling = await opened();
   cancelRequestMock.mockReturnValue(deferred<RequestActionResponse>().promise);
+  cancelling.cancelChoice.form.select('changed_plans');
   void cancelling.cancel();
   expect([cancelling.isBusy, cancelling.isCancelling, cancelling.isRetiming]).toEqual([
     true,
@@ -704,6 +708,7 @@ test('the busy flags clear once the action is answered', async () => {
   cancelRequestMock.mockResolvedValue({ request: quoted });
   getRequestMock.mockResolvedValue({ request: quoted });
 
+  store.cancelChoice.form.select('changed_plans');
   await store.cancel();
 
   expect([store.isBusy, store.isCancelling]).toEqual([false, false]);
@@ -717,6 +722,7 @@ test('quoteBusy names an accept or decline in flight, never a cancel', async () 
 
   const cancelling = await opened();
   cancelRequestMock.mockReturnValue(deferred<RequestActionResponse>().promise);
+  cancelling.cancelChoice.form.select('changed_plans');
   void cancelling.cancel();
   expect(cancelling.actionInFlight).toBe('cancel');
   expect(cancelling.quoteBusy).toBeNull();
@@ -813,6 +819,7 @@ test('a conflict on decline or cancel says the job changed', async () => {
 
   await store.declineQuote();
   expect(store.actionError).toBe(JOB_CHANGED_MESSAGE);
+  store.cancelChoice.form.select('changed_plans');
   await store.cancel();
   expect(store.actionError).toBe(JOB_CHANGED_MESSAGE);
 });
@@ -821,6 +828,7 @@ test('any other action failure shows its message and still refetches', async () 
   const store = await opened();
   cancelRequestMock.mockRejectedValue(new ApiError(0, 'NETWORK_ERROR', 'Could not reach'));
 
+  store.cancelChoice.form.select('changed_plans');
   await store.cancel();
 
   expect(store.actionError).toBe('Could not reach');
@@ -1259,4 +1267,78 @@ test.each<[string, RequestStatus, string | null, boolean]>([
   await store.open('r-1');
 
   expect(store.canDescribeAgain).toBe(expected);
+});
+
+// The visit is 9 Nov 10:00–11:00 in Beirut; its window closes at 07:00.
+const inWindow = details({
+  status: 'scheduled',
+  priceStatus: 'accepted',
+  visits: [visit],
+  cancelWindow: { closesAt: '2026-11-09T07:00:00.000', reopensAt: '2026-11-09T11:00:00.000' },
+});
+const BEFORE_WINDOW = new Date(Date.UTC(2026, 10, 8, 12, 0));
+const INSIDE_WINDOW = new Date(Date.UTC(2026, 10, 9, 6, 0));
+
+test('nothing is sent until a reason is picked', async () => {
+  const store = await opened(inWindow);
+
+  expect(await store.cancel()).toBe(false);
+
+  expect(cancelRequestMock).not.toHaveBeenCalled();
+  expect(store.cancelChoice.form.reasonError).toBe(PICK_REASON_MESSAGE);
+});
+
+test('a cancel sends the reason and the trimmed note', async () => {
+  const store = await opened(inWindow);
+  cancelRequestMock.mockResolvedValue(actionResponse({ status: 'cancelled' }));
+  store.cancelChoice.form.select('other');
+  store.cancelChoice.form.setNote('  Water is off in the building ');
+
+  expect(await store.cancel()).toBe(true);
+
+  expect(cancelRequestMock).toHaveBeenCalledWith('r-1', {
+    reason: 'other',
+    note: 'Water is off in the building',
+  });
+});
+
+test('a cancel refused inside the window says so and shows the latest, without retrying', async () => {
+  const store = await opened(inWindow);
+  cancelRequestMock.mockRejectedValue(
+    new ApiError(409, 'CANCEL_WINDOW_CLOSED', 'Too close', {
+      closesAt: '2026-11-09T07:00:00.000',
+      reopensAt: '2026-11-09T11:00:00.000',
+    }),
+  );
+  store.cancelChoice.form.select('changed_plans');
+
+  expect(await store.cancel()).toBe(false);
+
+  expect(store.actionError).toBe(CANCEL_WINDOW_CLOSED_MESSAGE);
+  expect(cancelRequestMock).toHaveBeenCalledTimes(1);
+  expect(getRequestMock).toHaveBeenCalledTimes(2);
+});
+
+test('inside the window only Other is offered, and no new time, nor in the cancel confirm', async () => {
+  const store = await opened(inWindow);
+
+  expect(store.cancelChoice.state(BEFORE_WINDOW)).toBe('freeUntil');
+  expect(store.cancelChoice.reasons(BEFORE_WINDOW)).toHaveLength(4);
+  expect(store.canProposeTimeNow(BEFORE_WINDOW)).toBe(true);
+  expect(store.cancelPrompt(BEFORE_WINDOW)?.offersNewTime).toBe(true);
+
+  expect(store.cancelChoice.state(INSIDE_WINDOW)).toBe('closed');
+  expect(store.cancelChoice.reasons(INSIDE_WINDOW)).toEqual(['other']);
+  expect(store.canProposeTimeNow(INSIDE_WINDOW)).toBe(false);
+  expect(store.cancelPrompt(INSIDE_WINDOW)?.offersNewTime).toBe(false);
+});
+
+test('another job starts its cancel from no reason', async () => {
+  const store = await opened(inWindow);
+  store.cancelChoice.form.select('other');
+  getRequestMock.mockResolvedValueOnce({ request: { ...inWindow, id: 'r-2' } });
+
+  await store.open('r-2');
+
+  expect(store.cancelChoice.form.reason).toBeNull();
 });

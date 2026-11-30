@@ -19,6 +19,7 @@ import {
   type ServiceRequest,
 } from '@/api/requests';
 import { ApiError } from '@/lib/apiClient';
+import { CANCEL_WINDOW_CLOSED_MESSAGE } from '@/lib/cancelWindow';
 import { addVisitToCalendar } from '@/lib/calendar';
 import { formatDate, formatDay, formatTime } from '@/lib/dateTime';
 import { DETAIL_STATE } from '@/lib/detailState';
@@ -117,6 +118,7 @@ const job: RequestDetails = {
   hasReview: false,
   revisionReason: null,
   items: [],
+  cancelWindow: null,
 };
 
 function visit(status: VisitStatus): RequestVisit {
@@ -257,7 +259,15 @@ function busyFlags(store: ProviderJobStore): boolean[] {
 
 test.each([
   ['reject', 1, () => rejectRequestMock, (s: ProviderJobStore) => s.reject()],
-  ['cancel', 2, () => cancelRequestMock, (s: ProviderJobStore) => s.cancel()],
+  [
+    'cancel',
+    2,
+    () => cancelRequestMock,
+    (s: ProviderJobStore) => {
+      s.cancelChoice.form.select('cannot_make_it');
+      return s.cancel();
+    },
+  ],
   ['start', 3, () => startRequestMock, (s: ProviderJobStore) => s.start()],
   ['complete', 4, () => completeRequestMock, (s: ProviderJobStore) => s.complete()],
   ['markPaid', 5, () => markRequestPaidMock, (s: ProviderJobStore) => s.markPaid()],
@@ -520,9 +530,10 @@ test('cancel shows what the refetch returns', async () => {
   const cancelled = { ...job, status: 'cancelled' as const };
   getRequestMock.mockResolvedValueOnce({ request: cancelled });
 
+  store.cancelChoice.form.select('cannot_make_it');
   await store.cancel();
 
-  expect(cancelRequestMock).toHaveBeenCalledWith('r-1');
+  expect(cancelRequestMock).toHaveBeenCalledWith('r-1', { reason: 'cannot_make_it' });
   expect(store.job).toEqual(cancelled);
   expect(store.actionInFlight).toBeNull();
   expect(store.actionError).toBeNull();
@@ -538,10 +549,34 @@ test('a stale cancel says the job changed and shows the latest, without retrying
   const completed = { ...job, status: 'completed' as const };
   getRequestMock.mockResolvedValueOnce({ request: completed });
 
+  store.cancelChoice.form.select('cannot_make_it');
   await store.cancel();
 
   expect(store.actionError).toBe(JOB_CHANGED_MESSAGE);
   expect(store.job).toEqual(completed);
+  expect(cancelRequestMock).toHaveBeenCalledTimes(1);
+});
+
+test('inside the window the provider may give only Other, and a refusal there says so', async () => {
+  const booked = {
+    ...job,
+    status: 'scheduled' as const,
+    visits: [visit('scheduled')],
+    cancelWindow: { closesAt: '2026-11-09T07:00:00.000', reopensAt: '2026-11-09T11:00:00.000' },
+  };
+  getRequestMock.mockResolvedValue({ request: booked });
+  const store = new ProviderJobStore();
+  await store.open('r-1');
+  // 9 Nov 08:00 in Beirut: inside the window.
+  const inside = new Date(Date.UTC(2026, 10, 9, 6, 0));
+  expect(store.cancelChoice.reasons(inside)).toEqual(['other']);
+  expect(store.canProposeTimeNow(inside)).toBe(false);
+  cancelRequestMock.mockRejectedValue(new ApiError(409, 'CANCEL_WINDOW_CLOSED', 'Too close'));
+  store.cancelChoice.form.select('cannot_make_it');
+
+  await store.cancel();
+
+  expect(store.actionError).toBe(CANCEL_WINDOW_CLOSED_MESSAGE);
   expect(cancelRequestMock).toHaveBeenCalledTimes(1);
 });
 

@@ -4,6 +4,7 @@ import { CONFLICT_CODE } from '@/lib/enums';
 import type {
   AutoRejectReason,
   AiStatus,
+  CancelReason,
   ItemSource,
   PhotoKind,
   PriceStatus,
@@ -138,6 +139,17 @@ export interface RequestNames {
 // (src/libraries/request-reads.ts attachNextVisits).
 export interface ListedRequest extends ServiceRequest, RequestNames {
   nextVisit: RequestVisit | null;
+  cancelWindow: CancelWindow | null;
+}
+
+// A scheduled job's cancel window, on its earliest open visit: closed from
+// closesAt (3 h before the start) until reopensAt (that visit's scheduled
+// end); null on any other job. Wall-clock, compared with the clock only
+// (fixify-server src/libraries/cancel-rules.ts; GET /requests and
+// GET /requests/:id, never an action's response).
+export interface CancelWindow {
+  closesAt: string;
+  reopensAt: string;
 }
 
 // fixify-server src/controllers/requests.ts listRequestsHandler. Newest first
@@ -156,6 +168,7 @@ export interface ListRequestsResponse {
 // when there are none (the same function).
 export interface RequestDetails extends ServiceRequest, RequestNames {
   visits: RequestVisit[];
+  cancelWindow: CancelWindow | null;
   hasReview: boolean;
   revisionReason: string | null;
   items: RequestItem[];
@@ -284,12 +297,25 @@ export function proposeQuote(id: string, body: ProposeQuoteBody): Promise<Reques
   });
 }
 
+// The cancel body: fixify-server src/routes/requests.schema.ts
+// cancelRequestSchema (strict). reason is from the caller's role list
+// (CANCEL_REASONS_BY_ROLE, else 400); note is trimmed, 1–300 characters,
+// required with other, left out when blank.
+export interface CancelRequestBody {
+  reason: CancelReason;
+  note?: string;
+}
+
 // POST /requests/:id/cancel — the customer may cancel while pending,
 // scheduled or in progress, the provider while scheduled or in progress
-// (src/libraries/request-state-machine.ts TRANSITION_ACTORS).
-export function cancelRequest(id: string): Promise<RequestActionResponse> {
+// (src/libraries/request-state-machine.ts TRANSITION_ACTORS). Inside a
+// scheduled job's cancel window only other with a note goes through (a late
+// cancel); any other reason is 409 CANCEL_WINDOW_CLOSED
+// (src/libraries/cancel-rules.ts).
+export function cancelRequest(id: string, body: CancelRequestBody): Promise<RequestActionResponse> {
   return apiRequest<RequestActionResponse>(`/requests/${encodeURIComponent(id)}/cancel`, {
     method: 'POST',
+    body,
   });
 }
 

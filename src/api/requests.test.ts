@@ -68,15 +68,18 @@ test("getRequestTimeline reads one request's events", async () => {
   expect(apiRequestMock).toHaveBeenCalledWith(`/requests/${REQUEST_ID}/timeline`);
 });
 
-test('the quote and cancel actions post with no body', async () => {
+test('the quote actions post with no body, cancel with its reason', async () => {
   await acceptQuote(REQUEST_ID);
   await declineQuote(REQUEST_ID);
-  await cancelRequest(REQUEST_ID);
+  await cancelRequest(REQUEST_ID, { reason: 'other', note: 'Water is off' });
 
   expect(apiRequestMock.mock.calls).toEqual([
     [`/requests/${REQUEST_ID}/quote/accept`, { method: 'POST' }],
     [`/requests/${REQUEST_ID}/quote/decline`, { method: 'POST' }],
-    [`/requests/${REQUEST_ID}/cancel`, { method: 'POST' }],
+    [
+      `/requests/${REQUEST_ID}/cancel`,
+      { method: 'POST', body: { reason: 'other', note: 'Water is off' } },
+    ],
   ]);
 });
 
