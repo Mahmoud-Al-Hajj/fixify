@@ -19,6 +19,7 @@ PENDING ──accept quote(C)──> SCHEDULED ──start(P)──> IN_PROGRESS
 - Quote state is a separate field (`none` → `proposed` → `accepted` | `declined`), because a revised quote happens while the job is `in_progress`. There is no "quoted" job status; never render one.
 - Every review is tied to a request that reached `completed`, at most one per request, enforced in the database.
 - The server validates every transition. The client never assumes one succeeded and never renders a state change before the server confirms it.
+- Every cancel carries a reason from the caller's role list (note required with `other`). A `scheduled` job has a cancel window, from 3 h before its earliest open visit until that visit's end: inside it, only `other` with a note cancels (a late cancel), and no new time can be proposed. The client reads `cancelWindow` (`closesAt`, `reopensAt`) from the request and compares it with the clock; it never computes the window or keeps the 3 h itself, and still handles a 409 `CANCEL_WINDOW_CLOSED`. Details: `docs/server-contract.md`.
 
 ## Out of scope
 
@@ -35,8 +36,8 @@ Considered and rejected. Do not build, suggest, scaffold or reintroduce them as 
 
 Five concepts; the UI misrepresents the product if they are conflated.
 
-- **Request**: the job. Description, address, price, status. One booked from an intake session links to it.
-- **Visit**: one time the provider shows up; a request has zero or more (rescheduling, follow-ups, multi-day work). A booking screen shows a list of visits, never a single date.
+- **Request**: the job. Description, address, price, status. One booked from an intake session links to it. A **return visit** is a request linked (`returnOfRequestId`, `returnOf`) to the customer's job with the same provider and trade completed under 24 h earlier, quoted free or below that job's price because the work wasn't right.
+- **Visit**: one time the provider shows up; a request has zero or more (rescheduling, follow-ups, multi-day work). A booking screen shows a list of visits, never a single date. A follow-up visit (added by the provider to a job in progress) is not a return visit (a new request); never merge the two.
 - **Job event**: append-only record of every action. Renders as the progress timeline and doubles as the notification feed.
 - **Intake session**: the problem described before any job exists. Its messages hold the customer's text and photos (customer photos exist only here), and it holds the AI diagnosis. The provider's job photos (before, after, extra) belong to the request (`/requests/:id/photos`) and both sides see them.
 - **Review**: one per completed request.

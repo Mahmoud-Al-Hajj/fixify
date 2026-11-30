@@ -1,8 +1,15 @@
 # Server asks: cancelling, no-shows and missed visits (2026-11-27)
 
-**Status:** proposed, nothing built on the server. The client steps that need no server change
-are done (PROGRESS.md "Missed visits and cancelling": M1, M2, CA1, CA2). No client step waits on
-these; each one below gets its own client step once it is on `fixify_verify`.
+**Status (2026-11-30):** S5 is built and deployed, in a changed form (below); S6 holds as
+written; S7 is not built; S8 is out of scope. The shipped contract is in
+`docs/server-contract.md` ("Cancelling and the cancel window", "Rejecting a request", "Return
+visits"). The client steps that need no server change are done (PROGRESS.md "Missed visits and
+cancelling": M1, M2, CA1, CA2).
+
+**M1/M2 still hold.** After a booked visit's scheduled end, both cancel and propose reopen (the
+cancel window ends at `reopensAt`), so the missed-visit lines ("propose a new time or cancel")
+stay true. Inside the window (3 h before the start until the end) they don't: there a cancel
+needs reason `other` with a note, and no new time can be proposed.
 
 **Why.** A booked visit that never started stayed "Running late" for ever (the 23 Nov Rana and
 Elie job, four days on, with 3 proposed and 3 withdrawn times). Today a cancel carries no
@@ -27,6 +34,17 @@ Without payments, Fixify keeps both sides' right to cancel and makes each cancel
 costs (CA1, CA2), record why (S5), and count against the side at fault (S7). Ordered by value.
 
 ## S5: a reason on cancel and reject
+
+**Done (server `3950124`, `7406219`, deployed 2026-11-30), differing from the draft below:**
+- Cancel: the reason is **required** (no body is a 400), with the role lists drafted here; the
+  note is at most **300** characters and required with `other`. A 3-hour cancel window on
+  scheduled jobs came with it (supervisor's rule).
+- Reject: a reason applies to **return visits only** (`not_related_to_my_work`,
+  `cannot_come`, `other`); a normal reject takes no body and refuses a reason.
+- `request_cancelled` details: `from`, `reason`, `note`, `late`; `request_rejected`: `reason`,
+  `note`.
+
+The original draft, kept for the record:
 
 **Why.** Fault decides who bears a cancel, and the timeline should say what happened. Today
 `POST /requests/:id/cancel` and `POST /requests/:id/reject` take no body.
@@ -70,6 +88,9 @@ integers:
 **Client after.** "Cancelled 1 of 12 booked jobs" on the profile, shown only from 3 bookings.
 
 ## S8: at most 3 proposals per visit
+
+**Out of scope (2026-11-30).** Not built. The cancel window instead stops a new time being
+proposed from 3 hours before the visit, which covers rescheduling to dodge a late cancel.
 
 **Why.** The 23 Nov job had 3 times proposed and 3 withdrawn, with no end. TaskRabbit does
 not let rescheduling be used to dodge a late cancel.

@@ -604,6 +604,17 @@ A booked visit never started stayed "Running late" for ever (the 23 Nov Rana/Eli
 | IC1 intake chat fixes (Mahmoud 2026-11-29, from the phone): the trade picker has Cancel (`IntakeStore.closeTradePicker`); "Add a close-up" / "Add more detail" show whenever the AI asks and can diagnose again, on a no-trade result too (`showsAskReplies`); when the server's `missingInfo.ask` is already in the AI's message (`aiMessageBody`) no second bubble repeats it, otherwise the canned ask bubble stays; the no-trade heading is "No trade suggested yet."; before the first diagnosis, text with no photo hints "A photo would help the provider." | +81 −50 source against ~44 (50% rule hit: the trade list and ask block were re-indented when wrapped and extracted) / +73 tests | built — tsc, lint, prettier, jest (63 suites, 1368 tests); phone check pending (Mahmoud) |
 | B1 the provider writes and edits their About (Mahmoud 2026-11-29; the server took `bio` on `PATCH /providers/me` all along, the client never sent it): an About row on Your profile, always shown ("Add a short intro" / the text, Add / Edit), opens `/about` (`AboutScreen`, `AboutFormStore` on `LeavingSubmit`, `AvailabilityStore.setProfile`); trimmed, up to 1000 characters, saved empty clears it (null). Not at signup | +181 −11 source against ~130 / +114 tests | built — tsc, lint, prettier, jest (64 suites, 1375 tests); phone check pending (Mahmoud) |
 
+## Cancel window and return visits (supervisor's rules; approved 2026-11-30, plan `~/.claude/plans/pasted-content-id-0b36-task-two-glittery-wigderson.md`)
+
+Server `3950124`…`ca6b41b` and migration 013 are deployed (2026-11-30); contract in `docs/server-contract.md`. **Deploy constraint:** the live server already refuses a cancel with no reason, so the current APK cannot cancel: client A (CW1, CW2) is urgent. CW and RV avoid the existing CA and B1 names.
+
+| Step | What | Status |
+|---|---|---|
+| CW1 client A, data and stores: `cancelRequest(id, { reason, note })`, `CANCEL_REASON` by role, `CONFLICT_CODE.CANCEL_WINDOW_CLOSED`, `cancelWindow` on the request types; both job stores: window closed/open from `cancelWindow` and the clock, reason and note state with validation, the 409 path (message + refetch) | ~100 / ~80 tests | not started |
+| CW2 client A, screens: a shared cancel reason sheet before CA1's confirm; "Free cancellation until {time}" before the window; inside it only Other with a note ("Too close to the start time…"); NT1's Propose a new time hidden inside the window; timeline copy for the reason, note and late cancel | ~130 / ~60 tests | not started |
+| RV1 client B, customer: `getReturnMatch`, `isReturnVisit` on booking, the confirm question on the booking form (Yes / No, an answer needed), "sent as a normal request" when the 201 isn't linked; the job screen's return-visit link and a rejected return visit's reason | ~170 / ~90 tests | not started |
+| RV2 client B, provider: the Return visit marker, link and original price on the job; the quote form's Free / Discount (Free only at a cap of 0; `RETURN_VISIT_PRICE` on the field); the reject reason sheet on a return visit; `formatPrice` "0.00" → "Free" (every caller checked); no Mark as paid on a free job | ~185 / ~80 tests | not started |
+
 ## Later
 
 Audited against the code 2026-11-15: done, out-of-scope, duplicate and stale lines removed.
