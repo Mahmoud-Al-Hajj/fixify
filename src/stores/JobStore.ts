@@ -610,7 +610,17 @@ export class JobStore {
   async cancel(): Promise<boolean> {
     const body = this.cancelChoice.form.body();
     if (body === null) return false;
-    return this.act('cancel', (id) => cancelRequest(id, body));
+    const { submit } = this.cancelChoice;
+    submit.begin();
+    const sent = await this.act('cancel', (id) => cancelRequest(id, body));
+    if (sent) submit.succeeded();
+    else submit.failed();
+    return sent;
+  }
+
+  // A refused cancel, shown on the Cancel screen.
+  get cancelError(): string | null {
+    return this.failedAction === 'cancel' ? this.actionError : null;
   }
 
   // A new time for a pending job, a slot's start sent unchanged. True when the
@@ -693,7 +703,7 @@ export class JobStore {
     this.callError = null;
     this.calendarError = null;
     this.accepted = null;
-    this.cancelChoice.form.reset();
+    this.cancelChoice.reset();
   }
 
   // Sent once, never retried. Success or failure, the job is fetched again,

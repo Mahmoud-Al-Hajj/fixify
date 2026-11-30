@@ -20,7 +20,7 @@ import { Sheet } from '@/components/ui/Sheet';
 import { StatusBand } from '@/components/ui/StatusBand';
 import { StatusSteps } from '@/components/ui/StatusSteps';
 import { Typography } from '@/components/ui/Typography';
-import { chooseAction, confirmDestructive } from '@/lib/confirm';
+import { confirmDestructive } from '@/lib/confirm';
 import { formatDay, formatDayAtTime, formatTime } from '@/lib/dateTime';
 import { DETAIL_STATE } from '@/lib/detailState';
 import { JOB_STEPS, jobStep } from '@/lib/jobStatus';
@@ -49,35 +49,11 @@ export interface JobScreenProps {
   jobId: string | null;
 }
 
-// Worded for where the job stands: what is lost, a late warning, final. A
-// booked visit that can still move offers a new time instead, in the
-// dialog's most prominent place.
-function confirmCancel(): void {
-  const prompt = jobStore.cancelPrompt();
-  if (prompt === null) return;
+// The Cancel screen is the confirm: what is lost, why, a new time instead
+// when the visit can still move.
+function openCancel(): void {
   const id = jobStore.job?.id;
-  if (prompt.offersNewTime && id !== undefined) {
-    chooseAction({
-      title: prompt.title,
-      message: prompt.message,
-      keepLabel: 'Keep job',
-      choices: [
-        { label: 'Cancel job', onPress: () => void jobStore.cancel() },
-        {
-          label: 'Propose a new time',
-          onPress: () => router.push({ pathname: '/new-time/[id]', params: { id } }),
-        },
-      ],
-    });
-    return;
-  }
-  confirmDestructive({
-    title: prompt.title,
-    message: prompt.message,
-    confirmLabel: 'Cancel job',
-    keepLabel: 'Keep job',
-    onConfirm: () => void jobStore.cancel(),
-  });
+  if (id !== undefined) router.push({ pathname: '/cancel/[id]', params: { id } });
 }
 
 // Declining a first quote can't be taken back; the provider decides whether to
@@ -416,7 +392,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
             label={store.isCancelling ? 'Cancelling…' : 'Cancel this job'}
             variant="destructive"
             disabled={store.isBusy}
-            onPress={confirmCancel}
+            onPress={openCancel}
           />
         ) : null}
       </Page>

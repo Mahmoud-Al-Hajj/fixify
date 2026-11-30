@@ -33,6 +33,27 @@ export function cancelReasonsFor(
   return state === 'closed' ? [CANCEL_REASON.OTHER] : CANCEL_REASONS_BY_ROLE[role];
 }
 
+// A reason as the Cancel screen offers it, in the voice of whoever cancels;
+// a no-show names the other party.
+export function cancelReasonLabel(reason: CancelReason, otherPartyName: string): string {
+  switch (reason) {
+    case CANCEL_REASON.CHANGED_PLANS:
+      return 'My plans changed';
+    case CANCEL_REASON.FOUND_SOMEONE_ELSE:
+      return 'I found someone else';
+    case CANCEL_REASON.PROVIDER_NO_SHOW:
+      return `${otherPartyName} didn't come`;
+    case CANCEL_REASON.CANNOT_MAKE_IT:
+      return "I can't make it";
+    case CANCEL_REASON.CUSTOMER_NO_SHOW:
+      return `${otherPartyName} wasn't there`;
+    case CANCEL_REASON.JOB_NOT_SUITABLE:
+      return "The job isn't right for me";
+    case CANCEL_REASON.OTHER:
+      return 'Other';
+  }
+}
+
 // A refused cancel or new time inside the window; the clock on the phone may
 // be off, so the server's refusal is the word.
 export const CANCEL_WINDOW_CLOSED_MESSAGE =

@@ -720,7 +720,17 @@ export class ProviderJobStore {
   async cancel(): Promise<boolean> {
     const body = this.cancelChoice.form.body();
     if (body === null) return false;
-    return this.act('cancel', (id) => cancelRequest(id, body));
+    const { submit } = this.cancelChoice;
+    submit.begin();
+    const sent = await this.act('cancel', (id) => cancelRequest(id, body));
+    if (sent) submit.succeeded();
+    else submit.failed();
+    return sent;
+  }
+
+  // A refused cancel, shown on the Cancel screen.
+  get cancelError(): string | null {
+    return this.failedAction === 'cancel' ? this.actionError : null;
   }
 
   async start(now: Date = new Date()): Promise<void> {
@@ -805,7 +815,7 @@ export class ProviderJobStore {
     this.calendarError = null;
     this.directionsError = null;
     this.callError = null;
-    this.cancelChoice.form.reset();
+    this.cancelChoice.reset();
   }
 
   // The dialer with the customer's number, as JobStore.call.

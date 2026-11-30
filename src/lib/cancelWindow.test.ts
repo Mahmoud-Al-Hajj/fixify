@@ -1,6 +1,11 @@
 import { expect, test } from '@jest/globals';
 
-import { cancelReasonsFor, cancelWindowState, type CancelWindowState } from '@/lib/cancelWindow';
+import {
+  cancelReasonLabel,
+  cancelReasonsFor,
+  cancelWindowState,
+  type CancelWindowState,
+} from '@/lib/cancelWindow';
 
 // The visit is 9 Nov 10:00–11:00 in Beirut (08:00–09:00 UTC); the window
 // closes at 07:00 Beirut (05:00 UTC).
@@ -40,4 +45,19 @@ test('each side picks from its own reasons, and only Other inside the window', (
   ]);
   expect(cancelReasonsFor('customer', 'closed')).toEqual(['other']);
   expect(cancelReasonsFor('provider', 'closed')).toEqual(['other']);
+});
+
+test('each reason reads in the canceller’s voice, and a no-show names the other party', () => {
+  expect(cancelReasonsFor('customer', 'none').map((r) => cancelReasonLabel(r, 'Elie'))).toEqual([
+    'My plans changed',
+    'I found someone else',
+    "Elie didn't come",
+    'Other',
+  ]);
+  expect(cancelReasonsFor('provider', 'none').map((r) => cancelReasonLabel(r, 'Rana'))).toEqual([
+    "I can't make it",
+    "Rana wasn't there",
+    "The job isn't right for me",
+    'Other',
+  ]);
 });

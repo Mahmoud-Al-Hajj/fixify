@@ -1333,6 +1333,33 @@ test('inside the window only Other is offered, and no new time, nor in the cance
   expect(store.cancelPrompt(INSIDE_WINDOW)?.offersNewTime).toBe(false);
 });
 
+test('the Cancel screen stays disabled once the server took the cancel, and opens fresh', async () => {
+  const store = await opened(inWindow);
+  cancelRequestMock.mockResolvedValue(actionResponse({ status: 'cancelled' }));
+  store.cancelChoice.open();
+  store.cancelChoice.form.select('changed_plans');
+
+  await store.cancel();
+
+  expect(store.cancelChoice.submit.isSubmitting).toBe(true);
+  store.cancelChoice.open();
+  expect([store.cancelChoice.submit.isSubmitting, store.cancelChoice.form.reason]).toEqual([
+    false,
+    null,
+  ]);
+});
+
+test('a refused cancel re-enables the screen and shows only there', async () => {
+  const store = await opened(inWindow);
+  cancelRequestMock.mockRejectedValue(new ApiError(409, 'CANCEL_WINDOW_CLOSED', 'Too close'));
+  store.cancelChoice.form.select('changed_plans');
+
+  await store.cancel();
+
+  expect(store.cancelChoice.submit.isSubmitting).toBe(false);
+  expect(store.cancelError).toBe(CANCEL_WINDOW_CLOSED_MESSAGE);
+});
+
 test('another job starts its cancel from no reason', async () => {
   const store = await opened(inWindow);
   store.cancelChoice.form.select('other');
