@@ -9,6 +9,8 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Icon } from '@/components/ui/Icon';
 import { Link } from '@/components/ui/Link';
+import { ListGroup } from '@/components/ui/ListGroup';
+import { ListRow } from '@/components/ui/ListRow';
 import { LoadState } from '@/components/ui/LoadState';
 import { MetaRow } from '@/components/ui/MetaRow';
 import { Notice } from '@/components/ui/Notice';
@@ -107,35 +109,11 @@ function suggestComplete(): void {
   });
 }
 
-// Worded for where the job stands: what is lost, a late warning, final. A
-// booked visit that can still move offers a new time instead, in the
-// dialog's most prominent place.
+// The Cancel screen is the confirm: what is lost, why, a new time instead
+// when the visit can still move.
 function confirmCancelJob(): void {
-  const prompt = providerJobStore.cancelPrompt();
-  if (prompt === null) return;
   const id = providerJobStore.job?.id;
-  if (prompt.offersNewTime && id !== undefined) {
-    chooseAction({
-      title: prompt.title,
-      message: prompt.message,
-      keepLabel: 'Keep job',
-      choices: [
-        { label: 'Cancel job', onPress: () => void providerJobStore.cancel() },
-        {
-          label: 'Propose a new time',
-          onPress: () => router.push({ pathname: '/move-visit/[id]', params: { id } }),
-        },
-      ],
-    });
-    return;
-  }
-  confirmDestructive({
-    title: prompt.title,
-    message: prompt.message,
-    confirmLabel: 'Cancel job',
-    keepLabel: 'Keep job',
-    onConfirm: () => void providerJobStore.cancel(),
-  });
+  if (id !== undefined) router.push({ pathname: '/cancel-job/[id]', params: { id } });
 }
 
 // A job as its provider reads it. No provider design exists, so it borrows
@@ -189,7 +167,9 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
   const nextStep = store.nextStep();
   const slip = store.slip();
   const missed = store.isMissed();
-  const { diagnosis, customerMessages, priceSummary, askedFor, pin, record } = store;
+  const cancelHint = store.cancelChoice.hint(job.otherPartyName);
+  const { diagnosis, customerMessages, priceSummary, askedFor, pin, record, returnVisitRow } =
+    store;
   const pair = jobPhotosStore.comparePair;
   // Done and paid, the before and after moves up into the record.
   const compare =
@@ -239,7 +219,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
             <NextStepCard text={nextStep} tone={store.nextStepTone()}>
               {/* A missed visit's question: "Yes, start it now" is the footer's
                   button; the other answer moves it. */}
-              {missed && store.canProposeTime ? (
+              {missed && store.canProposeTimeNow() ? (
                 <Button
                   label="No, propose a new time"
                   variant="secondary"
@@ -260,6 +240,25 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
             error={store.callError}
           />
         </View>
+
+        {/* The job this return visit is for: a request of its own. */}
+        {returnVisitRow !== null ? (
+          <ListGroup>
+            <ListRow
+              title={returnVisitRow.title}
+              supporting={returnVisitRow.supporting}
+              leadingIcon="return-up-back-outline"
+              actionLabel="Open"
+              accessibilityLabel={`${returnVisitRow.title}. Open that job`}
+              onPress={() =>
+                router.push({
+                  pathname: '/requests/[id]',
+                  params: { id: returnVisitRow.requestId },
+                })
+              }
+            />
+          </ListGroup>
+        ) : null}
 
         <WhereSection
           address={job.addressText}
@@ -334,7 +333,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
               onAddToCalendar={store.canAddToCalendar ? () => store.addToCalendar() : undefined}
               calendarError={store.calendarError}
             />
-            {store.canProposeTime ? (
+            {store.canProposeTimeNow() ? (
               <Link
                 label="Propose a new time"
                 disabled={store.isBusy}
@@ -431,16 +430,27 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
             label={store.isRejecting ? 'Declining…' : 'Decline this request'}
             variant="destructive"
             disabled={store.isBusy}
-            onPress={confirmDecline}
+            onPress={
+              store.isReturnVisit
+                ? () => router.push({ pathname: '/decline/[id]', params: { id: job.id } })
+                : confirmDecline
+            }
           />
         ) : null}
         {store.canCancel ? (
-          <Link
-            label={store.isCancelling ? 'Cancelling…' : 'Cancel this job'}
-            variant="destructive"
-            disabled={store.isBusy}
-            onPress={confirmCancel}
-          />
+          <View style={styles.cancel}>
+            <Link
+              label={store.isCancelling ? 'Cancelling…' : 'Cancel this job'}
+              variant="destructive"
+              disabled={store.isBusy}
+              onPress={confirmCancel}
+            />
+            {cancelHint !== null ? (
+              <Typography variant="bodySmall" color="textMuted.default">
+                {cancelHint}
+              </Typography>
+            ) : null}
+          </View>
         ) : null}
       </Page>
 
@@ -455,6 +465,9 @@ const styles = StyleSheet.create({
     gap: theme.spacing.md,
   },
   figure: {
+    gap: theme.spacing.xs,
+  },
+  cancel: {
     gap: theme.spacing.xs,
   },
 });

@@ -3,6 +3,7 @@ import { beforeEach, expect, jest, test } from '@jest/globals';
 import { listProviderSlots, type ProviderSlotsResponse, type Slot } from '@/api/providers';
 import { proposeVisitTime, type VisitTimeResponse } from '@/api/requests';
 import { ApiError } from '@/lib/apiClient';
+import { PROPOSE_WINDOW_CLOSED_MESSAGE } from '@/lib/cancelWindow';
 import { authStore } from '@/stores/AuthStore';
 import { OWN_BOOKING_MESSAGE } from '@/stores/BookingFormStore';
 import { TIME_REFUSED_MESSAGE } from '@/stores/JobStore';
@@ -231,6 +232,16 @@ test.each([
   await store.submit();
 
   expect(store.submitError).toBe(TIME_NOT_SENT_MESSAGE);
+  expect(proposeMock).toHaveBeenCalledTimes(1);
+});
+
+test('inside the cancel window a new time is refused, and the store says why', async () => {
+  const store = await openedWithChoice();
+  proposeMock.mockRejectedValue(new ApiError(409, 'CANCEL_WINDOW_CLOSED', 'Too close'));
+
+  await expect(store.submit()).resolves.toBe(false);
+
+  expect(store.submitError).toBe(PROPOSE_WINDOW_CLOSED_MESSAGE);
   expect(proposeMock).toHaveBeenCalledTimes(1);
 });
 

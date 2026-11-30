@@ -160,7 +160,58 @@ export const CONFLICT_CODE = {
   // Booking or changing a pending job's time: the customer's own booking
   // (with any provider) overlaps; error.details.requestId names it.
   CUSTOMER_TIME_CONFLICT: 'CUSTOMER_TIME_CONFLICT',
+  // Cancelling a booked job, or proposing a new time for its visit, inside
+  // the cancel window (error.details.closesAt, reopensAt).
+  CANCEL_WINDOW_CLOSED: 'CANCEL_WINDOW_CLOSED',
 } as const;
+
+// A 400 the client words itself (fixify-server src/constants/errors.ts).
+export const VALIDATION_CODE = {
+  // A quote on a return visit that isn't 0 or below the original's price
+  // (error.details.cap).
+  RETURN_VISIT_PRICE: 'RETURN_VISIT_PRICE',
+} as const;
+
+// fixify-server src/constants/cancel-reason.ts CANCEL_REASON and
+// CANCEL_REASONS_BY_ROLE. Why a job was cancelled; each side picks from its
+// own list, and other needs a note.
+export const CANCEL_REASON = {
+  CHANGED_PLANS: 'changed_plans',
+  FOUND_SOMEONE_ELSE: 'found_someone_else',
+  PROVIDER_NO_SHOW: 'provider_no_show',
+  CANNOT_MAKE_IT: 'cannot_make_it',
+  CUSTOMER_NO_SHOW: 'customer_no_show',
+  JOB_NOT_SUITABLE: 'job_not_suitable',
+  OTHER: 'other',
+} as const;
+
+export type CancelReason = (typeof CANCEL_REASON)[keyof typeof CANCEL_REASON];
+
+export const CANCEL_REASONS_BY_ROLE: Record<RequestActorRole, readonly CancelReason[]> = {
+  [REQUEST_ACTOR_ROLE.CUSTOMER]: [
+    CANCEL_REASON.CHANGED_PLANS,
+    CANCEL_REASON.FOUND_SOMEONE_ELSE,
+    CANCEL_REASON.PROVIDER_NO_SHOW,
+    CANCEL_REASON.OTHER,
+  ],
+  [REQUEST_ACTOR_ROLE.PROVIDER]: [
+    CANCEL_REASON.CANNOT_MAKE_IT,
+    CANCEL_REASON.CUSTOMER_NO_SHOW,
+    CANCEL_REASON.JOB_NOT_SUITABLE,
+    CANCEL_REASON.OTHER,
+  ],
+};
+
+// fixify-server src/constants/reject-reason.ts REJECT_REASON. Why a provider
+// declined a return visit (a normal request is declined with none); other
+// needs a note.
+export const REJECT_REASON = {
+  NOT_RELATED_TO_MY_WORK: 'not_related_to_my_work',
+  CANNOT_COME: 'cannot_come',
+  OTHER: 'other',
+} as const;
+
+export type RejectReason = (typeof REJECT_REASON)[keyof typeof REJECT_REASON];
 
 // fixify-server src/constants/booking.ts AUTO_REJECT_REASON. A request's
 // rejectReason: the provider's quote on another request took its time.

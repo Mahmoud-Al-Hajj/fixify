@@ -57,7 +57,8 @@ export const RescheduleScreen = observer(function RescheduleScreen({
   // The job screen underneath holds this job while the form is open.
   const jobs = role === REQUEST_ACTOR_ROLE.CUSTOMER ? jobStore : providerJobStore;
   const job = jobs.jobFor(jobId);
-  const visit = job !== null && jobs.canProposeTime ? jobs.nextVisit : null;
+  // None inside the cancel window, by the phone's clock (the server refuses it too).
+  const visit = job !== null && jobs.canProposeTimeNow() ? jobs.nextVisit : null;
   const length = jobs.visitLength;
   // Primitives, so the focus callback stays stable across renders.
   const visitId = visit?.id ?? null;

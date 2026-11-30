@@ -5,8 +5,11 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { Chip } from '@/components/ui/Chip';
+import { ChipRow } from '@/components/ui/ChipRow';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { FormScrollView } from '@/components/ui/FormScrollView';
+import { Link } from '@/components/ui/Link';
 import { ListGroup } from '@/components/ui/ListGroup';
 import { MetaRow } from '@/components/ui/MetaRow';
 import { Notice } from '@/components/ui/Notice';
@@ -28,10 +31,14 @@ export const BookingScreen = observer(function BookingScreen() {
   const store = bookingFormStore;
   const { draft } = store;
 
-  // Reset on unmount, not on Done: dismissAll() navigates only after the next
-  // commit, so resetting on press re-rendered this screen as the no-draft
-  // state while it was still showing.
-  useEffect(() => () => bookingFormStore.leave(), []);
+  // Checks for a job this may be a return visit for. Reset on unmount, not on
+  // Done: dismissAll() navigates only after the next commit, so resetting on
+  // press re-rendered this screen as the no-draft state while it was still
+  // showing.
+  useEffect(() => {
+    void bookingFormStore.loadReturnMatch();
+    return () => bookingFormStore.leave();
+  }, []);
 
   if (draft === null) {
     return (
@@ -61,7 +68,7 @@ export const BookingScreen = observer(function BookingScreen() {
             Request sent
           </Typography>
           <Typography variant="body" color="textMuted.default" align="center">
-            {draft.providerName} will reply with a quote.
+            {store.sentLine}
           </Typography>
           <Card variant="flat">
             <BookingSummaryCard providerName={draft.providerName} categoryName={draft.categoryName}>
@@ -107,6 +114,54 @@ export const BookingScreen = observer(function BookingScreen() {
             <DetailRow label="Length" value={formatDuration(draft.durationMinutes)} />
           </BookingSummaryCard>
         </Card>
+
+        {/* A job with this provider in this trade finished under 24 h ago:
+            the answer decides whether this asks for a return visit. */}
+        {store.returnQuestion !== null ? (
+          <Card variant="flat">
+            <View style={styles.section}>
+              <Typography variant="body" color="text.heading">
+                {store.returnQuestion}
+              </Typography>
+              <ChipRow accessibilityLabel="Is this a return visit?" selection="single">
+                <Chip
+                  label="Yes, the work wasn't right"
+                  selected={store.isReturnVisit === true}
+                  selection="single"
+                  onPress={() => store.answerReturnVisit(true)}
+                />
+                <Chip
+                  label="No, something new"
+                  selected={store.isReturnVisit === false}
+                  selection="single"
+                  onPress={() => store.answerReturnVisit(false)}
+                />
+              </ChipRow>
+              {store.returnVisitError ? (
+                <Typography variant="bodySmall" color="status.error">
+                  {store.returnVisitError}
+                </Typography>
+              ) : null}
+              {store.returnVisitHint !== null ? (
+                <Typography variant="bodySmall" color="textMuted.default">
+                  {store.returnVisitHint}
+                </Typography>
+              ) : null}
+            </View>
+          </Card>
+        ) : null}
+        {store.matchError !== null ? (
+          <View style={styles.section}>
+            <Typography variant="bodySmall" color="textMuted.default">
+              {store.matchError}
+            </Typography>
+            <Link
+              label="Try again"
+              disabled={store.isCheckingMatch}
+              onPress={() => store.loadReturnMatch()}
+            />
+          </View>
+        ) : null}
 
         {/* From a session, the customer's own messages are the description. */}
         {store.isFromSession ? null : (
@@ -161,7 +216,7 @@ export const BookingScreen = observer(function BookingScreen() {
         <Button
           label="Send request"
           fullWidth
-          loading={store.isSubmitting}
+          loading={store.isSubmitting || store.isCheckingMatch}
           onPress={() => store.submit()}
         />
       </FormScrollView>
@@ -178,5 +233,8 @@ const styles = StyleSheet.create({
   },
   centered: {
     alignItems: 'center',
+  },
+  section: {
+    gap: theme.spacing.sm,
   },
 });

@@ -228,6 +228,13 @@ test.each<[string, YourTurnJob, RequestActorRole, string | null, boolean]>([
 test.each<[string, YourTurnJob, RequestActorRole, string | null]>([
   ['a quote to review', quoted, 'customer', 'Review the quote of $40.00'],
   ['a quote without a price', { ...quoted, price: null }, 'customer', 'Review the quote'],
+  ['a free quote', { ...quoted, price: '0.00' }, 'customer', 'Review the free quote'],
+  [
+    'a free new price',
+    { ...repriced, revisedPrice: '0.00' },
+    'customer',
+    'Review the new price: free',
+  ],
   ['a new price to review', repriced, 'customer', 'Review the new price of $55.00'],
   [
     'a new price without an amount',
@@ -378,8 +385,19 @@ test('a completed, paid job has a record with its dates, price and visit count',
   });
 });
 
+test('a completed free job has a record without a payment', () => {
+  const job = { status: 'completed' as const, completedAt: DONE, paidAt: null, visits: [1] };
+  expect(jobRecord(job, '0.00')).toEqual({
+    completedAt: DONE,
+    paidAt: null,
+    price: '0.00',
+    visitCount: 1,
+  });
+});
+
 test.each<[string, RequestStatus, string | null, string | null, string | null]>([
   ['in progress', 'in_progress', null, null, '45.00'],
+  ['free, still in progress', 'in_progress', null, null, '0.00'],
   ['completed, not yet paid', 'completed', DONE, null, '45.00'],
   ['completed without a completion date', 'completed', null, PAID, '45.00'],
   ['completed without a price', 'completed', DONE, PAID, null],

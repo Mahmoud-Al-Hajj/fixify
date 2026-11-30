@@ -4,9 +4,11 @@ import { CONFLICT_CODE } from '@/lib/enums';
 import type {
   AutoRejectReason,
   AiStatus,
+  CancelReason,
   ItemSource,
   PhotoKind,
   PriceStatus,
+  RejectReason,
   RequestActorRole,
   RequestStatus,
   ServiceType,
@@ -35,6 +37,8 @@ export type CreateRequestBody = BookingWhere & {
   requestedStart: string;
   estimatedDurationMinutes: number;
   isUrgent: boolean;
+  // Asks to link to the return match (default false); see getReturnMatch.
+  isReturnVisit?: boolean;
 };
 
 // POST /requests from an intake session: src/routes/requests.schema.ts
@@ -48,6 +52,7 @@ export type CreateSessionRequestBody = BookingWhere & {
   addressText: string;
   requestedStart: string;
   isUrgent: boolean;
+  isReturnVisit?: boolean;
 };
 
 // A request as the server stores it: fixify-server src/models-db/requests.ts Request.
@@ -80,6 +85,35 @@ export interface ServiceRequest {
   // SLOT_TAKEN when the provider's quote on another request at an overlapping
   // time rejected this one (its request_auto_rejected event); null otherwise.
   rejectReason: AutoRejectReason | null;
+  // The completed job this return visit is for; null on a normal request.
+  returnOfRequestId: string | null;
+}
+
+// The job a return visit is for, or a possible one before booking: the
+// customer's job with that provider in that trade, completed under 24 h ago.
+// price is that job's final price, the return visit's cap (fixify-server
+// src/models-db/requests.ts findReturnMatch, request-reads.ts).
+export interface ReturnOf {
+  requestId: string;
+  price: string;
+  completedAt: string;
+}
+
+// fixify-server src/controllers/requests.ts returnMatchHandler.
+export interface ReturnMatchResponse {
+  match: ReturnOf | null;
+}
+
+// GET /requests/return-match — the caller as customer. The most recent such
+// job with no pending, scheduled or in-progress return visit to it; null when
+// none. The server checks again at booking: isReturnVisit then links only if
+// the match still holds, else the request is created normal, with no error.
+export function getReturnMatch(
+  providerId: string,
+  categoryId: number,
+): Promise<ReturnMatchResponse> {
+  const query = `providerId=${encodeURIComponent(providerId)}&categoryId=${categoryId}`;
+  return apiRequest<ReturnMatchResponse>(`/requests/return-match?${query}`);
 }
 
 // The customer's own booking a CUSTOMER_TIME_CONFLICT names
@@ -138,6 +172,18 @@ export interface RequestNames {
 // (src/libraries/request-reads.ts attachNextVisits).
 export interface ListedRequest extends ServiceRequest, RequestNames {
   nextVisit: RequestVisit | null;
+  cancelWindow: CancelWindow | null;
+  returnOf: ReturnOf | null;
+}
+
+// A scheduled job's cancel window, on its earliest open visit: closed from
+// closesAt (3 h before the start) until reopensAt (that visit's scheduled
+// end); null on any other job. Wall-clock, compared with the clock only
+// (fixify-server src/libraries/cancel-rules.ts; GET /requests and
+// GET /requests/:id, never an action's response).
+export interface CancelWindow {
+  closesAt: string;
+  reopensAt: string;
 }
 
 // fixify-server src/controllers/requests.ts listRequestsHandler. Newest first
@@ -156,6 +202,8 @@ export interface ListRequestsResponse {
 // when there are none (the same function).
 export interface RequestDetails extends ServiceRequest, RequestNames {
   visits: RequestVisit[];
+  cancelWindow: CancelWindow | null;
+  returnOf: ReturnOf | null;
   hasReview: boolean;
   revisionReason: string | null;
   items: RequestItem[];
@@ -284,12 +332,25 @@ export function proposeQuote(id: string, body: ProposeQuoteBody): Promise<Reques
   });
 }
 
+// The cancel body: fixify-server src/routes/requests.schema.ts
+// cancelRequestSchema (strict). reason is from the caller's role list
+// (CANCEL_REASONS_BY_ROLE, else 400); note is trimmed, 1–300 characters,
+// required with other, left out when blank.
+export interface CancelRequestBody {
+  reason: CancelReason;
+  note?: string;
+}
+
 // POST /requests/:id/cancel — the customer may cancel while pending,
 // scheduled or in progress, the provider while scheduled or in progress
-// (src/libraries/request-state-machine.ts TRANSITION_ACTORS).
-export function cancelRequest(id: string): Promise<RequestActionResponse> {
+// (src/libraries/request-state-machine.ts TRANSITION_ACTORS). Inside a
+// scheduled job's cancel window only other with a note goes through (a late
+// cancel); any other reason is 409 CANCEL_WINDOW_CLOSED
+// (src/libraries/cancel-rules.ts).
+export function cancelRequest(id: string, body: CancelRequestBody): Promise<RequestActionResponse> {
   return apiRequest<RequestActionResponse>(`/requests/${encodeURIComponent(id)}/cancel`, {
     method: 'POST',
+    body,
   });
 }
 
@@ -331,14 +392,26 @@ export function getIssueCard(id: string): Promise<IssueCardResponse> {
   return apiRequest<IssueCardResponse>(`/requests/${encodeURIComponent(id)}/issue-card`);
 }
 
+// The reject body: fixify-server src/routes/requests.schema.ts
+// rejectRequestSchema (strict, optional). Required on a return visit, a 400 on
+// a normal request (src/libraries/requests.ts rejectRequest); note as for cancel.
+export interface RejectRequestBody {
+  reason: RejectReason;
+  note?: string;
+}
+
 // POST /requests/:id/reject — the provider, while pending only
 // (src/libraries/request-state-machine.ts TRANSITION_ACTORS); 409
-// INVALID_TRANSITION otherwise. Answers with the bare request
-// (src/controllers/requests.ts rejectRequestHandler).
-export function rejectRequest(id: string): Promise<RequestActionResponse> {
-  return apiRequest<RequestActionResponse>(`/requests/${encodeURIComponent(id)}/reject`, {
-    method: 'POST',
-  });
+// INVALID_TRANSITION otherwise. A normal request is sent with no body.
+// Answers with the bare request (src/controllers/requests.ts rejectRequestHandler).
+export function rejectRequest(
+  id: string,
+  body?: RejectRequestBody,
+): Promise<RequestActionResponse> {
+  return apiRequest<RequestActionResponse>(
+    `/requests/${encodeURIComponent(id)}/reject`,
+    body === undefined ? { method: 'POST' } : { method: 'POST', body },
+  );
 }
 
 // POST /requests/:id/start — the provider, while scheduled

@@ -5,6 +5,7 @@ import { conflictingRequestId, proposeVisitTime } from '@/api/requests';
 import { LeavingSubmit } from '@/helpers/LeavingSubmit';
 import { PullState } from '@/helpers/PullState';
 import { ApiError, toUserMessage } from '@/lib/apiClient';
+import { PROPOSE_WINDOW_CLOSED_MESSAGE } from '@/lib/cancelWindow';
 import { CONFLICT_CODE } from '@/lib/enums';
 import { authStore } from '@/stores/AuthStore';
 import { OWN_BOOKING_MESSAGE } from '@/stores/BookingFormStore';
@@ -34,6 +35,9 @@ function submitErrorMessage(err: unknown): string {
   if (conflictingRequestId(err) !== null) return OWN_BOOKING_MESSAGE;
   if (err instanceof ApiError) {
     if (err.status === 400) return TIME_REFUSED_MESSAGE;
+    // Inside the cancel window no new time can be proposed (fixify-server
+    // src/libraries/visit-rules.ts assertRescheduleAction).
+    if (err.code === CONFLICT_CODE.CANCEL_WINDOW_CLOSED) return PROPOSE_WINDOW_CLOSED_MESSAGE;
     if (err.code === CONFLICT_CODE.CUSTOMER_TIME_CONFLICT) return toUserMessage(err);
     if (
       err.status === 409 &&

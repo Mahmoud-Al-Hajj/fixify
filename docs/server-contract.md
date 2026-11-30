@@ -8,8 +8,9 @@ them here. Before typing any endpoint, read that file and the server's `src/rout
 
 - **No `/api` prefix.** Routes are mounted at the root (`/auth`, `/users`, …).
 - **Errors are `{ error: { code, message, details? } }`.** `details` holds extra string fields
-  on a refusal the client acts on (`ApiError.details`); only `CUSTOMER_TIME_CONFLICT` sends one
-  today. Every 401 on an authenticated call goes to
+  on a refusal the client acts on (`ApiError.details`). Three codes send one:
+  `CUSTOMER_TIME_CONFLICT` (`requestId`), `CANCEL_WINDOW_CLOSED` (`closesAt`, `reopensAt`) and
+  `RETURN_VISIT_PRICE` (`cap`). Every 401 on an authenticated call goes to
   `AuthStore.handleUnauthorized` and signs the user out.
 - **Status transitions can legitimately fail.** The server validates against persisted state,
   so a stale screen can send an invalid transition. Surface the error and refetch; do not
@@ -64,6 +65,72 @@ them here. Before typing any endpoint, read that file and the server's `src/rout
     `actionErrorMessage`; a distinct code is ask S4). Late starts are always allowed.
 - **Prices are exact decimals, delivered as strings.** Never parse a price into a float, never
   do arithmetic on it in the client. Format for display only.
+
+## Cancelling and the cancel window
+
+Server `3950124`, `6130075` (deployed 2026-11-30); live `/docs` `POST /requests/{id}/cancel`.
+
+- `POST /requests/:id/cancel` takes a required, strict body `{ reason, note? }`. No body is a
+  400, so an APK built before client A cannot cancel.
+  - Customer reasons: `changed_plans`, `found_someone_else`, `provider_no_show`, `other`.
+  - Provider reasons: `cannot_make_it`, `customer_no_show`, `job_not_suitable`, `other`.
+  - A reason outside the caller's role list: 400 `VALIDATION_FAILED`.
+  - `note`: trimmed, at most 300 characters, required with `other`; a blank note counts as
+    absent.
+- **The window** applies only to a `scheduled` job, on its earliest open visit: closed from
+  `closesAt` (start − 3 h; exactly at `closesAt` is closed) until `reopensAt` (that visit's
+  scheduled end).
+  - Inside it, any reason but `other`: 409 `CANCEL_WINDOW_CLOSED`,
+    `error.details: { closesAt, reopensAt }`.
+  - `other` with a note inside it: 200, a late cancel.
+  - Pending and in-progress jobs, and a visit past its end (a missed visit), cancel freely.
+- **Reads.** `GET /requests` and `GET /requests/:id` carry
+  `cancelWindow: { closesAt, reopensAt } | null` (null on any job that is not `scheduled`).
+  Beirut wall-clock strings like every API time. The client compares them with the clock and
+  keeps no 3-hour constant of its own; it never computes the window. The visit-action responses
+  do not carry it.
+- The client's clock can be wrong: a 409 `CANCEL_WINDOW_CLOSED` is an expected path; show it
+  and refetch.
+- Event `request_cancelled`: `details: { from, reason, note?, late? }`; `late: true` only on a
+  late cancel. `request_expired` is unchanged (no actor, no details).
+
+## Rejecting a request
+
+Server `7406219`; live `/docs` `POST /requests/{id}/reject`.
+
+- Provider only, while pending. A normal request takes no body, as before; sending a reason
+  is a 400.
+- A return visit (below) needs `{ reason, note? }`: `not_related_to_my_work`, `cannot_come`,
+  `other`; `note` as for cancel (≤ 300, trimmed, required with `other`).
+- Event `request_rejected`: `details: { reason, note? }` on a return visit; null otherwise.
+
+## Return visits
+
+Server `b9c61ad`, `7406219` (migration 013, deployed 2026-11-30). A return visit is a **new
+request** linked to the customer's completed job with the same provider and trade, asked for
+free or below the original price because the work wasn't right. It is not a follow-up visit
+(`POST /requests/:id/visits`, a visit the provider adds to a job in progress); the two never
+share a path.
+
+- `GET /requests/return-match?providerId=&categoryId=` (strict query; the caller as customer)
+  → `{ match: { requestId, price, completedAt } | null }`. The match is the customer's most
+  recently completed job with that provider in that category, completed less than 24 h ago,
+  with no pending, scheduled or in-progress return visit to it. No fallback to an older job.
+- `POST /requests`, both shapes, takes `isReturnVisit: boolean` (default false). The server
+  re-checks the match at booking: linked if it holds, otherwise a normal request with no
+  error. The 201's `request.returnOfRequestId` says which (the id, or null).
+- Every request carries `returnOfRequestId: string | null`. The list, the detail and the
+  visit-action responses also carry `returnOf: { requestId, price, completedAt } | null`, for
+  both roles; `price` is the original job's final price.
+- Event `request_created`: `details.returnOfRequestId` when linked. No separate event.
+- **Quotes.** `POST /requests/:id/quote` accepts `"0"` in the schema.
+  - Normal request: `0` is still 400 `VALIDATION_FAILED` "Price must be greater than 0".
+  - Return visit, first or revised quote: `0` (free) or strictly below `returnOf.price`;
+    otherwise 400 `RETURN_VISIT_PRICE`, `error.details: { cap }` (the original's price string).
+    The cap holds after the 24 h (the link is permanent). A chain only gets stricter: a cap of
+    `"0.00"` allows only `0`.
+- **Mark paid.** A completed job priced `"0.00"`: 409 `CONFLICT` "A free job has nothing to
+  pay".
 
 ## `api/` types
 
@@ -179,6 +246,10 @@ it is a hint on an AI suggestion, never shown as a settled fact.
 - Either side proposes, while the job is `scheduled` or `in_progress` and the visit is
   `scheduled`. There is one open proposal per visit. The other side accepts or declines, and
   the proposer withdraws.
+- On a `scheduled` job, proposing inside the cancel window (from 3 h before the visit starts
+  until its scheduled end) is 409 `CANCEL_WINDOW_CLOSED` with the same details as a cancel
+  (server `6130075`). Accepting, declining and withdrawing an earlier proposal stay allowed. A
+  job `in_progress` (follow-up visits) has no window.
 - The visit carries the proposal as `proposedStart` and `proposedBy`, the proposer's role.
   Starting the visit clears it.
 - A customer's new time must fit the provider's working hours. Both sides pick from

@@ -1,6 +1,13 @@
 import { beforeEach, expect, jest, test } from '@jest/globals';
 
-import { createRequest, type CreateRequestResponse, type ServiceRequest } from '@/api/requests';
+import {
+  createRequest,
+  getReturnMatch,
+  type CreateRequestResponse,
+  type ReturnMatchResponse,
+  type ServiceRequest,
+} from '@/api/requests';
+import { formatDayAtTime } from '@/lib/dateTime';
 import { ApiError } from '@/lib/apiClient';
 import { confirmHaptic } from '@/lib/haptics';
 import { authStore } from '@/stores/AuthStore';
@@ -10,6 +17,7 @@ import { BookingFormStore, bookingFormStore } from './BookingFormStore';
 
 jest.mock('@/api/requests', () => ({
   createRequest: jest.fn(),
+  getReturnMatch: jest.fn(),
   // Plain logic over the error, kept real.
   conflictingRequestId:
     jest.requireActual<typeof import('@/api/requests')>('@/api/requests').conflictingRequestId,
@@ -64,6 +72,7 @@ const created: ServiceRequest = {
   respondedAt: null,
   completedAt: null,
   rejectReason: null,
+  returnOfRequestId: null,
 };
 
 function deferred<T>() {
@@ -495,4 +504,196 @@ test('sign-out forgets the pin', () => {
   signOut();
 
   expect(bookingFormStore.pin).toBeNull();
+});
+
+// Return visits: the customer's job with Nour, completed under 24 h ago.
+const match = { requestId: 'r-0', price: '110.00', completedAt: '2026-10-18T15:30:00.000' };
+const getReturnMatchMock = jest.mocked(getReturnMatch);
+const CHECK_FAILED = "Couldn't check for a recent job with Nour Khalil.";
+
+async function matchedStore(): Promise<BookingFormStore> {
+  getReturnMatchMock.mockResolvedValue({ match });
+  const store = filledStore();
+  await store.loadReturnMatch();
+  return store;
+}
+
+test('no match: no question, and the booking is sent as before', async () => {
+  getReturnMatchMock.mockResolvedValue({ match: null });
+  const store = filledStore();
+
+  await store.loadReturnMatch();
+  await store.submit();
+
+  expect(getReturnMatchMock).toHaveBeenCalledWith('p-nour', 1);
+  expect(store.returnQuestion).toBeNull();
+  expect(createRequestMock.mock.calls[0][0]).not.toHaveProperty('isReturnVisit');
+  expect(store.sentLine).toBe('Nour Khalil will reply with a quote.');
+});
+
+test('a match asks the question, and an answer is needed to send', async () => {
+  const store = await matchedStore();
+
+  expect(store.returnQuestion).toBe(
+    `Is this about the Electrician job Nour Khalil finished on ${formatDayAtTime(match.completedAt)}?`,
+  );
+  expect(store.returnVisitError).toBeUndefined();
+
+  await store.submit();
+
+  expect(store.returnVisitError).toBe('Answer the question above');
+  expect(createRequestMock).not.toHaveBeenCalled();
+});
+
+test('Yes says the cap and asks for a return visit; a linked 201 says so', async () => {
+  createRequestMock.mockResolvedValue({ request: { ...created, returnOfRequestId: 'r-0' } });
+  const store = await matchedStore();
+
+  store.answerReturnVisit(true);
+  await store.submit();
+
+  expect(store.returnVisitHint).toBe(
+    'Nour Khalil will be asked to do it for free or for less than $110.00.',
+  );
+  expect(createRequestMock.mock.calls[0][0]).toMatchObject({ isReturnVisit: true });
+  expect(store.sentLine).toBe('Nour Khalil will reply with a quote: free or less than $110.00.');
+});
+
+test('a match on a free job says only free', async () => {
+  createRequestMock.mockResolvedValue({ request: { ...created, returnOfRequestId: 'r-0' } });
+  getReturnMatchMock.mockResolvedValue({ match: { ...match, price: '0.00' } });
+  const store = filledStore();
+  await store.loadReturnMatch();
+
+  store.answerReturnVisit(true);
+  await store.submit();
+
+  expect(store.returnVisitHint).toBe('Nour Khalil will be asked to do it for free.');
+  expect(store.sentLine).toBe('Nour Khalil will reply with a free quote.');
+});
+
+test('Yes but a 201 not linked is said, not hidden', async () => {
+  const store = await matchedStore();
+
+  store.answerReturnVisit(true);
+  await store.submit();
+
+  expect(store.sentLine).toBe(
+    'Sent as a normal request: the earlier job can no longer take a return visit.',
+  );
+});
+
+test('No sends a normal request', async () => {
+  const store = await matchedStore();
+
+  store.answerReturnVisit(false);
+  await store.submit();
+
+  expect(store.returnVisitHint).toBeNull();
+  expect(createRequestMock.mock.calls[0][0]).not.toHaveProperty('isReturnVisit');
+  expect(store.sentLine).toBe('Nour Khalil will reply with a quote.');
+});
+
+test('with no match, an answer is ignored', () => {
+  const store = filledStore();
+
+  store.answerReturnVisit(true);
+
+  expect(store.isReturnVisit).toBeNull();
+});
+
+test('nothing is sent while the match is checked', async () => {
+  const check = deferred<ReturnMatchResponse>();
+  getReturnMatchMock.mockReturnValue(check.promise);
+  const store = filledStore();
+
+  const loading = store.loadReturnMatch();
+  await store.submit();
+
+  expect(store.isCheckingMatch).toBe(true);
+  expect(createRequestMock).not.toHaveBeenCalled();
+  check.resolve({ match: null });
+  await loading;
+  expect(store.isCheckingMatch).toBe(false);
+});
+
+test('a failed check says so and leaves booking open as a normal request', async () => {
+  getReturnMatchMock.mockRejectedValue(new ApiError(500, 'INTERNAL', 'Boom'));
+  const store = filledStore();
+
+  await store.loadReturnMatch();
+  await store.submit();
+
+  expect(store.matchError).toBe(CHECK_FAILED);
+  expect(createRequestMock.mock.calls[0][0]).not.toHaveProperty('isReturnVisit');
+});
+
+test('a malformed match is a failed check', async () => {
+  getReturnMatchMock.mockResolvedValue({ match: { ...match, price: '110' } });
+  const store = filledStore();
+
+  await store.loadReturnMatch();
+
+  expect(store.matchError).toBe(CHECK_FAILED);
+  expect(store.returnMatch).toBeNull();
+});
+
+test('trying again after a failed check clears the error', async () => {
+  getReturnMatchMock.mockRejectedValueOnce(new ApiError(500, 'INTERNAL', 'Boom'));
+  getReturnMatchMock.mockResolvedValueOnce({ match });
+  const store = filledStore();
+
+  await store.loadReturnMatch();
+  await store.loadReturnMatch();
+
+  expect(store.matchError).toBeNull();
+  expect(store.returnMatch).toEqual(match);
+});
+
+test('an older check landing late is ignored', async () => {
+  const first = deferred<ReturnMatchResponse>();
+  getReturnMatchMock.mockReturnValueOnce(first.promise);
+  getReturnMatchMock.mockResolvedValueOnce({ match: null });
+  const store = filledStore();
+
+  const stale = store.loadReturnMatch();
+  await store.loadReturnMatch();
+  first.resolve({ match });
+  await stale;
+
+  expect(store.returnMatch).toBeNull();
+});
+
+test('another time keeps the answer for the same job; another trade asks again', async () => {
+  const store = await matchedStore();
+  store.answerReturnVisit(true);
+
+  store.begin({ ...draft, start: '2026-10-19T16:00:00.000' });
+  await store.loadReturnMatch();
+  expect(store.isReturnVisit).toBe(true);
+
+  store.begin({ ...draft, categoryId: 2, categoryName: 'Plumber' });
+  expect(store.returnMatch).toBeNull();
+  expect(store.isReturnVisit).toBeNull();
+});
+
+test('another job matched clears the answer', async () => {
+  const store = await matchedStore();
+  store.answerReturnVisit(false);
+  getReturnMatchMock.mockResolvedValue({ match: { ...match, requestId: 'r-9' } });
+
+  await store.loadReturnMatch();
+
+  expect(store.isReturnVisit).toBeNull();
+});
+
+test('after a booking, leaving forgets the match', async () => {
+  const store = await matchedStore();
+  store.answerReturnVisit(false);
+  await store.submit();
+
+  store.leave();
+
+  expect(store.returnMatch).toBeNull();
+  expect(store.isReturnVisit).toBeNull();
 });

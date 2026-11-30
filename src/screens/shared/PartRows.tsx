@@ -1,5 +1,5 @@
 import type { RequestItem } from '@/api/requests';
-import { formatPrice } from '@/lib/price';
+import { formatPrice, isFree } from '@/lib/price';
 import { DetailRow } from '@/screens/shared/DetailRow';
 
 export interface PartRowsProps {
@@ -22,7 +22,9 @@ export function PartRows({ items }: PartRowsProps) {
           value={
             item.estimatedUnitPrice === null
               ? 'No estimate'
-              : `${formatPrice(item.estimatedUnitPrice)} each`
+              : isFree(item.estimatedUnitPrice)
+                ? 'No charge'
+                : `${formatPrice(item.estimatedUnitPrice)} each`
           }
         />
       ))}

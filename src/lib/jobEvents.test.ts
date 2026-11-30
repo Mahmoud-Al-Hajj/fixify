@@ -3,7 +3,7 @@ import { expect, test } from '@jest/globals';
 import type { EventEntry } from '@/api/requests';
 import { formatSlotStart } from '@/lib/dateTime';
 
-import { eventLine, eventMark, timelineItems } from './jobEvents';
+import { declinedReturnLine, eventLine, eventMark, timelineItems } from './jobEvents';
 
 const AT = '2026-11-09T10:00:00.000';
 
@@ -52,7 +52,47 @@ test.each<[string, EventEntry, string]>([
   ['completed', entry('request_completed'), 'Job completed'],
   ['paid', entry('request_paid', { price: '40.00' }), 'Paid in cash: $40.00'],
   ['declined', entry('request_rejected'), 'Job declined'],
-  ['cancelled', entry('request_cancelled', { from: 'pending' }), 'Job cancelled'],
+  [
+    'a return visit declined as not about the earlier job',
+    entry('request_rejected', { reason: 'not_related_to_my_work' }),
+    'Job declined · not about the earlier job',
+  ],
+  [
+    'a return visit declined with a note',
+    entry('request_rejected', { reason: 'cannot_come', note: 'Away this week' }),
+    "Job declined · couldn't come · Away this week",
+  ],
+  [
+    'a return visit declined with Other',
+    entry('request_rejected', { reason: 'other', note: 'Different socket' }),
+    'Job declined · Different socket',
+  ],
+  [
+    'a decline with an unknown reason',
+    entry('request_rejected', { reason: 'too_far' }),
+    'Job declined',
+  ],
+  ['cancelled, before reasons', entry('request_cancelled', { from: 'pending' }), 'Job cancelled'],
+  [
+    'cancelled with a reason and a note',
+    entry('request_cancelled', { from: 'scheduled', reason: 'changed_plans', note: 'Moving' }),
+    'Job cancelled · plans changed · Moving',
+  ],
+  [
+    'a no-show',
+    entry('request_cancelled', { from: 'scheduled', reason: 'customer_no_show' }),
+    "Job cancelled · customer wasn't there",
+  ],
+  [
+    'a late cancel, Other and its note',
+    entry('request_cancelled', { reason: 'other', note: 'Burst pipe', late: true }),
+    'Cancelled late · Burst pipe',
+  ],
+  [
+    'an unknown reason is left out',
+    entry('request_cancelled', { reason: 'weather' }),
+    'Job cancelled',
+  ],
   ['reviewed', entry('review_created', { reviewId: 'r1' }), 'Review left'],
   [
     'three before photos',
@@ -118,6 +158,27 @@ test('a mark per event: green for a step forward, the bell for an unknown type',
   expect(eventMark('request_paid')).toEqual({ icon: 'cash-outline', tone: 'secondary' });
   expect(eventMark('request_cancelled')).toEqual({ icon: 'ban-outline', tone: 'primary' });
   expect(eventMark('visit_teleported')).toEqual({ icon: 'notifications-outline', tone: 'primary' });
+});
+
+test.each<[string, EventEntry[], string]>([
+  ['before the timeline loads', [], 'Nour Khalil declined the return visit.'],
+  [
+    'with a reason',
+    [entry('request_rejected', { reason: 'not_related_to_my_work' })],
+    'Nour Khalil declined the return visit: not about the earlier job.',
+  ],
+  [
+    'with a reason and a note',
+    [entry('request_rejected', { reason: 'cannot_come', note: 'Away this week' })],
+    "Nour Khalil declined the return visit: couldn't come. Their note: Away this week",
+  ],
+  [
+    'with Other',
+    [entry('request_created'), entry('request_rejected', { reason: 'other', note: 'Not mine' })],
+    'Nour Khalil declined the return visit. Their note: Not mine',
+  ],
+])('a declined return visit, %s', (_name, entries, expected) => {
+  expect(declinedReturnLine('Nour Khalil', entries)).toBe(expected);
 });
 
 test('timeline items say what happened, then who and when', () => {

@@ -9,6 +9,8 @@ import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Link } from '@/components/ui/Link';
+import { ListGroup } from '@/components/ui/ListGroup';
+import { ListRow } from '@/components/ui/ListRow';
 import { LoadState } from '@/components/ui/LoadState';
 import { MetaRow } from '@/components/ui/MetaRow';
 import { Notice } from '@/components/ui/Notice';
@@ -20,7 +22,7 @@ import { Sheet } from '@/components/ui/Sheet';
 import { StatusBand } from '@/components/ui/StatusBand';
 import { StatusSteps } from '@/components/ui/StatusSteps';
 import { Typography } from '@/components/ui/Typography';
-import { chooseAction, confirmDestructive } from '@/lib/confirm';
+import { confirmDestructive } from '@/lib/confirm';
 import { formatDay, formatDayAtTime, formatTime } from '@/lib/dateTime';
 import { DETAIL_STATE } from '@/lib/detailState';
 import { JOB_STEPS, jobStep } from '@/lib/jobStatus';
@@ -49,35 +51,11 @@ export interface JobScreenProps {
   jobId: string | null;
 }
 
-// Worded for where the job stands: what is lost, a late warning, final. A
-// booked visit that can still move offers a new time instead, in the
-// dialog's most prominent place.
-function confirmCancel(): void {
-  const prompt = jobStore.cancelPrompt();
-  if (prompt === null) return;
+// The Cancel screen is the confirm: what is lost, why, a new time instead
+// when the visit can still move.
+function openCancel(): void {
   const id = jobStore.job?.id;
-  if (prompt.offersNewTime && id !== undefined) {
-    chooseAction({
-      title: prompt.title,
-      message: prompt.message,
-      keepLabel: 'Keep job',
-      choices: [
-        { label: 'Cancel job', onPress: () => void jobStore.cancel() },
-        {
-          label: 'Propose a new time',
-          onPress: () => router.push({ pathname: '/new-time/[id]', params: { id } }),
-        },
-      ],
-    });
-    return;
-  }
-  confirmDestructive({
-    title: prompt.title,
-    message: prompt.message,
-    confirmLabel: 'Cancel job',
-    keepLabel: 'Keep job',
-    onConfirm: () => void jobStore.cancel(),
-  });
+  if (id !== undefined) router.push({ pathname: '/cancel/[id]', params: { id } });
 }
 
 // Declining a first quote can't be taken back; the provider decides whether to
@@ -122,8 +100,9 @@ const AcceptedSheet = observer(function AcceptedSheet() {
       closeLabel="Done">
       {accepted === 'newPrice' ? (
         <Typography variant="body" color="text.heading" align="center">
-          {name} will carry on at {price === null ? 'the new price' : formatPrice(price)}, paid in
-          cash when the job&apos;s done.
+          {store.isFreeJob
+            ? `${name} will carry on for free.`
+            : `${name} will carry on at ${price === null ? 'the new price' : formatPrice(price)}, paid in cash when the job's done.`}
         </Typography>
       ) : (
         <>
@@ -134,7 +113,9 @@ const AcceptedSheet = observer(function AcceptedSheet() {
           </Typography>
           {price !== null ? (
             <Typography variant="body" color="textMuted.default" align="center">
-              You&apos;ll pay {formatPrice(price)} in cash when the job&apos;s done.
+              {store.isFreeJob
+                ? "Nothing to pay: it's a free return visit."
+                : `You'll pay ${formatPrice(price)} in cash when the job's done.`}
             </Typography>
           ) : null}
         </>
@@ -187,7 +168,8 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
   const status = store.statusView;
   const step = jobStep(job.status);
   const price = store.quotedPrice;
-  const { askedFor } = store;
+  const { askedFor, returnVisitRow } = store;
+  const cancelHint = store.cancelChoice.hint(job.otherPartyName);
   // A price waiting on the customer is the one decision here, so it leads,
   // with the answer's error under it; an agreed price stays with the record.
   const quoteFirst = store.canRespondToQuote;
@@ -310,6 +292,22 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
           </View>
         </Card>
 
+        {/* The job this return visit is for: a request of its own. */}
+        {returnVisitRow !== null ? (
+          <ListGroup>
+            <ListRow
+              title={returnVisitRow.title}
+              supporting={returnVisitRow.supporting}
+              leadingIcon="return-up-back-outline"
+              actionLabel="Open"
+              accessibilityLabel={`${returnVisitRow.title}. Open that job`}
+              onPress={() =>
+                router.push({ pathname: '/jobs/[id]', params: { id: returnVisitRow.requestId } })
+              }
+            />
+          </ListGroup>
+        ) : null}
+
         <WhereSection
           address={job.addressText}
           directions={job.addressDetails}
@@ -357,7 +355,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
               onAddToCalendar={store.canAddToCalendar ? () => store.addToCalendar() : undefined}
               calendarError={store.calendarError}
             />
-            {store.canProposeTime ? (
+            {store.canProposeTimeNow() ? (
               <Link
                 label="Propose a new time"
                 disabled={store.isBusy}
@@ -412,12 +410,19 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
 
         {/* Can't be undone and rarely wanted, so it is quiet; it still asks first. */}
         {store.canCancel ? (
-          <Link
-            label={store.isCancelling ? 'Cancelling…' : 'Cancel this job'}
-            variant="destructive"
-            disabled={store.isBusy}
-            onPress={confirmCancel}
-          />
+          <View style={styles.cancel}>
+            <Link
+              label={store.isCancelling ? 'Cancelling…' : 'Cancel this job'}
+              variant="destructive"
+              disabled={store.isBusy}
+              onPress={openCancel}
+            />
+            {cancelHint !== null ? (
+              <Typography variant="bodySmall" color="textMuted.default">
+                {cancelHint}
+              </Typography>
+            ) : null}
+          </View>
         ) : null}
       </Page>
       <AcceptedSheet />
@@ -436,5 +441,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: theme.spacing.sm,
+  },
+  cancel: {
+    gap: theme.spacing.xs,
   },
 });

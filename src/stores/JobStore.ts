@@ -17,10 +17,12 @@ import {
   type RequestItem,
   type RequestVisit,
 } from '@/api/requests';
+import { CancelChoice } from '@/helpers/CancelChoice';
 import { PullState } from '@/helpers/PullState';
 import { ApiError, toUserMessage } from '@/lib/apiClient';
 import { addVisitToCalendar, CALENDAR_ERROR_MESSAGE } from '@/lib/calendar';
 import { cancelPrompt, type CancelPrompt } from '@/lib/cancelText';
+import { CANCEL_WINDOW_CLOSED_MESSAGE } from '@/lib/cancelWindow';
 import { formatDay, formatTime, hasPassed, minutesBetween } from '@/lib/dateTime';
 import { detailState, type DetailState } from '@/lib/detailState';
 import { observationViews, type ObservationView } from '@/lib/diagnosis';
@@ -34,7 +36,7 @@ import {
   VISIT_STATUS,
   type RequestStatus,
 } from '@/lib/enums';
-import { timelineItems, type TimelineRow } from '@/lib/jobEvents';
+import { declinedReturnLine, timelineItems, type TimelineRow } from '@/lib/jobEvents';
 import {
   EXPIRED,
   hasExpired,
@@ -55,7 +57,13 @@ import { openDialer } from '@/lib/phone';
 import { DEFAULT_JOB_MINUTES } from '@/lib/sessionBooking';
 import { authStore } from '@/stores/AuthStore';
 import { OWN_BOOKING_MESSAGE, SLOT_HELD_MESSAGE } from '@/stores/BookingFormStore';
-import { isWellFormedBrief, isWellFormedRequest, isWellFormedVisit } from '@/lib/requestShape';
+import { formatPrice, isFree } from '@/lib/price';
+import {
+  isWellFormedBrief,
+  isWellFormedRequest,
+  isWellFormedReturnOf,
+  isWellFormedVisit,
+} from '@/lib/requestShape';
 import { jobTimelineStore } from '@/stores/JobTimelineStore';
 
 export const SLOT_TAKEN_MESSAGE = 'This time was just taken. Pick another time, then accept again.';
@@ -142,6 +150,7 @@ function actionErrorMessage(action: JobAction, err: unknown): string {
       : SLOT_TAKEN_MESSAGE;
   }
   if (err instanceof ApiError && err.status === 409) {
+    if (err.code === CONFLICT_CODE.CANCEL_WINDOW_CLOSED) return CANCEL_WINDOW_CLOSED_MESSAGE;
     if (err.code === CONFLICT_CODE.CONFLICT || err.code === CONFLICT_CODE.INVALID_TRANSITION) {
       return JOB_CHANGED_MESSAGE;
     }
@@ -177,6 +186,10 @@ export class JobStore {
   // the job, a revised one agrees a new price. Never set before the server
   // answers.
   accepted: 'booked' | 'newPrice' | null = null;
+  readonly cancelChoice = new CancelChoice(
+    REQUEST_ACTOR_ROLE.CUSTOMER,
+    () => this.job?.cancelWindow ?? null,
+  );
   // Only the newest load may write its result.
   private loadSeq = 0;
 
@@ -314,16 +327,19 @@ export class JobStore {
     return visitSlip(this.nextVisit, now);
   }
 
+  // A new time can be proposed: none inside the cancel window.
+  canProposeTimeNow(now: Date = new Date()): boolean {
+    return this.canProposeTime && this.cancelChoice.state(now) !== 'closed';
+  }
+
   // The cancel confirm's words for where the job stands. A method: it reads
   // the clock when Cancel is tapped.
   cancelPrompt(now: Date = new Date()): CancelPrompt | null {
     const { job } = this;
     if (job === null) return null;
     const at = this.nextVisit?.scheduledStart ?? job.requestedStart;
-    return cancelPrompt(
-      { status: job.status, name: job.otherPartyName, at, canProposeTime: this.canProposeTime },
-      now,
-    );
+    const canProposeTime = this.canProposeTimeNow(now);
+    return cancelPrompt({ status: job.status, name: job.otherPartyName, at, canProposeTime }, now);
   }
 
   // The next visit's length, which a new time keeps.
@@ -370,6 +386,12 @@ export class JobStore {
     return this.job?.paidAt != null;
   }
 
+  // Agreed at 0: a return visit done for nothing, with nothing to pay.
+  get isFreeJob(): boolean {
+    const price = this.job?.price ?? null;
+    return price !== null && isFree(price);
+  }
+
   // The job done and paid, summed up in place of the next step.
   get record(): JobRecord | null {
     return this.job === null ? null : jobRecord(this.job, this.quotedPrice);
@@ -405,6 +427,18 @@ export class JobStore {
   // so booking again starts by describing the problem again.
   get canDescribeAgain(): boolean {
     return this.job?.status === REQUEST_STATUS.CANCELLED && this.job.intakeSessionId !== null;
+  }
+
+  // A return visit's link to the job it is for (a separate request, not a
+  // follow-up visit).
+  get returnVisitRow(): { requestId: string; title: string; supporting: string } | null {
+    const returnOf = this.job?.returnOf ?? null;
+    if (this.job === null || returnOf === null) return null;
+    return {
+      requestId: returnOf.requestId,
+      title: `Return visit for your ${this.job.categoryName} job of ${formatDay(returnOf.completedAt)}`,
+      supporting: `Original price ${formatPrice(returnOf.price)}`,
+    };
   }
 
   // One review per completed job (fixify-server src/models-db/reviews.ts insertReview).
@@ -454,8 +488,14 @@ export class JobStore {
         return job.hasReview
           ? `Thanks. Your review is on ${name}'s profile, tied to this job.`
           : `Job done. How did ${name} do?`;
-      // The status band says it all.
+      // A declined return visit says why; otherwise the status band says it all.
       case REQUEST_STATUS.REJECTED:
+        return job.returnOfRequestId === null
+          ? null
+          : declinedReturnLine(
+              name,
+              jobTimelineStore.jobId === job.id ? jobTimelineStore.entries : [],
+            );
       case REQUEST_STATUS.CANCELLED:
         return null;
     }
@@ -553,6 +593,7 @@ export class JobStore {
       if (
         !isWellFormedRequest(request) ||
         !request.visits.every(isWellFormedVisit) ||
+        !isWellFormedReturnOf(request.returnOf) ||
         !isWellFormedBrief(issueCard)
       ) {
         throw new Error(
@@ -595,8 +636,22 @@ export class JobStore {
     await this.act('decline', declineQuote);
   }
 
-  async cancel(): Promise<void> {
-    await this.act('cancel', cancelRequest);
+  // Sent with the picked reason and note; nothing is sent until they are
+  // valid (the form shows why). True when the server took it.
+  async cancel(): Promise<boolean> {
+    const body = this.cancelChoice.form.body();
+    if (body === null) return false;
+    const { submit } = this.cancelChoice;
+    submit.begin();
+    const sent = await this.act('cancel', (id) => cancelRequest(id, body));
+    if (sent) submit.succeeded();
+    else submit.failed();
+    return sent;
+  }
+
+  // A refused cancel, shown on the Cancel screen.
+  get cancelError(): string | null {
+    return this.failedAction === 'cancel' ? this.actionError : null;
   }
 
   // A new time for a pending job, a slot's start sent unchanged. True when the
@@ -679,6 +734,7 @@ export class JobStore {
     this.callError = null;
     this.calendarError = null;
     this.accepted = null;
+    this.cancelChoice.reset();
   }
 
   // Sent once, never retried. Success or failure, the job is fetched again,
