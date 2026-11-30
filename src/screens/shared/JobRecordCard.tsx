@@ -25,7 +25,9 @@ export function JobRecordCard({ record, compare, children }: JobRecordCardProps)
       <DetailRow label="Done" value={formatDate(record.completedAt)} />
       <DetailRow label="Visits" value={String(record.visitCount)} />
       <DetailRow label="Agreed price" value={formatPrice(record.price)} />
-      <DetailRow label="Paid in cash" value={formatDate(record.paidAt)} />
+      {record.paidAt !== null ? (
+        <DetailRow label="Paid in cash" value={formatDate(record.paidAt)} />
+      ) : null}
       {compare !== null ? (
         <PhotoCompare
           before={compare.before}

@@ -559,6 +559,19 @@ test('Yes says the cap and asks for a return visit; a linked 201 says so', async
   expect(store.sentLine).toBe('Nour Khalil will reply with a quote: free or less than $110.00.');
 });
 
+test('a match on a free job says only free', async () => {
+  createRequestMock.mockResolvedValue({ request: { ...created, returnOfRequestId: 'r-0' } });
+  getReturnMatchMock.mockResolvedValue({ match: { ...match, price: '0.00' } });
+  const store = filledStore();
+  await store.loadReturnMatch();
+
+  store.answerReturnVisit(true);
+  await store.submit();
+
+  expect(store.returnVisitHint).toBe('Nour Khalil will be asked to do it for free.');
+  expect(store.sentLine).toBe('Nour Khalil will reply with a free quote.');
+});
+
 test('Yes but a 201 not linked is said, not hidden', async () => {
   const store = await matchedStore();
 

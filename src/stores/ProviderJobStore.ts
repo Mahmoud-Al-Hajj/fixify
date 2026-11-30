@@ -322,7 +322,10 @@ export class ProviderJobStore {
     const { job } = this;
     if (job?.status !== REQUEST_STATUS.IN_PROGRESS || this.canComplete) return null;
     if (this.revisionSent !== null) {
-      return `Mark it complete once ${job.otherPartyName} answers the new price of ${formatPrice(this.revisionSent)}.`;
+      const offer = isFree(this.revisionSent)
+        ? 'your offer to do it for free'
+        : `the new price of ${formatPrice(this.revisionSent)}`;
+      return `Mark it complete once ${job.otherPartyName} answers ${offer}.`;
     }
     if (this.canStart) return 'Start the next visit first, then mark the job complete.';
     return "It can't be marked complete right now.";
@@ -504,11 +507,17 @@ export class ProviderJobStore {
     return job?.status === REQUEST_STATUS.IN_PROGRESS && isOnlyOpenVisitRunning(job);
   }
 
-  // The cash was handed over: a completed job, once
+  // The cash was handed over: a completed job, once, and never a free one
   // (fixify-server src/libraries/requests.ts markRequestPaid).
   get canMarkPaid(): boolean {
     const { job } = this;
-    return job?.status === REQUEST_STATUS.COMPLETED && job.paidAt === null;
+    return job?.status === REQUEST_STATUS.COMPLETED && job.paidAt === null && !this.isFreeJob;
+  }
+
+  // Agreed at 0: a return visit done for nothing, with no cash to collect.
+  get isFreeJob(): boolean {
+    const price = this.job?.price ?? null;
+    return price !== null && isFree(price);
   }
 
   // The job screen's footer shows: a next step to take, or the error of the
@@ -599,7 +608,12 @@ export class ProviderJobStore {
       return `This visit was booked for ${formatTime(visit.scheduledStart)} and hasn't started. Start it when you arrive. If you're running late, call ${name} or propose a new time.`;
     }
     const amount = job.price === null ? '' : ` ${formatPrice(job.price)}`;
-    const quote = `your quote${job.price === null ? '' : ` of${amount}`}`;
+    const quote =
+      job.price === null
+        ? 'your quote'
+        : this.isFreeJob
+          ? 'your free quote'
+          : `your quote of${amount}`;
     const scheduled = job.visits.find(({ status }) => status === VISIT_STATUS.SCHEDULED);
     const when =
       scheduled === undefined
@@ -624,7 +638,10 @@ export class ProviderJobStore {
         return when === null ? null : `Booked for ${when}. Start the job when you arrive.`;
       case REQUEST_STATUS.IN_PROGRESS:
         if (job.priceStatus === PRICE_STATUS.PROPOSED && job.revisedPrice !== null) {
-          return `Waiting for ${name} to accept the new price of ${formatPrice(job.revisedPrice)}. You can complete the job once they answer.`;
+          const offer = isFree(job.revisedPrice)
+            ? 'your offer to do it for free'
+            : `the new price of ${formatPrice(job.revisedPrice)}`;
+          return `Waiting for ${name} to accept ${offer}. You can complete the job once they answer.`;
         }
         if (isOnlyOpenVisitRunning(job)) {
           const started = visit?.actualStart ?? null;
@@ -635,6 +652,7 @@ export class ProviderJobStore {
         }
         return when === null ? null : `Next visit: ${when}. Start it when you arrive.`;
       case REQUEST_STATUS.COMPLETED:
+        if (this.isFreeJob) return "Job done. It was free, so there's nothing to collect.";
         return job.paidAt === null
           ? `Job done. Mark it paid once ${name} pays you${amount} in cash.`
           : `Paid in cash on ${formatDate(job.paidAt)}. Nothing left to do.`;

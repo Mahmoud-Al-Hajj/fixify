@@ -5,6 +5,8 @@ import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { Chip } from '@/components/ui/Chip';
+import { ChipRow } from '@/components/ui/ChipRow';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { FormScrollView } from '@/components/ui/FormScrollView';
 import { IconBadge } from '@/components/ui/IconBadge';
@@ -16,11 +18,18 @@ import { Spinner } from '@/components/ui/Spinner';
 import { TextInput } from '@/components/ui/TextInput';
 import { Typography } from '@/components/ui/Typography';
 import { formatDay, formatTime } from '@/lib/dateTime';
+import { formatPrice } from '@/lib/price';
 import { tradeIcon } from '@/lib/tradeIcons';
 import { PartRows } from '@/screens/shared/PartRows';
 import { providerJobStore, REQUEST_NOT_FOUND_MESSAGE } from '@/stores/ProviderJobStore';
-import { quoteFormStore } from '@/stores/QuoteFormStore';
+import { quoteFormStore, RETURN_PRICING, type ReturnPricing } from '@/stores/QuoteFormStore';
 import { theme } from '@/theme/theme';
+
+const RETURN_QUESTION = 'Price for this return visit';
+const RETURN_CHOICES: readonly { pricing: ReturnPricing; label: string }[] = [
+  { pricing: RETURN_PRICING.FREE, label: 'Free' },
+  { pricing: RETURN_PRICING.LOWER, label: 'Lower price' },
+];
 
 export interface QuoteFormScreenProps {
   // Null when the route's id isn't a request id.
@@ -42,13 +51,15 @@ export const QuoteFormScreen = observer(function QuoteFormScreen({ jobId }: Quot
   // A revision when the job this was opened from is under way on an agreed
   // price; the server needs a reason for it.
   const isRevision = providerJobStore.isOpen(jobId) && providerJobStore.canRevise;
+  // A return visit's cap, the original's price, first quote or revised.
+  const cap = providerJobStore.jobFor(jobId)?.returnOf?.price ?? null;
 
   useFocusEffect(
     useCallback(() => {
       if (jobId !== null) {
-        quoteFormStore.open(jobId, isRevision);
+        quoteFormStore.open(jobId, isRevision, cap);
       }
-    }, [jobId, isRevision]),
+    }, [jobId, isRevision, cap]),
   );
 
   const store = quoteFormStore;
@@ -117,14 +128,50 @@ export const QuoteFormScreen = observer(function QuoteFormScreen({ jobId }: Quot
               ? 'The customer accepts or declines the new price. Declining keeps the agreed price.'
               : 'The customer accepts or declines this price. Accepting books the time they asked for.'}
           </Typography>
-          <TextInput
-            label={store.isRevision ? 'New price' : 'Your price'}
-            value={store.price}
-            onChangeText={(text) => store.setPrice(text)}
-            error={store.priceError}
-            helperText="In US dollars, paid in cash"
-            keyboardType="decimal-pad"
-          />
+          {store.cap !== null && store.onlyFree ? (
+            <Section title={RETURN_QUESTION} variant="card">
+              <Typography variant="body" color="text.heading">
+                Free: the earlier job was free too, so this one can only be free.
+              </Typography>
+            </Section>
+          ) : null}
+          {store.cap !== null && !store.onlyFree ? (
+            <Section title={RETURN_QUESTION} variant="card">
+              <Typography variant="bodySmall" color="textMuted.default">
+                {`The earlier job wasn't right, so it's free or less than ${formatPrice(store.cap)}.`}
+              </Typography>
+              <ChipRow accessibilityLabel={RETURN_QUESTION} selection="single">
+                {RETURN_CHOICES.map(({ pricing, label }) => (
+                  <Chip
+                    key={pricing}
+                    label={label}
+                    selected={store.pricing === pricing}
+                    selection="single"
+                    onPress={() => store.choosePricing(pricing)}
+                  />
+                ))}
+              </ChipRow>
+              {store.pricingError ? (
+                <Typography variant="bodySmall" color="status.error">
+                  {store.pricingError}
+                </Typography>
+              ) : null}
+            </Section>
+          ) : null}
+          {store.showsPrice ? (
+            <TextInput
+              label={store.isRevision ? 'New price' : 'Your price'}
+              value={store.price}
+              onChangeText={(text) => store.setPrice(text)}
+              error={store.priceError}
+              helperText={
+                store.cap === null
+                  ? 'In US dollars, paid in cash'
+                  : `Less than ${formatPrice(store.cap)}, in US dollars, paid in cash`
+              }
+              keyboardType="decimal-pad"
+            />
+          ) : null}
           {store.isRevision ? (
             <TextInput
               label="Why the price changed"

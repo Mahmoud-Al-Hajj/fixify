@@ -14,7 +14,7 @@ import { isInLebanonBounds, roundPoint, type GeoPoint } from '@/lib/geo';
 import { confirmHaptic } from '@/lib/haptics';
 import { SESSION_ALREADY_BOOKED_CODE } from '@/api/intake';
 import { CONFLICT_CODE } from '@/lib/enums';
-import { formatPrice } from '@/lib/price';
+import { formatPrice, isFree } from '@/lib/price';
 import { isWellFormedReturnOf } from '@/lib/requestShape';
 import { authStore } from '@/stores/AuthStore';
 import { PROVIDER_NOT_FOUND_MESSAGE, type BookingDraft } from '@/stores/ProviderProfileStore';
@@ -172,7 +172,9 @@ export class BookingFormStore {
   get returnVisitHint(): string | null {
     const { draft, returnMatch } = this;
     if (draft === null || returnMatch === null || this.isReturnVisit !== true) return null;
-    return `${draft.providerName} will be asked to do it for free or for less than ${formatPrice(returnMatch.price)}.`;
+    return isFree(returnMatch.price)
+      ? `${draft.providerName} will be asked to do it for free.`
+      : `${draft.providerName} will be asked to do it for free or for less than ${formatPrice(returnMatch.price)}.`;
   }
 
   // The sent screen's line under "Request sent", from the server's 201: a
@@ -184,8 +186,11 @@ export class BookingFormStore {
     if (this.isReturnVisit !== true || returnMatch === null) {
       return `${draft.providerName} will reply with a quote.`;
     }
-    return created.returnOfRequestId === null
-      ? 'Sent as a normal request: the earlier job can no longer take a return visit.'
+    if (created.returnOfRequestId === null) {
+      return 'Sent as a normal request: the earlier job can no longer take a return visit.';
+    }
+    return isFree(returnMatch.price)
+      ? `${draft.providerName} will reply with a free quote.`
       : `${draft.providerName} will reply with a quote: free or less than ${formatPrice(returnMatch.price)}.`;
   }
 

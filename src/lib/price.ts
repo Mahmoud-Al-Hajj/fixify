@@ -37,17 +37,46 @@ export function partPriceProblem(text: string): string | undefined {
 // A callout rate as typed: blank means no rate, and a rate must be more than
 // zero. Stricter than the server, which accepts 0
 // (fixify-server src/routes/providers.schema.ts replaceOwnCategoriesSchema):
-// "from $0.00" says nothing.
+// "from $0.00" says nothing. A 0 rate set outside the app reads "from Free",
+// left as is (Mahmoud, 2026-11-30).
 export function ratePriceProblem(text: string): string | undefined {
   return text.trim() === '' ? undefined : quotePriceProblem(text);
 }
 
-// The one place a price becomes display text: "1250.00" -> "$1,250.00".
+// A typed quote price or a server price as whole cents, from the digits
+// alone (never a float): "40.5" -> 4050. Null for anything else.
+function toCents(text: string): number | null {
+  const match = /^(\d{1,8})(?:\.(\d{1,2}))?$/.exec(text.trim());
+  if (!match) return null;
+  return Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0'));
+}
+
+// Whether a typed price is strictly below a return visit's cap (the
+// original's price): fixify-server src/libraries/quote-rules.ts
+// assertReturnVisitPrice. False when either isn't a price.
+export function isBelowPrice(typed: string, cap: string): boolean {
+  const a = toCents(typed);
+  const b = toCents(cap);
+  return a !== null && b !== null && a < b;
+}
+
+// A lower price on a return visit, as typed: a quote price, more than 0 (Free
+// is its own choice), and below the cap.
+export function returnPriceProblem(text: string, cap: string): string | undefined {
+  const problem = quotePriceProblem(text);
+  if (problem !== undefined) return problem;
+  return isBelowPrice(text, cap) ? undefined : `Enter less than ${formatPrice(cap)}`;
+}
+
+// The one place a price becomes display text: "1250.00" -> "$1,250.00", and
+// "0.00" -> "Free" (a free return visit). A caller whose sentence reads wrong
+// with "Free" checks isFree and words it itself.
 export function formatPrice(value: string): string {
   const match = PRICE.exec(value);
   if (!match) {
     throw new Error(`Not a price: "${value}"`);
   }
+  if (isFree(value)) return 'Free';
   const [, whole, cents] = match;
   return `$${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${cents}`;
 }

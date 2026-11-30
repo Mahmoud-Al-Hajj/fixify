@@ -165,6 +165,13 @@ export const CONFLICT_CODE = {
   CANCEL_WINDOW_CLOSED: 'CANCEL_WINDOW_CLOSED',
 } as const;
 
+// A 400 the client words itself (fixify-server src/constants/errors.ts).
+export const VALIDATION_CODE = {
+  // A quote on a return visit that isn't 0 or below the original's price
+  // (error.details.cap).
+  RETURN_VISIT_PRICE: 'RETURN_VISIT_PRICE',
+} as const;
+
 // fixify-server src/constants/cancel-reason.ts CANCEL_REASON and
 // CANCEL_REASONS_BY_ROLE. Why a job was cancelled; each side picks from its
 // own list, and other needs a note.

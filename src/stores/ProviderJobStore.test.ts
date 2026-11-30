@@ -494,6 +494,40 @@ test('a return visit for a free job can only be free', async () => {
   );
 });
 
+test('a completed free job has no Mark as paid and nothing to collect', async () => {
+  getRequestMock.mockResolvedValue({
+    request: {
+      ...returnVisit,
+      status: 'completed',
+      price: '0.00',
+      priceStatus: 'accepted',
+      completedAt: '2026-11-09T11:00:00.000',
+    },
+  });
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect(store.isFreeJob).toBe(true);
+  expect(store.canMarkPaid).toBe(false);
+  expect(store.hasFooterAction()).toBe(false);
+  expect(store.record?.paidAt).toBeNull();
+  expect(store.nextStep()).toBe("Job done. It was free, so there's nothing to collect.");
+});
+
+test('a free quote waiting on the customer is worded as free', async () => {
+  getRequestMock.mockResolvedValue({
+    request: { ...returnVisit, price: '0.00', priceStatus: 'proposed' },
+  });
+  const store = new ProviderJobStore();
+
+  await store.open('r-1');
+
+  expect(store.nextStep(new Date(2026, 10, 9, 8, 0))).toBe(
+    'Waiting for Rana Khoury to accept your free quote.',
+  );
+});
+
 test('a normal request is no return visit', async () => {
   const store = new ProviderJobStore();
 

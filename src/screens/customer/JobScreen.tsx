@@ -100,8 +100,9 @@ const AcceptedSheet = observer(function AcceptedSheet() {
       closeLabel="Done">
       {accepted === 'newPrice' ? (
         <Typography variant="body" color="text.heading" align="center">
-          {name} will carry on at {price === null ? 'the new price' : formatPrice(price)}, paid in
-          cash when the job&apos;s done.
+          {store.isFreeJob
+            ? `${name} will carry on for free.`
+            : `${name} will carry on at ${price === null ? 'the new price' : formatPrice(price)}, paid in cash when the job's done.`}
         </Typography>
       ) : (
         <>
@@ -112,7 +113,9 @@ const AcceptedSheet = observer(function AcceptedSheet() {
           </Typography>
           {price !== null ? (
             <Typography variant="body" color="textMuted.default" align="center">
-              You&apos;ll pay {formatPrice(price)} in cash when the job&apos;s done.
+              {store.isFreeJob
+                ? "Nothing to pay: it's a free return visit."
+                : `You'll pay ${formatPrice(price)} in cash when the job's done.`}
             </Typography>
           ) : null}
         </>

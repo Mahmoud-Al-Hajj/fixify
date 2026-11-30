@@ -2,11 +2,13 @@ import { expect, test } from '@jest/globals';
 
 import {
   formatPrice,
+  isBelowPrice,
   isFree,
   isPrice,
   partPriceProblem,
   quotePriceProblem,
   ratePriceProblem,
+  returnPriceProblem,
 } from './price';
 
 test.each(['', '   ', '35', '35.50', ' 0.01 '])('a rate of %p is fine', (text) => {
@@ -31,13 +33,35 @@ test.each(['abc', '12.345', '-1', '123456789'])('a part price of %p is refused',
 
 test.each([
   ['55.50', '$55.50'],
-  ['0.00', '$0.00'],
+  ['0.00', 'Free'],
   ['999.99', '$999.99'],
   ['1250.00', '$1,250.00'],
   ['12345678.90', '$12,345,678.90'],
 ])('formats %s as %s', (value, expected) => {
   expect(isPrice(value)).toBe(true);
   expect(formatPrice(value)).toBe(expected);
+});
+
+test.each([
+  ['39.99', '40.00', true],
+  ['40', '40.00', false],
+  ['40.5', '40.50', false],
+  ['40.4', '40.50', true],
+  ['0.01', '0.00', false],
+  [' 12 ', '12.01', true],
+  ['abc', '40.00', false],
+  ['10', 'abc', false],
+])('isBelowPrice(%p, %p) is %p', (typed, cap, expected) => {
+  expect(isBelowPrice(typed, cap)).toBe(expected);
+});
+
+test.each([
+  ['39.99', undefined],
+  ['40', 'Enter less than $40.00'],
+  ['0', 'The price must be more than 0'],
+  ['', 'Enter a price'],
+])('a return visit price of %p under $40.00 says: %p', (typed, problem) => {
+  expect(returnPriceProblem(typed, '40.00')).toBe(problem);
 });
 
 test.each([

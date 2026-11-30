@@ -24,7 +24,9 @@ export const JobCompletedSheet = observer(function JobCompletedSheet() {
         {name} can now review your work.
       </Typography>
       <Typography variant="body" color="textMuted.default" align="center">
-        When {name} pays you{amount} in cash, mark it as paid.
+        {store.isFreeJob
+          ? "It was free, so there's nothing to collect."
+          : `When ${name} pays you${amount} in cash, mark it as paid.`}
       </Typography>
     </Sheet>
   );

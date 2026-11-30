@@ -57,7 +57,7 @@ import { openDialer } from '@/lib/phone';
 import { DEFAULT_JOB_MINUTES } from '@/lib/sessionBooking';
 import { authStore } from '@/stores/AuthStore';
 import { OWN_BOOKING_MESSAGE, SLOT_HELD_MESSAGE } from '@/stores/BookingFormStore';
-import { formatPrice } from '@/lib/price';
+import { formatPrice, isFree } from '@/lib/price';
 import {
   isWellFormedBrief,
   isWellFormedRequest,
@@ -384,6 +384,12 @@ export class JobStore {
 
   get isPaid(): boolean {
     return this.job?.paidAt != null;
+  }
+
+  // Agreed at 0: a return visit done for nothing, with nothing to pay.
+  get isFreeJob(): boolean {
+    const price = this.job?.price ?? null;
+    return price !== null && isFree(price);
   }
 
   // The job done and paid, summed up in place of the next step.

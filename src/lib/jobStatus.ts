@@ -12,7 +12,7 @@ import {
   type VisitStatus,
 } from '@/lib/enums';
 import { formatDay, formatTime, formatTimeRange, hasPassed } from '@/lib/dateTime';
-import { formatPrice } from '@/lib/price';
+import { formatPrice, isFree } from '@/lib/price';
 import type { ColorPath } from '@/theme/types';
 
 // The one place a job's status becomes words and a color, worded for the
@@ -105,7 +105,9 @@ export function yourTurnAction(job: YourTurnJob, role: RequestActorRole): string
   const revised = job.status === REQUEST_STATUS.IN_PROGRESS;
   const price = revised ? job.revisedPrice : job.price;
   const action = revised ? 'Review the new price' : 'Review the quote';
-  return price === null ? action : `${action} of ${formatPrice(price)}`;
+  if (price === null) return action;
+  if (isFree(price)) return revised ? 'Review the new price: free' : 'Review the free quote';
+  return `${action} of ${formatPrice(price)}`;
 }
 
 // When a job in a list happens: its next visit, or the time asked for while
@@ -309,7 +311,8 @@ export function visitStatusLabel(status: VisitStatus): string {
 // The end of a job, done and paid, summed up at the top of its screen.
 export interface JobRecord {
   completedAt: string;
-  paidAt: string;
+  // Null on a free job: nothing was paid.
+  paidAt: string | null;
   price: string;
   visitCount: number;
 }
@@ -321,12 +324,14 @@ interface RecordFields {
   visits: readonly unknown[];
 }
 
-// Null until the job is completed and paid, and while a date or the price is
-// missing. price is the agreed price the screen already shows.
+// Null until the job is completed and paid (a free job, once completed), and
+// while a date or the price is missing. price is the agreed price the screen
+// already shows.
 export function jobRecord(job: RecordFields, price: string | null): JobRecord | null {
   const { status, completedAt, paidAt, visits } = job;
   if (status !== REQUEST_STATUS.COMPLETED) return null;
-  if (completedAt === null || paidAt === null || price === null) return null;
+  if (completedAt === null || price === null) return null;
+  if (paidAt === null && !isFree(price)) return null;
   return { completedAt, paidAt, price, visitCount: visits.length };
 }
 
