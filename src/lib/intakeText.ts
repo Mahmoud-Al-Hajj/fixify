@@ -14,6 +14,12 @@ export function formatClipLength(seconds: number): string {
   return `${Math.floor(whole / 60)}:${rest < 10 ? '0' : ''}${rest}`;
 }
 
+// A voice note's length as read out: "42 seconds", "1 second".
+export function spokenClipLength(seconds: number): string {
+  const whole = Math.max(1, Math.round(seconds));
+  return whole === 1 ? '1 second' : `${whole} seconds`;
+}
+
 // Opening lines for an empty conversation (NN/g's use-case suggestions): a
 // tap puts one in the composer, never sends it.
 export const INTAKE_STARTERS = [

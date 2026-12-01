@@ -4,7 +4,6 @@ import { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
-import { ChatBubble } from '@/components/ui/ChatBubble';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Icon } from '@/components/ui/Icon';
@@ -36,6 +35,7 @@ import { DiagnosisSection } from '@/screens/shared/DiagnosisSection';
 import { VisitRows } from '@/screens/shared/VisitRows';
 import { JobRecordCard } from '@/screens/shared/JobRecordCard';
 import { JobTimeline } from '@/screens/shared/JobTimeline';
+import { MessageBubble } from '@/screens/shared/MessageBubble';
 import { NextStepCard } from '@/screens/shared/NextStepCard';
 import { PartRows } from '@/screens/shared/PartRows';
 import { PinMap } from '@/screens/shared/PinMap';
@@ -132,6 +132,7 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
         void jobPhotosStore.open(jobId);
         void jobTimelineStore.open(jobId);
       }
+      return () => providerJobStore.blur();
     }, [jobId]),
   );
 
@@ -310,15 +311,12 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
         {customerMessages.length > 0 ? (
           <Section title="From the customer">
             {customerMessages.map((message) => (
-              <ChatBubble
+              <MessageBubble
                 key={message.id}
+                message={message}
                 side="start"
-                text={message.body}
-                photos={message.photos.map((photo) => ({
-                  key: String(photo.id),
-                  source: store.photoSource(photo.url),
-                }))}
-                time={formatTime(message.createdAt)}
+                photoSource={(url) => store.photoSource(url)}
+                voiceNoteFor={(item) => store.voiceNoteFor(item)}
               />
             ))}
           </Section>

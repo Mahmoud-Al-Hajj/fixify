@@ -4,12 +4,15 @@ import {
   addIntakeMessage,
   createIntakeSession,
   getIntakeSession,
+  intakeAudioSource,
   intakePhotoSource,
   SESSION_ALREADY_BOOKED_CODE,
   startIntakeAnalysis,
   type IntakeDiagnosis,
   type IntakeMessage,
 } from '@/api/intake';
+import type { VoiceNoteView } from '@/components/ui/VoiceNote';
+import { AudioPlayback } from '@/helpers/AudioPlayback';
 import { ApiError, toUserMessage } from '@/lib/apiClient';
 import { confidenceAsk, confidenceLine } from '@/lib/confidence';
 import { isWellFormedDiagnosis, observationViews, type ObservationView } from '@/lib/diagnosis';
@@ -73,6 +76,8 @@ export interface DraftPhoto {
 export class IntakeStore {
   sessionId: string | null = null;
   messages: IntakeMessage[] = [];
+  // The voice notes in the conversation, one playing at a time.
+  readonly playback = new AudioPlayback();
   // Whether messages reflect the server since the session was created.
   hasLoaded = false;
   isLoading = false;
@@ -148,6 +153,15 @@ export class IntakeStore {
   // kept here.
   photoSource(url: string): { uri: string; headers: Record<string, string> } {
     return intakePhotoSource(url);
+  }
+
+  // A message's voice note, or null when it has none.
+  voiceNoteFor(message: IntakeMessage): VoiceNoteView | null {
+    const { audio } = message;
+    if (!audio) return null;
+    return this.playback.noteFor(String(message.id), audio.seconds, () =>
+      intakeAudioSource(audio.url),
+    );
   }
 
   // Before the first send, or once the conversation has loaded. Until then
@@ -620,6 +634,7 @@ export class IntakeStore {
     this.isFocused = false;
     this.justDiagnosed = false;
     this.stopPolling();
+    this.playback.reset();
   }
 
   // After a booking: the session is frozen, so the next problem starts a new one.
@@ -634,6 +649,7 @@ export class IntakeStore {
       // dropped then (docs/decisions.md "Deliberate catches").
     });
     this.stopPolling();
+    this.playback.reset();
     this.loadSeq++;
     this.sendSeq++;
     this.pickSeq++;

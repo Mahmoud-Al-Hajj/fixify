@@ -1,6 +1,6 @@
 import { expect, test } from '@jest/globals';
 
-import { formatClipLength, readingLine } from './intakeText';
+import { formatClipLength, readingLine, spokenClipLength } from './intakeText';
 
 test.each([
   [1, 0, 'Reading your message'],
@@ -19,4 +19,12 @@ test.each([
   [-1, '0:00'],
 ])('%d seconds reads as "%s"', (seconds, label) => {
   expect(formatClipLength(seconds)).toBe(label);
+});
+
+test.each([
+  [1, '1 second'],
+  [42, '42 seconds'],
+  [0, '1 second'],
+])('%d seconds is read out as "%s"', (seconds, spoken) => {
+  expect(spokenClipLength(seconds)).toBe(spoken);
 });

@@ -4,7 +4,6 @@ import { useCallback, useRef } from 'react';
 import { FlatList, StyleSheet, View, type TextInput } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
-import { ChatBubble } from '@/components/ui/ChatBubble';
 import { ChatComposer } from '@/components/ui/ChatComposer';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { IconButton } from '@/components/ui/IconButton';
@@ -13,9 +12,9 @@ import { Screen } from '@/components/ui/Screen';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Typography } from '@/components/ui/Typography';
 import { confirmDestructive } from '@/lib/confirm';
-import { formatTime } from '@/lib/dateTime';
 import { MESSAGE_SENDER } from '@/lib/enums';
 import { toSessionBookingParams } from '@/lib/sessionBooking';
+import { MessageBubble } from '@/screens/shared/MessageBubble';
 import { categoriesStore } from '@/stores/CategoriesStore';
 import { diagnosisShareStore } from '@/stores/DiagnosisShareStore';
 import { intakeStore } from '@/stores/IntakeStore';
@@ -136,15 +135,12 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
           data={store.messagesNewestFirst}
           keyExtractor={(message) => String(message.id)}
           renderItem={({ item }) => (
-            <ChatBubble
+            <MessageBubble
+              message={item}
               side={item.sender === MESSAGE_SENDER.CUSTOMER ? 'end' : 'start'}
               author={item.sender === MESSAGE_SENDER.AI ? AI_AUTHOR : undefined}
-              text={item.body}
-              photos={item.photos.map((photo) => ({
-                key: String(photo.id),
-                source: store.photoSource(photo.url),
-              }))}
-              time={formatTime(item.createdAt)}
+              photoSource={(url) => store.photoSource(url)}
+              voiceNoteFor={(message) => store.voiceNoteFor(message)}
             />
           )}
           // Inverted, so the header sits under the newest message.

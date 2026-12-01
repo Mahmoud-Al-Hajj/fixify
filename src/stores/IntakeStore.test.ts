@@ -35,6 +35,7 @@ jest.mock('@/lib/storage', () => ({
 }));
 // Only the sign-out hook is used; the real store would restore a session.
 jest.mock('@/stores/AuthStore', () => ({ authStore: { onSignOut: jest.fn() } }));
+jest.mock('@/lib/audio', () => ({ openClip: jest.fn() }));
 
 const createMock = jest.mocked(createIntakeSession);
 const addMock = jest.mocked(addIntakeMessage);
