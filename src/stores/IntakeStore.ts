@@ -452,6 +452,7 @@ export class IntakeStore {
     const turn = {
       body: this.draftText.trim() || null,
       photoUris: this.draftPhotos.map((photo) => photo.uri),
+      audioUri: null,
     };
     const seq = ++this.sendSeq;
     this.isSending = true;

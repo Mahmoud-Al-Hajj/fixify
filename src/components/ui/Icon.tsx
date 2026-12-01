@@ -24,6 +24,10 @@ export type IconName =
   | 'log-out-outline'
   | 'images-outline'
   | 'camera-outline'
+  | 'mic-outline'
+  | 'stop'
+  | 'play'
+  | 'pause'
   | 'send'
   | 'close'
   // TextInput's show/hide password toggle.

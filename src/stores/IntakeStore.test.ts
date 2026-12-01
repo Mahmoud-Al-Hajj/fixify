@@ -134,6 +134,7 @@ test('the first send creates the session, then reads the conversation from the s
   expect(createMock).toHaveBeenCalledWith({
     body: 'Water under the kitchen sink',
     photoUris: ['file:///a.small.jpg'],
+    audioUri: null,
   });
   expect(getMock).toHaveBeenCalledWith('s-1');
   expect(store.sessionId).toBe('s-1');
@@ -153,6 +154,7 @@ test('a later send appends the message the server returned, without reading the 
   expect(addMock).toHaveBeenCalledWith('s-1', {
     body: 'It drips faster at night',
     photoUris: [],
+    audioUri: null,
   });
   expect(getMock).toHaveBeenCalledTimes(1);
   expect(store.messagesNewestFirst.map((m) => m.id)).toEqual([2, 1]);

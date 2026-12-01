@@ -1,6 +1,6 @@
 import { expect, test } from '@jest/globals';
 
-import { readingLine } from './intakeText';
+import { formatClipLength, readingLine } from './intakeText';
 
 test.each([
   [1, 0, 'Reading your message'],
@@ -9,4 +9,14 @@ test.each([
   [3, 0, 'Reading your 3 messages'],
 ])('%i messages and %i photos read as "%s"', (messages, photos, line) => {
   expect(readingLine(messages, photos)).toBe(line);
+});
+
+test.each([
+  [0, '0:00'],
+  [7, '0:07'],
+  [42.9, '0:42'],
+  [60, '1:00'],
+  [-1, '0:00'],
+])('%d seconds reads as "%s"', (seconds, label) => {
+  expect(formatClipLength(seconds)).toBe(label);
 });

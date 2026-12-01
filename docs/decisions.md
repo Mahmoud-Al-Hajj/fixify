@@ -34,6 +34,18 @@ Choices already made, with their reasons. Reopen one only with a new reason.
   It opens the calendar app's own new-event screen, filled in; the user saves there, so the
   app asks for no calendar permission and never writes to a calendar itself. Native code, so
   it ships in a new EAS dev build.
+- **`expo-audio` ~57.0.5: adopted** (voice notes VN-C1, 2026-12-01, Mahmoud) to record and
+  play intake voice notes, wrapped in `src/lib/audio.ts`; not the deprecated `expo-av`. Stores
+  own the recorder and player through the non-hook API (`new AudioModule.AudioRecorder`,
+  `createAudioPlayer`, released by the owner), so no recording state lives in a screen. A
+  remote clip plays with the bearer token in `AudioSource.headers`, so no file download and no
+  `expo-file-system`. Recording uses a custom preset (AAC .m4a, mono, 44.1 kHz, 64 kbps): the
+  Android `LOW_QUALITY` preset is AMR .3gp, which the server refuses. The plugin adds
+  `RECORD_AUDIO`; `expo-image-picker` blocks it when its `microphonePermission` is `false`
+  (`withImagePicker.js`), so that key was removed. Checked in the prebuilt
+  `AndroidManifest.xml`, not `expo config --type introspect`, whose output showed a
+  `tools:node="remove"` the real manifest doesn't have. `enableBackgroundRecording` stays at
+  its default. Native code, so it ships in a new EAS dev build.
 - **`expo-haptics` ~57.0.3: adopted** (UI pass 3 HX, 2026-11-17, Mahmoud) for one effect,
   Android's `CONFIRM` through `performAndroidHapticsAsync`, wrapped in `src/lib/haptics.ts`
   and called by stores only after the server confirmed: a quote accepted, a job completed, a

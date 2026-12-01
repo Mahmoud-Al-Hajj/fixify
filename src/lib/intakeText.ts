@@ -7,6 +7,13 @@ export function readingLine(messageCount: number, photoCount: number): string {
   return `Reading your ${messages}${photos}`;
 }
 
+// A voice note's length or position, "0:42" or "1:00", from whole seconds.
+export function formatClipLength(seconds: number): string {
+  const whole = Math.max(0, Math.floor(seconds));
+  const rest = whole % 60;
+  return `${Math.floor(whole / 60)}:${rest < 10 ? '0' : ''}${rest}`;
+}
+
 // Opening lines for an empty conversation (NN/g's use-case suggestions): a
 // tap puts one in the composer, never sends it.
 export const INTAKE_STARTERS = [

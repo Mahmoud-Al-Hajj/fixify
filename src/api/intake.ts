@@ -15,11 +15,14 @@ const UPLOAD_TIMEOUT_MS = 60_000;
 // One customer turn, sent as multipart. body: fixify-server
 // src/routes/intake.schema.ts customerTurnSchema (optional, trimmed, 1–2000).
 // Photos: src/middlewares/upload.ts uploadPhotos (field "photos", JPEG or PNG by their
-// bytes, 5 MB each, 5 per message). A turn needs text, a photo or both
-// (src/libraries/intake.ts createIntakeSession).
+// bytes, 5 MB each, 5 per message). audio: field "audio", at most one per
+// message, AAC in .m4a checked by its bytes, 1 MB (413 over), 60 s measured
+// by the server, 3 per session (400 SESSION_VOICE_CAP_REACHED). A turn needs
+// text, a photo or a voice note (src/libraries/intake.ts recordCustomerTurn).
 export interface CustomerTurn {
   body: string | null;
   photoUris: readonly string[];
+  audioUri: string | null;
 }
 
 // url is the authenticated route that serves the photo, not a file path:
@@ -38,14 +41,30 @@ export function intakePhotoSource(url: string): { uri: string; headers: Record<s
   return authorizedImageSource(url);
 }
 
+// A message's voice note: url is the authenticated route that serves it
+// (audio/mp4, Range supported), seconds 1–60 as the server measured it.
+export interface IntakeAudio {
+  url: string;
+  seconds: number;
+}
+
+// GET /intake-sessions/:id/messages/:messageId/audio — the session's customer
+// and the provider it was booked with, like photos; 404 when the clip or its
+// file is missing.
+export function intakeAudioSource(url: string): { uri: string; headers: Record<string, string> } {
+  return authorizedImageSource(url);
+}
+
 // fixify-server src/models-db/intake.ts IntakeMessage, through toMessageView
-// (src/controllers/intake.ts). Ordered by id; createdAt is wall-clock.
+// (src/controllers/intake.ts). Ordered by id; createdAt is wall-clock. audio
+// is missing from a server before voice notes; read that as null.
 export interface IntakeMessage {
   id: number;
   sender: MessageSender;
   body: string | null;
   createdAt: string;
   photos: IntakePhoto[];
+  audio?: IntakeAudio | null;
 }
 
 // fixify-server src/controllers/intake.ts createIntakeSessionHandler. The first message is not
@@ -120,6 +139,9 @@ function toFormData(turn: CustomerTurn): FormData {
     // React Native sends { uri, name, type } as a file part.
     form.append('photos', { uri, name: `photo-${index + 1}.jpg`, type: 'image/jpeg' });
   });
+  if (turn.audioUri !== null) {
+    form.append('audio', { uri: turn.audioUri, name: 'voice.m4a', type: 'audio/mp4' });
+  }
   return form;
 }
 
@@ -149,6 +171,9 @@ export function addIntakeMessage(
 // A turn, analysis or booking refused because the session was already booked:
 // fixify-server src/constants/errors.ts ERROR_CODE.
 export const SESSION_ALREADY_BOOKED_CODE = 'SESSION_ALREADY_BOOKED';
+
+// A fourth voice note in one session (400).
+export const SESSION_VOICE_CAP_REACHED_CODE = 'SESSION_VOICE_CAP_REACHED';
 
 // fixify-server src/controllers/intake.ts startAnalysisHandler.
 export interface StartAnalysisResponse {
