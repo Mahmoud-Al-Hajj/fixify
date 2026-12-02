@@ -8,6 +8,17 @@
 // up its native module when loaded, and a build made before it was added
 // would otherwise fail on start. Fire and forget: a phone or build that can't
 // vibrate loses nothing (docs/decisions.md, "Deliberate catches").
+// The one exception (VN-C3a1, Mahmoud 2026-12-02): a voice note starting and
+// stopping, with Android's own TOGGLE_ON and TOGGLE_OFF. The phone is at the
+// mouth, not in view, so the change is felt rather than seen.
+export function recordingHaptic(isStarting: boolean): void {
+  import('expo-haptics')
+    .then(({ AndroidHaptics, performAndroidHapticsAsync }) =>
+      performAndroidHapticsAsync(isStarting ? AndroidHaptics.Toggle_On : AndroidHaptics.Toggle_Off),
+    )
+    .catch(() => undefined);
+}
+
 export function confirmHaptic(): void {
   import('expo-haptics')
     .then(({ AndroidHaptics, performAndroidHapticsAsync }) =>

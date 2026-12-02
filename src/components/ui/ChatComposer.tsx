@@ -3,6 +3,7 @@ import { useHeaderHeight } from 'expo-router/react-navigation';
 import type { Ref } from 'react';
 import {
   ActivityIndicator,
+  Keyboard,
   KeyboardAvoidingView,
   Pressable,
   StyleSheet,
@@ -12,6 +13,7 @@ import {
 
 import { Icon, type IconName } from './Icon';
 import { Typography } from './Typography';
+import { VoiceNote, type VoiceNoteView } from './VoiceNote';
 import { resolveColor, resolveFontFamily, theme, type ColorPath } from '@/theme/theme';
 
 export interface ChatComposerPhoto {
@@ -29,6 +31,15 @@ export interface ChatComposerProps {
   canAddPhotos: boolean;
   // Why the photo button is off, shown just above it.
   photoHint?: string;
+  onStartRecording: () => void;
+  canRecord: boolean;
+  // While a voice note records: "0:12 / 1:00", and how far toward the limit, 0–1.
+  recording: { label: string; progress: number } | null;
+  onStopRecording: () => void;
+  onCancelRecording: () => void;
+  // The recorded clip waiting to be sent, playable before it goes.
+  draftVoiceNote: VoiceNoteView | null;
+  onRemoveVoiceNote: () => void;
   onSend: () => void;
   canSend: boolean;
   // While a message is sending, the input and photos are locked.
@@ -84,6 +95,13 @@ export function ChatComposer({
   onAddPhotos,
   canAddPhotos,
   photoHint,
+  onStartRecording,
+  canRecord,
+  recording,
+  onStopRecording,
+  onCancelRecording,
+  draftVoiceNote,
+  onRemoveVoiceNote,
   onSend,
   canSend,
   sending,
@@ -129,43 +147,98 @@ export function ChatComposer({
         </Typography>
       ) : null}
 
-      <View style={styles.row}>
-        <ComposerButton
-          icon="images-outline"
-          label="Add photos"
-          onPress={onAddPhotos}
-          disabled={!canAddPhotos}
-          color="text.primary"
-        />
-        <TextInput
-          ref={inputRef}
-          value={value}
-          onChangeText={onChangeText}
-          placeholder="Message"
-          placeholderTextColor={resolveColor('textMuted.subtle')}
-          multiline
-          editable={!sending}
-          accessibilityLabel="Message"
-          accessibilityState={{ disabled: sending }}
-          style={styles.input}
-        />
-        {sending ? (
-          <View style={styles.button}>
-            <ActivityIndicator
-              color={resolveColor('primary.default')}
-              accessibilityLabel="Sending"
-            />
+      {draftVoiceNote !== null ? (
+        <View style={[styles.clip, sending && styles.disabled]}>
+          <View style={styles.clipNote}>
+            <VoiceNote {...draftVoiceNote} side="start" />
           </View>
-        ) : (
           <ComposerButton
-            icon="send"
-            label="Send"
-            onPress={onSend}
-            disabled={!canSend}
-            color="primary.default"
+            icon="close"
+            label="Remove voice note"
+            onPress={onRemoveVoiceNote}
+            disabled={sending}
+            color="text.primary"
           />
-        )}
-      </View>
+        </View>
+      ) : null}
+
+      {recording !== null ? (
+        // Cancel and Stop at opposite ends, so a slip doesn't discard a clip.
+        <View style={[styles.row, styles.recordingRow]}>
+          <ComposerButton
+            icon="close"
+            label="Discard recording"
+            onPress={onCancelRecording}
+            disabled={false}
+            color="text.primary"
+          />
+          <View style={styles.recordingBody}>
+            <View style={styles.dot} />
+            <Typography variant="body" color="text.primary">
+              {recording.label}
+            </Typography>
+            <View style={styles.track} importantForAccessibility="no-hide-descendants">
+              <View style={[styles.fill, { width: `${recording.progress * 100}%` }]} />
+            </View>
+          </View>
+          <ComposerButton
+            icon="stop"
+            label="Stop recording"
+            onPress={onStopRecording}
+            disabled={false}
+            color="status.error"
+          />
+        </View>
+      ) : (
+        <View style={styles.row}>
+          <ComposerButton
+            icon="images-outline"
+            label="Add photos"
+            onPress={onAddPhotos}
+            disabled={!canAddPhotos}
+            color="text.primary"
+          />
+          <ComposerButton
+            icon="mic-outline"
+            label="Record a voice note"
+            onPress={() => {
+              // The input row gives way to the recording row.
+              Keyboard.dismiss();
+              onStartRecording();
+            }}
+            disabled={!canRecord}
+            color="text.primary"
+          />
+          <TextInput
+            ref={inputRef}
+            value={value}
+            onChangeText={onChangeText}
+            placeholder="Message"
+            placeholderTextColor={resolveColor('textMuted.subtle')}
+            multiline
+            editable={!sending}
+            accessibilityLabel="Message"
+            accessibilityState={{ disabled: sending }}
+            style={styles.input}
+          />
+          {sending ? (
+            <View style={styles.button}>
+              <ActivityIndicator
+                color={resolveColor('primary.default')}
+                accessibilityLabel="Sending"
+              />
+            </View>
+          ) : (
+            <ComposerButton
+              icon="send"
+              label="Send"
+              onPress={onSend}
+              disabled={!canSend}
+              color="primary.default"
+            />
+          )}
+        </View>
+      )}
     </KeyboardAvoidingView>
   );
 }
@@ -205,6 +278,44 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-end',
     gap: theme.spacing.xs,
+  },
+  // The draft clip, in the other side's bubble colors.
+  clip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.xs,
+    paddingLeft: theme.spacing.sm,
+    borderRadius: theme.radii.lg,
+    backgroundColor: theme.colors.surface.subtle,
+  },
+  clipNote: {
+    flex: 1,
+  },
+  recordingRow: {
+    alignItems: 'center',
+  },
+  recordingBody: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+  },
+  dot: {
+    width: theme.spacing.sm,
+    height: theme.spacing.sm,
+    borderRadius: theme.radii.full,
+    backgroundColor: theme.colors.status.error,
+  },
+  track: {
+    flex: 1,
+    height: theme.progressHeight,
+    borderRadius: theme.radii.full,
+    overflow: 'hidden',
+    backgroundColor: theme.colors.border.default,
+  },
+  fill: {
+    height: theme.progressHeight,
+    backgroundColor: theme.colors.primary.default,
   },
   button: {
     width: theme.touchTarget,

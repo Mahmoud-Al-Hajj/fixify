@@ -100,6 +100,13 @@ module.exports = defineConfig([
     rules: { 'no-restricted-globals': 'off' },
   },
   {
+    // expo-audio re-exports its native module as AudioModule; the import
+    // plugin reads it as a namespace and misses AudioRecorder. tsc checks the
+    // member instead (docs/decisions.md "Lint").
+    files: ['src/lib/audio.ts'],
+    rules: { 'import/namespace': 'off' },
+  },
+  {
     // The one place times are parsed, and tests that build fixed instants.
     files: ['src/lib/dateTime.ts', 'src/**/*.test.{ts,tsx}'],
     rules: {

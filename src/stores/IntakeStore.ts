@@ -7,17 +7,27 @@ import {
   intakeAudioSource,
   intakePhotoSource,
   SESSION_ALREADY_BOOKED_CODE,
+  SESSION_VOICE_CAP_REACHED_CODE,
   startIntakeAnalysis,
+  type CustomerTurn,
   type IntakeDiagnosis,
   type IntakeMessage,
 } from '@/api/intake';
 import type { VoiceNoteView } from '@/components/ui/VoiceNote';
 import { AudioPlayback } from '@/helpers/AudioPlayback';
-import { ApiError, toUserMessage } from '@/lib/apiClient';
+import { announce } from '@/lib/announce';
+import { ApiError, toUserMessage, VALIDATION_FAILED_CODE } from '@/lib/apiClient';
+import {
+  MAX_CLIP_SECONDS,
+  requestMicPermission,
+  startRecording,
+  type RecordedClip,
+  type Recording,
+} from '@/lib/audio';
 import { confidenceAsk, confidenceLine } from '@/lib/confidence';
 import { isWellFormedDiagnosis, observationViews, type ObservationView } from '@/lib/diagnosis';
-import { confirmHaptic } from '@/lib/haptics';
-import { readingLine } from '@/lib/intakeText';
+import { confirmHaptic, recordingHaptic } from '@/lib/haptics';
+import { formatClipLength, readingLine, spokenClipLength } from '@/lib/intakeText';
 import { AI_STATUS, MESSAGE_SENDER, type AiStatus } from '@/lib/enums';
 import { compressPhoto, pickFromLibrary, takeWithCamera, type PickResult } from '@/lib/photos';
 import { DEFAULT_JOB_MINUTES, type SessionBooking } from '@/lib/sessionBooking';
@@ -61,6 +71,32 @@ const MAX_PHOTOS_PER_SESSION = 20;
 
 const CAMERA_DENIED_MESSAGE = 'Allow camera access in Settings to take a photo.';
 const PHOTO_FAILED_MESSAGE = "We couldn't add a photo. Try again.";
+const MIC_DENIED_MESSAGE = 'Allow the microphone to record a voice note.';
+const RECORD_FAILED_MESSAGE = "We couldn't record. Try again.";
+const CLIP_FAILED_MESSAGE = "We couldn't keep that voice note. Record it again.";
+// A turn with a clip that the server refused. Its 400s don't say which part
+// failed (the text, a photo or the clip), so only a 413 with no photos is
+// blamed on the clip (fixify-server src/middlewares/upload.ts).
+const CLIP_TOO_LARGE_MESSAGE = 'That voice note is too large. Record a shorter one.';
+const TURN_TOO_LARGE_MESSAGE =
+  'That message is too large. Try fewer photos or a shorter voice note.';
+const TURN_REFUSED_MESSAGE = "That message couldn't be sent. Try again.";
+const VOICE_CAP_MESSAGE = 'This problem already has 3 voice notes.';
+const PAYLOAD_TOO_LARGE_STATUS = 413;
+
+// The draft clip's key in the playback; sent messages are keyed by their id.
+const DRAFT_CLIP_KEY = 'draft';
+
+// What a failed send says; a turn without a clip keeps the usual wording.
+function sendErrorMessage(err: unknown, turn: CustomerTurn): string {
+  if (turn.audioUri === null || !(err instanceof ApiError)) return toUserMessage(err);
+  if (err.status === PAYLOAD_TOO_LARGE_STATUS) {
+    return turn.photoUris.length === 0 ? CLIP_TOO_LARGE_MESSAGE : TURN_TOO_LARGE_MESSAGE;
+  }
+  if (err.code === SESSION_VOICE_CAP_REACHED_CODE) return VOICE_CAP_MESSAGE;
+  if (err.code === VALIDATION_FAILED_CODE) return TURN_REFUSED_MESSAGE;
+  return toUserMessage(err);
+}
 
 // A compressed photo waiting in the composer; key identifies it for removal.
 export interface DraftPhoto {
@@ -87,6 +123,11 @@ export class IntakeStore {
   isAddingPhotos = false;
   // The Add photos sheet: take a photo or choose from the gallery.
   isChoosingPhotoSource = false;
+  // A voice note being recorded: its length so far, in seconds.
+  recordingSeconds: number | null = null;
+  isStartingRecording = false;
+  // The recorded clip waiting in the composer, sent with the next message.
+  draftAudio: RecordedClip | null = null;
   isSending = false;
   // A failed send or photo; the draft is kept.
   sendError: string | null = null;
@@ -118,6 +159,8 @@ export class IntakeStore {
   private pickSeq = 0;
   private startSeq = 0;
   private photoKeySeq = 0;
+  private recordSeq = 0;
+  private recording: Recording | null = null;
   // When the analysis being followed started; the deadline counts from here.
   private analysisStartedAt: number | null = null;
   private pollTimer: ReturnType<typeof setTimeout> | null = null;
@@ -133,6 +176,8 @@ export class IntakeStore {
       | 'pickSeq'
       | 'startSeq'
       | 'photoKeySeq'
+      | 'recordSeq'
+      | 'recording'
       | 'analysisStartedAt'
       | 'pollTimer'
       | 'isFocused'
@@ -143,6 +188,8 @@ export class IntakeStore {
       pickSeq: false,
       startSeq: false,
       photoKeySeq: false,
+      recordSeq: false,
+      recording: false,
       analysisStartedAt: false,
       pollTimer: false,
       isFocused: false,
@@ -382,14 +429,53 @@ export class IntakeStore {
   }
 
   get canSend(): boolean {
-    const hasContent = this.draftText.trim() !== '' || this.draftPhotos.length > 0;
+    const hasContent =
+      this.draftText.trim() !== '' || this.draftPhotos.length > 0 || this.draftAudio !== null;
     return (
       this.isReady &&
       hasContent &&
       this.textError === undefined &&
       !this.isSending &&
+      !this.isAddingPhotos &&
+      !this.isRecording &&
+      !this.isStartingRecording
+    );
+  }
+
+  get isRecording(): boolean {
+    return this.recordingSeconds !== null;
+  }
+
+  // One clip per message.
+  get canRecord(): boolean {
+    return (
+      this.isReady &&
+      this.draftAudio === null &&
+      !this.isRecording &&
+      !this.isStartingRecording &&
+      !this.isSending &&
       !this.isAddingPhotos
     );
+  }
+
+  // The recording row: "0:12 / 1:00" and how far toward the limit.
+  get recordingView(): { label: string; progress: number } | null {
+    const seconds = this.recordingSeconds;
+    if (seconds === null) return null;
+    return {
+      label: `${formatClipLength(seconds)} / ${formatClipLength(MAX_CLIP_SECONDS)}`,
+      progress: Math.min(1, seconds / MAX_CLIP_SECONDS),
+    };
+  }
+
+  // The draft clip, played from its file like a sent one.
+  get draftVoiceNote(): VoiceNoteView | null {
+    const clip = this.draftAudio;
+    if (clip === null) return null;
+    return this.playback.noteFor(DRAFT_CLIP_KEY, Math.max(1, Math.round(clip.seconds)), () => ({
+      uri: clip.uri,
+      headers: {},
+    }));
   }
 
   // For an inverted list, which keeps the newest message at the bottom.
@@ -425,6 +511,98 @@ export class IntakeStore {
 
   // Each photo is compressed as it is added; one that fails is left out and
   // the others are kept.
+  // Asks for the microphone on the first tap, then records; a clip that is
+  // playing stops first.
+  async startRecording(): Promise<void> {
+    if (!this.canRecord) return;
+    const seq = ++this.recordSeq;
+    this.isStartingRecording = true;
+    this.sendError = null;
+    this.playback.stop();
+    try {
+      const permission = await requestMicPermission();
+      if (seq !== this.recordSeq) return;
+      if (permission !== 'granted') {
+        runInAction(() => {
+          this.sendError = MIC_DENIED_MESSAGE;
+        });
+        return;
+      }
+      const recording = await startRecording((seconds) => this.onRecordingTick(seq, seconds));
+      if (seq !== this.recordSeq) {
+        recording.cancel();
+        return;
+      }
+      runInAction(() => {
+        this.recording = recording;
+        this.recordingSeconds = 0;
+      });
+      recordingHaptic(true);
+      announce('Recording');
+    } catch {
+      if (seq !== this.recordSeq) return;
+      runInAction(() => {
+        this.sendError = RECORD_FAILED_MESSAGE;
+      });
+    } finally {
+      if (seq === this.recordSeq) {
+        runInAction(() => {
+          this.isStartingRecording = false;
+        });
+      }
+    }
+  }
+
+  // The recording becomes the draft clip; at the limit it stops by itself.
+  async stopRecording(): Promise<void> {
+    const { recording } = this;
+    if (recording === null) return;
+    const seq = ++this.recordSeq;
+    this.recording = null;
+    try {
+      const clip = await recording.stop();
+      if (seq !== this.recordSeq) return;
+      runInAction(() => {
+        this.draftAudio = clip;
+      });
+      recordingHaptic(false);
+      announce(`Voice note recorded, ${spokenClipLength(clip.seconds)}`);
+    } catch {
+      if (seq !== this.recordSeq) return;
+      runInAction(() => {
+        this.sendError = CLIP_FAILED_MESSAGE;
+      });
+    } finally {
+      if (seq === this.recordSeq) {
+        runInAction(() => {
+          this.recordingSeconds = null;
+        });
+      }
+    }
+  }
+
+  // Discard: nothing is kept.
+  cancelRecording(): void {
+    const { recording } = this;
+    this.recordSeq++;
+    this.recording = null;
+    this.recordingSeconds = null;
+    this.isStartingRecording = false;
+    recording?.cancel();
+  }
+
+  removeVoiceNote(): void {
+    if (this.isSending) return;
+    if (this.playback.playingKey === DRAFT_CLIP_KEY) this.playback.stop();
+    this.draftAudio = null;
+  }
+
+  private onRecordingTick(seq: number, seconds: number): void {
+    if (seq !== this.recordSeq || this.recording === null) return;
+    this.recordingSeconds = seconds;
+    if (seconds >= MAX_CLIP_SECONDS) void this.stopRecording();
+  }
+
   // A choice in the Add photos sheet closes it before the picker opens.
   private async addPhotos(pick: () => Promise<PickResult>): Promise<void> {
     this.isChoosingPhotoSource = false;
@@ -476,14 +654,15 @@ export class IntakeStore {
   async send(): Promise<void> {
     if (!this.canSend) return;
     const { sessionId } = this;
-    const turn = {
+    const turn: CustomerTurn = {
       body: this.draftText.trim() || null,
       photoUris: this.draftPhotos.map((photo) => photo.uri),
-      audioUri: null,
+      audioUri: this.draftAudio?.uri ?? null,
     };
     const seq = ++this.sendSeq;
     this.isSending = true;
     this.sendError = null;
+    if (this.playback.playingKey === DRAFT_CLIP_KEY) this.playback.stop();
     try {
       if (sessionId === null) {
         const { session } = await createIntakeSession(turn);
@@ -512,7 +691,7 @@ export class IntakeStore {
       if (seq !== this.sendSeq) return;
       runInAction(() => {
         if (hasCode(err, SESSION_ALREADY_BOOKED_CODE)) this.bookedRefused = true;
-        this.sendError = toUserMessage(err);
+        this.sendError = sendErrorMessage(err, turn);
       });
     } finally {
       if (seq === this.sendSeq) {
@@ -663,6 +842,7 @@ export class IntakeStore {
     });
     this.stopPolling();
     this.playback.reset();
+    this.cancelRecording();
     this.loadSeq++;
     this.sendSeq++;
     this.pickSeq++;
@@ -738,6 +918,7 @@ export class IntakeStore {
   private clearDraft(): void {
     this.draftText = '';
     this.draftPhotos = [];
+    this.draftAudio = null;
     this.sendError = null;
   }
 }

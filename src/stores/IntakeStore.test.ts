@@ -9,7 +9,9 @@ import {
   type IntakeMessage,
   type IntakeSession,
 } from '@/api/intake';
+import { announce } from '@/lib/announce';
 import { ApiError } from '@/lib/apiClient';
+import { requestMicPermission, startRecording, type Recording } from '@/lib/audio';
 import { compressPhoto, pickFromLibrary, takeWithCamera } from '@/lib/photos';
 import { getItem, removeItem, setItem } from '@/lib/storage';
 import { authStore } from '@/stores/AuthStore';
@@ -22,6 +24,7 @@ jest.mock('@/api/intake', () => ({
   getIntakeSession: jest.fn(),
   startIntakeAnalysis: jest.fn(),
   SESSION_ALREADY_BOOKED_CODE: 'SESSION_ALREADY_BOOKED',
+  SESSION_VOICE_CAP_REACHED_CODE: 'SESSION_VOICE_CAP_REACHED',
 }));
 jest.mock('@/lib/photos', () => ({
   pickFromLibrary: jest.fn(),
@@ -35,7 +38,14 @@ jest.mock('@/lib/storage', () => ({
 }));
 // Only the sign-out hook is used; the real store would restore a session.
 jest.mock('@/stores/AuthStore', () => ({ authStore: { onSignOut: jest.fn() } }));
-jest.mock('@/lib/audio', () => ({ openClip: jest.fn() }));
+jest.mock('@/lib/audio', () => ({
+  MAX_CLIP_SECONDS: 60,
+  openClip: jest.fn(),
+  requestMicPermission: jest.fn(),
+  startRecording: jest.fn(),
+}));
+jest.mock('@/lib/announce', () => ({ announce: jest.fn() }));
+jest.mock('@/lib/haptics', () => ({ confirmHaptic: jest.fn(), recordingHaptic: jest.fn() }));
 
 const createMock = jest.mocked(createIntakeSession);
 const addMock = jest.mocked(addIntakeMessage);
@@ -963,4 +973,210 @@ test('a 503 from an unconfigured AI offers the trade choice; starting over clear
   store.startNew();
   expect(store.aiUnavailable).toBe(false);
   expect(store.isChoosingTrade).toBe(false);
+});
+
+const micMock = jest.mocked(requestMicPermission);
+const recordMock = jest.mocked(startRecording);
+const announceMock = jest.mocked(announce);
+
+// A recording that hands its clip over on stop; tick plays the recorder's
+// elapsed-time reads.
+function fakeRecording(clip = { uri: 'file:///cache/voice.m4a', seconds: 12.4 }) {
+  let onTick: (seconds: number) => void = () => {};
+  const recording = {
+    stop: jest.fn<Recording['stop']>(() => Promise.resolve(clip)),
+    cancel: jest.fn<Recording['cancel']>(),
+  };
+  micMock.mockResolvedValue('granted');
+  recordMock.mockImplementation((tick) => {
+    onTick = tick;
+    return Promise.resolve(recording);
+  });
+  return { recording, tick: (seconds: number) => onTick(seconds) };
+}
+
+async function recordedStore(): Promise<IntakeStore> {
+  const store = new IntakeStore();
+  fakeRecording();
+  await store.startRecording();
+  await store.stopRecording();
+  return store;
+}
+
+test('a recording counts up to the limit, then becomes the draft clip, announced', async () => {
+  const store = new IntakeStore();
+  const { recording, tick } = fakeRecording();
+
+  await store.startRecording();
+  expect(store.isRecording).toBe(true);
+  expect(store.canSend).toBe(false);
+  expect(store.canRecord).toBe(false);
+  expect(announceMock).toHaveBeenCalledWith('Recording');
+  tick(12.4);
+  expect(store.recordingView).toEqual({ label: '0:12 / 1:00', progress: 12.4 / 60 });
+
+  await store.stopRecording();
+
+  expect(recording.stop).toHaveBeenCalledTimes(1);
+  expect(store.isRecording).toBe(false);
+  expect(store.recordingView).toBeNull();
+  expect(store.draftAudio).toEqual({ uri: 'file:///cache/voice.m4a', seconds: 12.4 });
+  expect(store.draftVoiceNote?.label).toBe('0:12');
+  expect(announceMock).toHaveBeenLastCalledWith('Voice note recorded, 12 seconds');
+  expect(store.canSend).toBe(true);
+  expect(store.canRecord).toBe(false);
+});
+
+test('a recording stops by itself at 60 seconds', async () => {
+  const store = new IntakeStore();
+  const { recording, tick } = fakeRecording({ uri: 'file:///cache/voice.m4a', seconds: 60 });
+  await store.startRecording();
+
+  tick(60.1);
+  await Promise.resolve();
+  await Promise.resolve();
+
+  expect(recording.stop).toHaveBeenCalledTimes(1);
+  expect(store.draftAudio?.seconds).toBe(60);
+});
+
+test('a refused microphone says how to allow it and records nothing', async () => {
+  const store = new IntakeStore();
+  micMock.mockResolvedValue('blocked');
+
+  await store.startRecording();
+
+  expect(store.sendError).toBe('Allow the microphone to record a voice note.');
+  expect(recordMock).not.toHaveBeenCalled();
+  expect(store.isStartingRecording).toBe(false);
+  expect(store.canRecord).toBe(true);
+});
+
+test('a recorder that fails to start or stop says so and keeps no clip', async () => {
+  const store = new IntakeStore();
+  micMock.mockResolvedValue('granted');
+  recordMock.mockRejectedValue(new Error('prepare failed'));
+
+  await store.startRecording();
+  expect(store.sendError).toBe("We couldn't record. Try again.");
+  expect(store.isRecording).toBe(false);
+
+  const { recording } = fakeRecording();
+  recording.stop.mockRejectedValue(new Error('no file'));
+  await store.startRecording();
+  await store.stopRecording();
+  expect(store.sendError).toBe("We couldn't keep that voice note. Record it again.");
+  expect(store.draftAudio).toBeNull();
+  expect(store.isRecording).toBe(false);
+});
+
+test('discarding a recording keeps nothing; reset discards one in progress', async () => {
+  const store = new IntakeStore();
+  const first = fakeRecording();
+  await store.startRecording();
+
+  store.cancelRecording();
+  first.tick(5);
+
+  expect(first.recording.cancel).toHaveBeenCalledTimes(1);
+  expect(store.isRecording).toBe(false);
+  expect(store.draftAudio).toBeNull();
+
+  const second = fakeRecording();
+  await store.startRecording();
+  store.reset();
+  expect(second.recording.cancel).toHaveBeenCalledTimes(1);
+  expect(store.isRecording).toBe(false);
+});
+
+test('a recording that starts after a reset is discarded', async () => {
+  const store = new IntakeStore();
+  const { recording } = fakeRecording();
+  const pending = deferred<Recording>();
+  recordMock.mockReturnValue(pending.promise);
+  const started = store.startRecording();
+  await Promise.resolve();
+  expect(recordMock).toHaveBeenCalledTimes(1);
+
+  store.reset();
+  pending.resolve(recording);
+  await started;
+
+  expect(recording.cancel).toHaveBeenCalledTimes(1);
+  expect(store.isRecording).toBe(false);
+});
+
+test('the draft clip can be removed, which frees the mic', async () => {
+  const store = await recordedStore();
+
+  store.removeVoiceNote();
+
+  expect(store.draftAudio).toBeNull();
+  expect(store.draftVoiceNote).toBeNull();
+  expect(store.canRecord).toBe(true);
+});
+
+test('a voice note goes with the message and the draft clears once the server has it', async () => {
+  const store = await recordedStore();
+  createMock.mockResolvedValue({
+    session: { id: 's-1', aiStatus: 'none', createdAt: '2026-10-18T15:02:11.000' },
+  });
+  getMock.mockResolvedValue(session([message(1, null)]));
+
+  await store.send();
+
+  expect(createMock).toHaveBeenCalledWith({
+    body: null,
+    photoUris: [],
+    audioUri: 'file:///cache/voice.m4a',
+  });
+  expect(store.draftAudio).toBeNull();
+});
+
+test.each([
+  [
+    new ApiError(413, 'PAYLOAD_TOO_LARGE', 'Request body too large'),
+    0,
+    'That voice note is too large. Record a shorter one.',
+  ],
+  [
+    new ApiError(413, 'PAYLOAD_TOO_LARGE', 'Request body too large'),
+    1,
+    'That message is too large. Try fewer photos or a shorter voice note.',
+  ],
+  [
+    new ApiError(400, 'VALIDATION_FAILED', 'A voice note must be AAC audio'),
+    0,
+    "That message couldn't be sent. Try again.",
+  ],
+  [
+    new ApiError(400, 'SESSION_VOICE_CAP_REACHED', 'A problem can have at most 3 voice notes'),
+    0,
+    'This problem already has 3 voice notes.',
+  ],
+])(
+  'a refused turn with a clip is worded for it (%s, %i photos); the draft is kept',
+  async (err, photoCount, text) => {
+    const store = await recordedStore();
+    if (photoCount > 0) {
+      pickPhotos('a');
+      await store.addFromLibrary();
+    }
+    createMock.mockRejectedValue(err);
+
+    await store.send();
+
+    expect(store.sendError).toBe(text);
+    expect(store.draftAudio).not.toBeNull();
+  },
+);
+
+test('a refused turn without a clip keeps the usual wording', async () => {
+  const store = new IntakeStore();
+  store.setDraftText('Water under the sink');
+  createMock.mockRejectedValue(new ApiError(413, 'PAYLOAD_TOO_LARGE', 'Request body too large'));
+
+  await store.send();
+
+  expect(store.sendError).toBe('Request body too large');
 });

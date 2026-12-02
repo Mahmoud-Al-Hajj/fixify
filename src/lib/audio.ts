@@ -1,8 +1,110 @@
-import { createAudioPlayer } from 'expo-audio';
+import {
+  AudioModule,
+  AudioQuality,
+  createAudioPlayer,
+  IOSOutputFormat,
+  requestRecordingPermissionsAsync,
+  setAudioModeAsync,
+  type RecordingOptions,
+} from 'expo-audio';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 
-// The one expo-audio wrapper (docs/decisions.md "expo-audio"). This half plays
-// a clip; the recorder comes with VN-C3a. expo-audio is native: a build made
-// before it was added fails on start, so the app needs a new dev build.
+// The one expo-audio wrapper (docs/decisions.md "expo-audio"): plays a clip
+// and records one. expo-audio is native: a build made before it was added
+// fails on start, so the app needs a new dev build.
+
+// The server refuses a voice note over this (fixify-server
+// src/middlewares/upload.ts MAX_VOICE_NOTE_SECONDS), so recording stops here.
+export const MAX_CLIP_SECONDS = 60;
+
+// AAC in .m4a, mono, 44.1 kHz, 64 kbps set explicitly: the phone's default is
+// about 130 kbps, close to the server's 1 MB cap at 60 s (docs/server-contract.md
+// "Voice notes"). The iOS and web fields are required by the type only.
+const CLIP_PRESET: RecordingOptions = {
+  extension: '.m4a',
+  sampleRate: 44_100,
+  numberOfChannels: 1,
+  bitRate: 64_000,
+  android: { outputFormat: 'mpeg4', audioEncoder: 'aac' },
+  ios: { outputFormat: IOSOutputFormat.MPEG4AAC, audioQuality: AudioQuality.HIGH },
+  web: {},
+};
+
+// How often the elapsed time is read: the recorder sends no event for it.
+const TICK_MS = 250;
+const KEEP_AWAKE_TAG = 'voice-note';
+
+// blocked: refused for good, only Settings can allow it (VN-C3b links there).
+export type MicPermission = 'granted' | 'denied' | 'blocked';
+
+export async function requestMicPermission(): Promise<MicPermission> {
+  const permission = await requestRecordingPermissionsAsync();
+  if (permission.granted) return 'granted';
+  return permission.canAskAgain ? 'denied' : 'blocked';
+}
+
+export interface RecordedClip {
+  // A file in the app's cache.
+  uri: string;
+  // As the recorder measured it; the server measures again.
+  seconds: number;
+}
+
+export interface Recording {
+  stop(): Promise<RecordedClip>;
+  // Stops it and drops the clip. The file stays in the cache, which Android
+  // clears; deleting it would need expo-file-system.
+  cancel(): void;
+}
+
+// Starts recording at once; onTick gets the elapsed seconds about four times
+// a second. The screen stays on until it stops, so a phone left alone while
+// someone talks doesn't lock and cut the recording.
+export async function startRecording(onTick: (seconds: number) => void): Promise<Recording> {
+  await setAudioModeAsync({ allowsRecording: true, interruptionMode: 'doNotMix' });
+  const recorder = new AudioModule.AudioRecorder(CLIP_PRESET);
+  try {
+    await recorder.prepareToRecordAsync(CLIP_PRESET);
+    recorder.record({ forDuration: MAX_CLIP_SECONDS });
+  } catch (err) {
+    recorder.release();
+    throw err;
+  }
+  activateKeepAwakeAsync(KEEP_AWAKE_TAG).catch(() => {
+    // The screen may lock as usual (docs/decisions.md "Deliberate catches").
+  });
+  const timer = setInterval(() => onTick(recorder.getStatus().durationMillis / 1000), TICK_MS);
+  const finish = () => {
+    clearInterval(timer);
+    deactivateKeepAwake(KEEP_AWAKE_TAG).catch(() => {
+      // Already off (docs/decisions.md "Deliberate catches").
+    });
+  };
+  return {
+    stop: async () => {
+      finish();
+      // Read before stopping: a stopped recorder reports no duration.
+      const seconds = recorder.getStatus().durationMillis / 1000;
+      try {
+        await recorder.stop();
+        const { uri } = recorder;
+        if (uri === null) throw new Error('The recorder kept no file');
+        return { uri, seconds };
+      } finally {
+        recorder.release();
+      }
+    },
+    cancel: () => {
+      finish();
+      recorder
+        .stop()
+        .catch(() => {
+          // A clip being thrown away (docs/decisions.md "Deliberate catches").
+        })
+        .finally(() => recorder.release());
+    },
+  };
+}
 
 // What a clip reports while it loads and plays, in seconds.
 export interface ClipStatus {
