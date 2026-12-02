@@ -4,17 +4,32 @@ import {
   addIntakeMessage,
   createIntakeSession,
   getIntakeSession,
+  intakeAudioSource,
   intakePhotoSource,
   SESSION_ALREADY_BOOKED_CODE,
+  SESSION_VOICE_CAP_REACHED_CODE,
   startIntakeAnalysis,
+  type CustomerTurn,
   type IntakeDiagnosis,
   type IntakeMessage,
 } from '@/api/intake';
-import { ApiError, toUserMessage } from '@/lib/apiClient';
+import type { VoiceNoteView } from '@/components/ui/VoiceNote';
+import { AudioPlayback } from '@/helpers/AudioPlayback';
+import { announce } from '@/lib/announce';
+import { ApiError, toUserMessage, VALIDATION_FAILED_CODE } from '@/lib/apiClient';
+import {
+  MAX_CLIP_SECONDS,
+  requestMicPermission,
+  startRecording,
+  type RecordedClip,
+  type Recording,
+  type RecordingStopReason,
+} from '@/lib/audio';
 import { confidenceAsk, confidenceLine } from '@/lib/confidence';
 import { isWellFormedDiagnosis, observationViews, type ObservationView } from '@/lib/diagnosis';
-import { confirmHaptic } from '@/lib/haptics';
-import { readingLine } from '@/lib/intakeText';
+import { confirmHaptic, recordingHaptic } from '@/lib/haptics';
+import { formatClipLength, readingLine, spokenClipLength } from '@/lib/intakeText';
+import { openAppSettings } from '@/lib/links';
 import { AI_STATUS, MESSAGE_SENDER, type AiStatus } from '@/lib/enums';
 import { compressPhoto, pickFromLibrary, takeWithCamera, type PickResult } from '@/lib/photos';
 import { DEFAULT_JOB_MINUTES, type SessionBooking } from '@/lib/sessionBooking';
@@ -55,9 +70,49 @@ function hasCode(err: unknown, code: string): boolean {
 const MAX_TEXT_LENGTH = 2000;
 const MAX_PHOTOS_PER_MESSAGE = 5;
 const MAX_PHOTOS_PER_SESSION = 20;
+// src/libraries/intake.ts MAX_VOICE_NOTES_PER_SESSION.
+const MAX_VOICE_NOTES_PER_SESSION = 3;
+
+// A server before voice notes leaves audio out: read as none.
+function hasVoiceNote(message: IntakeMessage): boolean {
+  return (message.audio ?? null) !== null;
+}
 
 const CAMERA_DENIED_MESSAGE = 'Allow camera access in Settings to take a photo.';
 const PHOTO_FAILED_MESSAGE = "We couldn't add a photo. Try again.";
+const MIC_DENIED_MESSAGE = 'Allow the microphone to record a voice note.';
+const MIC_BLOCKED_MESSAGE = 'Allow the microphone in Settings to record a voice note.';
+const SETTINGS_FAILED_MESSAGE =
+  "Couldn't open Settings. Allow the microphone there to record a voice note.";
+const RECORDING_STOPPED_MESSAGE = 'Recording stopped.';
+const TOO_SHORT_MESSAGE = 'Too short to send. Tap the mic and talk.';
+// Shorter than this holds no word; the server would store it as 1 s.
+const MIN_CLIP_SECONDS = 1;
+const RECORD_FAILED_MESSAGE = "We couldn't record. Try again.";
+const CLIP_FAILED_MESSAGE = "We couldn't keep that voice note. Record it again.";
+// A turn with a clip that the server refused. Its 400s don't say which part
+// failed (the text, a photo or the clip), so only a 413 with no photos is
+// blamed on the clip (fixify-server src/middlewares/upload.ts).
+const CLIP_TOO_LARGE_MESSAGE = 'That voice note is too large. Record a shorter one.';
+const TURN_TOO_LARGE_MESSAGE =
+  'That message is too large. Try fewer photos or a shorter voice note.';
+const TURN_REFUSED_MESSAGE = "That message couldn't be sent. Try again.";
+const VOICE_CAP_MESSAGE = `This problem already has ${MAX_VOICE_NOTES_PER_SESSION} voice notes.`;
+const PAYLOAD_TOO_LARGE_STATUS = 413;
+
+// The draft clip's key in the playback; sent messages are keyed by their id.
+const DRAFT_CLIP_KEY = 'draft';
+
+// What a failed send says; a turn without a clip keeps the usual wording.
+function sendErrorMessage(err: unknown, turn: CustomerTurn): string {
+  if (turn.audioUri === null || !(err instanceof ApiError)) return toUserMessage(err);
+  if (err.status === PAYLOAD_TOO_LARGE_STATUS) {
+    return turn.photoUris.length === 0 ? CLIP_TOO_LARGE_MESSAGE : TURN_TOO_LARGE_MESSAGE;
+  }
+  if (err.code === SESSION_VOICE_CAP_REACHED_CODE) return VOICE_CAP_MESSAGE;
+  if (err.code === VALIDATION_FAILED_CODE) return TURN_REFUSED_MESSAGE;
+  return toUserMessage(err);
+}
 
 // A compressed photo waiting in the composer; key identifies it for removal.
 export interface DraftPhoto {
@@ -73,6 +128,8 @@ export interface DraftPhoto {
 export class IntakeStore {
   sessionId: string | null = null;
   messages: IntakeMessage[] = [];
+  // The voice notes in the conversation, one playing at a time.
+  readonly playback = new AudioPlayback();
   // Whether messages reflect the server since the session was created.
   hasLoaded = false;
   isLoading = false;
@@ -80,6 +137,17 @@ export class IntakeStore {
   draftText = '';
   draftPhotos: DraftPhoto[] = [];
   isAddingPhotos = false;
+  // The Add photos sheet: take a photo or choose from the gallery.
+  isChoosingPhotoSource = false;
+  // A voice note being recorded: its length so far, in seconds.
+  recordingSeconds: number | null = null;
+  isStartingRecording = false;
+  // The recorded clip waiting in the composer, sent with the next message.
+  draftAudio: RecordedClip | null = null;
+  // Why the last recording ended without the customer stopping it.
+  recordingNotice: string | null = null;
+  // The microphone was refused for good; Settings can still allow it.
+  micBlocked = false;
   isSending = false;
   // A failed send or photo; the draft is kept.
   sendError: string | null = null;
@@ -111,6 +179,8 @@ export class IntakeStore {
   private pickSeq = 0;
   private startSeq = 0;
   private photoKeySeq = 0;
+  private recordSeq = 0;
+  private recording: Recording | null = null;
   // When the analysis being followed started; the deadline counts from here.
   private analysisStartedAt: number | null = null;
   private pollTimer: ReturnType<typeof setTimeout> | null = null;
@@ -126,6 +196,8 @@ export class IntakeStore {
       | 'pickSeq'
       | 'startSeq'
       | 'photoKeySeq'
+      | 'recordSeq'
+      | 'recording'
       | 'analysisStartedAt'
       | 'pollTimer'
       | 'isFocused'
@@ -136,6 +208,8 @@ export class IntakeStore {
       pickSeq: false,
       startSeq: false,
       photoKeySeq: false,
+      recordSeq: false,
+      recording: false,
       analysisStartedAt: false,
       pollTimer: false,
       isFocused: false,
@@ -148,6 +222,15 @@ export class IntakeStore {
   // kept here.
   photoSource(url: string): { uri: string; headers: Record<string, string> } {
     return intakePhotoSource(url);
+  }
+
+  // A message's voice note, or null when it has none.
+  voiceNoteFor(message: IntakeMessage): VoiceNoteView | null {
+    const { audio } = message;
+    if (!audio) return null;
+    return this.playback.noteFor(String(message.id), audio.seconds, () =>
+      intakeAudioSource(audio.url),
+    );
   }
 
   // Before the first send, or once the conversation has loaded. Until then
@@ -182,10 +265,18 @@ export class IntakeStore {
     );
   }
 
-  get hasCustomerText(): boolean {
+  // The customer described the problem in text or a voice note, which the
+  // server needs before it diagnoses or books (fixify-server S3).
+  get hasCustomerWords(): boolean {
     return this.messages.some(
-      (message) => message.sender === MESSAGE_SENDER.CUSTOMER && message.body !== null,
+      (message) =>
+        message.sender === MESSAGE_SENDER.CUSTOMER &&
+        (message.body !== null || hasVoiceNote(message)),
     );
+  }
+
+  get sessionVoiceNoteCount(): number {
+    return this.messages.filter(hasVoiceNote).length;
   }
 
   // The customer wrote since the last diagnosis, so running it again can
@@ -221,7 +312,7 @@ export class IntakeStore {
     return (
       this.sessionId !== null &&
       this.hasLoaded &&
-      this.hasCustomerText &&
+      this.hasCustomerWords &&
       !this.isBooked &&
       !this.capReached &&
       !this.isStarting &&
@@ -246,8 +337,8 @@ export class IntakeStore {
       return null;
     }
     const view = this.analysisView;
-    if (view === 'none' && !this.hasCustomerText) {
-      return 'Send a message about the problem first.';
+    if (view === 'none' && !this.hasCustomerWords) {
+      return 'Send a message or a voice note about the problem first.';
     }
     // A nudge, not a block: the diagnosis runs without one.
     if (view === 'none' && this.sessionPhotoCount + this.draftPhotos.length === 0) {
@@ -259,18 +350,23 @@ export class IntakeStore {
     return null;
   }
 
-  // What the AI reads while it diagnoses: the customer's messages with text
-  // and every photo in the session.
+  // What the AI reads while it diagnoses: the customer's messages with text,
+  // every photo and every voice note in the session.
   get analysisReadingLine(): string {
     const sent = this.messages.filter((message) => message.sender === MESSAGE_SENDER.CUSTOMER);
     const texts = sent.filter((message) => message.body !== null).length;
     const photos = sent.reduce((total, message) => total + message.photos.length, 0);
-    return readingLine(texts, photos);
+    return readingLine(texts, photos, this.sessionVoiceNoteCount);
   }
 
   // The empty conversation's opening lines, until the customer starts a draft.
   get showsStarters(): boolean {
-    return this.draftText.trim() === '' && this.draftPhotos.length === 0;
+    return (
+      this.draftText.trim() === '' &&
+      this.draftPhotos.length === 0 &&
+      this.draftAudio === null &&
+      !this.isRecording
+    );
   }
 
   // How sure the diagnosis is, in words; diagnosing again is offered only
@@ -297,7 +393,7 @@ export class IntakeStore {
 
   // The server books a session only once it has the customer's words.
   get canChooseTrade(): boolean {
-    return this.sessionId !== null && this.hasLoaded && this.hasCustomerText && !this.isBooked;
+    return this.sessionId !== null && this.hasLoaded && this.hasCustomerWords && !this.isBooked;
   }
 
   // The trade the diagnosis suggests; null without a usable diagnosis.
@@ -366,14 +462,62 @@ export class IntakeStore {
   }
 
   get canSend(): boolean {
-    const hasContent = this.draftText.trim() !== '' || this.draftPhotos.length > 0;
+    const hasContent =
+      this.draftText.trim() !== '' || this.draftPhotos.length > 0 || this.draftAudio !== null;
     return (
       this.isReady &&
       hasContent &&
       this.textError === undefined &&
       !this.isSending &&
+      !this.isAddingPhotos &&
+      !this.isRecording &&
+      !this.isStartingRecording
+    );
+  }
+
+  get isRecording(): boolean {
+    return this.recordingSeconds !== null;
+  }
+
+  // One clip per message, MAX_VOICE_NOTES_PER_SESSION per problem.
+  get canRecord(): boolean {
+    return (
+      this.isReady &&
+      this.draftAudio === null &&
+      this.sessionVoiceNoteCount < MAX_VOICE_NOTES_PER_SESSION &&
+      !this.isRecording &&
+      !this.isStartingRecording &&
+      !this.isSending &&
       !this.isAddingPhotos
     );
+  }
+
+  // Why the last recording ended on its own, or why the mic is off once the
+  // session's cap is reached; null while busy.
+  get voiceHint(): string | null {
+    if (this.recordingNotice !== null) return this.recordingNotice;
+    if (!this.isReady || this.isSending || this.isRecording) return null;
+    return this.sessionVoiceNoteCount >= MAX_VOICE_NOTES_PER_SESSION ? VOICE_CAP_MESSAGE : null;
+  }
+
+  // The recording row: "0:12 / 1:00" and how far toward the limit.
+  get recordingView(): { label: string; progress: number } | null {
+    const seconds = this.recordingSeconds;
+    if (seconds === null) return null;
+    return {
+      label: `${formatClipLength(seconds)} / ${formatClipLength(MAX_CLIP_SECONDS)}`,
+      progress: Math.min(1, seconds / MAX_CLIP_SECONDS),
+    };
+  }
+
+  // The draft clip, played from its file like a sent one.
+  get draftVoiceNote(): VoiceNoteView | null {
+    const clip = this.draftAudio;
+    if (clip === null) return null;
+    return this.playback.noteFor(DRAFT_CLIP_KEY, Math.max(1, Math.round(clip.seconds)), () => ({
+      uri: clip.uri,
+      headers: {},
+    }));
   }
 
   // For an inverted list, which keeps the newest message at the bottom.
@@ -390,6 +534,15 @@ export class IntakeStore {
     this.draftPhotos = this.draftPhotos.filter((photo) => photo.key !== key);
   }
 
+  openPhotoChooser(): void {
+    if (!this.canAddPhotos) return;
+    this.isChoosingPhotoSource = true;
+  }
+
+  closePhotoChooser(): void {
+    this.isChoosingPhotoSource = false;
+  }
+
   addFromLibrary(): Promise<void> {
     return this.addPhotos(() => pickFromLibrary(this.photosLeft));
   }
@@ -398,9 +551,146 @@ export class IntakeStore {
     return this.addPhotos(takeWithCamera);
   }
 
+  // Asks for the microphone on the first tap, then records; a clip that is
+  // playing stops first.
+  async startRecording(): Promise<void> {
+    if (!this.canRecord) return;
+    const seq = ++this.recordSeq;
+    this.isStartingRecording = true;
+    this.sendError = null;
+    this.recordingNotice = null;
+    this.micBlocked = false;
+    this.playback.stop();
+    try {
+      const permission = await requestMicPermission();
+      if (seq !== this.recordSeq) return;
+      if (permission !== 'granted') {
+        runInAction(() => {
+          // Refused for good: only Settings can allow it now.
+          this.micBlocked = permission === 'blocked';
+          this.sendError = this.micBlocked ? MIC_BLOCKED_MESSAGE : MIC_DENIED_MESSAGE;
+        });
+        return;
+      }
+      const recording = await startRecording({
+        onTick: (seconds) => this.onRecordingTick(seq, seconds),
+        onStopped: (reason) => this.onRecordingStopped(seq, reason),
+      });
+      if (seq !== this.recordSeq) {
+        recording.cancel();
+        return;
+      }
+      runInAction(() => {
+        this.recording = recording;
+        this.recordingSeconds = 0;
+      });
+      recordingHaptic(true);
+      announce('Recording');
+    } catch {
+      if (seq !== this.recordSeq) return;
+      runInAction(() => {
+        this.sendError = RECORD_FAILED_MESSAGE;
+      });
+    } finally {
+      if (seq === this.recordSeq) {
+        runInAction(() => {
+          this.isStartingRecording = false;
+        });
+      }
+    }
+  }
+
+  // The recording becomes the draft clip; at the limit it stops by itself.
+  // notice says why it stopped when the customer didn't stop it. A clip too
+  // short to hold a word is dropped.
+  async stopRecording(notice: string | null = null): Promise<void> {
+    const { recording } = this;
+    if (recording === null) return;
+    const seq = ++this.recordSeq;
+    this.recording = null;
+    try {
+      const clip = await recording.stop();
+      if (seq !== this.recordSeq) return;
+      const isTooShort = clip.seconds < MIN_CLIP_SECONDS;
+      runInAction(() => {
+        if (!isTooShort) this.draftAudio = clip;
+        this.recordingNotice = isTooShort ? TOO_SHORT_MESSAGE : notice;
+      });
+      if (isTooShort) {
+        announce(TOO_SHORT_MESSAGE);
+        return;
+      }
+      recordingHaptic(false);
+      announce(
+        [notice, `Voice note recorded, ${spokenClipLength(clip.seconds)}`]
+          .filter((part) => part !== null)
+          .join(' '),
+      );
+    } catch {
+      if (seq !== this.recordSeq) return;
+      runInAction(() => {
+        this.sendError = CLIP_FAILED_MESSAGE;
+      });
+    } finally {
+      if (seq === this.recordSeq) {
+        runInAction(() => {
+          this.recordingSeconds = null;
+        });
+      }
+    }
+  }
+
+  // Discard: nothing is kept.
+  cancelRecording(): void {
+    const { recording } = this;
+    this.recordSeq++;
+    this.recording = null;
+    this.recordingSeconds = null;
+    this.isStartingRecording = false;
+    recording?.cancel();
+  }
+
+  removeVoiceNote(): void {
+    if (this.isSending) return;
+    if (this.playback.playingKey === DRAFT_CLIP_KEY) this.playback.stop();
+    this.draftAudio = null;
+    this.recordingNotice = null;
+  }
+
+  // The link under a microphone refused for good, while that is the error shown.
+  get canOpenMicSettings(): boolean {
+    return (
+      this.micBlocked && this.textError === undefined && this.sendError === MIC_BLOCKED_MESSAGE
+    );
+  }
+
+  async openMicSettings(): Promise<void> {
+    try {
+      await openAppSettings();
+    } catch {
+      runInAction(() => {
+        this.sendError = SETTINGS_FAILED_MESSAGE;
+      });
+    }
+  }
+
+  private onRecordingTick(seq: number, seconds: number): void {
+    if (seq !== this.recordSeq || this.recording === null) return;
+    this.recordingSeconds = seconds;
+    if (seconds >= MAX_CLIP_SECONDS) void this.stopRecording();
+  }
+
+  // The recorder stopped on its own: kept, with why unless it was the limit.
+  private onRecordingStopped(seq: number, reason: RecordingStopReason): void {
+    if (seq !== this.recordSeq || this.recording === null) return;
+    void this.stopRecording(reason === 'finished' ? null : RECORDING_STOPPED_MESSAGE);
+  }
+
   // Each photo is compressed as it is added; one that fails is left out and
-  // the others are kept.
+  // the others are kept. A choice in the Add photos sheet closes it before
+  // the picker opens.
   private async addPhotos(pick: () => Promise<PickResult>): Promise<void> {
+    this.isChoosingPhotoSource = false;
     if (!this.canAddPhotos) return;
     const seq = ++this.pickSeq;
     this.isAddingPhotos = true;
@@ -449,13 +739,15 @@ export class IntakeStore {
   async send(): Promise<void> {
     if (!this.canSend) return;
     const { sessionId } = this;
-    const turn = {
+    const turn: CustomerTurn = {
       body: this.draftText.trim() || null,
       photoUris: this.draftPhotos.map((photo) => photo.uri),
+      audioUri: this.draftAudio?.uri ?? null,
     };
     const seq = ++this.sendSeq;
     this.isSending = true;
     this.sendError = null;
+    if (this.playback.playingKey === DRAFT_CLIP_KEY) this.playback.stop();
     try {
       if (sessionId === null) {
         const { session } = await createIntakeSession(turn);
@@ -484,7 +776,7 @@ export class IntakeStore {
       if (seq !== this.sendSeq) return;
       runInAction(() => {
         if (hasCode(err, SESSION_ALREADY_BOOKED_CODE)) this.bookedRefused = true;
-        this.sendError = toUserMessage(err);
+        this.sendError = sendErrorMessage(err, turn);
       });
     } finally {
       if (seq === this.sendSeq) {
@@ -614,11 +906,16 @@ export class IntakeStore {
     await this.refreshAnalysis();
   }
 
-  // Polling stops whenever the chat loses focus.
+  // Polling stops whenever the chat loses focus. A recording stops and is
+  // kept as the draft; one still asking for the microphone is dropped, so it
+  // can't start once the chat is gone.
   blur(): void {
     this.isFocused = false;
     this.justDiagnosed = false;
     this.stopPolling();
+    this.playback.reset();
+    if (this.recording !== null) void this.stopRecording(RECORDING_STOPPED_MESSAGE);
+    else if (this.isStartingRecording) this.cancelRecording();
   }
 
   // After a booking: the session is frozen, so the next problem starts a new one.
@@ -633,6 +930,8 @@ export class IntakeStore {
       // dropped then (docs/decisions.md "Deliberate catches").
     });
     this.stopPolling();
+    this.playback.reset();
+    this.cancelRecording();
     this.loadSeq++;
     this.sendSeq++;
     this.pickSeq++;
@@ -643,6 +942,7 @@ export class IntakeStore {
     this.isLoading = false;
     this.loadError = null;
     this.isAddingPhotos = false;
+    this.isChoosingPhotoSource = false;
     this.isSending = false;
     this.aiStatus = AI_STATUS.NONE;
     this.diagnosis = null;
@@ -707,6 +1007,9 @@ export class IntakeStore {
   private clearDraft(): void {
     this.draftText = '';
     this.draftPhotos = [];
+    this.draftAudio = null;
+    this.recordingNotice = null;
+    this.micBlocked = false;
     this.sendError = null;
   }
 }

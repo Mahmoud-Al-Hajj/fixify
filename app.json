@@ -38,8 +38,7 @@
       [
         "expo-image-picker",
         {
-          "cameraPermission": "Allow Fixify to use the camera to photograph the problem.",
-          "microphonePermission": false
+          "cameraPermission": "Allow Fixify to use the camera to photograph the problem."
         }
       ],
       "@maplibre/maplibre-react-native",
@@ -51,7 +50,14 @@
           "isAndroidForegroundServiceEnabled": false
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Allow Fixify to record a voice note about the problem.",
+          "recordAudioAndroid": true
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

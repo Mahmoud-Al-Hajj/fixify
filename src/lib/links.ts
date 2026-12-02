@@ -7,3 +7,9 @@ import { Linking } from 'react-native';
 export async function openUrl(url: string): Promise<void> {
   await Linking.openURL(url);
 }
+
+// This app's page in the phone's Settings, where a permission refused for
+// good can be allowed again. Rejects when Settings can't be opened.
+export async function openAppSettings(): Promise<void> {
+  await Linking.openSettings();
+}

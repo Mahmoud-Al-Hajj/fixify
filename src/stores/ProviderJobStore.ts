@@ -1,6 +1,11 @@
 import { makeAutoObservable, runInAction } from 'mobx';
 
-import { intakePhotoSource, type IntakeDiagnosis, type IntakeMessage } from '@/api/intake';
+import {
+  intakeAudioSource,
+  intakePhotoSource,
+  type IntakeDiagnosis,
+  type IntakeMessage,
+} from '@/api/intake';
 import {
   acceptVisitTime,
   cancelRequest,
@@ -17,6 +22,8 @@ import {
   type RequestItem,
   type RequestVisit,
 } from '@/api/requests';
+import type { VoiceNoteView } from '@/components/ui/VoiceNote';
+import { AudioPlayback } from '@/helpers/AudioPlayback';
 import { CancelChoice } from '@/helpers/CancelChoice';
 import { LeavingSubmit } from '@/helpers/LeavingSubmit';
 import { PullState } from '@/helpers/PullState';
@@ -190,6 +197,8 @@ export class ProviderJobStore {
   // success, so it stays disabled then (helpers/LeavingSubmit).
   readonly declineForm = new ReasonForm<RejectReason>(REJECT_REASON.OTHER);
   readonly declineSubmit = new LeavingSubmit();
+  // The customer's voice notes, one playing at a time.
+  readonly playback = new AudioPlayback();
   // Only the newest load may write its result.
   private loadSeq = 0;
 
@@ -201,6 +210,20 @@ export class ProviderJobStore {
   // never kept here.
   photoSource(url: string): { uri: string; headers: Record<string, string> } {
     return intakePhotoSource(url);
+  }
+
+  // A customer message's voice note, or null when it has none.
+  voiceNoteFor(message: IntakeMessage): VoiceNoteView | null {
+    const { audio } = message;
+    if (!audio) return null;
+    return this.playback.noteFor(String(message.id), audio.seconds, () =>
+      intakeAudioSource(audio.url),
+    );
+  }
+
+  // Leaving the job stops a voice note; coming back tries an unavailable one again.
+  blur(): void {
+    this.playback.reset();
   }
 
   // This job's history, worded for the provider.
@@ -896,6 +919,7 @@ export class ProviderJobStore {
     this.cancelChoice.reset();
     this.declineForm.reset();
     this.declineSubmit.reset();
+    this.playback.reset();
   }
 
   // The dialer with the customer's number, as JobStore.call.

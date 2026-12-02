@@ -212,6 +212,27 @@ it is a hint on an AI suggestion, never shown as a settled fact.
   Photos can be removed until it is sent.
 - A failed photo upload must not lose the request being composed.
 
+## Voice notes
+
+Server contract of 2026-12-01 (fixify-server S2a/S2b/S3; `api/intake.ts`).
+
+- Sending: one multipart file field `audio` per message, sent as `voice.m4a`, `audio/mp4`,
+  alongside `body` and `photos`. A message needs text, a photo or a voice note.
+- The server checks the bytes: AAC in .m4a, one audio track. Record mono, 44.1 kHz,
+  **64 kbps set explicitly** (the phone's default is about 130 kbps, close to the cap at 60 s).
+- Limits: stop at 60 s (the server measures and refuses over 61 s, 400); 1 MB (413); not
+  AAC/m4a or a video (400); 3 per session (400 `SESSION_VOICE_CAP_REACHED`; the mic is off
+  once the session has 3 messages with `audio`). The client sends no duration.
+- Reading: every message view (session, add-message response, issue card) carries
+  `audio: { url, seconds } | null`. `seconds` (1–60) labels "0:42" without loading the file.
+  A server before voice notes leaves `audio` out: read that as `null`.
+- Playing: GET the `url` with the bearer token, like photos; `audio/mp4`, Range supported.
+  403 for anyone but the session's customer and the assigned provider; 404 when the clip or
+  its file is missing: show "Voice note unavailable". Providers only play.
+- S3: a voice note counts as describing the problem for Get diagnosis and booking.
+  `SESSION_HAS_NO_TEXT` keeps its code and now means no text and no voice note. A voice turn
+  appears in the request description as "Voice note (0:42)".
+
 ## Where: address, map pin and directions
 
 - A booking sends `addressText` (required, 1–300) and, optionally, the map pin and directions

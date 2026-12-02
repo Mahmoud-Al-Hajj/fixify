@@ -3,6 +3,7 @@ import { useHeaderHeight } from 'expo-router/react-navigation';
 import type { Ref } from 'react';
 import {
   ActivityIndicator,
+  Keyboard,
   KeyboardAvoidingView,
   Pressable,
   StyleSheet,
@@ -11,7 +12,9 @@ import {
 } from 'react-native';
 
 import { Icon, type IconName } from './Icon';
+import { Link } from './Link';
 import { Typography } from './Typography';
+import { VoiceNote, type VoiceNoteView } from './VoiceNote';
 import { resolveColor, resolveFontFamily, theme, type ColorPath } from '@/theme/theme';
 
 export interface ChatComposerPhoto {
@@ -24,17 +27,30 @@ export interface ChatComposerProps {
   onChangeText: (text: string) => void;
   photos: readonly ChatComposerPhoto[];
   onRemovePhoto: (key: string) => void;
-  onPickPhotos: () => void;
-  onTakePhoto: () => void;
+  // Opens the choice of camera or gallery.
+  onAddPhotos: () => void;
   canAddPhotos: boolean;
-  // Why the photo buttons are off, shown just above them.
+  // Why the photo button is off, shown just above it.
   photoHint?: string;
+  onStartRecording: () => void;
+  canRecord: boolean;
+  // Why the mic is off, shown with the photo hint.
+  voiceHint?: string;
+  // While a voice note records: "0:12 / 1:00", and how far toward the limit, 0–1.
+  recording: { label: string; progress: number } | null;
+  onStopRecording: () => void;
+  onCancelRecording: () => void;
+  // The recorded clip waiting to be sent, playable before it goes.
+  draftVoiceNote: VoiceNoteView | null;
+  onRemoveVoiceNote: () => void;
   onSend: () => void;
   canSend: boolean;
   // While a message is sending, the input and photos are locked.
   sending: boolean;
   // Shown above the input.
   error?: string;
+  // An "Open settings" link under the error, for a permission refused for good.
+  onOpenSettings?: () => void;
   // The text input, for a screen that puts the cursor there ("Add more detail").
   inputRef?: Ref<TextInput>;
 }
@@ -72,7 +88,7 @@ function ComposerButton({ icon, label, onPress, disabled, color }: ComposerButto
 }
 
 // The message box at the bottom of a chat: photos waiting to go, the photo
-// buttons, the text and Send. It owns the chat's keyboard handling: placed
+// button, the text and Send. It owns the chat's keyboard handling: placed
 // last in a full-height column, its padding lifts it onto the keyboard and
 // the content above shrinks. The app is edge-to-edge, so the window doesn't
 // resize for the keyboard; the offset is as in FormScrollView.
@@ -81,14 +97,22 @@ export function ChatComposer({
   onChangeText,
   photos,
   onRemovePhoto,
-  onPickPhotos,
-  onTakePhoto,
+  onAddPhotos,
   canAddPhotos,
   photoHint,
+  onStartRecording,
+  canRecord,
+  voiceHint,
+  recording,
+  onStopRecording,
+  onCancelRecording,
+  draftVoiceNote,
+  onRemoveVoiceNote,
   onSend,
   canSend,
   sending,
   error,
+  onOpenSettings,
   inputRef,
 }: ChatComposerProps) {
   // Must render inside a navigator; the chat screen is inside a Stack.
@@ -102,6 +126,11 @@ export function ChatComposer({
         <Typography variant="bodySmall" color="status.error">
           {error}
         </Typography>
+      ) : null}
+      {error && onOpenSettings ? (
+        <View style={styles.settings}>
+          <Link label="Open settings" onPress={onOpenSettings} />
+        </View>
       ) : null}
 
       {photos.length > 0 ? (
@@ -130,50 +159,104 @@ export function ChatComposer({
         </Typography>
       ) : null}
 
-      <View style={styles.row}>
-        <ComposerButton
-          icon="images-outline"
-          label="Add photos from gallery"
-          onPress={onPickPhotos}
-          disabled={!canAddPhotos}
-          color="text.primary"
-        />
-        <ComposerButton
-          icon="camera-outline"
-          label="Take a photo"
-          onPress={onTakePhoto}
-          disabled={!canAddPhotos}
-          color="text.primary"
-        />
-        <TextInput
-          ref={inputRef}
-          value={value}
-          onChangeText={onChangeText}
-          placeholder="Message"
-          placeholderTextColor={resolveColor('textMuted.subtle')}
-          multiline
-          editable={!sending}
-          accessibilityLabel="Message"
-          accessibilityState={{ disabled: sending }}
-          style={styles.input}
-        />
-        {sending ? (
-          <View style={styles.button}>
-            <ActivityIndicator
-              color={resolveColor('primary.default')}
-              accessibilityLabel="Sending"
-            />
+      {voiceHint ? (
+        <Typography variant="bodySmall" color="textMuted.default">
+          {voiceHint}
+        </Typography>
+      ) : null}
+
+      {draftVoiceNote !== null ? (
+        <View style={[styles.clip, sending && styles.disabled]}>
+          <View style={styles.clipNote}>
+            <VoiceNote {...draftVoiceNote} side="start" />
           </View>
-        ) : (
           <ComposerButton
-            icon="send"
-            label="Send"
-            onPress={onSend}
-            disabled={!canSend}
-            color="primary.default"
+            icon="close"
+            label="Remove voice note"
+            onPress={onRemoveVoiceNote}
+            disabled={sending}
+            color="text.primary"
           />
-        )}
-      </View>
+        </View>
+      ) : null}
+
+      {recording !== null ? (
+        // Cancel and Stop at opposite ends, so a slip doesn't discard a clip.
+        <View style={[styles.row, styles.recordingRow]}>
+          <ComposerButton
+            icon="close"
+            label="Discard recording"
+            onPress={onCancelRecording}
+            disabled={false}
+            color="text.primary"
+          />
+          <View style={styles.recordingBody}>
+            <View style={styles.dot} />
+            <Typography variant="body" color="text.primary">
+              {recording.label}
+            </Typography>
+            <View style={styles.track} importantForAccessibility="no-hide-descendants">
+              <View style={[styles.fill, { width: `${recording.progress * 100}%` }]} />
+            </View>
+          </View>
+          <ComposerButton
+            icon="stop"
+            label="Stop recording"
+            onPress={onStopRecording}
+            disabled={false}
+            color="status.error"
+          />
+        </View>
+      ) : (
+        <View style={styles.row}>
+          <ComposerButton
+            icon="images-outline"
+            label="Add photos"
+            onPress={onAddPhotos}
+            disabled={!canAddPhotos}
+            color="text.primary"
+          />
+          <ComposerButton
+            icon="mic-outline"
+            label="Record a voice note"
+            onPress={() => {
+              // The input row gives way to the recording row.
+              Keyboard.dismiss();
+              onStartRecording();
+            }}
+            disabled={!canRecord}
+            color="text.primary"
+          />
+          <TextInput
+            ref={inputRef}
+            value={value}
+            onChangeText={onChangeText}
+            placeholder="Message"
+            placeholderTextColor={resolveColor('textMuted.subtle')}
+            multiline
+            editable={!sending}
+            accessibilityLabel="Message"
+            accessibilityState={{ disabled: sending }}
+            style={styles.input}
+          />
+          {sending ? (
+            <View style={styles.button}>
+              <ActivityIndicator
+                color={resolveColor('primary.default')}
+                accessibilityLabel="Sending"
+              />
+            </View>
+          ) : (
+            <ComposerButton
+              icon="send"
+              label="Send"
+              onPress={onSend}
+              disabled={!canSend}
+              color="primary.default"
+            />
+          )}
+        </View>
+      )}
     </KeyboardAvoidingView>
   );
 }
@@ -213,6 +296,48 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-end',
     gap: theme.spacing.xs,
+  },
+  // The link sits at its text's width, not stretched across the composer.
+  settings: {
+    alignSelf: 'flex-start',
+  },
+  // The draft clip, in the other side's bubble colors.
+  clip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.xs,
+    paddingLeft: theme.spacing.sm,
+    borderRadius: theme.radii.lg,
+    backgroundColor: theme.colors.surface.subtle,
+  },
+  clipNote: {
+    flex: 1,
+  },
+  recordingRow: {
+    alignItems: 'center',
+  },
+  recordingBody: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+  },
+  dot: {
+    width: theme.spacing.sm,
+    height: theme.spacing.sm,
+    borderRadius: theme.radii.full,
+    backgroundColor: theme.colors.status.error,
+  },
+  track: {
+    flex: 1,
+    height: theme.progressHeight,
+    borderRadius: theme.radii.full,
+    overflow: 'hidden',
+    backgroundColor: theme.colors.border.default,
+  },
+  fill: {
+    height: theme.progressHeight,
+    backgroundColor: theme.colors.primary.default,
   },
   button: {
     width: theme.touchTarget,

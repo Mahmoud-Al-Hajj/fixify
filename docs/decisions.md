@@ -34,10 +34,30 @@ Choices already made, with their reasons. Reopen one only with a new reason.
   It opens the calendar app's own new-event screen, filled in; the user saves there, so the
   app asks for no calendar permission and never writes to a calendar itself. Native code, so
   it ships in a new EAS dev build.
+- **`expo-audio` ~57.0.5: adopted** (voice notes VN-C1, 2026-12-01, Mahmoud) to record and
+  play intake voice notes, wrapped in `src/lib/audio.ts`; not the deprecated `expo-av`. Stores
+  own the recorder and player through the non-hook API (`new AudioModule.AudioRecorder`,
+  `createAudioPlayer`, released by the owner), so no recording state lives in a screen. A
+  remote clip plays with the bearer token in `AudioSource.headers`, so no file download and no
+  `expo-file-system`. Recording uses a custom preset (AAC .m4a, mono, 44.1 kHz, 64 kbps): the
+  Android `LOW_QUALITY` preset is AMR .3gp, which the server refuses. The plugin adds
+  `RECORD_AUDIO`; `expo-image-picker` blocks it when its `microphonePermission` is `false`
+  (`withImagePicker.js`), so that key was removed. Checked in the prebuilt
+  `AndroidManifest.xml`, not `expo config --type introspect`, whose output showed a
+  `tools:node="remove"` the real manifest doesn't have. `enableBackgroundRecording` stays at
+  its default. Native code, so it ships in a new EAS dev build.
+- **`expo-keep-awake` ~57.0.2: adopted** (VN-C3a1, 2026-12-02, Mahmoud) to keep the screen on
+  while a voice note records, and only then, through `src/lib/audio.ts` `startRecording`. A
+  phone left alone for up to 60 s while someone talks would otherwise dim and lock, and a
+  locked app stops recording. It was already in `node_modules` (a dependency of `expo`), so
+  `npx expo install` added it as a direct dependency. Native code: it ships in the new EAS dev
+  build that voice notes already need.
 - **`expo-haptics` ~57.0.3: adopted** (UI pass 3 HX, 2026-11-17, Mahmoud) for one effect,
   Android's `CONFIRM` through `performAndroidHapticsAsync`, wrapped in `src/lib/haptics.ts`
   and called by stores only after the server confirmed: a quote accepted, a job completed, a
-  job marked paid, a diagnosis arrived, a booking sent (RV1, 2026-11-21). Android's haptics
+  job marked paid, a diagnosis arrived, a booking sent (RV1, 2026-11-21). One exception
+  (VN-C3a1, 2026-12-02, Mahmoud): `recordingHaptic`, `TOGGLE_ON` and `TOGGLE_OFF` when a voice
+  note starts and stops, since the phone is at the mouth and the change can't be seen. Android's haptics
   principles: less is more, the platform's constants, the same effect for like moments. Native code, so it ships in a new
   EAS dev build. Loaded with `import()` on the first call, not at the top: it looks up its
   native module on load, so a build made before it would fail on start; there the call fails
@@ -115,6 +135,11 @@ The "no empty catch, no swallowed promise" rule has these exceptions only:
 - **`lib/haptics`' catch** (`haptics.ts`, `confirmHaptic`). The vibration follows an action
   the server already confirmed and the screen already shows; a phone that can't vibrate, or
   a call that fails, loses nothing, so the promise is caught and dropped.
+- **`lib/audio`'s recorder catches** (`audio.ts`, `startRecording`; VN-C3a1, 2026-12-02).
+  Turning keep-awake on or off can fail (no activity, already off): the screen then times out
+  as usual, which the user can't act on. Stopping a recording that is being discarded can
+  fail: nothing was going to be kept, and the recorder is released either way. A failed start
+  or a failed stop of a clip being kept is not caught here; `IntakeStore` shows it.
 - **`lib/share`'s capture catch** (`share.ts`, `captureImage`; SH1, 2026-11-20). A view that
   can't be captured, a phone that can't share a file, or a build without the libraries is an
   outcome, not a failure: the diagnosis is shared as text instead, so the customer still
@@ -149,6 +174,11 @@ The "no empty catch, no swallowed promise" rule has these exceptions only:
   `accessibilityRole` or `accessibilityLabel`; in screens and routes, React Native's `Text`,
   `TextInput`, `Button`, touchables, `ActivityIndicator`, `RefreshControl`,
   `KeyboardAvoidingView` and `Keyboard` (type imports allowed), and Expo template files.
+- **`import/namespace` off in `src/lib/audio.ts` only** (VN-C3a1, 2026-12-02). expo-audio
+  re-exports its native module (`AudioModule.d.ts`: `const _default: NativeAudioModule`) as
+  `AudioModule`; the import plugin follows the re-export, finds only `default` in
+  `AudioModule.js`, and reports `AudioModule.AudioRecorder` missing. A false positive: the
+  type has `readonly AudioRecorder`, and tsc checks the member.
 - **Cost:** typed lint takes `eslint src` from about 15 s to about 26 s.
 
 ## Hooks (HK1, 2026-11-21)

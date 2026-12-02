@@ -57,8 +57,25 @@ export function isWellFormedReturnOf(returnOf: ReturnOf | null): boolean {
   return returnOf === null || (isPrice(returnOf.price) && isWallClock(returnOf.completedAt));
 }
 
+// A voice note is missing (a server before voice notes), null, or a route
+// with the server-measured 1–60 s.
+function isWellFormedAudio(audio: IntakeMessage['audio']): boolean {
+  return (
+    audio === undefined ||
+    audio === null ||
+    (typeof audio.url === 'string' &&
+      Number.isInteger(audio.seconds) &&
+      audio.seconds >= 1 &&
+      audio.seconds <= 60)
+  );
+}
+
 function isWellFormedMessage(message: IntakeMessage): boolean {
-  return isEnumValue(MESSAGE_SENDER, message.sender) && isWallClock(message.createdAt);
+  return (
+    isEnumValue(MESSAGE_SENDER, message.sender) &&
+    isWallClock(message.createdAt) &&
+    isWellFormedAudio(message.audio)
+  );
 }
 
 // A job's issue card, as both job stores load it with the job.

@@ -62,6 +62,7 @@ jest.mock('@/lib/calendar', () => ({
 }));
 // Only the sign-out hook is used; the real store would restore a session.
 jest.mock('@/stores/AuthStore', () => ({ authStore: { onSignOut: jest.fn() } }));
+jest.mock('@/lib/audio', () => ({ openClip: jest.fn() }));
 jest.mock('@/stores/JobTimelineStore', () => ({
   jobTimelineStore: { reloadFor: jest.fn(), jobId: null, entries: [] },
 }));
