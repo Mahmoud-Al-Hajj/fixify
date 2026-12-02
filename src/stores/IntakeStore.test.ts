@@ -290,6 +290,34 @@ test('a refused camera permission says how to allow it and adds nothing', async 
   expect(store.isAddingPhotos).toBe(false);
 });
 
+test('the Add photos sheet opens only while photos can be added, and a choice closes it', async () => {
+  const store = new IntakeStore();
+  store.openPhotoChooser();
+  expect(store.isChoosingPhotoSource).toBe(true);
+  pickPhotos('a');
+
+  await store.addFromLibrary();
+
+  expect(store.isChoosingPhotoSource).toBe(false);
+  expect(store.draftPhotos.map((photo) => photo.uri)).toEqual(['a.small.jpg']);
+
+  pickPhotos('b', 'c', 'd', 'e');
+  await store.addFromLibrary();
+  store.openPhotoChooser();
+  expect(store.isChoosingPhotoSource).toBe(false);
+});
+
+test('closing the Add photos sheet opens no picker', () => {
+  const store = new IntakeStore();
+  store.openPhotoChooser();
+
+  store.closePhotoChooser();
+
+  expect(store.isChoosingPhotoSource).toBe(false);
+  expect(pickMock).not.toHaveBeenCalled();
+  expect(cameraMock).not.toHaveBeenCalled();
+});
+
 test('a photo that fails to compress is left out and the others are kept', async () => {
   const store = new IntakeStore();
   pickPhotos('a', 'broken', 'c');

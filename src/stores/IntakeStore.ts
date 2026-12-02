@@ -85,6 +85,8 @@ export class IntakeStore {
   draftText = '';
   draftPhotos: DraftPhoto[] = [];
   isAddingPhotos = false;
+  // The Add photos sheet: take a photo or choose from the gallery.
+  isChoosingPhotoSource = false;
   isSending = false;
   // A failed send or photo; the draft is kept.
   sendError: string | null = null;
@@ -404,6 +406,15 @@ export class IntakeStore {
     this.draftPhotos = this.draftPhotos.filter((photo) => photo.key !== key);
   }
 
+  openPhotoChooser(): void {
+    if (!this.canAddPhotos) return;
+    this.isChoosingPhotoSource = true;
+  }
+
+  closePhotoChooser(): void {
+    this.isChoosingPhotoSource = false;
+  }
+
   addFromLibrary(): Promise<void> {
     return this.addPhotos(() => pickFromLibrary(this.photosLeft));
   }
@@ -414,7 +425,9 @@ export class IntakeStore {
 
   // Each photo is compressed as it is added; one that fails is left out and
   // the others are kept.
+  // A choice in the Add photos sheet closes it before the picker opens.
   private async addPhotos(pick: () => Promise<PickResult>): Promise<void> {
+    this.isChoosingPhotoSource = false;
     if (!this.canAddPhotos) return;
     const seq = ++this.pickSeq;
     this.isAddingPhotos = true;
@@ -660,6 +673,7 @@ export class IntakeStore {
     this.isLoading = false;
     this.loadError = null;
     this.isAddingPhotos = false;
+    this.isChoosingPhotoSource = false;
     this.isSending = false;
     this.aiStatus = AI_STATUS.NONE;
     this.diagnosis = null;

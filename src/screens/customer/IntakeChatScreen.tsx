@@ -22,6 +22,7 @@ import { theme } from '@/theme/theme';
 
 import { AI_AUTHOR, DiagnosisCard } from './DiagnosisCard';
 import { IntakeGuide } from './IntakeGuide';
+import { PhotoSourceSheet } from './PhotoSourceSheet';
 import { ShareDiagnosisSheet } from './ShareDiagnosisSheet';
 
 const SKELETON_BUBBLES = [
@@ -208,8 +209,7 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
           onChangeText={(text) => store.setDraftText(text)}
           photos={store.draftPhotos}
           onRemovePhoto={(key) => store.removePhoto(key)}
-          onPickPhotos={() => store.addFromLibrary()}
-          onTakePhoto={() => store.addFromCamera()}
+          onAddPhotos={() => store.openPhotoChooser()}
           canAddPhotos={store.canAddPhotos}
           inputRef={composerRef}
           photoHint={store.photoHint ?? undefined}
@@ -219,6 +219,7 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
           error={store.textError ?? store.sendError ?? undefined}
         />
       )}
+      <PhotoSourceSheet />
       <ShareDiagnosisSheet />
     </Screen>
   );

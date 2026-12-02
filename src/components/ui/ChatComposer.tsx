@@ -24,10 +24,10 @@ export interface ChatComposerProps {
   onChangeText: (text: string) => void;
   photos: readonly ChatComposerPhoto[];
   onRemovePhoto: (key: string) => void;
-  onPickPhotos: () => void;
-  onTakePhoto: () => void;
+  // Opens the choice of camera or gallery.
+  onAddPhotos: () => void;
   canAddPhotos: boolean;
-  // Why the photo buttons are off, shown just above them.
+  // Why the photo button is off, shown just above it.
   photoHint?: string;
   onSend: () => void;
   canSend: boolean;
@@ -72,7 +72,7 @@ function ComposerButton({ icon, label, onPress, disabled, color }: ComposerButto
 }
 
 // The message box at the bottom of a chat: photos waiting to go, the photo
-// buttons, the text and Send. It owns the chat's keyboard handling: placed
+// button, the text and Send. It owns the chat's keyboard handling: placed
 // last in a full-height column, its padding lifts it onto the keyboard and
 // the content above shrinks. The app is edge-to-edge, so the window doesn't
 // resize for the keyboard; the offset is as in FormScrollView.
@@ -81,8 +81,7 @@ export function ChatComposer({
   onChangeText,
   photos,
   onRemovePhoto,
-  onPickPhotos,
-  onTakePhoto,
+  onAddPhotos,
   canAddPhotos,
   photoHint,
   onSend,
@@ -133,15 +132,8 @@ export function ChatComposer({
       <View style={styles.row}>
         <ComposerButton
           icon="images-outline"
-          label="Add photos from gallery"
-          onPress={onPickPhotos}
-          disabled={!canAddPhotos}
-          color="text.primary"
-        />
-        <ComposerButton
-          icon="camera-outline"
-          label="Take a photo"
-          onPress={onTakePhoto}
+          label="Add photos"
+          onPress={onAddPhotos}
           disabled={!canAddPhotos}
           color="text.primary"
         />
