@@ -11,7 +11,14 @@ import {
 } from '@/api/intake';
 import { announce } from '@/lib/announce';
 import { ApiError } from '@/lib/apiClient';
-import { requestMicPermission, startRecording, type Recording } from '@/lib/audio';
+import {
+  requestMicPermission,
+  startRecording,
+  type Recording,
+  type RecordingHandlers,
+  type RecordingStopReason,
+} from '@/lib/audio';
+import { openAppSettings } from '@/lib/links';
 import { compressPhoto, pickFromLibrary, takeWithCamera } from '@/lib/photos';
 import { getItem, removeItem, setItem } from '@/lib/storage';
 import { authStore } from '@/stores/AuthStore';
@@ -45,6 +52,7 @@ jest.mock('@/lib/audio', () => ({
   startRecording: jest.fn(),
 }));
 jest.mock('@/lib/announce', () => ({ announce: jest.fn() }));
+jest.mock('@/lib/links', () => ({ openAppSettings: jest.fn() }));
 jest.mock('@/lib/haptics', () => ({ confirmHaptic: jest.fn(), recordingHaptic: jest.fn() }));
 
 const createMock = jest.mocked(createIntakeSession);
@@ -980,19 +988,29 @@ const recordMock = jest.mocked(startRecording);
 const announceMock = jest.mocked(announce);
 
 // A recording that hands its clip over on stop; tick plays the recorder's
-// elapsed-time reads.
+// elapsed-time reads, stopped a stop the recorder reports by itself.
 function fakeRecording(clip = { uri: 'file:///cache/voice.m4a', seconds: 12.4 }) {
-  let onTick: (seconds: number) => void = () => {};
+  let handlers: RecordingHandlers = { onTick: () => {}, onStopped: () => {} };
   const recording = {
     stop: jest.fn<Recording['stop']>(() => Promise.resolve(clip)),
     cancel: jest.fn<Recording['cancel']>(),
   };
   micMock.mockResolvedValue('granted');
-  recordMock.mockImplementation((tick) => {
-    onTick = tick;
+  recordMock.mockImplementation((given) => {
+    handlers = given;
     return Promise.resolve(recording);
   });
-  return { recording, tick: (seconds: number) => onTick(seconds) };
+  return {
+    recording,
+    tick: (seconds: number) => handlers.onTick(seconds),
+    stopped: (reason: RecordingStopReason) => handlers.onStopped(reason),
+  };
+}
+
+// Lets a stop started by an event (not awaited) land.
+async function settle(): Promise<void> {
+  await Promise.resolve();
+  await Promise.resolve();
 }
 
 async function recordedStore(): Promise<IntakeStore> {
@@ -1042,11 +1060,12 @@ test('a recording stops by itself at 60 seconds', async () => {
 
 test('a refused microphone says how to allow it and records nothing', async () => {
   const store = new IntakeStore();
-  micMock.mockResolvedValue('blocked');
+  micMock.mockResolvedValue('denied');
 
   await store.startRecording();
 
   expect(store.sendError).toBe('Allow the microphone to record a voice note.');
+  expect(store.canOpenMicSettings).toBe(false);
   expect(recordMock).not.toHaveBeenCalled();
   expect(store.isStartingRecording).toBe(false);
   expect(store.canRecord).toBe(true);
@@ -1241,4 +1260,135 @@ test('the opening lines hide while a clip is recorded or waiting', async () => {
 
   store.removeVoiceNote();
   expect(store.showsStarters).toBe(true);
+});
+
+test.each(['background', 'error'] as const)(
+  'a recording stopped by %s is kept as the draft and says so',
+  async (reason) => {
+    const store = new IntakeStore();
+    const { recording, stopped } = fakeRecording();
+    await store.startRecording();
+
+    stopped(reason);
+    await settle();
+
+    expect(recording.stop).toHaveBeenCalledTimes(1);
+    expect(store.draftAudio).not.toBeNull();
+    expect(store.voiceHint).toBe('Recording stopped.');
+    expect(announceMock).toHaveBeenLastCalledWith(
+      'Recording stopped. Voice note recorded, 12 seconds',
+    );
+  },
+);
+
+test('a recording the recorder finishes at its limit is kept without a notice', async () => {
+  const store = new IntakeStore();
+  const { stopped } = fakeRecording({ uri: 'file:///cache/voice.m4a', seconds: 60 });
+  await store.startRecording();
+
+  stopped('finished');
+  await settle();
+
+  expect(store.draftAudio?.seconds).toBe(60);
+  expect(store.voiceHint).toBeNull();
+});
+
+test('a recorder error whose clip cannot be kept says so', async () => {
+  const store = new IntakeStore();
+  const { recording, stopped } = fakeRecording();
+  recording.stop.mockRejectedValue(new Error('broken file'));
+  await store.startRecording();
+
+  stopped('error');
+  await settle();
+
+  expect(store.draftAudio).toBeNull();
+  expect(store.sendError).toBe("We couldn't keep that voice note. Record it again.");
+  expect(store.isRecording).toBe(false);
+});
+
+test('a stop reported after the customer stopped is ignored', async () => {
+  const store = new IntakeStore();
+  const { recording, stopped } = fakeRecording();
+  await store.startRecording();
+  await store.stopRecording();
+
+  stopped('background');
+  await settle();
+
+  expect(recording.stop).toHaveBeenCalledTimes(1);
+  expect(store.voiceHint).toBeNull();
+});
+
+test('leaving the chat keeps a recording as the draft; a reset discards it', async () => {
+  const store = new IntakeStore();
+  const first = fakeRecording();
+  await store.startRecording();
+
+  store.blur();
+  await settle();
+
+  expect(first.recording.stop).toHaveBeenCalledTimes(1);
+  expect(store.draftAudio).not.toBeNull();
+  expect(store.voiceHint).toBe('Recording stopped.');
+
+  store.reset();
+  expect(store.draftAudio).toBeNull();
+  expect(store.voiceHint).toBeNull();
+});
+
+test('leaving the chat while the microphone is asked for records nothing', async () => {
+  const store = new IntakeStore();
+  fakeRecording();
+  const asking = deferred<'granted'>();
+  micMock.mockReturnValue(asking.promise);
+  const started = store.startRecording();
+
+  store.blur();
+  asking.resolve('granted');
+  await started;
+
+  expect(recordMock).not.toHaveBeenCalled();
+  expect(store.isStartingRecording).toBe(false);
+});
+
+test('a clip under a second is dropped with a nudge, which the next start clears', async () => {
+  const store = new IntakeStore();
+  fakeRecording({ uri: 'file:///cache/voice.m4a', seconds: 0.4 });
+  await store.startRecording();
+
+  await store.stopRecording();
+
+  expect(store.draftAudio).toBeNull();
+  expect(store.voiceHint).toBe('Too short to send. Tap the mic and talk.');
+  expect(announceMock).toHaveBeenLastCalledWith('Too short to send. Tap the mic and talk.');
+
+  fakeRecording();
+  await store.startRecording();
+  expect(store.voiceHint).toBeNull();
+});
+
+test('a microphone refused for good offers Settings; a failure to open them says so', async () => {
+  const store = new IntakeStore();
+  micMock.mockResolvedValue('blocked');
+
+  await store.startRecording();
+
+  expect(store.sendError).toBe('Allow the microphone in Settings to record a voice note.');
+  expect(store.canOpenMicSettings).toBe(true);
+
+  jest.mocked(openAppSettings).mockResolvedValueOnce();
+  await store.openMicSettings();
+  expect(store.canOpenMicSettings).toBe(true);
+
+  jest.mocked(openAppSettings).mockRejectedValueOnce(new Error('no settings app'));
+  await store.openMicSettings();
+  expect(store.sendError).toBe(
+    "Couldn't open Settings. Allow the microphone there to record a voice note.",
+  );
+  expect(store.canOpenMicSettings).toBe(false);
+
+  fakeRecording();
+  await store.startRecording();
+  expect(store.micBlocked).toBe(false);
 });

@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 
 import { Icon, type IconName } from './Icon';
+import { Link } from './Link';
 import { Typography } from './Typography';
 import { VoiceNote, type VoiceNoteView } from './VoiceNote';
 import { resolveColor, resolveFontFamily, theme, type ColorPath } from '@/theme/theme';
@@ -48,6 +49,8 @@ export interface ChatComposerProps {
   sending: boolean;
   // Shown above the input.
   error?: string;
+  // An "Open settings" link under the error, for a permission refused for good.
+  onOpenSettings?: () => void;
   // The text input, for a screen that puts the cursor there ("Add more detail").
   inputRef?: Ref<TextInput>;
 }
@@ -109,6 +112,7 @@ export function ChatComposer({
   canSend,
   sending,
   error,
+  onOpenSettings,
   inputRef,
 }: ChatComposerProps) {
   // Must render inside a navigator; the chat screen is inside a Stack.
@@ -122,6 +126,11 @@ export function ChatComposer({
         <Typography variant="bodySmall" color="status.error">
           {error}
         </Typography>
+      ) : null}
+      {error && onOpenSettings ? (
+        <View style={styles.settings}>
+          <Link label="Open settings" onPress={onOpenSettings} />
+        </View>
       ) : null}
 
       {photos.length > 0 ? (
@@ -287,6 +296,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-end',
     gap: theme.spacing.xs,
+  },
+  // The link sits at its text's width, not stretched across the composer.
+  settings: {
+    alignSelf: 'flex-start',
   },
   // The draft clip, in the other side's bubble colors.
   clip: {

@@ -225,6 +225,7 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
           canSend={store.canSend}
           sending={store.isSending}
           error={store.textError ?? store.sendError ?? undefined}
+          onOpenSettings={store.canOpenMicSettings ? () => store.openMicSettings() : undefined}
         />
       )}
       <PhotoSourceSheet />

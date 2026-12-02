@@ -8,6 +8,7 @@ import {
   type RecordingOptions,
 } from 'expo-audio';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
+import { AppState } from 'react-native';
 
 // The one expo-audio wrapper (docs/decisions.md "expo-audio"): plays a clip
 // and records one. expo-audio is native: a build made before it was added
@@ -57,10 +58,21 @@ export interface Recording {
   cancel(): void;
 }
 
-// Starts recording at once; onTick gets the elapsed seconds about four times
-// a second. The screen stays on until it stops, so a phone left alone while
-// someone talks doesn't lock and cut the recording.
-export async function startRecording(onTick: (seconds: number) => void): Promise<Recording> {
+// Why a recording ended without stop() or cancel(): the app left the screen
+// (the power button, home, answering a call), the recorder reached its limit,
+// or it failed.
+export type RecordingStopReason = 'background' | 'finished' | 'error';
+
+export interface RecordingHandlers {
+  // The elapsed seconds, about four times a second.
+  onTick: (seconds: number) => void;
+  // At most once; the owner then calls stop() to keep what was recorded.
+  onStopped: (reason: RecordingStopReason) => void;
+}
+
+// Starts recording at once. The screen stays on until it stops, so a phone
+// left alone while someone talks doesn't lock and cut the recording.
+export async function startRecording({ onTick, onStopped }: RecordingHandlers): Promise<Recording> {
   await setAudioModeAsync({ allowsRecording: true, interruptionMode: 'doNotMix' });
   const recorder = new AudioModule.AudioRecorder(CLIP_PRESET);
   try {
@@ -74,7 +86,24 @@ export async function startRecording(onTick: (seconds: number) => void): Promise
     // The screen may lock as usual (docs/decisions.md "Deliberate catches").
   });
   const timer = setInterval(() => onTick(recorder.getStatus().durationMillis / 1000), TICK_MS);
+  let hasStopped = false;
+  const report = (reason: RecordingStopReason) => {
+    if (hasStopped) return;
+    hasStopped = true;
+    onStopped(reason);
+  };
+  const appState = AppState.addEventListener('change', (state) => {
+    if (state !== 'active') report('background');
+  });
+  const status = recorder.addListener('recordingStatusUpdate', ({ hasError, isFinished }) => {
+    if (hasError) report('error');
+    else if (isFinished) report('finished');
+  });
+  // Removed before our own stop, so it never reports itself.
   const finish = () => {
+    hasStopped = true;
+    appState.remove();
+    status.remove();
     clearInterval(timer);
     deactivateKeepAwake(KEEP_AWAKE_TAG).catch(() => {
       // Already off (docs/decisions.md "Deliberate catches").

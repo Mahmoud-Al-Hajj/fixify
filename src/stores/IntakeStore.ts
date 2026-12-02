@@ -23,11 +23,13 @@ import {
   startRecording,
   type RecordedClip,
   type Recording,
+  type RecordingStopReason,
 } from '@/lib/audio';
 import { confidenceAsk, confidenceLine } from '@/lib/confidence';
 import { isWellFormedDiagnosis, observationViews, type ObservationView } from '@/lib/diagnosis';
 import { confirmHaptic, recordingHaptic } from '@/lib/haptics';
 import { formatClipLength, readingLine, spokenClipLength } from '@/lib/intakeText';
+import { openAppSettings } from '@/lib/links';
 import { AI_STATUS, MESSAGE_SENDER, type AiStatus } from '@/lib/enums';
 import { compressPhoto, pickFromLibrary, takeWithCamera, type PickResult } from '@/lib/photos';
 import { DEFAULT_JOB_MINUTES, type SessionBooking } from '@/lib/sessionBooking';
@@ -79,6 +81,13 @@ function hasVoiceNote(message: IntakeMessage): boolean {
 const CAMERA_DENIED_MESSAGE = 'Allow camera access in Settings to take a photo.';
 const PHOTO_FAILED_MESSAGE = "We couldn't add a photo. Try again.";
 const MIC_DENIED_MESSAGE = 'Allow the microphone to record a voice note.';
+const MIC_BLOCKED_MESSAGE = 'Allow the microphone in Settings to record a voice note.';
+const SETTINGS_FAILED_MESSAGE =
+  "Couldn't open Settings. Allow the microphone there to record a voice note.";
+const RECORDING_STOPPED_MESSAGE = 'Recording stopped.';
+const TOO_SHORT_MESSAGE = 'Too short to send. Tap the mic and talk.';
+// Shorter than this holds no word; the server would store it as 1 s.
+const MIN_CLIP_SECONDS = 1;
 const RECORD_FAILED_MESSAGE = "We couldn't record. Try again.";
 const CLIP_FAILED_MESSAGE = "We couldn't keep that voice note. Record it again.";
 // A turn with a clip that the server refused. Its 400s don't say which part
@@ -135,6 +144,10 @@ export class IntakeStore {
   isStartingRecording = false;
   // The recorded clip waiting in the composer, sent with the next message.
   draftAudio: RecordedClip | null = null;
+  // Why the last recording ended without the customer stopping it.
+  recordingNotice: string | null = null;
+  // The microphone was refused for good; Settings can still allow it.
+  micBlocked = false;
   isSending = false;
   // A failed send or photo; the draft is kept.
   sendError: string | null = null;
@@ -479,8 +492,10 @@ export class IntakeStore {
     );
   }
 
-  // Why the mic is off once the session's cap is reached; null while busy.
+  // Why the last recording ended on its own, or why the mic is off once the
+  // session's cap is reached; null while busy.
   get voiceHint(): string | null {
+    if (this.recordingNotice !== null) return this.recordingNotice;
     if (!this.isReady || this.isSending || this.isRecording) return null;
     return this.sessionVoiceNoteCount >= MAX_VOICE_NOTES_PER_SESSION ? VOICE_CAP_MESSAGE : null;
   }
@@ -536,8 +551,6 @@ export class IntakeStore {
     return this.addPhotos(takeWithCamera);
   }
 
-  // Each photo is compressed as it is added; one that fails is left out and
-  // the others are kept.
   // Asks for the microphone on the first tap, then records; a clip that is
   // playing stops first.
   async startRecording(): Promise<void> {
@@ -545,17 +558,24 @@ export class IntakeStore {
     const seq = ++this.recordSeq;
     this.isStartingRecording = true;
     this.sendError = null;
+    this.recordingNotice = null;
+    this.micBlocked = false;
     this.playback.stop();
     try {
       const permission = await requestMicPermission();
       if (seq !== this.recordSeq) return;
       if (permission !== 'granted') {
         runInAction(() => {
-          this.sendError = MIC_DENIED_MESSAGE;
+          // Refused for good: only Settings can allow it now.
+          this.micBlocked = permission === 'blocked';
+          this.sendError = this.micBlocked ? MIC_BLOCKED_MESSAGE : MIC_DENIED_MESSAGE;
         });
         return;
       }
-      const recording = await startRecording((seconds) => this.onRecordingTick(seq, seconds));
+      const recording = await startRecording({
+        onTick: (seconds) => this.onRecordingTick(seq, seconds),
+        onStopped: (reason) => this.onRecordingStopped(seq, reason),
+      });
       if (seq !== this.recordSeq) {
         recording.cancel();
         return;
@@ -581,7 +601,9 @@ export class IntakeStore {
   }
 
   // The recording becomes the draft clip; at the limit it stops by itself.
-  async stopRecording(): Promise<void> {
+  // notice says why it stopped when the customer didn't stop it. A clip too
+  // short to hold a word is dropped.
+  async stopRecording(notice: string | null = null): Promise<void> {
     const { recording } = this;
     if (recording === null) return;
     const seq = ++this.recordSeq;
@@ -589,11 +611,21 @@ export class IntakeStore {
     try {
       const clip = await recording.stop();
       if (seq !== this.recordSeq) return;
+      const isTooShort = clip.seconds < MIN_CLIP_SECONDS;
       runInAction(() => {
-        this.draftAudio = clip;
+        if (!isTooShort) this.draftAudio = clip;
+        this.recordingNotice = isTooShort ? TOO_SHORT_MESSAGE : notice;
       });
+      if (isTooShort) {
+        announce(TOO_SHORT_MESSAGE);
+        return;
+      }
       recordingHaptic(false);
-      announce(`Voice note recorded, ${spokenClipLength(clip.seconds)}`);
+      announce(
+        [notice, `Voice note recorded, ${spokenClipLength(clip.seconds)}`]
+          .filter((part) => part !== null)
+          .join(' '),
+      );
     } catch {
       if (seq !== this.recordSeq) return;
       runInAction(() => {
@@ -622,6 +654,24 @@ export class IntakeStore {
     if (this.isSending) return;
     if (this.playback.playingKey === DRAFT_CLIP_KEY) this.playback.stop();
     this.draftAudio = null;
+    this.recordingNotice = null;
+  }
+
+  // The link under a microphone refused for good, while that is the error shown.
+  get canOpenMicSettings(): boolean {
+    return (
+      this.micBlocked && this.textError === undefined && this.sendError === MIC_BLOCKED_MESSAGE
+    );
+  }
+
+  async openMicSettings(): Promise<void> {
+    try {
+      await openAppSettings();
+    } catch {
+      runInAction(() => {
+        this.sendError = SETTINGS_FAILED_MESSAGE;
+      });
+    }
   }
 
   private onRecordingTick(seq: number, seconds: number): void {
@@ -630,7 +680,15 @@ export class IntakeStore {
     if (seconds >= MAX_CLIP_SECONDS) void this.stopRecording();
   }
 
-  // A choice in the Add photos sheet closes it before the picker opens.
+  // The recorder stopped on its own: kept, with why unless it was the limit.
+  private onRecordingStopped(seq: number, reason: RecordingStopReason): void {
+    if (seq !== this.recordSeq || this.recording === null) return;
+    void this.stopRecording(reason === 'finished' ? null : RECORDING_STOPPED_MESSAGE);
+  }
+
+  // Each photo is compressed as it is added; one that fails is left out and
+  // the others are kept. A choice in the Add photos sheet closes it before
+  // the picker opens.
   private async addPhotos(pick: () => Promise<PickResult>): Promise<void> {
     this.isChoosingPhotoSource = false;
     if (!this.canAddPhotos) return;
@@ -848,12 +906,16 @@ export class IntakeStore {
     await this.refreshAnalysis();
   }
 
-  // Polling stops whenever the chat loses focus.
+  // Polling stops whenever the chat loses focus. A recording stops and is
+  // kept as the draft; one still asking for the microphone is dropped, so it
+  // can't start once the chat is gone.
   blur(): void {
     this.isFocused = false;
     this.justDiagnosed = false;
     this.stopPolling();
     this.playback.reset();
+    if (this.recording !== null) void this.stopRecording(RECORDING_STOPPED_MESSAGE);
+    else if (this.isStartingRecording) this.cancelRecording();
   }
 
   // After a booking: the session is frozen, so the next problem starts a new one.
@@ -946,6 +1008,8 @@ export class IntakeStore {
     this.draftText = '';
     this.draftPhotos = [];
     this.draftAudio = null;
+    this.recordingNotice = null;
+    this.micBlocked = false;
     this.sendError = null;
   }
 }
