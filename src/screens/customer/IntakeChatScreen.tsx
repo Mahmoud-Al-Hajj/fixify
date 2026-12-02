@@ -215,6 +215,7 @@ export const IntakeChatScreen = observer(function IntakeChatScreen() {
           photoHint={store.photoHint ?? undefined}
           onStartRecording={() => store.startRecording()}
           canRecord={store.canRecord}
+          voiceHint={store.voiceHint ?? undefined}
           recording={store.recordingView}
           onStopRecording={() => store.stopRecording()}
           onCancelRecording={() => store.cancelRecording()}

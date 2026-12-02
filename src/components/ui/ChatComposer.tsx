@@ -33,6 +33,8 @@ export interface ChatComposerProps {
   photoHint?: string;
   onStartRecording: () => void;
   canRecord: boolean;
+  // Why the mic is off, shown with the photo hint.
+  voiceHint?: string;
   // While a voice note records: "0:12 / 1:00", and how far toward the limit, 0–1.
   recording: { label: string; progress: number } | null;
   onStopRecording: () => void;
@@ -97,6 +99,7 @@ export function ChatComposer({
   photoHint,
   onStartRecording,
   canRecord,
+  voiceHint,
   recording,
   onStopRecording,
   onCancelRecording,
@@ -144,6 +147,12 @@ export function ChatComposer({
       {photoHint ? (
         <Typography variant="bodySmall" color="textMuted.default">
           {photoHint}
+        </Typography>
+      ) : null}
+
+      {voiceHint ? (
+        <Typography variant="bodySmall" color="textMuted.default">
+          {voiceHint}
         </Typography>
       ) : null}
 

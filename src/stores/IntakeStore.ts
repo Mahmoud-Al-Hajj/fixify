@@ -68,6 +68,13 @@ function hasCode(err: unknown, code: string): boolean {
 const MAX_TEXT_LENGTH = 2000;
 const MAX_PHOTOS_PER_MESSAGE = 5;
 const MAX_PHOTOS_PER_SESSION = 20;
+// src/libraries/intake.ts MAX_VOICE_NOTES_PER_SESSION.
+const MAX_VOICE_NOTES_PER_SESSION = 3;
+
+// A server before voice notes leaves audio out: read as none.
+function hasVoiceNote(message: IntakeMessage): boolean {
+  return (message.audio ?? null) !== null;
+}
 
 const CAMERA_DENIED_MESSAGE = 'Allow camera access in Settings to take a photo.';
 const PHOTO_FAILED_MESSAGE = "We couldn't add a photo. Try again.";
@@ -81,7 +88,7 @@ const CLIP_TOO_LARGE_MESSAGE = 'That voice note is too large. Record a shorter o
 const TURN_TOO_LARGE_MESSAGE =
   'That message is too large. Try fewer photos or a shorter voice note.';
 const TURN_REFUSED_MESSAGE = "That message couldn't be sent. Try again.";
-const VOICE_CAP_MESSAGE = 'This problem already has 3 voice notes.';
+const VOICE_CAP_MESSAGE = `This problem already has ${MAX_VOICE_NOTES_PER_SESSION} voice notes.`;
 const PAYLOAD_TOO_LARGE_STATUS = 413;
 
 // The draft clip's key in the playback; sent messages are keyed by their id.
@@ -245,10 +252,18 @@ export class IntakeStore {
     );
   }
 
-  get hasCustomerText(): boolean {
+  // The customer described the problem in text or a voice note, which the
+  // server needs before it diagnoses or books (fixify-server S3).
+  get hasCustomerWords(): boolean {
     return this.messages.some(
-      (message) => message.sender === MESSAGE_SENDER.CUSTOMER && message.body !== null,
+      (message) =>
+        message.sender === MESSAGE_SENDER.CUSTOMER &&
+        (message.body !== null || hasVoiceNote(message)),
     );
+  }
+
+  get sessionVoiceNoteCount(): number {
+    return this.messages.filter(hasVoiceNote).length;
   }
 
   // The customer wrote since the last diagnosis, so running it again can
@@ -284,7 +299,7 @@ export class IntakeStore {
     return (
       this.sessionId !== null &&
       this.hasLoaded &&
-      this.hasCustomerText &&
+      this.hasCustomerWords &&
       !this.isBooked &&
       !this.capReached &&
       !this.isStarting &&
@@ -309,8 +324,8 @@ export class IntakeStore {
       return null;
     }
     const view = this.analysisView;
-    if (view === 'none' && !this.hasCustomerText) {
-      return 'Send a message about the problem first.';
+    if (view === 'none' && !this.hasCustomerWords) {
+      return 'Send a message or a voice note about the problem first.';
     }
     // A nudge, not a block: the diagnosis runs without one.
     if (view === 'none' && this.sessionPhotoCount + this.draftPhotos.length === 0) {
@@ -322,18 +337,23 @@ export class IntakeStore {
     return null;
   }
 
-  // What the AI reads while it diagnoses: the customer's messages with text
-  // and every photo in the session.
+  // What the AI reads while it diagnoses: the customer's messages with text,
+  // every photo and every voice note in the session.
   get analysisReadingLine(): string {
     const sent = this.messages.filter((message) => message.sender === MESSAGE_SENDER.CUSTOMER);
     const texts = sent.filter((message) => message.body !== null).length;
     const photos = sent.reduce((total, message) => total + message.photos.length, 0);
-    return readingLine(texts, photos);
+    return readingLine(texts, photos, this.sessionVoiceNoteCount);
   }
 
   // The empty conversation's opening lines, until the customer starts a draft.
   get showsStarters(): boolean {
-    return this.draftText.trim() === '' && this.draftPhotos.length === 0;
+    return (
+      this.draftText.trim() === '' &&
+      this.draftPhotos.length === 0 &&
+      this.draftAudio === null &&
+      !this.isRecording
+    );
   }
 
   // How sure the diagnosis is, in words; diagnosing again is offered only
@@ -360,7 +380,7 @@ export class IntakeStore {
 
   // The server books a session only once it has the customer's words.
   get canChooseTrade(): boolean {
-    return this.sessionId !== null && this.hasLoaded && this.hasCustomerText && !this.isBooked;
+    return this.sessionId !== null && this.hasLoaded && this.hasCustomerWords && !this.isBooked;
   }
 
   // The trade the diagnosis suggests; null without a usable diagnosis.
@@ -446,16 +466,23 @@ export class IntakeStore {
     return this.recordingSeconds !== null;
   }
 
-  // One clip per message.
+  // One clip per message, MAX_VOICE_NOTES_PER_SESSION per problem.
   get canRecord(): boolean {
     return (
       this.isReady &&
       this.draftAudio === null &&
+      this.sessionVoiceNoteCount < MAX_VOICE_NOTES_PER_SESSION &&
       !this.isRecording &&
       !this.isStartingRecording &&
       !this.isSending &&
       !this.isAddingPhotos
     );
+  }
+
+  // Why the mic is off once the session's cap is reached; null while busy.
+  get voiceHint(): string | null {
+    if (!this.isReady || this.isSending || this.isRecording) return null;
+    return this.sessionVoiceNoteCount >= MAX_VOICE_NOTES_PER_SESSION ? VOICE_CAP_MESSAGE : null;
   }
 
   // The recording row: "0:12 / 1:00" and how far toward the limit.

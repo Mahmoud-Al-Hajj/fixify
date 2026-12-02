@@ -632,7 +632,7 @@ test('the attempt cap hides every way to run the diagnosis again', async () => {
 test('Get diagnosis says the customer must write first, until a message has text', async () => {
   const store = await focusedStore(session([message(1, null, 1)]));
   expect(store.canStartAnalysis).toBe(false);
-  expect(store.analysisHint).toBe('Send a message about the problem first.');
+  expect(store.analysisHint).toBe('Send a message or a voice note about the problem first.');
 
   getMock.mockResolvedValue(session([message(1, null, 1), message(2, 'Water under the sink')]));
   await store.load();
@@ -1179,4 +1179,66 @@ test('a refused turn without a clip keeps the usual wording', async () => {
   await store.send();
 
   expect(store.sendError).toBe('Request body too large');
+});
+
+function voiceMessage(id: number, photoCount = 0): IntakeMessage {
+  return {
+    ...message(id, null, photoCount),
+    audio: { url: `/intake-sessions/s-1/messages/${id}/audio`, seconds: 42 },
+  };
+}
+
+test('a voice note alone describes the problem: diagnosis and booking open', async () => {
+  const store = await focusedStore(session([voiceMessage(1, 2)]));
+
+  expect(store.hasCustomerWords).toBe(true);
+  expect(store.canStartAnalysis).toBe(true);
+  expect(store.analysisHint).toBeNull();
+  expect(store.canChooseTrade).toBe(true);
+  expect(store.bookingFor(2)).not.toBeNull();
+  expect(store.analysisReadingLine).toBe('Reading your voice note and 2 photos');
+});
+
+test('the reading line names text first, then photos and voice notes', async () => {
+  const store = await focusedStore(
+    session([message(1, 'Water under the sink', 1), voiceMessage(2)]),
+  );
+
+  expect(store.analysisReadingLine).toBe('Reading your message, 1 photo and 1 voice note');
+});
+
+test('a server before voice notes leaves audio out, read as none', async () => {
+  const { audio: _left, ...older } = voiceMessage(1);
+  const store = await focusedStore(session([older]));
+
+  expect(store.hasCustomerWords).toBe(false);
+  expect(store.sessionVoiceNoteCount).toBe(0);
+});
+
+test('three voice notes in a session turn the mic off and say why', async () => {
+  const store = await focusedStore(session([voiceMessage(1), voiceMessage(2)]));
+  expect(store.canRecord).toBe(true);
+  expect(store.voiceHint).toBeNull();
+
+  getMock.mockResolvedValue(session([voiceMessage(1), voiceMessage(2), voiceMessage(3)]));
+  await store.load();
+
+  expect(store.canRecord).toBe(false);
+  expect(store.voiceHint).toBe('This problem already has 3 voice notes.');
+});
+
+test('the opening lines hide while a clip is recorded or waiting', async () => {
+  const store = new IntakeStore();
+  const { tick } = fakeRecording();
+  expect(store.showsStarters).toBe(true);
+
+  await store.startRecording();
+  tick(3);
+  expect(store.showsStarters).toBe(false);
+
+  await store.stopRecording();
+  expect(store.showsStarters).toBe(false);
+
+  store.removeVoiceNote();
+  expect(store.showsStarters).toBe(true);
 });
