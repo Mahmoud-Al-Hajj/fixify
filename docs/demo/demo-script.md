@@ -1,5 +1,7 @@
 # Fixify demo script (6 minutes)
 
+Superseded by `runsheet.md` (2026-12-05).
+
 One plumbing job end to end, then the seeded multi-visit job. **C** is the customer on the
 phone (scrcpy), signed in as `nour@stage.fixify`. **P** is the provider in the emulator, signed
 in as `georges@stage.fixify`. The password is `Demo1234!` for both. Labels are quoted exactly
