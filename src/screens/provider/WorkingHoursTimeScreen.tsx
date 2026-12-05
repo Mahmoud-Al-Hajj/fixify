@@ -44,6 +44,7 @@ export const WorkingHoursTimeScreen = observer(function WorkingHoursTimeScreen({
   const day = weekday;
   const which = field;
   const options = store.timeOptions(which, day);
+  const selectedIndex = Math.max(0, options.indexOf(selected));
 
   function choose(time: string): void {
     store.setTime(which, day, time);
@@ -58,10 +59,15 @@ export const WorkingHoursTimeScreen = observer(function WorkingHoursTimeScreen({
         data={options}
         extraData={selected}
         keyExtractor={(time) => time}
-        initialScrollIndex={Math.max(0, options.indexOf(selected))}
-        // Rows are one height, so the average places the current time exactly.
-        onScrollToIndexFailed={({ index, averageItemLength }) =>
-          listRef.current?.scrollToOffset({ offset: index * averageItemLength, animated: false })
+        // Every row rendered from the start, then scrolled to the current time:
+        // initialScrollIndex without getItemLayout left the rows above it
+        // unrendered. Rows are one height, so the average places it exactly.
+        initialNumToRender={options.length}
+        onContentSizeChange={(_, height) =>
+          listRef.current?.scrollToOffset({
+            offset: (height / options.length) * selectedIndex,
+            animated: false,
+          })
         }
         renderItem={({ item }) => (
           <SelectRow

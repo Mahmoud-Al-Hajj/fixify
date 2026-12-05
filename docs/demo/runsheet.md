@@ -1,85 +1,136 @@
-# Fixify run sheet (~20 min). Source: DEMO_FLOW.md, cuts 1–6 applied
+# Fixify run sheet (~25 min)
 
-**C** = Nour (`nour@demo.fixify`), **P** = Karim (`karim.mansour@demo.fixify`). Password `Demo1234!`.
-**Switch** = Account → Log out → confirm → Log in link → email → password (~30 s). Then pull down if the cue is missing.
-**Never tap an action twice.** A 409 means the first one landed.
+The same script as the defense guide, §13 (docs/defense-guide.md). Change both together.
 
-## Before
-- [ ] Weekday, demo starts 08:00–12:30 (afternoon works, with no "Today" header). No login practice in the 15 min before.
-- [ ] T−60: AI warm-up as Rana, both passes in one session: the short text only → Get diagnosis → Add more detail: full text, same two photos, same order → Diagnose again → don't book → log out. (Rehearsal must confirm pass 1 comes back medium or low; if it returns high, reword the short text and re-test. If pass 2 is not higher, say so honestly or drop 1b.)
-- [ ] Camera: grant its permission once, by hand, in a rehearsal (the chip asks the first time). The camera is only opened and backed out of; the photos come from the gallery. Rehearse the Back out once: confirm the chat is unchanged and no error shows.
-- [ ] Do Not Disturb, `scrcpy -w`, signed in as Nour on Home, problem text in the laptop clipboard.
-- [ ] Gallery newest first: `socket-wide`, `socket-close`, `before`, `after`.
-- [ ] Don't tap: Call, Directions, the map locate button.
+Shows everything: the voice note, the AI, booking, the quote, the open and the closed cancel window, a reschedule, a revised price, completion, the review, and a return visit. About 25 minutes with everything; the cut order is at the end.
 
-## C: Nour (≈ 7 min)
+**C** = Nour, customer, `nour@demo.fixify`. **P** = Karim, electrician, `karim.mansour@demo.fixify`. Password `Demo1234!` for both.
+
+**Switching** = Account → Log out → confirm → Log in → email → password (about 30 s). **After every switch, pull down.** Screens don't update by themselves.
+
+**Never tap an action twice.** A 409 means the first tap landed.
+
+## The timing rules that shape the demo
+
+- New times start **at least 2 h from now**. The cancel window closes **3 h** before the visit. So **a job booked at the earliest time is inside its window as soon as it's accepted**.
+  - For the main job, pick a time **at least 4 h ahead**. Its window is open, so Propose a new time works.
+  - To show the closed window, use a second job staged that morning at Karim's earliest time.
+- The provider can't start a visit more than 24 h early, so book the main job **today**.
+- A return visit is offered only within 24 h of the job being **completed**. The main job completes during the demo, so the offer appears right after.
+- A customer can't have two overlapping bookings. The staged job takes one of Karim's times, so pick a different one for the main job.
+
+## Before you go in
+
+**The day before:**
+
+- [ ] A weekday (Karim works Mon–Fri 08:00–17:00, Sat 09:00–13:00, never Sunday). Start the demo by about 12:30, so a time 4 h later still fits his hours.
+- [ ] Grant the **microphone** and **camera** permissions once by hand, on Nour's phone.
+- [ ] Rehearse the voice note in a quiet room and check what Gemini answers. If it doesn't land the trade, reword it and try again.
+- [ ] Gallery, newest first: `socket-wide`, `socket-close`, `before`, `after`.
+
+**The morning of:**
+
+- [ ] **Stage the "too late to cancel" job, 1–2 hours before you go in.** As Nour: Home → Electrician → Karim → the **earliest** time → Request this time → address → Send request. As Karim: open it → Send a quote → `30` → Send quote. As Nour: Accept → Done.
+  - At defense time its visit is under 3 h away. Check that the job shows "It's too late to cancel without a reason (closed at …)".
+  - If it still says "You can cancel until …", you staged it too early. Explain it from the hint, or stage it closer.
+- [ ] AI warm-up, as in rehearsal: one throwaway diagnosis as another account (Rana), then log out.
+- [ ] Do Not Disturb on. scrcpy running. Nour signed in, on Home.
+- [ ] Don't tap: Call, Directions, Share's Android chooser (it lists your contacts).
+
+## The script
+
+**C: Nour (about 8 min)**
+
 | # | Do | Say |
 |---|---|---|
-| 0 | Home, then Jobs tab (empty) | "She just moved to Beirut and knows nobody to call." |
-| 1a | Ask Fixify AI → type only `Something is wrong with the socket in my kitchen.` (no photo) → Send → **Get diagnosis** (≈ 20 s) | "She just says something is wrong. The server sends it to Gemini; the phone polls until it's ready." |
-| 1b | Low/medium read: point at the confidence line, the AI's ask ("Can you send a close-up or tell me more?"), the two chips, and no parts list. Also **Diagnose again** is off with the hint "Send a photo or more detail…" | "It says how sure it is, and asks instead of guessing. It hides parts it can't see." |
-| 1c | Tap **Add a close-up** → the camera opens (permission already granted) → press Back out of it → composer gallery icon → pick `socket-wide` and `socket-close` → Ctrl+V the full text → Send → **Diagnose again** (≈ 20 s) | "The AI asked for a close-up. She can shoot one right there, or use one she already has. More detail makes it surer. Attempts are capped at 3 per session." |
-| 2 | On the new card: higher confidence, safety note, **See in photo** (box on the scorch mark), parts | "Labelled a suggestion. It shows where it looked." |
-| 2b | **Share diagnosis** → sheet with the preview card; point at **Include your photo** (off: "It shows the inside of your home"). **Close the sheet before the Android chooser opens** (it lists your contacts). Don't tap **Share** | "In Lebanon people forward this on WhatsApp before calling anyone. Her photo stays out unless she opts in." |
-| 3 | **Find providers** → Lowest price → Soonest available → **Karim** | "No AI here: SQL, ranked by rating, then soonest." |
-| 4 | Today's first time → Request this time → **Send request** with the address empty (error) | "Every input is validated, here and on the server." |
-| 5 | Address `Mar Mikhael, Armenia Street, Bldg 18, 2nd floor` → Pin → drag → Use this location → Directions `Green door next to the bakery, ring Haddad` → Send → See your job | "The pin is for his directions only. Nothing claims success until the server's 201." |
+| 1 | Home → Jobs tab (one booked job: the staged one) → back to Home | "Nour just moved to Beirut and doesn't know anyone to call." |
+| 2 | **Ask Fixify AI** → tap **Record a voice note** → speak for about 8 s, in Lebanese Arabic: *"Fi shi ghalat bil priz bil matbakh, kel ma hott el kettle byitla3 sharara"* ("something's wrong with the kitchen socket, every time I plug in the kettle it sparks") → **Stop recording** → play the draft → **Send** | "She speaks the way she would on WhatsApp. The phone records at most 60 s, and the server reads the real length from the file itself, so a modified app can't send more." |
+| 3 | **Get diagnosis** ("Reading your voice note", about 20 s). Point at the confidence line and the AI's ask for a close-up | "The audio itself goes to Gemini, in the one AI call, with no transcription step. It says how sure it is and asks instead of guessing." |
+| 4 | **Add a close-up** → the camera opens → press Back → **Add photos** → Choose from gallery → `socket-wide`, `socket-close` → **Send** → **Diagnose again** (about 20 s) | "More detail makes it surer. Three attempts and three voice notes per problem, so one chat can't run up the AI bill." |
+| 5 | On the new card: the safety note, **See in photo** (the box on the scorch mark), the parts | "It's labelled a suggestion, and it shows where it looked." |
+| 6 | **Find providers** → Lowest price → Soonest available → **Karim** | "No AI here. It's SQL, with a fixed sort I can explain." |
+| 7 | A time **at least 4 h from now** → **Request this time** → **Send request** with the address empty (error) → address `Mar Mikhael, Armenia Street, Bldg 18, 2nd floor` → pin → Use this location → directions `Green door next to the bakery` → **Send request** → See your job | "Every input is validated, here and on the server. Nothing says 'sent' until the server's 201." |
 
-## Switch → P: Karim (≈ 4 min)
-Cue: "To do 1", blue **New request**, bell dot.
+**Switch → P: Karim (about 3 min)**
+
 | # | Do | Say |
 |---|---|---|
-| 6 | Bell → Mark all as read → back → open the job, scroll: Where, problem, AI diagnosis, customer photos | "The feed is the job's event log. He gets a brief before he calls." |
-| 7 | **Edit parts list** → change a quantity → Add `Wall socket 16A` → Save parts | "The AI suggests; the electrician owns the final list." |
-| 8 | **Send a quote** → `0` (error) → `35` → Send quote | "Prices are decimal strings end to end. Now the slot is held for her." |
-| 8c | **Account** → switch **Accepting new jobs** off ("Saving…", switch disabled) → **Jobs** tab: "Not accepting new jobs. Customers can't book you right now." → back → switch **on** → open **Trades and rates** and **Working hours**, look, Back. **Never Save** | "Every toggle waits for the server; a switch that flips back would be worse than a spinner. Weekly hours are all the provider sets; the slots are derived." |
+| 8 | Bell → open the new job → **The problem** reads "Voice note (0:08)" → scroll to **From the customer** → **play** her voice note → the photos, the AI diagnosis | "Karim hears her own words. Only she and the provider she booked can fetch that clip." |
+| 9 | **Edit parts list** → add `Wall socket 16A` → **Save parts** | "The AI suggests; the electrician owns the final list." |
+| 10 | **Send a quote** → `0` (error) → `35` → **Send quote** | "Prices are exact decimal strings end to end. Sending the quote now holds this time for her." |
 
-## Switch → C (≈ 3 min)
-Cue: Jobs badge **1**, blue "Review the quote of $35.00".
+**Switch → C (about 4 min)**
+
 | # | Do | Say |
 |---|---|---|
-| 8b | On Home, point at the red **1** on the Jobs tab and the blue "Needs you" card | "The app answers one question first: is anything waiting on me? For TalkBack the tab reads 'Jobs, 1 need you', since the badge isn't read out." (Say it; don't turn TalkBack on: it changes the touch gestures mid-demo.) |
-| 9 | Bell → quote row → **Accept** → Done | "A 409 here would mean the slot went (explain; don't stage it)." |
-| 10 | Visits → **Add to calendar** → Back | "One tap, no calendar permission." |
-| 11 | **Cancel this job** → read the 3-button dialog → **Propose a new time** → a later time today → Propose | "Cancelling is always allowed, but it steers her to the cheaper fix." |
-| 11b | Home → Electrician → **Karim** → tap the time marked **"· Your booking"** → warning "You already have a booking at this time." + **Open that booking** (don't book) | "She can't double-book herself: the server refuses it, and the app warns before she tries." |
+| 11 | Jobs badge → the job → **Accept** → Done. Under **Cancel this job**, point at **"You can cancel until {time}."** | "Three hours before the visit, cancelling without a reason closes. The server sends that time with the job. The app has no 3 written anywhere in it." |
+| 12 | **Cancel this job** → the Cancel job screen: four reasons → **Propose a new time instead** → a later time today → Propose | "Cancelling asks why, and offers the gentler fix first." |
+| 13 | **The closed window.** Jobs → the **staged job** → read the hint: "It's too late to cancel without a reason (closed at …). Call Karim, or choose Other and say why." Point out that **Propose a new time is gone** | "This one is less than three hours away." |
+| 14 | **Cancel this job** → only **Other** is offered: tap it → **Cancel job** with the note empty (error "Say why in a few words.") → note `Water cut in the building today, can't have work done` → **Cancel job** → Timeline: **"Cancelled late · …"** | "Emergencies happen, so she can still cancel, but only by writing why, and it's marked late on both sides. If her phone's clock were wrong, the server would refuse it and the app would show why." |
 
-## Switch → P (≈ 3 min)
-Cue: **Review the new time** (Up-next card if the visit is today).
+**Switch → P (about 3 min)**
+
 | # | Do | Say |
 |---|---|---|
-| 12 | **Accept new time** → **Start job** → Add before → `before.jpg` | "Every footer button is one server-validated transition." |
-| 12b | **Add a follow-up visit** → a time later today (or tomorrow morning, under 24 h) → **Book this visit** → Visits: one **Done**, one **Scheduled**. Do it while Karim is accepting | "Real jobs aren't one visit: the part may need ordering. Booking this finishes the current visit." |
-| 13 | **Revise the price** → `55` → reason `The back box is burnt too and has to be replaced, plus a new 16A breaker.` → Send | "A rise needs a reason she sees before agreeing." |
+| 15 | The job: **Accept new time** → **Start job** (confirm Start now) → **Add before** → `before.jpg` | "Every button is one server-checked move with its event." |
+| 16 | **Revise the price** → `55` → reason `The back box is burnt too and has to be replaced, plus a new 16A breaker.` → Send | "A price rise mid-job needs a reason she sees before agreeing." |
 
-## Switch → C (≈ 1.5 min)
-Cue: **Review the new price of $55.00**.
+**Switch → C (about 1 min)**
+
 | # | Do | Say |
 |---|---|---|
-| 14 | Bell feed → price row → read reason → **Accept** → Done | "Declining keeps $35. Nothing is final until the server says so." |
+| 17 | Bell → the price row → read the reason → **Accept** | "Declining would keep $35. Nothing is final until the server says so." |
 
-## Switch → P (≈ 2 min)
+**Switch → P (about 1.5 min)**
+
 | # | Do | Say |
 |---|---|---|
-| 15 | **Start next visit** (the follow-up) → Add after → `after.jpg` (compare slider) → **Mark as complete** → **Mark as paid (cash)** | "No card details anywhere: the app records that cash changed hands." |
+| 18 | **Add after** → `after.jpg` → **Mark as complete** → **Mark as paid (cash)** | "No card details anywhere. The app records that cash changed hands." |
 
-## Switch → C (≈ 1.5 min)
+**Switch → C (about 4 min)**
+
 | # | Do | Say |
 |---|---|---|
-| 16 | Jobs → Past → job: record, drag the before/after divider → Timeline | "Same events as the feed, never edited." |
-| 17 | **Leave a review** → Send with no stars (error) → 5 stars → `Found the burnt back box straight away and explained the new price before changing it.` → Send | "The database refuses a review on an uncompleted job, or a second one." |
-| 18 | Home → Electrician → Karim: ★ 5.0 · 1 review | "That's word of mouth, now searchable. Back to the slides." |
+| 19 | Jobs → Past → the job: drag the before/after divider → Timeline | "Same events as the notifications, never edited." |
+| 20 | **Leave a review** → send with no stars (error) → 5 stars → `Found the burnt back box straight away and explained the new price first.` → Send | "The database refuses a review on an unfinished job, or a second one." |
+| 21 | **Return visit.** Home → Electrician → Karim → a time → **Request this time**. The form asks **"Is this about the Electrician job Karim finished on {when}?"** → Send without answering (error: "Answer the question above") → **Yes** → read: "Karim will be asked to do it for free or for less than $55.00." → address → **Send request** | "That evening it sparks again. Within 24 hours of a finished job with the same provider and trade, she can ask him back. The server re-checks the 24 hours when she sends it." |
 
-## Timing and cut order
-Estimated ≈ 24:45 with everything (about 4:45 over 20:00). Run over on purpose for the first rehearsal, then cut by the clock. Cut in this order: 8c settings tour (60 s), 11b clash (30 s), 3's sorts (15 s), 10 calendar (20 s), 2b share sheet (25 s), 12b follow-up (50 s; also drop "Start next visit" in 15). Keep the AI two-pass, camera and Jobs badge beats.
+**Switch → P (about 1.5 min)**
 
-Risks: 8c writes to Karim's live profile, so switch **Accepting** back on before leaving. A paused Karim can't add a follow-up (known gap). A follow-up booked more than 24 h out can't be started. Nothing here has been run on the phone.
+| # | Do | Say |
+|---|---|---|
+| 22 | The new card says **Return visit**. Open it: "Nour asks you to come back: the earlier job wasn't right. Quote it free or below $55.00." → **Send a quote** → **Lower price** → `60` → error "Enter less than $55.00" → **Free** → Send quote | "The cap is checked on the server too, and it never expires. He could also decline, but only with a reason she'll see." |
 
-## If it goes wrong
-- **Gemini slow (> 25 s):** keep talking; it gives up at 45 s. **Failed:** don't retry. Say "designed failure path" → Choose the trade → Electrician → continue at step 3.
-- **Network:** switch to mobile data → Retry or pull down.
-- **Stale screen:** pull down. **"This job changed":** designed 409; read the new state.
-- **Map grey:** Retry once, then send without a pin (it's optional).
-- **429 on login:** the budget is spent; carry on with the slides.
-- **No slots:** wrong day or hours; pick a later day chip.
-- **Start refused "booked for…":** booked too far out; Propose a new time for today.
+**Switch → C (about 1 min)**
+
+| # | Do | Say |
+|---|---|---|
+| 23 | The job → accept the **Free** quote → Done. Home → Electrician → Karim: **★ 5.0 · 1 review** | "That's word of mouth, made searchable, with the provider standing behind the work. Back to the slides." |
+
+## Timing and cuts
+
+About 25 minutes with everything. Rehearse it in full once, then cut by the clock, in this order:
+
+1. Step 6's sort chips (15 s).
+2. Step 19's divider and timeline (30 s).
+3. Step 20's empty-stars error (15 s).
+4. Step 12's propose. Then step 15 starts the job directly, with no Accept new time (60 s).
+5. Steps 16–17, the revised price (2 min). Step 22's cap is then "less than $35.00".
+
+**Never cut** 2–4 (voice), 11 and 13–14 (the window), 21–22 (the return visit).
+
+## If something goes wrong
+
+| What happens | What to do and say |
+|---|---|
+| Gemini is slow (over 25 s) | Keep talking about the race to the second model; it settles by 45 s |
+| The diagnosis fails | "This is the designed path: the AI is optional." → Choose the trade → Electrician → carry on at step 6 |
+| The voice note is misheard or the room is loud | Type the same sentence instead: "a voice note goes into the same call" |
+| The microphone is refused | "Allow the microphone in Settings…" → Open settings. Grant it the day before so this never shows |
+| No return question at step 21 | The job didn't complete (check step 18), or the trade or provider differs |
+| The staged job still shows "You can cancel until …" | Staged too early. Read the hint aloud and explain the window (guide §4.6) |
+| "This time was just taken" / a 409 anywhere | "That's the concurrency guard." Pull down, read the new state, pick another time |
+| "You already have a booking at this time" | The staged job's time. Pick another |
+| Start refused, "booked for…" | Booked more than 24 h out: Propose a new time for today |
+| No times listed | Wrong weekday or too late in the day: pick a later day chip |
+| Network drops | Switch to mobile data → pull down |
