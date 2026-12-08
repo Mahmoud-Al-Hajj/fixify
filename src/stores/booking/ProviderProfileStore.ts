@@ -214,7 +214,6 @@ export class ProviderProfileStore {
     return selectedSlot === null ? null : slotClash(selectedSlot, ownJobId);
   }
 
-  // A provider looking at their own profile.
   get isOwnProfile(): boolean {
     return this.profile !== null && this.profile.id === authStore.user?.id;
   }

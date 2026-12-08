@@ -50,7 +50,6 @@ export class ProviderSearchStore {
     makeAutoObservable<this, 'loadSeq'>(this, { loadSeq: false });
   }
 
-  // Loaded and nobody matched.
   get isEmpty(): boolean {
     return this.hasLoaded && this.providers.length === 0;
   }

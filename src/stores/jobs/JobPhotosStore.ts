@@ -75,7 +75,6 @@ export class JobPhotosStore {
     return { before: before[0], after: after[after.length - 1] };
   }
 
-  // How many photos the next batch may hold.
   get batchLimit(): number {
     return Math.max(0, Math.min(MAX_PHOTOS_PER_UPLOAD, MAX_JOB_PHOTOS - this.photos.length));
   }

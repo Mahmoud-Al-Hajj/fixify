@@ -18,7 +18,6 @@ export interface UpNextCardProps {
   // null. Shown on the white card only: the warning ink can't be read on
   // brand blue.
   slip: string | null;
-  // Opens the job.
   onPress: (jobId: string) => void;
 }
 

@@ -309,7 +309,6 @@ export function resolveFontFamily(variant: FontSizeToken): string {
   return theme.fontFamilies[theme.fontWeights[variant]];
 }
 
-/** Resolves a "group.key" color path (e.g. "text.heading") to its hex value. */
 export function resolveColor(path: ColorPath): string {
   const [group, key] = path.split('.') as [keyof typeof theme.colors, string];
   const groupTokens: Record<string, string> = theme.colors[group];

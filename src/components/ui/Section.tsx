@@ -23,7 +23,6 @@ export interface SectionProps {
   titleVariant?: SectionTitleVariant;
 }
 
-// A titled group of content on a screen.
 export function Section({
   title,
   children,

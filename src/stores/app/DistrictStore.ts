@@ -54,7 +54,6 @@ export class DistrictStore {
     );
   }
 
-  // Loaded and still nothing to choose from.
   get isEmpty(): boolean {
     return this.hasLoaded && this.districts.length === 0;
   }

@@ -37,7 +37,6 @@ const GROUP_OF: Record<RequestStatus, Exclude<JobGroupKey, 'waiting'>> = {
   [REQUEST_STATUS.CANCELLED]: 'past',
 };
 
-// Each role's tabs, in order.
 export const JOB_GROUPS: Record<RequestActorRole, readonly JobGroupKey[]> = {
   [REQUEST_ACTOR_ROLE.CUSTOMER]: ['toDo', 'booked', 'past'],
   [REQUEST_ACTOR_ROLE.PROVIDER]: ['toDo', 'waiting', 'booked', 'past'],
@@ -115,7 +114,6 @@ export class JobsStore {
     return this.role === role && this.hasLoaded;
   }
 
-  // Loaded and there are no jobs.
   get isEmpty(): boolean {
     return this.hasLoaded && this.requests.length === 0;
   }

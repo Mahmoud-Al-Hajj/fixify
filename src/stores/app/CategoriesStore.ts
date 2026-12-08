@@ -16,7 +16,6 @@ export class CategoriesStore {
     makeAutoObservable<this, 'loadSeq'>(this, { loadSeq: false });
   }
 
-  // Loaded and still nothing to choose from.
   get isEmpty(): boolean {
     return this.hasLoaded && this.categories.length === 0;
   }

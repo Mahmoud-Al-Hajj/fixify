@@ -402,8 +402,6 @@ test('the shared store resets on sign-out', async () => {
   expect(intakeStore.draftText).toBe('');
 });
 
-// --- Analysis (C1-6a) ---
-
 const diagnosis: IntakeDiagnosis = {
   observations: ['Water pools under the sink.'],
   title: 'Leaking trap under the sink',
@@ -817,8 +815,6 @@ test('a new problem can be started only from an unbooked conversation', async ()
   expect(store.canStartOver).toBe(false);
 });
 
-// --- The conversation kept across launches (IN2) ---
-
 test('the first send keeps the session id; starting over drops it', async () => {
   const store = await storeWith([message(1, 'Water under the sink')]);
   expect(setItemMock).toHaveBeenCalledWith('intake.sessionId', 's-1');
@@ -899,8 +895,6 @@ test('a booked conversation offers no new problem from the header', async () => 
 
   expect(store.canStartOver).toBe(false);
 });
-
-// --- Trade choice and booking from the session (C1-6b) ---
 
 test('keeping the diagnosed trade books its length; another trade books 60 minutes', async () => {
   const store = await focusedStore(

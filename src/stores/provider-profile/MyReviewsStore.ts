@@ -45,7 +45,6 @@ export class MyReviewsStore {
     return this.hasLoaded && this.reviews.length === 0;
   }
 
-  // More reviews exist than the list holds.
   get isTruncated(): boolean {
     return this.rating !== null && this.rating.count > this.reviews.length;
   }
