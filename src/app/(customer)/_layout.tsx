@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 
-import { pushedScreenOptions } from '@/screens/shared/pushedScreenOptions';
+import { pushedScreenOptions } from '@/screens/shared/navigation/pushedScreenOptions';
 
 // Screens pushed over the tabs get the native header: a back button and a
 // centred title. (tabs) is declared first because declared screens come first

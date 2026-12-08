@@ -92,14 +92,14 @@ export interface ServiceRequest {
 // The job a return visit is for, or a possible one before booking: the
 // customer's job with that provider in that trade, completed under 24 h ago.
 // price is that job's final price, the return visit's cap (fixify-server
-// src/models-db/requests.ts findReturnMatch, request-reads.ts).
+// src/libraries/request-booking.ts findReturnMatch, request-reads.ts).
 export interface ReturnOf {
   requestId: string;
   price: string;
   completedAt: string;
 }
 
-// fixify-server src/controllers/requests.ts returnMatchHandler.
+// fixify-server src/controllers/requests.ts getReturnMatchHandler.
 export interface ReturnMatchResponse {
   match: ReturnOf | null;
 }

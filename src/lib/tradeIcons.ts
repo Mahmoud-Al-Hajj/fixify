@@ -1,7 +1,7 @@
 import type { IconName } from '@/components/ui/Icon';
 
 // The glyph for each trade name the server seeds (fixify-server
-// schema.sql:270-274). A trade added later gets the generic one rather than
+// schema.sql INSERT INTO categories). A trade added later gets the generic one rather than
 // no icon.
 const TRADE_ICONS: Record<string, IconName> = {
   Electrician: 'flash-outline',

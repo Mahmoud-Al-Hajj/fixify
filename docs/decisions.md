@@ -106,7 +106,7 @@ Choices already made, with their reasons. Reopen one only with a new reason.
 
 The "no empty catch, no swallowed promise" rule has these exceptions only:
 
-- **`OnboardingStore`'s storage catches** (`OnboardingStore.ts:31-39,44-48,53-55`). The
+- **`OnboardingStore`'s storage catches** (`stores/auth/OnboardingStore.ts` `hydrate`, `selectRole`, `completeOnboarding`). The
   in-memory state is already correct for the session; a failed write only means onboarding
   may show again on the next launch, and a failed read falls back to showing onboarding. No
   user data is lost and the server isn't involved.
@@ -125,7 +125,7 @@ The "no empty catch, no swallowed promise" rule has these exceptions only:
   means it won't come back; a failed read opens a fresh conversation, as on a first launch; a
   failed removal leaves an id the server refuses as `NOT_FOUND` for anyone else, and the store
   drops it then. The conversation itself lives on the server either way.
-- **`FontStore.load`'s catch** (`FontStore.ts:21`). The fonts are bundled assets, so a failed
+- **`FontStore.load`'s catch** (`stores/app/FontStore.ts` `load`). The fonts are bundled assets, so a failed
   load leaves the app in the system font, which the user can't act on; the store records
   `didFail` and the app opens anyway.
 - **`lib/location`'s catches** (`location.ts`, `lastKnownPoint` and `locate`). A position the

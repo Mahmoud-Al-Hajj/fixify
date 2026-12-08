@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Logo } from '@/components/ui/Logo';
 import { Screen } from '@/components/ui/Screen';
-import { authStore } from '@/stores/AuthStore';
+import { authStore } from '@/stores/auth/AuthStore';
 import { theme } from '@/theme/theme';
 
 // While a retry settles the error can be cleared; never an empty message.

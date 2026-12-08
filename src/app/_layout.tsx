@@ -6,9 +6,9 @@ import { LogBox, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { STACK_ANIMATION } from '@/lib/motion';
-import { authStore } from '@/stores/AuthStore';
-import { fontStore } from '@/stores/FontStore';
-import { onboardingStore } from '@/stores/OnboardingStore';
+import { authStore } from '@/stores/auth/AuthStore';
+import { fontStore } from '@/stores/app/FontStore';
+import { onboardingStore } from '@/stores/auth/OnboardingStore';
 import { resolveColor, theme } from '@/theme/theme';
 
 // The splash calls can reject (no splash registered, already hidden); the app

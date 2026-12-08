@@ -9,7 +9,7 @@ import { Logo } from '@/components/ui/Logo';
 import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
 import { Typography } from '@/components/ui/Typography';
-import { authStore } from '@/stores/AuthStore';
+import { authStore } from '@/stores/auth/AuthStore';
 import { theme } from '@/theme/theme';
 
 // Matching Figma node 24:8323 ("Sign up" / Welcome screen, file Lh6ZmllxF1t4Sxi8aC1Prm).

@@ -1,7 +1,7 @@
 import { Tabs } from 'expo-router';
 
 import { TAB_ANIMATION } from '@/lib/motion';
-import { RoleTabBar, type RoleTab } from '@/screens/shared/RoleTabBar';
+import { RoleTabBar, type RoleTab } from '@/screens/shared/navigation/RoleTabBar';
 
 // The provider's tabs, in order. The routes keep their own paths, so no
 // provider path matches a customer one.

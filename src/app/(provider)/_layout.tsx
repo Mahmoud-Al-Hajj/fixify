@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 
-import { pushedScreenOptions } from '@/screens/shared/pushedScreenOptions';
+import { pushedScreenOptions } from '@/screens/shared/navigation/pushedScreenOptions';
 
 // The provider's screens. Pushed screens get the native header, styled like
 // the customer side: a back button and a centred title. (tabs) is declared
