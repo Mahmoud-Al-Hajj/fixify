@@ -1,5 +1,5 @@
 import { OnboardingSlideScreen } from '@/screens/onboarding/OnboardingSlideScreen';
-import { onboardingStore } from '@/stores/OnboardingStore';
+import { onboardingStore } from '@/stores/auth/OnboardingStore';
 
 export default function Step3() {
   return (

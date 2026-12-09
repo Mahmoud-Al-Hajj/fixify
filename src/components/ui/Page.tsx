@@ -6,7 +6,6 @@ import { theme } from '@/theme/theme';
 
 export interface PageProps {
   children: ReactNode;
-  // Pull-to-refresh; left out on a screen that doesn't refresh.
   refreshing?: boolean;
   onRefresh?: () => void;
 }

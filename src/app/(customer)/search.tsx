@@ -1,4 +1,4 @@
-import { TradeSearchScreen } from '@/screens/customer/TradeSearchScreen';
+import { TradeSearchScreen } from '@/screens/customer/home/TradeSearchScreen';
 
 export default function CustomerSearch() {
   return <TradeSearchScreen />;

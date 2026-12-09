@@ -44,8 +44,6 @@ test.each<[string, Partial<IntakeDiagnosis>]>([
   expect(isWellFormedDiagnosis({ ...diagnosis, ...overrides })).toBe(false);
 });
 
-// --- Where each observation was seen (prompt v8) ---
-
 const photos = [
   { id: 7, url: '/intake-sessions/s-1/photos/7' },
   { id: 8, url: '/intake-sessions/s-1/photos/8' },

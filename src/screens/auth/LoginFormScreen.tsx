@@ -11,8 +11,8 @@ import { Notice } from '@/components/ui/Notice';
 import { Screen } from '@/components/ui/Screen';
 import { TextInput } from '@/components/ui/TextInput';
 import { Typography } from '@/components/ui/Typography';
-import { authStore } from '@/stores/AuthStore';
-import { loginFormStore } from '@/stores/LoginFormStore';
+import { authStore } from '@/stores/auth/AuthStore';
+import { loginFormStore } from '@/stores/auth/LoginFormStore';
 import { theme } from '@/theme/theme';
 
 // Layout from the "Continue with Phone or Email" frame (Signup + Onboarding

@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 
 import { uuidParam } from '@/lib/routeParams';
-import { JobScreen } from '@/screens/customer/JobScreen';
+import { JobScreen } from '@/screens/customer/jobs/JobScreen';
 
 // "/jobs/<uuid>": one of the customer's jobs.
 export default function CustomerJob() {

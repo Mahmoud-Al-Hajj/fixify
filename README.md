@@ -60,9 +60,9 @@ npm run automation     # Maestro flows in .maestro/ on the phone; browse-only by
 | Folder               | What lives there                                                                                                                                                     |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/app/`           | Expo Router routes, thin files that render a screen. The root layout's `Stack.Protected` picks `(onboarding)`, `(customer)` or `(provider)` from the signed-in user. |
-| `src/screens/`       | Screens and their screen-specific pieces, by role: `auth`, `onboarding`, `customer`, `provider`, `shared`.                                                           |
+| `src/screens/`       | Screens and their screen-specific pieces, by role (`auth`, `onboarding`, `customer`, `provider`, `shared`), then by feature (`customer/intake`, `shared/jobs`, …).   |
 | `src/components/ui/` | Presentational primitives (props only, no stores). Screens build their UI from these.                                                                                |
-| `src/stores/`        | One MobX store per domain: data, loading, errors and actions. Screens read stores; they never call the API.                                                          |
+| `src/stores/`        | One MobX store per domain, grouped by feature (`auth`, `app`, `intake`, `booking`, `jobs`, `provider-jobs`, `provider-profile`). Screens never call the API.         |
 | `src/api/`           | One file per server resource, typed to the server's schema. Only these call `lib/apiClient`.                                                                         |
 | `src/lib/`           | Plain logic with no MobX: dates, prices, enums, validation, the API client.                                                                                          |
 | `src/helpers/`       | Small MobX pieces several stores share, such as `PullState`.                                                                                                         |

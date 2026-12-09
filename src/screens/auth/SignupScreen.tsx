@@ -11,8 +11,8 @@ import { ProgressSteps } from '@/components/ui/ProgressSteps';
 import { Screen } from '@/components/ui/Screen';
 import { TextInput } from '@/components/ui/TextInput';
 import { Typography } from '@/components/ui/Typography';
-import { authStore } from '@/stores/AuthStore';
-import { signupFormStore } from '@/stores/SignupFormStore';
+import { authStore } from '@/stores/auth/AuthStore';
+import { signupFormStore } from '@/stores/auth/SignupFormStore';
 import { theme } from '@/theme/theme';
 
 export const SignupScreen = observer(function SignupScreen() {

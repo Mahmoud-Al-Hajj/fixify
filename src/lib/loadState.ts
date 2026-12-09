@@ -10,7 +10,6 @@ export type LoadState = (typeof LOAD_STATE)[keyof typeof LOAD_STATE];
 
 export interface ListLoadInputs {
   hasLoaded: boolean;
-  // Loaded, and nothing in it.
   isEmpty: boolean;
   error: string | null;
 }

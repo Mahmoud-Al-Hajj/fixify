@@ -1,9 +1,8 @@
 import { Tabs } from 'expo-router';
 
 import { TAB_ANIMATION } from '@/lib/motion';
-import { RoleTabBar, type RoleTab } from '@/screens/shared/RoleTabBar';
+import { RoleTabBar, type RoleTab } from '@/screens/shared/navigation/RoleTabBar';
 
-// The customer's tabs, in order.
 const TABS: readonly RoleTab[] = [
   { name: 'index', title: 'Home', icon: 'home-outline' },
   { name: 'jobs', title: 'Jobs', icon: 'clipboard-outline', showsYourTurn: true },

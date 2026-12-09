@@ -1,4 +1,4 @@
-import { DistrictPickerScreen } from '@/screens/customer/DistrictPickerScreen';
+import { DistrictPickerScreen } from '@/screens/customer/home/DistrictPickerScreen';
 
 export default function CustomerDistrict() {
   return <DistrictPickerScreen />;

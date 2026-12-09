@@ -13,10 +13,10 @@ import { ProgressSteps } from '@/components/ui/ProgressSteps';
 import { Screen } from '@/components/ui/Screen';
 import { Typography } from '@/components/ui/Typography';
 import { LOAD_STATE } from '@/lib/loadState';
-import { ChipsSkeleton } from '@/screens/shared/ChipsSkeleton';
-import { authStore } from '@/stores/AuthStore';
-import { categoriesStore } from '@/stores/CategoriesStore';
-import { signupFormStore } from '@/stores/SignupFormStore';
+import { ChipsSkeleton } from '@/screens/shared/pieces/ChipsSkeleton';
+import { authStore } from '@/stores/auth/AuthStore';
+import { categoriesStore } from '@/stores/app/CategoriesStore';
+import { signupFormStore } from '@/stores/auth/SignupFormStore';
 import { theme } from '@/theme/theme';
 
 // Provider signup, step 2. No Figma frame; built from tokens. The details

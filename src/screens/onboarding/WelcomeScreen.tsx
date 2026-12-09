@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { Logo } from '@/components/ui/Logo';
 import { Screen } from '@/components/ui/Screen';
 import { Typography } from '@/components/ui/Typography';
-import { onboardingStore, type UserRole } from '@/stores/OnboardingStore';
+import { onboardingStore, type UserRole } from '@/stores/auth/OnboardingStore';
 import { theme } from '@/theme/theme';
 
 // Matching Figma node 23:745 ("Boarding-2", file Lh6ZmllxF1t4Sxi8aC1Prm).

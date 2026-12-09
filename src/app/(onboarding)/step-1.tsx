@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 
 import { OnboardingSlideScreen } from '@/screens/onboarding/OnboardingSlideScreen';
-import { onboardingStore } from '@/stores/OnboardingStore';
+import { onboardingStore } from '@/stores/auth/OnboardingStore';
 
 export default function Step1() {
   const router = useRouter();
