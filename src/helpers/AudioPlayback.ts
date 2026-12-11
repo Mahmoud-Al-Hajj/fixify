@@ -1,5 +1,6 @@
 import { makeAutoObservable, observable } from 'mobx';
 
+import type { IntakeMessage } from '@/api/intake';
 import type { VoiceNoteView } from '@/components/ui/VoiceNote';
 import { openClip, type ClipPlayer, type ClipStatus } from '@/lib/audio';
 import { formatClipLength, spokenClipLength } from '@/lib/intakeText';
@@ -99,6 +100,17 @@ export class AudioPlayback {
         state === 'playing' ? 'Pause voice note' : `Play voice note, ${spokenClipLength(seconds)}`,
       onToggle: () => this.toggle(key, source),
     };
+  }
+
+  // A message's voice note, keyed by its id, or null when it has none. source
+  // turns the clip's url into its authorised source (the store's api/ call).
+  noteForMessage(
+    message: IntakeMessage,
+    source: (url: string) => ClipSource,
+  ): VoiceNoteView | null {
+    const { audio } = message;
+    if (!audio) return null;
+    return this.noteFor(String(message.id), audio.seconds, () => source(audio.url));
   }
 
   private onStatus(seq: number, status: ClipStatus): void {

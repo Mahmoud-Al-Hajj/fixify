@@ -35,7 +35,7 @@ import { DiagnosisSection } from '@/screens/shared/diagnosis/DiagnosisSection';
 import { VisitRows } from '@/screens/shared/jobs/VisitRows';
 import { JobRecordCard } from '@/screens/shared/jobs/JobRecordCard';
 import { JobTimeline } from '@/screens/shared/jobs/JobTimeline';
-import { MessageBubble } from '@/screens/shared/jobs/MessageBubble';
+import { ProblemSection } from '@/screens/shared/jobs/ProblemSection';
 import { NextStepCard } from '@/screens/shared/jobs/NextStepCard';
 import { PartRows } from '@/screens/shared/jobs/PartRows';
 import { PinMap } from '@/screens/shared/map/PinMap';
@@ -291,11 +291,14 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
           ) : null}
         </WhereSection>
 
-        <Section title="The problem" variant="card">
-          <Typography variant="body" color="text.heading">
-            {job.description}
-          </Typography>
-        </Section>
+        <ProblemSection
+          title="The problem"
+          description={job.description}
+          messages={customerMessages}
+          side="start"
+          photoSource={(url) => store.photoSource(url)}
+          voiceNoteFor={(item) => store.voiceNoteFor(item)}
+        />
 
         {diagnosis !== null ? (
           <DiagnosisSection
@@ -309,20 +312,6 @@ export const ProviderJobScreen = observer(function ProviderJobScreen({
                 : 'AI suggestion, check it on site'
             }
           />
-        ) : null}
-
-        {customerMessages.length > 0 ? (
-          <Section title="From the customer">
-            {customerMessages.map((message) => (
-              <MessageBubble
-                key={message.id}
-                message={message}
-                side="start"
-                photoSource={(url) => store.photoSource(url)}
-                voiceNoteFor={(item) => store.voiceNoteFor(item)}
-              />
-            ))}
-          </Section>
         ) : null}
 
         {job.visits.length > 0 ? (

@@ -64,6 +64,7 @@ jest.mock('@/api/requests', () => ({
 }));
 // Only the sign-out hook is used; the real store would restore a session.
 jest.mock('@/stores/auth/AuthStore', () => ({ authStore: { onSignOut: jest.fn() } }));
+jest.mock('@/lib/audio', () => ({ openClip: jest.fn() }));
 jest.mock('@/stores/jobs/JobTimelineStore', () => ({
   jobTimelineStore: { reloadFor: jest.fn(), jobId: null, entries: [] },
 }));
@@ -1172,9 +1173,36 @@ test("what the AI noticed points into the customer's photos", async () => {
   ]);
 });
 
+test("the customer's messages leave out the AI's", async () => {
+  getIssueCardMock.mockResolvedValueOnce({ issueCard: fromSession });
+  const store = await opened();
+
+  expect(store.customerMessages.map(({ id }) => id)).toEqual([1, 3]);
+});
+
+test('a message with a voice note gets a player; one without gets none', async () => {
+  const [first, ai, third] = fromSession.messages;
+  const voiceOnly = {
+    ...third,
+    body: null,
+    audio: { url: '/intake-sessions/s-1/messages/3/audio', seconds: 12 },
+  };
+  getIssueCardMock.mockResolvedValueOnce({
+    issueCard: { ...fromSession, messages: [first, ai, voiceOnly] },
+  });
+  const store = await opened();
+
+  expect(store.voiceNoteFor(store.customerMessages[0])).toBeNull();
+  expect(store.voiceNoteFor(store.customerMessages[1])).toMatchObject({
+    state: 'idle',
+    label: '0:12',
+  });
+});
+
 test('a job booked from a search has no photos and no diagnosis', async () => {
   const store = await opened();
 
+  expect(store.customerMessages).toEqual([]);
   expect(store.photos).toEqual([]);
   expect(store.diagnosis).toBeNull();
   expect(store.isLateDiagnosis).toBe(false);

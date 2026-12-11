@@ -214,11 +214,7 @@ export class ProviderJobStore {
 
   // A customer message's voice note, or null when it has none.
   voiceNoteFor(message: IntakeMessage): VoiceNoteView | null {
-    const { audio } = message;
-    if (!audio) return null;
-    return this.playback.noteFor(String(message.id), audio.seconds, () =>
-      intakeAudioSource(audio.url),
-    );
+    return this.playback.noteForMessage(message, intakeAudioSource);
   }
 
   // Leaving the job stops a voice note; coming back tries an unavailable one again.
