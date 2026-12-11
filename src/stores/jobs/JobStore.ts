@@ -1,6 +1,12 @@
 import { makeAutoObservable, runInAction } from 'mobx';
 
-import { intakePhotoSource, type IntakeDiagnosis, type IntakePhoto } from '@/api/intake';
+import {
+  intakeAudioSource,
+  intakePhotoSource,
+  type IntakeDiagnosis,
+  type IntakeMessage,
+  type IntakePhoto,
+} from '@/api/intake';
 import {
   acceptQuote,
   acceptVisitTime,
@@ -17,6 +23,8 @@ import {
   type RequestItem,
   type RequestVisit,
 } from '@/api/requests';
+import type { VoiceNoteView } from '@/components/ui/VoiceNote';
+import { AudioPlayback } from '@/helpers/AudioPlayback';
 import { CancelChoice } from '@/helpers/CancelChoice';
 import { PullState } from '@/helpers/PullState';
 import { ApiError, toUserMessage } from '@/lib/apiClient';
@@ -190,6 +198,8 @@ export class JobStore {
     REQUEST_ACTOR_ROLE.CUSTOMER,
     () => this.job?.cancelWindow ?? null,
   );
+  // The customer's own voice notes, one playing at a time.
+  readonly playback = new AudioPlayback();
   // Only the newest load may write its result.
   private loadSeq = 0;
 
@@ -203,12 +213,24 @@ export class JobStore {
     return intakePhotoSource(url);
   }
 
+  // What the customer wrote, photographed and said, without the AI's replies.
+  get customerMessages(): IntakeMessage[] {
+    return (this.brief?.messages ?? []).filter(({ sender }) => sender === MESSAGE_SENDER.CUSTOMER);
+  }
+
   // Every photo the customer sent while describing the problem, in order.
-  // Their words are already the job's description, so only the photos show.
   get photos(): IntakePhoto[] {
-    return (this.brief?.messages ?? [])
-      .filter(({ sender }) => sender === MESSAGE_SENDER.CUSTOMER)
-      .flatMap(({ photos }) => photos);
+    return this.customerMessages.flatMap(({ photos }) => photos);
+  }
+
+  // A customer message's voice note, or null when it has none.
+  voiceNoteFor(message: IntakeMessage): VoiceNoteView | null {
+    return this.playback.noteForMessage(message, intakeAudioSource);
+  }
+
+  // Leaving the job stops a voice note; coming back tries an unavailable one again.
+  blur(): void {
+    this.playback.reset();
   }
 
   get diagnosis(): IntakeDiagnosis | null {
@@ -735,6 +757,7 @@ export class JobStore {
     this.calendarError = null;
     this.accepted = null;
     this.cancelChoice.reset();
+    this.playback.reset();
   }
 
   // Sent once, never retried. Success or failure, the job is fetched again,

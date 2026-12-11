@@ -937,7 +937,7 @@ Shows everything: the voice note, the AI, booking, the quote, the open and the c
 
 | # | Do | Say |
 |---|---|---|
-| 8 | Bell → open the new job → **The problem** reads "Voice note (0:08)" → scroll to **From the customer** → **play** her voice note → the photos, the AI diagnosis | "Karim hears her own words. Only she and the provider she booked can fetch that clip." |
+| 8 | Bell → open the new job → **The problem** shows her messages → **play** her voice note → the photos, the AI diagnosis | "Karim hears her own words. Only she and the provider she booked can fetch that clip." |
 | 9 | **Edit parts list** → add `Wall socket 16A` → **Save parts** | "The AI suggests; the electrician owns the final list." |
 | 10 | **Send a quote** → `0` (error) → `35` → **Send quote** | "Prices are exact decimal strings end to end. Sending the quote now holds this time for her." |
 

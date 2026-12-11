@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, jest, test } from '@jest/globals';
 
+import type { IntakeMessage } from '@/api/intake';
 import { AudioPlayback, CLIP_LOAD_TIMEOUT_MS } from '@/helpers/AudioPlayback';
 import { openClip, type ClipPlayer, type ClipStatus } from '@/lib/audio';
 
@@ -50,6 +51,26 @@ test('an untouched note shows its length and offers to play it', () => {
     label: '0:42',
     accessibilityLabel: 'Play voice note, 42 seconds',
   });
+});
+
+test("a message's note is keyed by its id and opens its own clip; none without audio", () => {
+  const playback = new AudioPlayback();
+  const message: IntakeMessage = {
+    id: 3,
+    sender: 'customer',
+    body: null,
+    createdAt: '2026-11-06T09:01:00.000',
+    photos: [],
+    audio: { url: '/intake-sessions/s-1/messages/3/audio', seconds: 12 },
+  };
+  const sourceFor = jest.fn((url: string) => ({ uri: url, headers: {} }));
+
+  expect(playback.noteForMessage({ ...message, audio: null }, sourceFor)).toBeNull();
+  playback.noteForMessage(message, sourceFor)?.onToggle();
+
+  expect(sourceFor).toHaveBeenCalledWith('/intake-sessions/s-1/messages/3/audio');
+  expect(playback.playingKey).toBe('3');
+  expect(playback.noteFor('3', 12, source).state).toBe('loading');
 });
 
 test('a tap loads the clip, then it plays with its position', () => {

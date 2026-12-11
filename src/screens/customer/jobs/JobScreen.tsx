@@ -15,7 +15,6 @@ import { LoadState } from '@/components/ui/LoadState';
 import { MetaRow } from '@/components/ui/MetaRow';
 import { Notice } from '@/components/ui/Notice';
 import { Page } from '@/components/ui/Page';
-import { PhotoGrid } from '@/components/ui/PhotoGrid';
 import { Screen } from '@/components/ui/Screen';
 import { Section } from '@/components/ui/Section';
 import { Sheet } from '@/components/ui/Sheet';
@@ -35,6 +34,7 @@ import { VisitRows } from '@/screens/shared/jobs/VisitRows';
 import { JobPhotoGroups } from '@/screens/shared/jobs/JobPhotoGroups';
 import { JobRecordCard } from '@/screens/shared/jobs/JobRecordCard';
 import { JobTimeline } from '@/screens/shared/jobs/JobTimeline';
+import { ProblemSection } from '@/screens/shared/jobs/ProblemSection';
 import { NextStepCard } from '@/screens/shared/jobs/NextStepCard';
 import { openIntake } from '@/screens/customer/intake/openIntake';
 import { VisitProposal } from '@/screens/shared/jobs/VisitProposal';
@@ -136,6 +136,7 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
         void jobPhotosStore.open(jobId);
         void jobTimelineStore.open(jobId);
       }
+      return () => jobStore.blur();
     }, [jobId]),
   );
 
@@ -317,20 +318,14 @@ export const JobScreen = observer(function JobScreen({ jobId }: JobScreenProps) 
           ) : null}
         </WhereSection>
 
-        <Section title="Job details" variant="card">
-          <Typography variant="body" color="text.heading">
-            {job.description}
-          </Typography>
-          {/* The photos sent while describing the problem; tap one for full screen. */}
-          {store.photos.length > 0 ? (
-            <PhotoGrid
-              photos={store.photos.map((photo) => ({
-                key: String(photo.id),
-                source: store.photoSource(photo.url),
-              }))}
-            />
-          ) : null}
-        </Section>
+        <ProblemSection
+          title="Job details"
+          description={job.description}
+          messages={store.customerMessages}
+          side="end"
+          photoSource={(url) => store.photoSource(url)}
+          voiceNoteFor={(item) => store.voiceNoteFor(item)}
+        />
 
         {store.diagnosis !== null ? (
           <DiagnosisSection
