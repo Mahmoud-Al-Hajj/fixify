@@ -1,8 +1,8 @@
-import { makeAutoObservable, observable } from 'mobx';
+import { makeAutoObservable, observable, runInAction } from 'mobx';
 
 import type { IntakeMessage } from '@/api/intake';
 import type { VoiceNoteView } from '@/components/ui/VoiceNote';
-import { openClip, type ClipPlayer, type ClipStatus } from '@/lib/audio';
+import { openClip, prepareToPlay, type ClipPlayer, type ClipStatus } from '@/lib/audio';
 import { formatClipLength, spokenClipLength } from '@/lib/intakeText';
 
 type ClipSource = { uri: string; headers: Record<string, string> };
@@ -35,28 +35,39 @@ export class AudioPlayback {
   }
 
   // Plays or pauses the clip under key; another clip playing stops first.
-  // source is called only here, so the token is never kept.
-  toggle(key: string, source: () => ClipSource): void {
-    if (key === this.playingKey && this.player !== null) {
-      if (!this.isLoaded) return;
+  // source is called only here, so the token is never kept. The button
+  // changes only when the player's status says so: a play the player ignored
+  // must not look like one playing.
+  async toggle(key: string, source: () => ClipSource): Promise<void> {
+    if (key === this.playingKey) {
+      if (this.player === null || !this.isLoaded) return;
       if (this.isPlaying) this.player.pause();
       else this.player.play();
-      // A local player, not server state: the button answers the tap at once,
-      // and the next status confirms it.
-      this.isPlaying = !this.isPlaying;
       return;
     }
     this.stop();
     const seq = this.clipSeq;
     this.playingKey = key;
     try {
-      this.player = openClip(source(), (status) => this.onStatus(seq, status));
-      this.player.play();
+      await prepareToPlay();
     } catch {
-      this.fail(key);
+      runInAction(() => {
+        if (seq === this.clipSeq) this.fail(key);
+      });
       return;
     }
-    this.loadTimer = setTimeout(() => this.onLoadTimeout(seq), CLIP_LOAD_TIMEOUT_MS);
+    // Another tap, a blur or a sign-out came while the mode was set.
+    if (seq !== this.clipSeq) return;
+    runInAction(() => {
+      try {
+        this.player = openClip(source(), (status) => this.onStatus(seq, status));
+        this.player.play();
+      } catch {
+        this.fail(key);
+        return;
+      }
+      this.loadTimer = setTimeout(() => this.onLoadTimeout(seq), CLIP_LOAD_TIMEOUT_MS);
+    });
   }
 
   stop(): void {
@@ -98,7 +109,7 @@ export class AudioPlayback {
       label: started ? `${formatClipLength(this.currentTime)} / ${total}` : total,
       accessibilityLabel:
         state === 'playing' ? 'Pause voice note' : `Play voice note, ${spokenClipLength(seconds)}`,
-      onToggle: () => this.toggle(key, source),
+      onToggle: () => void this.toggle(key, source),
     };
   }
 
