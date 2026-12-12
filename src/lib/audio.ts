@@ -5,6 +5,7 @@ import {
   IOSOutputFormat,
   requestRecordingPermissionsAsync,
   setAudioModeAsync,
+  type AudioMode,
   type RecordingOptions,
 } from 'expo-audio';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
@@ -29,6 +30,17 @@ const CLIP_PRESET: RecordingOptions = {
   android: { outputFormat: 'mpeg4', audioEncoder: 'aac' },
   ios: { outputFormat: IOSOutputFormat.MPEG4AAC, audioQuality: AudioQuality.HIGH },
   web: {},
+};
+
+// The audio mode for playing and recording. Every call names every field we
+// rely on: on Android, setAudioModeAsync resets a field a call leaves out
+// (expo/expo#52315), and a reset playsInSilentMode keeps a voice note silent
+// while the ringer is on silent or vibrate. Silent mode mutes rings and
+// notifications, not media the user taps to play (docs/decisions.md
+// "expo-audio"). doNotMix pauses other apps' audio while a note plays.
+const PLAYBACK_MODE: Partial<AudioMode> = {
+  playsInSilentMode: true,
+  interruptionMode: 'doNotMix',
 };
 
 // How often the elapsed time is read: the recorder sends no event for it.
@@ -73,7 +85,7 @@ export interface RecordingHandlers {
 // Starts recording at once. The screen stays on until it stops, so a phone
 // left alone while someone talks doesn't lock and cut the recording.
 export async function startRecording({ onTick, onStopped }: RecordingHandlers): Promise<Recording> {
-  await setAudioModeAsync({ allowsRecording: true, interruptionMode: 'doNotMix' });
+  await setAudioModeAsync({ ...PLAYBACK_MODE, allowsRecording: true });
   const recorder = new AudioModule.AudioRecorder(CLIP_PRESET);
   try {
     await recorder.prepareToRecordAsync(CLIP_PRESET);
@@ -151,6 +163,11 @@ export interface ClipPlayer {
   pause(): void;
   // Stops it and frees the native player; no status arrives after this.
   release(): void;
+}
+
+// Called before a clip opens, so a recording's mode never carries over.
+export async function prepareToPlay(): Promise<void> {
+  await setAudioModeAsync(PLAYBACK_MODE);
 }
 
 // A remote clip with its headers (the bearer token), streamed, not downloaded.

@@ -45,7 +45,13 @@ Choices already made, with their reasons. Reopen one only with a new reason.
   (`withImagePicker.js`), so that key was removed. Checked in the prebuilt
   `AndroidManifest.xml`, not `expo config --type introspect`, whose output showed a
   `tools:node="remove"` the real manifest doesn't have. `enableBackgroundRecording` stays at
-  its default. Native code, so it ships in a new EAS dev build.
+  its default. Native code, so it ships in a new EAS dev build. Voice notes play with the
+  ringer on silent or vibrate (2026-12-12, Mahmoud): Android's silent mode mutes rings and
+  notifications "without affecting media playback" (AOSP audio terminology), and a note is
+  played on purpose. On Android, `setAudioModeAsync` resets every field a call leaves out
+  (expo/expo#52315, sdk-58), and a reset `playsInSilentMode` left notes silent on a phone set
+  to silent. So every call passes the full mode (`lib/audio.ts` `PLAYBACK_MODE`), and
+  `prepareToPlay` sets it before each clip opens.
 - **`expo-keep-awake` ~57.0.2: adopted** (VN-C3a1, 2026-12-02, Mahmoud) to keep the screen on
   while a voice note records, and only then, through `src/lib/audio.ts` `startRecording`. A
   phone left alone for up to 60 s while someone talks would otherwise dim and lock, and a
