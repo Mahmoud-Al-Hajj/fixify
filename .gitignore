@@ -50,6 +50,10 @@ assets/screens
 !.claude/hooks/
 !.claude/skills/
 .claude/skills/*
-!.claude/skills/fixify-ui/
 skills-lock.json
 .agents/
+
+# Private notes stay local; only the root README.md is public.
+*.md
+!/README.md
+.impeccable/
